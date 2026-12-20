@@ -1,5 +1,22 @@
 # Cambios
 
+## 1.2.0 · 2026-12-20
+
+- **Cinco caminos de entrada** (`route` del brief y pregunta del asistente): `nuevo` (idea → producto nuevo, con
+  `/encorenew` y El Inventor), `mejora` (idea sobre un sistema existente, acotada a un `scope` y siempre en una copia
+  aparte), `forge` (entender y especificar), `evoluciona` (misma tecnología, paridad obligatoria) y `rebuild`
+  (tecnología mejor; `shift` sigue disponible). `encorelab init --route … --idea …`.
+- **Esencia del sistema**: `_encore_sdd/esencia.md` (propósito, usuarios, capacidades, datos, decisiones fundadoras,
+  qué conservar) es obligatoria para cerrar la generación o la ideación.
+- **El Sereno**, agente y etapa de ciberseguridad (`/encoresereno`): `ronda` revisa el legado y alerta sin tocarlo;
+  `control` revisa el código nuevo y bloquea la entrega con hallazgos críticos o altos abiertos.
+  `encorelab security [--target]` y `encorelab security accept <id> --note …` (solo una persona acepta un riesgo).
+- **Memoria compartida**: el kernel escribe `_encore_sdd/memoria/bitacora.md`, `decisiones.md` y
+  `.encorelab/resume.json` en cada cambio de fase; los handoffs aceptan `decisions`. `encorelab resume` y
+  `/encoreresume` retoman después de `/clear`.
+- Instalación limpia: el agente obsoleto sale del paquete (queda en `archive/` del repositorio) y una prueba impide
+  que el paquete lleve histórico, ejemplos o documentos.
+
 ## 1.1.2 · 2026-12-20
 
 - Identidad en verde: logo, banner, captura, imagen para redes y el color del asistente `encorelab init`.

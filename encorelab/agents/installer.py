@@ -49,13 +49,19 @@ fase cerrada. Los actos también se pueden llamar directo:
 
 | Comando | Acto | Qué hace |
 |---|---|---|
-| `{p}encorelab` | 0 · Preflight | Brief: objetivo, ola, métricas, ruta, marca, Fiscales |
-| `{p}encoreforge` | I · Forja | Entiende el legado: specs con evidencia + Los Fiscales |
+| `{p}encorelab` | 0 · Preflight | Brief: camino de entrada, objetivo, métricas, marca, Fiscales |
+| `{p}encorenew` | Idea | Ruta nuevo: de una idea a esencia y specs (El Inventor) |
+| `{p}encoreforge` | I · Forja | Entiende el sistema: esencia y specs con evidencia + Los Fiscales |
+| `{p}encoresereno` | Seguridad | El Sereno: ronda al legado (alerta) y control al código nuevo (bloquea) |
 | `{p}encoreshift` | II · Giro | Arquitectura futura, stack, migración y plan |
 | `{p}encorecraft` | III · Oficio | UX/UI de la nueva versión (si hay interfaz) |
 | `{p}encorebuild` | IV · Obra | Construcción ODD verificada y entrega |
 | `{p}encoreloop` | Encore | Verificar deriva, otra ronda de Fiscales o un nuevo ciclo |
 | `{p}encoreauto` | Piloto automático | Todo el ciclo de una vez; se detiene solo si algo bloquea |
+| `{p}encoreresume` | Retomar | Tras `/clear`: dónde quedó el último agente y qué comando sigue |
+
+Cinco caminos (`route` del brief): idea → `nuevo` · idea sobre un sistema → `mejora` (siempre en copia aparte) ·
+sistema → `forge` (entender), `evoluciona` (misma tecnología) o `rebuild` (mejor tecnología).
 
 ## Regla no destructiva
 
@@ -66,6 +72,10 @@ equivale a `false`. Ese archivo lo edita solo el usuario.
 
 ## Contrato de los agentes
 
+0. **Memoria compartida.** Al entrar, todo agente corre `encorelab resume` y lee las últimas entradas de
+   `{output_folder}/memoria/bitacora.md`: ahí está qué hizo el agente anterior, sus decisiones y lo que quedó
+   abierto. El kernel escribe la bitácora en cada `state advance`; el agente deja sus decisiones en el campo
+   `decisions` del handoff. Así se puede hacer `/clear` en cualquier momento sin perder el hilo.
 1. Los hechos del repositorio están en `{ENCORE_DIR}/facts.json` (generado por `encorelab facts`): úselos
    en lugar de re-explorar el árbol.
 2. Toda afirmación sobre el sistema se registra como **claim** en `{output_folder}/claims/<agente>.jsonl`
@@ -74,7 +84,7 @@ equivale a `false`. Ese archivo lo edita solo el usuario.
    valida con `encorelab handoff validate`.
 4. El orquestador avanza de fase con `encorelab state advance`, que rechaza la transición si faltan
    artefactos, el handoff es inválido, hay claims 🟢 sin evidencia, Los Fiscales no reconciliaron (modo dual)
-   o hay tareas ODD marcadas sin evidencia.
+   o hay tareas ODD marcadas sin evidencia, o El Sereno encontró riesgos críticos o altos abiertos en el código nuevo.
 {BLOCK_END}
 """
 

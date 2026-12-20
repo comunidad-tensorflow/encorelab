@@ -86,7 +86,10 @@ propone mejoras por ola y el usuario las acepta o rechaza. Preguntas 🔴 al hum
 `encorelab metrics`: índice de confianza, cobertura de archivos y módulos, densidad de trazabilidad, acuerdo entre
 fiscales y tasa de alucinación, cachos bloqueantes. Recuerda: el índice resume la clasificación interna, no la
 precisión; la precisión se mide cuando el usuario responde (`encorelab claims answer`).
-Si la ruta es `forge`, el ciclo concluye (ofrece `/encoreloop`). Si es `shift`/`rebuild`: "Sigue **/encoreshift**".
+Después de Los Fiscales viene la **ronda de El Sereno** (fase `ronda`): lee `encore-sereno/SKILL.md` y ejecútalo
+(`encorelab security`, análisis, `seguridad/legado.md`). Solo alerta: el legado no se toca.
+Si la ruta es `forge`, el ciclo concluye tras la ronda (ofrece `/encoreloop`). En las demás: "Sigue **/encoreshift**".
+En la ruta `mejora`, todo el Acto I se limita al `scope` del brief (`encorelab slice <módulo>` por cada área).
 
 ## Reextracciones
 

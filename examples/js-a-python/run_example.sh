@@ -80,6 +80,8 @@ pausa
 paso "6. El Escribano (Writer) → specs por unidad (prosa del agente + bloque generado por el kernel)"
 mkdir -p _encore_sdd/units/pricing
 cp "$AO/units/pricing/requirements.md" "$AO/units/pricing/tasks.md" _encore_sdd/units/pricing/
+cp "$AO/esencia.md" _encore_sdd/
+nota "esencia.md: propósito, capacidades, datos y qué conservar, cada línea con su claim"
 R render
 cp "$AO/handoffs/005-encore-writer.json" _encore_sdd/handoffs/
 R verify --stamp
@@ -96,6 +98,14 @@ R metrics
 R render
 cp "$AO/handoffs/006-encore-reviewer.json" _encore_sdd/handoffs/
 R state advance --handoff _encore_sdd/handoffs/006-encore-reviewer.json
+pausa
+
+paso "7b. El Sereno (ronda) → seguridad del legado: alerta sin tocarlo"
+R security
+mkdir -p _encore_sdd/seguridad
+cp "$AO/seguridad/legado.md" _encore_sdd/seguridad/
+cp "$AO/handoffs/006b-encore-sereno.json" _encore_sdd/handoffs/
+R state advance --handoff _encore_sdd/handoffs/006b-encore-sereno.json
 pausa
 
 # ───────────────────────────────────────────────────────── ACTO II · SHIFT (/encoreshift)
@@ -123,6 +133,13 @@ R parity
 R quality
 cp "$AO/handoffs/008-encore-developer.json" _encore_sdd/handoffs/
 R state advance --handoff _encore_sdd/handoffs/008-encore-developer.json
+pausa
+
+paso "9b. El Sereno (control) → el código nuevo no entra con riesgos críticos o altos"
+R security --target
+cp "$AO/seguridad/entrega.md" _encore_sdd/seguridad/
+cp "$AO/handoffs/008b-encore-sereno.json" _encore_sdd/handoffs/
+R state advance --handoff _encore_sdd/handoffs/008b-encore-sereno.json
 pausa
 
 paso "10. Los Fiscales (entrega) → acta, paridad obligatoria en ruta shift"

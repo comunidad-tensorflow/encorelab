@@ -43,6 +43,7 @@ KINDS = (
     "ui",              # pantalla / interfaz
     "ux",              # recorrido de usuario, tarea, fricción o hallazgo heurístico (UX)
     "proposal",        # propuesta de mejora (Fiscal optimizador); no describe el legado
+    "security",        # riesgo de seguridad (El Sereno): legado o código nuevo
     "data",            # BD, DDL, migraciones
     "other",
 )

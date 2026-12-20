@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab El Sereno"
+  short_description: "Ciberseguridad: ronda al legado y control al código nuevo"
+policy:
+  allow_implicit_invocation: false

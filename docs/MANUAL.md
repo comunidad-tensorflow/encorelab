@@ -23,13 +23,30 @@ git init -q 2>/dev/null; git add -A; git commit -qm "legado" || true
 encorelab init                         # asistente en modo texto
 ```
 
-El asistente pregunta en seis pasos: proyecto, empresa (rubro, país, objetivo), modelo primario, modelo secundario
-opcional, nivel (`ligero` · `completo` · `detallado`) y modo (paso a paso o piloto automático). Luego crea
-`.encorelab/` (estado, config, manifiesto y `setup.json`), copia 25 agentes a `.claude/skills/` y `.agents/skills/`,
+El asistente pregunta en siete pasos: proyecto, **desde dónde partes** (los cinco caminos de abajo, más la idea si
+partes de una), empresa (rubro, país, objetivo), modelo primario, modelo secundario opcional, nivel (`ligero` ·
+`completo` · `detallado`) y modo (paso a paso o piloto automático). Luego crea
+`.encorelab/` (estado, config, manifiesto y `setup.json`), copia 30 agentes a `.claude/skills/` y `.agents/skills/`,
 añade un bloque a `CLAUDE.md` y `AGENTS.md` (sin borrar lo tuyo), activa el hook que bloquea escrituras fuera de las
-carpetas de EncoreLab y deja `_encore_sdd/inputs/contexto.md` para el primer agente. Para todos los agentes (91),
+carpetas de EncoreLab y deja `_encore_sdd/inputs/contexto.md` para el primer agente. Para todos los agentes (95),
 responde que sí a los extendidos. Sin preguntas (scripts, CI):
-`encorelab init --yes --project mi-sistema --primary claude --secondary codex --level completo`.
+`encorelab init --yes --project mi-sistema --primary claude --secondary codex --level completo --route rebuild`.
+
+**Cinco caminos de entrada** (la ruta del brief):
+
+| Partes de | Quieres | Ruta | Secuencia |
+|---|---|---|---|
+| Una idea | Algo nuevo | `nuevo` · `/encorenew` | brief → ideación (El Inventor) → arquitectura → diseño → construcción → control → entrega |
+| Una idea | Mejorar un sistema existente | `mejora` | brief → Forja **acotada al `scope`** → ronda → arquitectura → … → entrega, siempre en copia aparte |
+| Un sistema | Entenderlo | `forge` · `/encoreforge` | brief → Forja (con `esencia.md`) → ronda de El Sereno |
+| Un sistema | Evolucionarlo en su tecnología | `evoluciona` | Forja → ronda → arquitectura → … → entrega, con paridad obligatoria |
+| Un sistema | Reconstruirlo con tecnología mejor | `rebuild` (`shift` si debe comportarse igual) | Forja → ronda → arquitectura → … → entrega |
+
+`encorelab resume` muestra tu secuencia exacta con el agente y el comando de cada fase.
+
+**Memoria y `/clear`:** cada cambio de fase deja una entrada en `_encore_sdd/memoria/bitacora.md` (qué hizo el agente,
+sus decisiones, preguntas y riesgos abiertos, quién sigue y con qué comando) y en `decisiones.md`. Todo agente la lee
+al entrar. Puedes hacer `/clear` cuando quieras: `/encoreresume` (o `encorelab resume` en la terminal) retoma.
 
 **Confianza de cada dato:** 🟢 **Firme** (el kernel comprobó la evidencia) · 🟡 **Al ojímetro** (deducido) ·
 🔴 **Cacho** (falta información; lo responde una persona).
@@ -43,7 +60,8 @@ te muestra lo que decidió por ti.
 Abre `claude` en la carpeta y escribe `/encorelab`. La Brújula hace **dos rondas cortas** de preguntas:
 
 1. Objetivo del ciclo, ola (1 eficiencia · 2 mejor calidad · 3 sistema nuevo) y 2-3 métricas de éxito.
-2. Re-ingeniería o crear desde cero (cuatro criterios), ruta (`forge` · `shift` · `rebuild`), si hay interfaz y qué
+2. Re-ingeniería o crear desde cero (cuatro criterios), camino (`nuevo` · `mejora` · `forge` · `evoluciona` ·
+   `rebuild` · `shift`; con `nuevo` y `mejora`, la idea; con `mejora`, el área que toca), si hay interfaz y qué
    hacer con la marca (`keep` · `evolve` · `new`), stack deseado, Fiscales (detecta `claude`/`codex`) y TDD.
 
 Ten a mano lo que el código no cuenta: capturas de pantalla, dump de la base de datos, documentos, quién conoce las
@@ -100,6 +118,24 @@ El Copuchento escribe el `ux-brief.md` (tareas, recorridos antes y después, qu�
 El Vitrinero aplica el método frontend-design de Anthropic: plan de diseño, tokens, prototipo navegable en
 `target/design/prototype/index.html` y autocrítica con capturas. Tú eliges la dirección antes de construir.
 
+## 4b. El Sereno · `/encoresereno` (ciberseguridad)
+
+El Sereno trabaja dos veces en el ciclo:
+
+| Fase | Cuándo | Qué hace | Compuerta |
+|---|---|---|---|
+| `ronda` | Al cerrar la Forja | Revisa el legado (escaneo + análisis OWASP) y deja `seguridad/legado.md` con cada riesgo y cómo repararlo en la versión nueva. No toca el legado | Escaneo y reporte presentes |
+| `control` | Después de construir | Revisa el código nuevo, cruza con los riesgos del legado y deja `seguridad/entrega.md` | Sin hallazgos críticos ni altos abiertos |
+
+```bash
+encorelab security                    # legado: solo alerta → _encore_sdd/seguridad/escaneo-legado.md
+encorelab security --target           # código nuevo: sale con 1 si hay críticos o altos abiertos
+encorelab security accept S-1a2b3c4d --note "valor de prueba, no es un secreto real"
+```
+
+Aceptar un riesgo es decisión de una persona y queda registrada con su motivo. Para silenciar un falso positivo en el
+código, agrega `encorelab: ignore` en esa línea. Si El Sereno encuentra un secreto real en el legado, rótalo ya.
+
 ## 5. Acto IV · `/encorebuild` (construir por partes)
 
 Un documento ODD por paquete del plan (`encorelab odd new "<paquete>"`). Cada tarea cita claims y criterio de
@@ -112,7 +148,8 @@ encorelab quality       # antes vs. después → quality-report.md
 encorelab review delivery --engine codex   # el segundo modelo revisa el código nuevo contra las claims
 ```
 
-La fase `entrega` exige ODD íntegro y, en `shift`, paridad en verde. Cierra con `delivery-report.md` y el veredicto
+Antes de la entrega pasa por `control` (El Sereno). La fase `entrega` exige ODD íntegro y, en `shift` y
+`evoluciona`, paridad en verde. Cierra con `delivery-report.md` y el veredicto
 de Los Fiscales.
 
 ## 6. Encore · `/encoreloop`
@@ -127,7 +164,9 @@ de Los Fiscales.
 
 | Comando | Qué hace |
 |---|---|
+| `encorelab resume` | dónde quedó el trabajo: mapa de la ruta, último agente, preguntas abiertas y comando para seguir |
 | `encorelab state show` | fase, ruta, plan y qué falta para cerrar |
+| `encorelab security [--target]` · `security accept <id> --note "…"` | El Sereno: escaneo del legado o del código nuevo · aceptar un riesgo |
 | `encorelab facts` · `slice <módulo>` | hechos deterministas · recorte por módulo |
 | `encorelab claims list --confidence cacho` | cachos abiertos |
 | `encorelab claims answer <id> --confidence firme --note "…"` | responder un cacho |

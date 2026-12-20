@@ -39,6 +39,13 @@ LEVELS = {
     "completo": {"doc_level": "completo", "sample": 20, "help": "equilibrado (recomendado): specs completas, muestra de 20"},
     "detallado": {"doc_level": "detallado", "sample": 40, "help": "máximo detalle: más evidencia y muestra de 40"},
 }
+ROUTES = {
+    "nuevo": "Una idea → construir algo nuevo",
+    "mejora": "Una idea → mejorar un sistema que ya tengo (en copia aparte)",
+    "forge": "Un sistema → entenderlo y documentarlo (specs y esencia)",
+    "evoluciona": "Un sistema → evolucionarlo en su misma tecnología",
+    "rebuild": "Un sistema → reconstruirlo con mejor tecnología",
+}
 MODES = {
     "paso": "paso a paso: un comando por acto y tú revisas entre actos",
     "piloto": "piloto automático: /encoreauto corre todo el ciclo y solo se detiene si algo bloquea",
@@ -136,6 +143,17 @@ def menu(ui: UI) -> None:
     ui.out()
 
 
+def _has_code(root: Path) -> bool:
+    """¿Hay un sistema en la carpeta? (para proponer el camino por defecto)."""
+    skip = {".git", ENCORE_DIR, "node_modules", ".claude", ".agents"}
+    for p in root.iterdir() if root.exists() else []:
+        if p.name in skip or p.name.startswith("_encore"):
+            continue
+        if p.is_dir() or p.suffix.lower() in {".py", ".js", ".ts", ".java", ".cs", ".go", ".rb", ".php", ".sql", ".html"}:
+            return True
+    return False
+
+
 def run_wizard(root: Path, args) -> int:
     from .agents.installer import install
     from .agents.registry import ENGINES
@@ -145,7 +163,7 @@ def run_wizard(root: Path, args) -> int:
     color = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
     ui = UI(color)
     det = detect_models()
-    total = 6
+    total = 7
 
     a = {
         "project": args.project or root.name,
@@ -160,6 +178,9 @@ def run_wizard(root: Path, args) -> int:
         "mode": "piloto" if getattr(args, "autopilot", False) else "paso",
         "hook": not getattr(args, "no_hook", False),
         "extended": bool(getattr(args, "extended", False)),
+        "route": getattr(args, "route", None) or ("nuevo" if not _has_code(root) else "rebuild"),
+        "idea": getattr(args, "idea", "") or "",
+        "scope": "",
     }
 
     if (root / ENCORE_DIR / "state.json").exists() and not args.force:
@@ -178,17 +199,27 @@ def run_wizard(root: Path, args) -> int:
         a["project"] = ui.ask("Nombre del proyecto", a["project"], required=True)
         a["system"] = ui.ask("¿Qué hace el sistema, en una línea? (ej. facturación para farmacias)", a["system"])
 
-        ui.step(2, total, "La empresa (contexto para La Brújula)")
+        ui.step(2, total, "¿Desde dónde partes?")
+        keys = list(ROUTES)
+        a["route"] = ui.choose("Elige el camino", [(k, f"{k:<11} {v}") for k, v in ROUTES.items()],
+                               default=keys.index(a["route"]) + 1 if a["route"] in keys else 1)
+        if a["route"] in ("nuevo", "mejora"):
+            a["idea"] = ui.ask("Describe la idea en una o dos frases", a["idea"], required=True)
+        if a["route"] == "mejora":
+            a["scope"] = ui.ask("¿Qué parte del sistema toca? (módulos o carpetas, separados por coma)", a["scope"])
+            ui.out(ui.c(DIM, "   La mejora se construye siempre en una copia aparte (_encore_next/); tu sistema no se toca."))
+
+        ui.step(3, total, "La empresa (contexto para La Brújula)")
         a["company"] = ui.ask("Empresa u organización", a["company"])
         a["industry"] = ui.ask("Rubro", a["industry"])
         a["country"] = ui.ask("País", a["country"] or "Chile")
         a["objective"] = ui.ask("¿Qué quieres lograr en este ciclo? (puedes afinarlo después)", a["objective"])
 
-        ui.step(3, total, "Modelo primario")
+        ui.step(4, total, "Modelo primario")
         opts = [(k, f"{v['label']:<24} " + (ui.c(GREEN, "✓ instalado") if det[k] else ui.c(DIM, "no encontrado"))) for k, v in MODELS.items()]
         a["primary"] = ui.choose("¿Qué modelo hace el trabajo principal?", opts, default=list(MODELS).index(a["primary"]) + 1)
 
-        ui.step(4, total, "Modelo secundario (opcional)")
+        ui.step(5, total, "Modelo secundario (opcional)")
         ui.out(ui.c(DIM, "   Con dos modelos se complementan: uno revisa al otro, propone mejoras y lo ayuda a corregir."))
         sec = [("none", "Ninguno: un solo modelo (más barato)")] + [
             (k, f"{v['label']:<24} " + (ui.c(GREEN, "✓ instalado") if det[k] else ui.c(DIM, "no encontrado")))
@@ -196,17 +227,17 @@ def run_wizard(root: Path, args) -> int:
         default_sec = next((i + 2 for i, (k, _) in enumerate(sec[1:]) if det.get(k)), 1)
         a["secondary"] = ui.choose("¿Quieres un segundo modelo como fiscal?", sec, default=default_sec)
 
-        ui.step(5, total, "Nivel de trabajo")
+        ui.step(6, total, "Nivel de trabajo")
         a["level"] = ui.choose("¿Qué tan profundo?", [(k, f"{k:<10} {v['help']}") for k, v in LEVELS.items()], default=2)
 
-        ui.step(6, total, "Modo")
+        ui.step(7, total, "Modo")
         a["mode"] = ui.choose("¿Cómo quieres avanzar?", [(k, v) for k, v in MODES.items()], default=1)
         a["hook"] = ui.yes("¿Bloquear en Claude Code cualquier escritura fuera de las carpetas de EncoreLab?", True)
         a["extended"] = ui.yes("¿Instalar también los 63 agentes extendidos (migración, docs, n8n, etc.)?", False)
 
         ui.out()
         ui.out(ui.c(AMBER, " ┌─ RESUMEN " + "─" * 64 + "┐"))
-        for k, v in (("Proyecto", a["project"]), ("Empresa", " · ".join(x for x in (a["company"], a["industry"], a["country"]) if x) or "—"),
+        for k, v in (("Proyecto", a["project"]), ("Camino", ROUTES.get(a["route"], a["route"])), ("Empresa", " · ".join(x for x in (a["company"], a["industry"], a["country"]) if x) or "—"),
                      ("Primario", MODELS[a["primary"]]["label"]),
                      ("Secundario", MODELS[a["secondary"]]["label"] if a["secondary"] != "none" else "ninguno"),
                      ("Nivel", a["level"]), ("Modo", "piloto automático" if a["mode"] == "piloto" else "paso a paso")):
@@ -255,6 +286,8 @@ def run_wizard(root: Path, args) -> int:
                           "cross": None if a["secondary"] == "none" else a["secondary"],
                           "optimizer": a["secondary"] if a["secondary"] != "none" else a["primary"], "sample": lvl["sample"]},
             "level": a["level"], "doc_level": lvl["doc_level"], "autopilot": a["mode"] == "piloto",
+            "route": a["route"], "idea": a["idea"],
+            "scope": [s.strip() for s in a["scope"].split(",") if s.strip()],
         }
         (root / ENCORE_DIR / "setup.json").write_text(json.dumps(setup, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         inp = root / (getattr(args, "output", DEFAULT_OUTPUT) or DEFAULT_OUTPUT) / "inputs"
@@ -263,7 +296,10 @@ def run_wizard(root: Path, args) -> int:
         if not ctx.exists():
             ctx.write_text(
                 f"# Contexto inicial · {a['project']}\n\n"
-                f"- **Sistema:** {a['system'] or '(por completar)'}\n"
+                f"- **Camino:** {a['route']} · {ROUTES.get(a['route'], '')}\n"
+                + (f"- **Idea:** {a['idea']}\n" if a['idea'] else "")
+                + (f"- **Área que toca la mejora:** {a['scope']}\n" if a['scope'] else "")
+                + f"- **Sistema:** {a['system'] or '(por completar)'}\n"
                 f"- **Empresa:** {a['company'] or '(por completar)'} · {a['industry'] or 'rubro por completar'} · {a['country'] or ''}\n"
                 f"- **Objetivo del ciclo (borrador):** {a['objective'] or '(lo afina La Brújula en el Acto 0)'}\n\n"
                 "Agrega aquí lo que el código no cuenta: capturas de pantalla, dump de la base de datos, manuales,\n"
@@ -278,7 +314,7 @@ def run_wizard(root: Path, args) -> int:
     ui.out()
     ui.out(ui.c(GREEN, "   ✓ Listo. ") + f"{res['agents']} agentes instalados.")
     ui.out()
-    start = "/encoreauto" if a["mode"] == "piloto" else "/encorelab"
+    start = "/encoreauto" if a["mode"] == "piloto" else ("/encorenew" if a["route"] == "nuevo" else "/encorelab")
     if "claude-code" in engines:
         ui.out("   Abre Claude Code aquí y escribe " + ui.c(AMBER, start) + ":")
         ui.out(ui.c(DIM, "     $ ") + "claude")
