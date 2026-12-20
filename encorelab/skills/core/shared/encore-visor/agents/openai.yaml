@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Visor"
+  short_description: "Documenta a interface do sistema legado a partir de screenshots"
+policy:
+  allow_implicit_invocation: false

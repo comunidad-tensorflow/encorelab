@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Pricing Advisor"
+  short_description: "Conduz uma entrevista de seis perguntas sobre o software e o jeito de …"
+policy:
+  allow_implicit_invocation: false

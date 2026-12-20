@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Scout"
+  short_description: "Interpreta los hechos deterministas del repositorio (facts"
+policy:
+  allow_implicit_invocation: false

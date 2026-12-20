@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Detective"
+  short_description: "Extrae el porqué del sistema: reglas de negocio implícitas, máquinas d"
+policy:
+  allow_implicit_invocation: false

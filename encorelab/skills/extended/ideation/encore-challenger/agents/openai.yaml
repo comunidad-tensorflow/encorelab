@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Challenger"
+  short_description: "Agente Challenger do Ideation Team"
+policy:
+  allow_implicit_invocation: false

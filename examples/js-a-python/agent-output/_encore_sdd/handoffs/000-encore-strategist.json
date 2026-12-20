@@ -1,0 +1,13 @@
+{
+  "schema": "encorelab.handoff/1",
+  "agent": "encore-strategist",
+  "phase": "preflight",
+  "status": "completed",
+  "summary": "Brief acordado: ola 1, ruta shift (JS → Python), re-ingeniería, sin UI, Fiscales en modo single.",
+  "artifacts": ["_encore_sdd/brief.md", ".encorelab/brief.json"],
+  "verification": {"command": "encorelab brief validate", "result": "passed", "evidence": "brief válido"},
+  "open_questions": [],
+  "risks": ["Sin tests en el legado: la paridad es la única red de seguridad"],
+  "unresolved": [],
+  "next": {"agent": "encore-scout", "reason": "brief validado; empieza el Forge"}
+}

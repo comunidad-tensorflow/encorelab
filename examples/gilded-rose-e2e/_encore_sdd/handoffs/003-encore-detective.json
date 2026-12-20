@@ -1,0 +1,7 @@
+{"schema":"encorelab.handoff/1","agent":"encore-detective","phase":"interpretacion","status":"completed",
+"summary":"7 claims: requisitos vs código. Conjured pedido y no implementado (⛔), tope 50 no garantizado, Sulfuras=80 no garantizado.",
+"artifacts":["_encore_sdd/domain.md","_encore_sdd/claims/encore-detective.jsonl"],
+"claims_file":"_encore_sdd/claims/encore-detective.jsonl","claims_added":7,
+"verification":{"command":"encorelab verify --stamp","result":"passed","evidence":"31 claims ok"},
+"open_questions":["¿Conjured en este ciclo o en el ciclo 2?","¿Puede ingresar un artículo con quality > 50?","¿El proceso corre una vez por día?"],
+"risks":[],"unresolved":[],"next":{"agent":"encore-cartographer","reason":"arquitectura as-is"}}

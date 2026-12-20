@@ -1,0 +1,7 @@
+{
+  "name": "pedidos-legado",
+  "version": "3.4.2",
+  "description": "Sistema de pedidos (legado, 2014). Sin dependencias.",
+  "main": "cli.js",
+  "scripts": { "start": "node cli.js" }
+}

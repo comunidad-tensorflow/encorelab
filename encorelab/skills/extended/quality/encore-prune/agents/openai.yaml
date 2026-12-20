@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Prune"
+  short_description: "Remoção de código morto: só remove o que provar ser morto (sem referên…"
+policy:
+  allow_implicit_invocation: false

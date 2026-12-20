@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Explorer"
+  short_description: "Agente Explorer do Ideation Team"
+policy:
+  allow_implicit_invocation: false

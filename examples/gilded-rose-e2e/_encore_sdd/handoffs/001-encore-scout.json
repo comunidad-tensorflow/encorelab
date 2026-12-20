@@ -1,0 +1,7 @@
+{"schema":"encorelab.handoff/1","agent":"encore-scout","phase":"reconocimiento","status":"completed",
+"summary":"8 claims (6 🟢, 1 🟡, 1 🔴). Biblioteca JS de un módulo; tests sin valor; texttest como golden master. El kernel rechazó 2 evidencias con rango de líneas inexistente; corregidas.",
+"artifacts":["_encore_sdd/inventory.md","_encore_sdd/claims/encore-scout.jsonl"],
+"claims_file":"_encore_sdd/claims/encore-scout.jsonl","claims_added":8,
+"verification":{"command":"encorelab verify --stamp","result":"passed","evidence":"8 claims · 9 evidencias ok"},
+"open_questions":["¿Qué sistema llama a updateQuality y cada cuánto?"],"risks":[],"unresolved":[],
+"next":{"agent":"encore-archaeologist","reason":"unidad: inventario (src/gilded_rose.js)"}}

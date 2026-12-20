@@ -1,0 +1,58 @@
+{
+  "schema": "encorelab.brief/1",
+  "project": "gilded-rose",
+  "objective": "Migrar el inventario de Gilded Rose de JavaScript a Python 3 sin cambiar su comportamiento, para que el equipo pueda mantenerlo y luego agregar los artículos Conjured con seguridad.",
+  "wave": 1,
+  "route": "shift",
+  "decision": {
+    "choice": "reengineer",
+    "why": "Las reglas de calidad son el valor del sistema y están en uso; se conservan y se cambia el lenguaje.",
+    "criteria": {
+      "business_logic": "Probada en producción, pero enredada en ifs anidados.",
+      "documentation": "Hay un documento de requisitos de 2006 (inputs/); el código es la verdad.",
+      "operational_risk": "Medio: la calidad define el precio de venta.",
+      "budget_time": "Una semana; mejoras en un segundo ciclo."
+    }
+  },
+  "goals": [
+    "Mismo comportamiento día a día para todos los artículos",
+    "Código legible por artículo",
+    "Red de seguridad de paridad antes de tocar nada"
+  ],
+  "success_metrics": [
+    "Paridad 100 % legado ↔ Python (texttest 30 días + casos borde)",
+    "Complejidad por función menor que el legado",
+    "0 lagunas bloqueantes sin decisión"
+  ],
+  "constraints": [
+    "Python 3.9+, solo biblioteca estándar",
+    "No modificar la clase Item (requisito del goblin)",
+    "El legado no se toca"
+  ],
+  "non_goals": [
+    "Implementar Conjured en este ciclo (va al ciclo 2 con /encoreloop evolve)"
+  ],
+  "ui": false,
+  "branding": "keep",
+  "target_stack": "Python 3 (biblioteca estándar)",
+  "target_path": "_encore_next",
+  "reviewers": {
+    "mode": "dual",
+    "critic": "claude",
+    "cross": "codex",
+    "optimizer": "codex",
+    "sample": 20,
+    "max_rounds": 1
+  },
+  "odd": {
+    "tdd": true,
+    "runner": "python3 -m unittest discover -s _encore_next/tests",
+    "slice_lines": 400
+  },
+  "pre_mortem": [],
+  "ownership": [],
+  "stakeholders": [
+    "Allison (dueña de la posada)",
+    "Leeroy (desarrollador original, se fue)"
+  ]
+}

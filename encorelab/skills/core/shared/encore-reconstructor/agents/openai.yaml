@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Reconstructor"
+  short_description: "Gera um plano de reconstrução bottom-up a partir das specs do EncoreLab …"
+policy:
+  allow_implicit_invocation: false

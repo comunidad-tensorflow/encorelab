@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "encorelab.state/2",
+  "title": "Estado del pipeline EncoreLab",
+  "type": "object",
+  "required": ["schema", "version", "phase", "output_folder"],
+  "properties": {
+    "schema": {"const": "encorelab.state/2"},
+    "version": {"type": "string"},
+    "project": {"type": "string"}, "user_name": {"type": "string"},
+    "chat_language": {"type": "string"}, "doc_language": {"type": "string"},
+    "doc_level": {"enum": ["esencial", "completo", "detallado"]},
+    "answer_mode": {"enum": ["chat", "file"]},
+    "output_folder": {"type": "string"}, "forward_folder": {"type": "string"},
+    "engines": {"type": "array", "items": {"type": "string"}},
+    "phase": {"enum": ["init", "reconocimiento", "excavacion", "interpretacion", "generacion", "revision", "concluido"]},
+    "completed": {"type": "array", "items": {"type": "string"}},
+    "specs": {"type": "object", "properties": {
+      "granularity": {"enum": ["module", "use-case", "endpoint", "hybrid", "feature", "custom", null]},
+      "custom_folders": {"type": "array"}, "decided_at": {"type": ["string", "null"]}}},
+    "checkpoints": {"type": "object"},
+    "events": {"type": "array", "items": {"type": "object", "required": ["at", "type"]}}
+  }
+}

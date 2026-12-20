@@ -1,0 +1,158 @@
+# Manual de uso · EncoreLab
+
+Guía práctica para correr EncoreLab sobre un sistema real con Claude Code (y Codex como segundo fiscal). Para el
+porqué del framework, lee `entregables/EncoreLab-explicado.md`.
+
+## 0. Antes de empezar (10 minutos)
+
+| Necesitas | Para qué | Cómo comprobarlo |
+|---|---|---|
+| Python ≥ 3.9 | El kernel `encorelab` | `python3 --version` |
+| Claude Code con sesión iniciada | Los agentes y el fiscal A | `claude` abre sin pedir login · `claude -p "hola"` responde |
+| Codex CLI con sesión iniciada (opcional) | Fiscal B (cruzado y optimizador) | `codex exec --skip-git-repo-check "hola"` responde |
+| git en el legado | Red de seguridad | `git status` limpio antes de empezar |
+| node, java, etc. (opcional) | Correr el legado en la paridad | el comando con que se ejecuta el sistema |
+
+Trabaja sobre **una copia** del sistema o una rama nueva. EncoreLab no modifica el legado, pero así comparas con
+`git diff` al final.
+
+```bash
+pipx install encorelab                 # o: uv tool install encorelab · sin instalar: uvx encorelab init
+cd /ruta/al/sistema
+git init -q 2>/dev/null; git add -A; git commit -qm "legado" || true
+encorelab init                         # asistente en modo texto
+```
+
+El asistente pregunta en seis pasos: proyecto, empresa (rubro, país, objetivo), modelo primario, modelo secundario
+opcional, nivel (`ligero` · `completo` · `detallado`) y modo (paso a paso o piloto automático). Luego crea
+`.encorelab/` (estado, config, manifiesto y `setup.json`), copia 25 agentes a `.claude/skills/` y `.agents/skills/`,
+añade un bloque a `CLAUDE.md` y `AGENTS.md` (sin borrar lo tuyo), activa el hook que bloquea escrituras fuera de las
+carpetas de EncoreLab y deja `_encore_sdd/inputs/contexto.md` para el primer agente. Para todos los agentes (91),
+responde que sí a los extendidos. Sin preguntas (scripts, CI):
+`encorelab init --yes --project mi-sistema --primary claude --secondary codex --level completo`.
+
+**Confianza de cada dato:** 🟢 **Firme** (el kernel comprobó la evidencia) · 🟡 **Al ojímetro** (deducido) ·
+🔴 **Cacho** (falta información; lo responde una persona).
+
+**Piloto automático:** escribe `/encoreauto` en vez de `/encorelab`. Confirmas el brief una vez y el ciclo corre
+solo; se detiene únicamente si hay un cacho bloqueante, una compuerta rechaza dos veces o la paridad falla. Al final
+te muestra lo que decidió por ti.
+
+## 1. Acto 0 · `/encorelab` (brief)
+
+Abre `claude` en la carpeta y escribe `/encorelab`. La Brújula hace **dos rondas cortas** de preguntas:
+
+1. Objetivo del ciclo, ola (1 eficiencia · 2 mejor calidad · 3 sistema nuevo) y 2-3 métricas de éxito.
+2. Re-ingeniería o crear desde cero (cuatro criterios), ruta (`forge` · `shift` · `rebuild`), si hay interfaz y qué
+   hacer con la marca (`keep` · `evolve` · `new`), stack deseado, Fiscales (detecta `claude`/`codex`) y TDD.
+
+Ten a mano lo que el código no cuenta: capturas de pantalla, dump de la base de datos, documentos, quién conoce las
+reglas. Van a `_encore_sdd/inputs/`. Puedes responder por audio (dictado) si te acomoda.
+
+Resultado: `.encorelab/brief.json` validado por el kernel y `_encore_sdd/brief.md`, una página para el negocio.
+
+## 2. Acto I · `/encoreforge` (entender con evidencia)
+
+Corre solo, fase por fase, y para cuando te necesita:
+
+| Fase | Agente | Te pregunta |
+|---|---|---|
+| Reconocimiento | El Sapo (Scout) | nivel de documentación y cómo organizar las specs |
+| Excavación | El Viejo (Archaeologist) | nada; si el sistema es grande, ofrece pausar (`/clear` y `/encorelab` retoma) |
+| Interpretación | El Sabueso + El Topógrafo (+ El Copuchento si hay UI) | nada |
+| Generación | El Escribano | nada |
+| Revisión | Los Fiscales | responder los cachos 🔴 y aceptar o rechazar las propuestas del optimizador |
+
+Cada fase cierra con `encorelab state advance`, que **rechaza** la transición si falta un artefacto, el handoff es
+inválido o hay claims 🟢 sin evidencia real. Si ves "transición rechazada", lee las razones: son la lista de tareas.
+
+Lo que obtienes en `_encore_sdd/`: `inventory.md`, `code-analysis.md`, `domain.md`, `architecture.md`,
+`units/<unidad>/requirements.md` (prosa + bloque verificado), `questions.md`, `confidence-report.md`,
+`fiscales-report.md`.
+
+### Los Fiscales, en concreto
+
+```bash
+encorelab review pack                               # muestra estratificada de 20 claims (configurable en el brief)
+encorelab review run --engine codex --role critic   # fiscal cruzado
+encorelab review reconcile --apply                  # acuerdo, alucinación, disputas → reclasifica
+encorelab review run --engine codex --role optimizer
+encorelab review decide P-001 accept                # tú decides cada propuesta
+```
+
+El fiscal A es la sesión de Claude Code (o `--engine claude`, que usa `claude -p`). Si no hay segundo proveedor,
+el brief usa `single` o `cross: human`. Los comandos de cada engine se cambian en `.encorelab/config.json` →
+`review_engines`.
+
+## 3. Acto II · `/encoreshift` (decidir la versión nueva)
+
+El Maestro solo trabaja sobre lo auditado. Te pide tres decisiones: **stack** (recomienda uno y dos alternativas),
+**estrategia de migración** (Strangler Fig, Big Bang, Parallel Run, Branch by Abstraction) y **carpeta** de la nueva
+versión (por defecto `_encore_next/`). Produce `target/architecture.md`, `stack.md`, `migration.md`, `adrs/`,
+`ownership.md` (IA, humano o híbrido) y `plan.md`, que es el contrato con EncoreBuild.
+
+En ruta `shift` también deja los escenarios de paridad en `_encore_sdd/migration/parity.json`, que deben pasar
+contra el legado **antes** de escribir código nuevo: `encorelab parity --side legacy`.
+
+## 4. Acto III · `/encorecraft` (solo si hay interfaz)
+
+El Copuchento escribe el `ux-brief.md` (tareas, recorridos antes y después, qué hace la IA y qué la persona) y
+El Vitrinero aplica el método frontend-design de Anthropic: plan de diseño, tokens, prototipo navegable en
+`target/design/prototype/index.html` y autocrítica con capturas. Tú eliges la dirección antes de construir.
+
+## 5. Acto IV · `/encorebuild` (construir por partes)
+
+Un documento ODD por paquete del plan (`encorelab odd new "<paquete>"`). Cada tarea cita claims y criterio de
+aceptación, y solo se marca `[x]` con evidencia: el comando que corrió y su resultado. Con TDD, el test va primero.
+
+```bash
+encorelab odd check     # ninguna tarea marcada sin evidencia, claims citadas existen
+encorelab parity        # legado ↔ nueva versión
+encorelab quality       # antes vs. después → quality-report.md
+encorelab review delivery --engine codex   # el segundo modelo revisa el código nuevo contra las claims
+```
+
+La fase `entrega` exige ODD íntegro y, en `shift`, paridad en verde. Cierra con `delivery-report.md` y el veredicto
+de Los Fiscales.
+
+## 6. Encore · `/encoreloop`
+
+| Modo | Para qué |
+|---|---|
+| `check` | El legado cambió: `encorelab verify` muestra qué claims se desplazaron o rompieron |
+| `fiscales` | Otra ronda de revisión dual sin abrir un ciclo |
+| `evolve` | Nuevo ciclo: archiva el actual en `.encorelab/cycles/NN/` y abre el preflight. Con `reuse_forge: true` en el brief salta directo a arquitectura si las claims siguen verificadas |
+
+## 7. Comandos de terminal (sin agente)
+
+| Comando | Qué hace |
+|---|---|
+| `encorelab state show` | fase, ruta, plan y qué falta para cerrar |
+| `encorelab facts` · `slice <módulo>` | hechos deterministas · recorte por módulo |
+| `encorelab claims list --confidence cacho` | cachos abiertos |
+| `encorelab claims answer <id> --confidence firme --note "…"` | responder un cacho |
+| `encorelab usage --claude` | costo: tiempo por fase, llamadas y tokens (incluye Claude Code) |
+| `encorelab verify --stamp` · `metrics` · `render` | verificar, medir, regenerar specs |
+| `encorelab brief validate` · `odd check` · `parity` · `quality` | compuertas a mano |
+| `encorelab loop status` | ciclos y métricas por ciclo |
+| `encorelab export plugin` · `export claude-ai` | empaquetar para Claude Code o claude.ai/API |
+| `encorelab agents status` · `uninstall` | manifiesto · desinstalar (conserva lo que tú editaste) |
+
+## 8. Permitir escribir fuera de las carpetas de EncoreLab
+
+Solo tú editas `.encorelab/config.json`:
+
+```json
+{"version": 1, "allowLegacyEdits": true, "allowedPaths": ["src/nuevo-modulo/**"]}
+```
+
+## 9. Problemas frecuentes
+
+| Síntoma | Causa y solución |
+|---|---|
+| `transición rechazada: falta informe de verificación` | Corre `encorelab verify --stamp` antes de `state advance` |
+| `evidence_missing` en una claim | La cita apunta a líneas que no existen: el agente se equivocó. Corrige la cita o baja la claim a 🟡 |
+| `modo Fiscales dual: solo 1 fiscal` | Falta correr el segundo fiscal o `review reconcile` |
+| `codex` o `claude -p` no responde | Sesión vencida: `codex login` / `claude` y vuelve a iniciar sesión |
+| El hook bloquea una escritura | Es lo esperado fuera de `_encore_*`; autoriza la ruta en `config.json` si corresponde |
+| Contexto del modelo degradado en sistemas grandes | `/clear` y `/encorelab`: el estado y las claims están en disco |

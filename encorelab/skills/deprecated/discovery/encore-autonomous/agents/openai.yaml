@@ -1,0 +1,3 @@
+interface:
+  display_name: "EncoreLab Autonomous"
+  short_description: "Modo autônomo do EncoreLab: roda a sequência completa de agentes do /rev…"

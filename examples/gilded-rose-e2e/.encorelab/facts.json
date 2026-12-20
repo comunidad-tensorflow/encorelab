@@ -1,0 +1,136 @@
+{
+  "schema": "encorelab.facts/1",
+  "encorelab_version": "1.0.0",
+  "generated_at": "2026-12-19T17:03:14+00:00",
+  "project_root": ".",
+  "git": {
+    "commits": 1,
+    "first_commit": "2026-12-19T14:01:56-03:00",
+    "last_commit": "2026-12-19T14:01:56-03:00",
+    "authors": 1,
+    "head": "ee5b2d7"
+  },
+  "totals": {
+    "files": 7,
+    "code_files": 1,
+    "test_files": 2,
+    "loc": 3788,
+    "bytes": 138398
+  },
+  "languages": [
+    {
+      "name": "JavaScript",
+      "files": 3,
+      "loc": 104,
+      "kind": "code"
+    },
+    {
+      "name": "JSON",
+      "files": 2,
+      "loc": 3637,
+      "kind": "config"
+    },
+    {
+      "name": "Markdown",
+      "files": 1,
+      "loc": 47,
+      "kind": "other"
+    }
+  ],
+  "primary_language": "JavaScript",
+  "manifests": [
+    {
+      "path": "package.json",
+      "manager": "npm",
+      "dependencies": [
+        {
+          "name": "jest",
+          "version": "^29.7.0",
+          "scope": "dev"
+        }
+      ]
+    }
+  ],
+  "external_imports": [],
+  "entry_points": [],
+  "database_hints": [],
+  "test_summary": {
+    "files": 2,
+    "frameworks": [
+      "jest"
+    ],
+    "ratio": 2.0
+  },
+  "modules": [
+    {
+      "name": "src",
+      "path": "src",
+      "file_count": 1,
+      "loc": 67,
+      "files": [
+        "src/gilded_rose.js"
+      ],
+      "depends_on": [],
+      "depended_by": []
+    }
+  ],
+  "module_edges": [],
+  "organization_suggestion": {
+    "granularity": "feature",
+    "rationale": "Sin señal clara; organizar por features descubiertas por el agente.",
+    "signals": [],
+    "features": []
+  },
+  "files": [
+    {
+      "path": ".gitignore",
+      "bytes": 15,
+      "lang": null
+    },
+    {
+      "path": "README.md",
+      "bytes": 941,
+      "lang": "Markdown",
+      "sha256": "9a2449f4922476f0",
+      "loc": 47
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 133448,
+      "lang": "JSON",
+      "sha256": "62d3bbf4ed6c0772",
+      "loc": 3608
+    },
+    {
+      "path": "package.json",
+      "bytes": 725,
+      "lang": "JSON",
+      "sha256": "7906a3cb3a11873c",
+      "loc": 29
+    },
+    {
+      "path": "src/gilded_rose.js",
+      "bytes": 2044,
+      "lang": "JavaScript",
+      "sha256": "c0c6e9216b06d51a",
+      "loc": 67,
+      "test": false
+    },
+    {
+      "path": "test/gilded_rose.test.js",
+      "bytes": 277,
+      "lang": "JavaScript",
+      "sha256": "281ee2a44e51cbd7",
+      "loc": 9,
+      "test": true
+    },
+    {
+      "path": "test/texttest_fixture.js",
+      "bytes": 948,
+      "lang": "JavaScript",
+      "sha256": "dc4c7ae839efbbb5",
+      "loc": 28,
+      "test": true
+    }
+  ]
+}

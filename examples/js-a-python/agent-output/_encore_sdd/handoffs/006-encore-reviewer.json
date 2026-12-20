@@ -1,0 +1,28 @@
+{
+  "schema": "encorelab.handoff/1",
+  "agent": "encore-reviewer",
+  "phase": "revision",
+  "status": "completed",
+  "summary": "Revisadas 27 claims; añadida 1 (tope de descuento sin efecto). Respondida C-pricing-010; C-orders-008 sigue abierta y bloquea la migración del aprobador.",
+  "artifacts": [
+    "_encore_sdd/confidence-report.md",
+    "_encore_sdd/questions.md",
+    "_encore_sdd/claims/encore-reviewer.jsonl"
+  ],
+  "verification": {
+    "command": "encorelab verify --stamp",
+    "result": "passed",
+    "evidence": "encorelab verify --stamp: 0 violaciones"
+  },
+  "open_questions": [
+    "¿Quién puede aprobar pedidos sobre 1.000.000 CLP?"
+  ],
+  "risks": [],
+  "unresolved": [],
+  "next": {
+    "agent": "encore-architect",
+    "reason": "specs auditadas; ruta shift → /encoreshift"
+  },
+  "claims_file": "_encore_sdd/claims/encore-reviewer.jsonl",
+  "claims_added": 1
+}

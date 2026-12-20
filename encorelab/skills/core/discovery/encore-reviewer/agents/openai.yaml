@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Reviewer"
+  short_description: "Auditor independiente: vuelve al código para confirmar o bajar claims,"
+policy:
+  allow_implicit_invocation: false

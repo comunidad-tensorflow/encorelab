@@ -1,0 +1,3 @@
+interface:
+  display_name: "EncoreLab Forward"
+  short_description: "Orquestrador do ciclo forward do EncoreLab: detecta o estágio da feature…"

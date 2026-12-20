@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Cartographer"
+  short_description: "Sintetiza hechos y claims en la vista arquitectónica: C4, ERD, integra"
+policy:
+  allow_implicit_invocation: false

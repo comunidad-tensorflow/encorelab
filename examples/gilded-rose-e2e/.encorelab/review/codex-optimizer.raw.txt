@@ -1,0 +1,126 @@
+[
+  {
+    "title": "Automatizar la comparación de paridad",
+    "problem": "El test existente falla y el fixture no tiene una salida esperada versionada que proteja la migración.",
+    "proposal": "Ejecutar el fixture JavaScript sin modificar el legado, conservar su salida como referencia y comparar automáticamente la versión Python mediante unittest y difflib de la biblioteca estándar.",
+    "wave": 1,
+    "effort": "M",
+    "benefit": "Detecta diferencias observables durante la migración con una referencia reproducible.",
+    "risk": "Los nueve ejemplos no cubren todos los límites; la referencia debe conservar también el comportamiento actual de Conjured.",
+    "claims": ["C-proyecto-002", "C-proyecto-003", "C-proyecto-004"],
+    "ownership": "hybrid"
+  },
+  {
+    "title": "Proteger los límites y el orden diario",
+    "problem": "Las reglas combinan ajustes de quality con un descuento intermedio de sellIn; cambiar el orden altera el vencimiento y los incrementos.",
+    "proposal": "Agregar pruebas de caracterización por tipo con sellIn en -1, 0, 1, 5, 6, 10 y 11, y quality en 0, 1, 49 y 50. Verificar los resultados contra el legado y cubrir varios días consecutivos.",
+    "wave": 2,
+    "effort": "M",
+    "benefit": "Protege los puntos donde es más fácil introducir diferencias de comportamiento.",
+    "risk": "Una expectativa deducida de la intención del negocio puede contradecir el comportamiento existente; debe prevalecer la evidencia del legado durante la migración.",
+    "claims": ["C-inventario-004", "C-inventario-007", "C-inventario-008", "C-inventario-009", "C-inventario-011"],
+    "ownership": "ai"
+  },
+  {
+    "title": "Verificar identidad y mutación de los objetos",
+    "problem": "Comparar únicamente valores no detecta una implementación que sustituya los objetos o devuelva otra lista.",
+    "proposal": "Incluir pruebas Python que comprueben con identidad de objetos que updateQuality devuelve la lista original y modifica sus mismos Item, manteniendo intacta la clase Item.",
+    "wave": 2,
+    "effort": "S",
+    "benefit": "Conserva el contrato de uso para consumidores que mantienen referencias al inventario.",
+    "risk": "Reconstruir objetos para simplificar la implementación rompería este contrato aunque los valores finales coincidan.",
+    "claims": ["C-inventario-002", "C-proyecto-006"],
+    "ownership": "ai"
+  },
+  {
+    "title": "Separar reglas en la implementación Python",
+    "problem": "Los nombres repetidos y los condicionales profundamente anidados encarecen incorporar nuevos artículos.",
+    "proposal": "En la nueva versión, centralizar los nombres especiales y extraer funciones de actualización por tipo fuera de Item, conservando la comparación exacta, la regla normal por defecto y el orden observable de operaciones.",
+    "wave": 2,
+    "effort": "M",
+    "benefit": "Reduce los lugares que habrá que modificar para incorporar Conjured.",
+    "risk": "La reorganización puede alterar límites o introducir reconocimiento por prefijos; debe quedar protegida por las pruebas de paridad.",
+    "claims": ["C-inventario-015", "C-proyecto-005", "C-inventario-013", "C-proyecto-009"],
+    "ownership": "ai"
+  },
+  {
+    "title": "Caracterizar entradas sin validación",
+    "problem": "Item acepta valores sin validar; imponer restricciones nuevas durante la traducción podría cambiar comportamientos existentes.",
+    "proposal": "Caracterizar valores numéricos fuera del rango habitual y nombres no reconocidos, incluidos nombres especiales con variaciones. Documentar qué entradas quedan cubiertas por la paridad sin agregar validaciones ni normalizaciones a Item.",
+    "wave": 2,
+    "effort": "M",
+    "benefit": "Evita correcciones involuntarias y hace explícitos los límites comprobados de compatibilidad.",
+    "risk": "Python y JavaScript pueden diferir ante tipos inesperados; cualquier diferencia deberá exponerse y resolverse explícitamente.",
+    "claims": ["C-inventario-001", "C-inventario-013", "C-inventario-010"],
+    "ownership": "hybrid"
+  },
+  {
+    "title": "Preparar Conjured como cambio posterior",
+    "problem": "Conjured se procesa actualmente como artículo normal y el fixture reconoce esa limitación; corregirlo durante la migración rompería la paridad.",
+    "proposal": "Definir y aprobar por separado el reconocimiento de Conjured, su degradación y sus límites mediante ejemplos de aceptación. Implementarlo únicamente después de cerrar la paridad, como una ampliación de las reglas externas a Item.",
+    "wave": 3,
+    "effort": "M",
+    "benefit": "Permite agregar la funcionalidad con expectativas verificables y distinguir sus cambios de las diferencias de migración.",
+    "risk": "Las afirmaciones disponibles no especifican el comportamiento deseado de Conjured; requiere una decisión humana antes de implementarlo.",
+    "claims": ["C-proyecto-004", "C-inventario-013", "C-proyecto-009"],
+    "ownership": "hybrid"
+  }
+]
+
+--- stderr ---
+encimiento y los incrementos.",
+    "proposal": "Agregar pruebas de caracterización por tipo con sellIn en -1, 0, 1, 5, 6, 10 y 11, y quality en 0, 1, 49 y 50. Verificar los resultados contra el legado y cubrir varios días consecutivos.",
+    "wave": 2,
+    "effort": "M",
+    "benefit": "Protege los puntos donde es más fácil introducir diferencias de comportamiento.",
+    "risk": "Una expectativa deducida de la intención del negocio puede contradecir el comportamiento existente; debe prevalecer la evidencia del legado durante la migración.",
+    "claims": ["C-inventario-004", "C-inventario-007", "C-inventario-008", "C-inventario-009", "C-inventario-011"],
+    "ownership": "ai"
+  },
+  {
+    "title": "Verificar identidad y mutación de los objetos",
+    "problem": "Comparar únicamente valores no detecta una implementación que sustituya los objetos o devuelva otra lista.",
+    "proposal": "Incluir pruebas Python que comprueben con identidad de objetos que updateQuality devuelve la lista original y modifica sus mismos Item, manteniendo intacta la clase Item.",
+    "wave": 2,
+    "effort": "S",
+    "benefit": "Conserva el contrato de uso para consumidores que mantienen referencias al inventario.",
+    "risk": "Reconstruir objetos para simplificar la implementación rompería este contrato aunque los valores finales coincidan.",
+    "claims": ["C-inventario-002", "C-proyecto-006"],
+    "ownership": "ai"
+  },
+  {
+    "title": "Separar reglas en la implementación Python",
+    "problem": "Los nombres repetidos y los condicionales profundamente anidados encarecen incorporar nuevos artículos.",
+    "proposal": "En la nueva versión, centralizar los nombres especiales y extraer funciones de actualización por tipo fuera de Item, conservando la comparación exacta, la regla normal por defecto y el orden observable de operaciones.",
+    "wave": 2,
+    "effort": "M",
+    "benefit": "Reduce los lugares que habrá que modificar para incorporar Conjured.",
+    "risk": "La reorganización puede alterar límites o introducir reconocimiento por prefijos; debe quedar protegida por las pruebas de paridad.",
+    "claims": ["C-inventario-015", "C-proyecto-005", "C-inventario-013", "C-proyecto-009"],
+    "ownership": "ai"
+  },
+  {
+    "title": "Caracterizar entradas sin validación",
+    "problem": "Item acepta valores sin validar; imponer restricciones nuevas durante la traducción podría cambiar comportamientos existentes.",
+    "proposal": "Caracterizar valores numéricos fuera del rango habitual y nombres no reconocidos, incluidos nombres especiales con variaciones. Documentar qué entradas quedan cubiertas por la paridad sin agregar validaciones ni normalizaciones a Item.",
+    "wave": 2,
+    "effort": "M",
+    "benefit": "Evita correcciones involuntarias y hace explícitos los límites comprobados de compatibilidad.",
+    "risk": "Python y JavaScript pueden diferir ante tipos inesperados; cualquier diferencia deberá exponerse y resolverse explícitamente.",
+    "claims": ["C-inventario-001", "C-inventario-013", "C-inventario-010"],
+    "ownership": "hybrid"
+  },
+  {
+    "title": "Preparar Conjured como cambio posterior",
+    "problem": "Conjured se procesa actualmente como artículo normal y el fixture reconoce esa limitación; corregirlo durante la migración rompería la paridad.",
+    "proposal": "Definir y aprobar por separado el reconocimiento de Conjured, su degradación y sus límites mediante ejemplos de aceptación. Implementarlo únicamente después de cerrar la paridad, como una ampliación de las reglas externas a Item.",
+    "wave": 3,
+    "effort": "M",
+    "benefit": "Permite agregar la funcionalidad con expectativas verificables y distinguir sus cambios de las diferencias de migración.",
+    "risk": "Las afirmaciones disponibles no especifican el comportamiento deseado de Conjured; requiere una decisión humana antes de implementarlo.",
+    "claims": ["C-proyecto-004", "C-inventario-013", "C-proyecto-009"],
+    "ownership": "hybrid"
+  }
+]
+tokens used
+4,169

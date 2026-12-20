@@ -1,0 +1,7 @@
+{"schema":"encorelab.handoff/1","agent":"encore-archaeologist","phase":"excavacion","status":"completed",
+"summary":"Unidad inventario: 16 claims (14 🟢, 2 🟡) con evidencia línea a línea. Hallazgo no obvio: Aged Brie sube el doble tras la fecha y Backstage con sellIn 0 sube 3 y cae a 0 el mismo día.",
+"artifacts":["_encore_sdd/code-analysis.md","_encore_sdd/flowcharts/inventario.md","_encore_sdd/claims/encore-archaeologist.jsonl"],
+"claims_file":"_encore_sdd/claims/encore-archaeologist.jsonl","claims_added":16,
+"verification":{"command":"encorelab verify --stamp","result":"passed","evidence":"24 claims · 38 evidencias ok"},
+"open_questions":[],"risks":[],"unresolved":[],
+"next":{"agent":"encore-detective","reason":"contrastar con los requisitos de inputs/"}}

@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Sync"
+  short_description: "Convergência pós-coding do EncoreLab: destila a feature entregue num ade…"
+policy:
+  allow_implicit_invocation: false

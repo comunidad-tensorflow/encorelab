@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "encorelab.claim/1",
+  "title": "Claim de EncoreLab",
+  "type": "object",
+  "required": ["id", "unit", "kind", "statement", "confidence", "source_agent"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^C-[A-Za-z0-9_.\\-]+-\\d{3,}$"},
+    "unit": {"type": "string"},
+    "kind": {"enum": ["business_rule", "requirement", "nfr", "entity", "function", "flow", "state_machine", "permission", "integration", "decision", "debt", "contract", "ui", "data", "other"]},
+    "statement": {"type": "string", "minLength": 8},
+    "confidence": {"enum": ["confirmed", "inferred", "gap"]},
+    "source_agent": {"type": "string"},
+    "phase": {"type": ["string", "null"]},
+    "evidence": {"type": "array", "items": {
+      "type": "object", "required": ["path"],
+      "properties": {
+        "path": {"type": "string"},
+        "line_start": {"type": "integer", "minimum": 1},
+        "line_end": {"type": "integer", "minimum": 1},
+        "hash": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+        "kind": {"enum": ["code", "artifact", "git", "user", "external"]},
+        "note": {"type": "string"}}}},
+    "tags": {"type": "array", "items": {"type": "string"}},
+    "question": {"type": "string"},
+    "blocking": {"type": "boolean"},
+    "status": {"enum": ["open", "validated", "rejected", "superseded"]},
+    "created_at": {"type": "string"},
+    "history": {"type": "array"},
+    "attrs": {"type": "object"}
+  },
+  "allOf": [
+    {"if": {"properties": {"confidence": {"const": "gap"}}}, "then": {"required": ["question"]}},
+    {"if": {"properties": {"confidence": {"const": "confirmed"}}}, "then": {"properties": {"evidence": {"minItems": 1}}, "required": ["evidence"]}}
+  ]
+}

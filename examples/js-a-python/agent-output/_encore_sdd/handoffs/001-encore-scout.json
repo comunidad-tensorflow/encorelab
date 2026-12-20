@@ -1,0 +1,27 @@
+{
+  "schema": "encorelab.handoff/1",
+  "agent": "encore-scout",
+  "phase": "reconocimiento",
+  "status": "completed",
+  "summary": "CLI Node.js sin dependencias con tres módulos (pricing, orders, customers) y sin pruebas. Propongo granularidad module.",
+  "artifacts": [
+    "_encore_sdd/inventory.md",
+    "_encore_sdd/claims/encore-scout.jsonl"
+  ],
+  "verification": {
+    "command": "encorelab verify --stamp",
+    "result": "passed",
+    "evidence": "encorelab verify --stamp: 0 violaciones"
+  },
+  "open_questions": [
+    "¿Qué sistemas llaman hoy a este CLI?"
+  ],
+  "risks": [],
+  "unresolved": [],
+  "next": {
+    "agent": "encore-archaeologist",
+    "reason": "unidades: pricing, orders, customers"
+  },
+  "claims_file": "_encore_sdd/claims/encore-scout.jsonl",
+  "claims_added": 4
+}

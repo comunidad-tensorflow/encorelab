@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Plan"
+  short_description: "Esboça a abordagem técnica como delta sobre o legado, gerando roadmap,…"
+policy:
+  allow_implicit_invocation: false

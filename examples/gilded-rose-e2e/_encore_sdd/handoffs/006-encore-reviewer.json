@@ -1,0 +1,7 @@
+{"schema":"encorelab.handoff/1","agent":"encore-reviewer","phase":"revision","status":"completed",
+"summary":"Fiscales duales claude+codex: acuerdo 35% → 70% tras corregir claims compuestas; 0% alucinación; 9 claims a 🟡; 1 laguna nueva (quality fraccionaria); 6 propuestas del optimizador aceptadas.",
+"artifacts":["_encore_sdd/confidence-report.md","_encore_sdd/fiscales-report.md","_encore_sdd/questions.md","_encore_sdd/claims/encore-reviewer.jsonl"],
+"claims_file":"_encore_sdd/claims/encore-reviewer.jsonl","claims_added":1,
+"verification":{"command":"encorelab verify --stamp","result":"passed","evidence":"33 claims ok"},
+"open_questions":["¿quality es siempre entera?","¿Puede ingresar un artículo con quality > 50?"],"risks":[],"unresolved":[],
+"next":{"agent":"encore-architect","reason":"ruta shift → /encoreshift"}}

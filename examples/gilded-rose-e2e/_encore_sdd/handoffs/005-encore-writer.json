@@ -1,0 +1,5 @@
+{"schema":"encorelab.handoff/1","agent":"encore-writer","phase":"generacion","status":"completed",
+"summary":"Specs de inventario con 5 escenarios Gherkin trazados a claims; bloque verificado generado por el kernel.",
+"artifacts":["_encore_sdd/units/inventario/requirements.md","_encore_sdd/units/inventario/design.md"],
+"verification":{"command":"encorelab verify --stamp","result":"passed","evidence":"32 claims ok"},
+"open_questions":[],"risks":[],"unresolved":[],"next":{"agent":"encore-reviewer","reason":"Los Fiscales"}}

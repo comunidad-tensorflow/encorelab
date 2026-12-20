@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab UI Designer"
+  short_description: "Diseña la interfaz de la nueva versión con criterio de estudio (fronte"
+policy:
+  allow_implicit_invocation: false

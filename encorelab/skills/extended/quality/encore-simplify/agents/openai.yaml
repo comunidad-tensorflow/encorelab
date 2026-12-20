@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Simplify"
+  short_description: "Simplificação algorítmica: troca lógica complexa por solução mais simp…"
+policy:
+  allow_implicit_invocation: false

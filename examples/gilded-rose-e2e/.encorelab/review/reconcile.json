@@ -1,0 +1,338 @@
+{
+  "schema": "encorelab.review-reconcile/1",
+  "at": "2026-12-19T17:09:46+00:00",
+  "reviewers": 2,
+  "names": [
+    "claude",
+    "codex"
+  ],
+  "sampled": 20,
+  "judged": 20,
+  "outcomes": {
+    "cross_checked": 10,
+    "overstated": 4,
+    "disputed": 6
+  },
+  "agreement_rate": 0.7,
+  "hallucination_rate": 0.0,
+  "flagged_rate": 0.5,
+  "decisions": [
+    {
+      "claim_id": "C-inventario-009",
+      "declared": "confirmed",
+      "verdicts": {
+        "claude": "supported",
+        "codex": "supported"
+      },
+      "outcome": "cross_checked",
+      "reasons": {
+        "claude": "El extracto lo muestra literalmente.",
+        "codex": "Tras descontar sellIn, la rama de Backstage passes asigna quality menos sí misma cuando sellIn es menor que 0."
+      },
+      "action": null
+    },
+    {
+      "claim_id": "C-proyecto-003",
+      "declared": "confirmed",
+      "verdicts": {
+        "claude": "partial",
+        "codex": "partial"
+      },
+      "outcome": "overstated",
+      "reasons": {
+        "claude": "El fixture imprime los 9 artículos por día; que sea 'el candidato natural' a golden master es una opinión.",
+        "codex": "El fixture imprime los tres campos de nueve artículos por iteración, pero su elección como golden master es una propuesta que el extracto no confirma."
+      },
+      "action": {
+        "to": "inferred",
+        "question": "Fiscales en desacuerdo o con reparos sobre C-proyecto-003: claude: partial — El fixture imprime los 9 artículos por día; que sea 'el candidato natural' a golden master es una opinión. | codex: partial — El fixture imprime los tres campos de nueve artículos por iteración, pero su elección como golden master es una propuesta que el extracto no confirma."
+      }
+    },
+    {
+      "claim_id": "C-inventario-007",
+      "declared": "confirmed",
+      "verdicts": {
+        "claude": "supported",
+        "codex": "supported"
+      },
+      "outcome": "cross_checked",
+      "reasons": {
+        "claude": "El extracto lo muestra literalmente.",
+        "codex": "Las ramas de Aged Brie incrementan quality antes del descuento y nuevamente si sellIn queda negativo, comprobando quality menor que 50 antes de cada incremento."
+      },
+      "action": null
+    },
+    {
+      "claim_id": "C-proyecto-002",
+      "declared": "confirmed",
+      "verdicts": {
+        "claude": "partial",
+        "codex": "partial"
+      },
+      "outcome": "overstated",
+      "reasons": {
+        "claude": "El test con 'fixme' se ve, pero que falla y que no haya salida esperada versionada no está en el extracto.",
+        "codex": "Se muestra un test que espera fixme para un ítem creado como foo y un fixture que imprime estados, pero no se demuestra el fallo, la exclusividad del test ni la ausencia de salidas esperadas versionadas."
+      },
+      "action": {
+        "to": "inferred",
+        "question": "Fiscales en desacuerdo o con reparos sobre C-proyecto-002: claude: partial — El test con 'fixme' se ve, pero que falla y que no haya salida esperada versionada no está en el extracto. | codex: partial — Se muestra un test que espera fixme para un ítem creado como foo y un fixture que imprime estados, pero no se demuestra el fallo, la exclusividad del test ni la ausencia de salidas esperadas versionadas."
+      }
+    },
+    {
+      "claim_id": "C-inventario-011",
+      "declared": "confirmed",
+      "verdicts": {
+        "claude": "supported",
+        "codex": "supported"
+      },
+      "outcome": "cross_checked",
+      "reasons": {
+        "claude": "El extracto lo muestra literalmente.",
+        "codex": "El código descuenta sellIn a todos los nombres salvo Sulfuras después del bloque inicial de quality y antes de comprobar sellIn negativo."
+      },
+      "action": null
+    },
+    {
+      "claim_id": "C-proyecto-006",
+      "declared": "confirmed",
+      "verdicts": {
+        "claude": "supported",
+        "codex": "partial"
+      },
+      "outcome": "disputed",
+      "reasons": {
+        "claude": "El extracto lo muestra literalmente.",
+        "codex": "Los extractos muestran los campos de Item y la devolución de this.items, pero no muestran las mutaciones ni acreditan la ausencia de persistencia o base de datos."
+      },
+      "action": {
+        "to": "inferred",
+        "question": "Fiscales en desacuerdo o con reparos sobre C-proyecto-006: claude: supported — El extracto lo muestra literalmente. | codex: partial — Los extractos muestran los campos de Item y la devolución de this.items, pero no muestran las mutaciones ni acreditan la ausencia de persistencia o base de datos."
+      }
+    },
+    {
+      "claim_id": "C-inventario-004",
+      "declared": "confirmed",
+      "verdicts": {
+        "claude": "supported",
+        "codex": "partial"
+      },
+      "outcome": "disputed",
+      "reasons": {
+        "claude": "El extracto lo muestra literalmente.",
+        "codex": "Ambos descuentos están condicionados a quality mayor que 0, por lo que no siempre suman 2 y pueden producir valores negativos si quality está entre 0 y 1."
+      },
+      "action": {
+        "to": "inferred",
+        "question": "Fiscales en desacuerdo o con reparos sobre C-inventario-004: claude: supported — El extracto lo muestra literalmente. | codex: partial — Ambos descuentos están condicionados a quality mayor que 0, por lo que no siempre suman 2 y pueden producir valores negativos si quality está entre 0 y 1."
+      }
+    },
+    {
+      "claim_id": "C-proyecto-001",
+      "declared": "confirmed",
+      "verdicts": {
+        "claude": "supported",
+        "codex": "partial"
+      },
+      "outcome": "disputed",
+      "reasons": {
+        "claude": "El extracto lo muestra literalmente.",
+        "codex": "El extracto muestra Item y Shop en JavaScript, pero termina en la línea 40 y no demuestra sus exportaciones ni la inexistencia de otros módulos, servidor, CLI o interfaz."
+      },
+      "action": {
+        "to": "inferred",
+        "question": "Fiscales en desacuerdo o con reparos sobre C-proyecto-001: claude: supported — El extracto lo muestra literalmente. | codex: partial — El extracto muestra Item y Shop en JavaScript, pero termina en la línea 40 y no demuestra sus exportaciones ni la inexistencia de otros módulos, servidor, CLI o interfaz."
+      }
+    },
+    {
+      "claim_id": "C-inventario-015",
+      "declared": "confirmed",
+      "verdicts": {
+        "claude": "partial",
+        "codex": "partial"
+      },
+      "outcome": "overstated",
+      "reasons": {
+        "claude": "Hay 8 comparaciones literales de nombre (líneas 15 x2, 17, 24, 38, 42, 43, 45), no 7.",
+        "codex": "Los extractos muestran literales repetidos y cinco niveles de if, pero no acreditan siete comparaciones ni que todo tipo nuevo exija modificar varias ramas."
+      },
+      "action": {
+        "to": "inferred",
+        "question": "Fiscales en desacuerdo o con reparos sobre C-inventario-015: claude: partial — Hay 8 comparaciones literales de nombre (líneas 15 x2, 17, 24, 38, 42, 43, 45), no 7. | codex: partial — Los extractos muestran literales repetidos y cinco niveles de if, pero no acreditan siete comparaciones ni que todo tipo nuevo exija modificar varias ramas."
+      }
+    },
+    {
+      "claim_id": "C-proyecto-004",
+      "declared": "confirmed",
+      "verdicts": {
+        "claude": "supported",
+        "codex": "supported"
+      },
+      "outcome": "cross_checked",
+      "reasons": {
+        "claude": "El extracto lo muestra literalmente.",
+        "codex": "El comentario inmediatamente anterior a Conjured Mana Cake indica que ese artículo todavía no funciona correctamente."
+      },
+      "action": null
+    },
+    {
+      "claim_id": "C-inventario-002",
+      "declared": "confirmed",
+      "verdicts": {
+        "claude": "supported",
+        "codex": "supported"
+      },
+      "outcome": "cross_checked",
+      "reasons": {
+        "claude": "El extracto lo muestra literalmente.",
+        "codex": "El bucle recorre this.items, asigna directamente sus propiedades quality y sellIn bajo las condiciones mostradas y devuelve this.items."
+      },
+      "action": null
+    },
+    {
+      "claim_id": "C-proyecto-005",
+      "declared": "confirmed",
+      "verdicts": {
+        "claude": "supported",
+        "codex": "partial"
+      },
+      "outcome": "disputed",
+      "reasons": {
+        "claude": "El extracto lo muestra literalmente.",
+        "codex": "El método mostrado contiene literales repetidos y cinco niveles de if, pero el extracto no permite afirmar que concentre toda la lógica de negocio del sistema."
+      },
+      "action": {
+        "to": "inferred",
+        "question": "Fiscales en desacuerdo o con reparos sobre C-proyecto-005: claude: supported — El extracto lo muestra literalmente. | codex: partial — El método mostrado contiene literales repetidos y cinco niveles de if, pero el extracto no permite afirmar que concentre toda la lógica de negocio del sistema."
+      }
+    },
+    {
+      "claim_id": "C-inventario-001",
+      "declared": "confirmed",
+      "verdicts": {
+        "claude": "supported",
+        "codex": "supported"
+      },
+      "outcome": "cross_checked",
+      "reasons": {
+        "claude": "El extracto lo muestra literalmente.",
+        "codex": "El constructor asigna directamente name, sellIn y quality sin ejecutar validaciones."
+      },
+      "action": null
+    },
+    {
+      "claim_id": "C-proyecto-009",
+      "declared": "confirmed",
+      "verdicts": {
+        "claude": "supported",
+        "codex": "partial"
+      },
+      "outcome": "disputed",
+      "reasons": {
+        "claude": "El extracto lo muestra literalmente.",
+        "codex": "Se muestran Item, Shop y sus exportaciones, pero no el cuerpo suficiente ni el resto del sistema para descartar otras clases, capas, interfaces o extensiones."
+      },
+      "action": {
+        "to": "inferred",
+        "question": "Fiscales en desacuerdo o con reparos sobre C-proyecto-009: claude: supported — El extracto lo muestra literalmente. | codex: partial — Se muestran Item, Shop y sus exportaciones, pero no el cuerpo suficiente ni el resto del sistema para descartar otras clases, capas, interfaces o extensiones."
+      }
+    },
+    {
+      "claim_id": "C-inventario-006",
+      "declared": "confirmed",
+      "verdicts": {
+        "claude": "supported",
+        "codex": "supported"
+      },
+      "outcome": "cross_checked",
+      "reasons": {
+        "claude": "El extracto lo muestra literalmente.",
+        "codex": "Aged Brie entra en la rama que incrementa quality en 1 cuando su valor es menor que 50."
+      },
+      "action": null
+    },
+    {
+      "claim_id": "C-proyecto-007",
+      "declared": "inferred",
+      "verdicts": {
+        "claude": "supported",
+        "codex": "partial"
+      },
+      "outcome": "disputed",
+      "reasons": {
+        "claude": "package.json solo declara jest en devDependencies.",
+        "codex": "El fragmento declara jest como dependencia de desarrollo, pero no muestra todo package.json ni permite descartar integraciones externas."
+      },
+      "action": null
+    },
+    {
+      "claim_id": "C-inventario-013",
+      "declared": "confirmed",
+      "verdicts": {
+        "claude": "supported",
+        "codex": "supported"
+      },
+      "outcome": "cross_checked",
+      "reasons": {
+        "claude": "El extracto lo muestra literalmente.",
+        "codex": "Las ramas comparan el nombre completo con los literales especiales, por lo que los otros nombres indicados siguen las condiciones de los artículos normales."
+      },
+      "action": null
+    },
+    {
+      "claim_id": "C-inventario-010",
+      "declared": "confirmed",
+      "verdicts": {
+        "claude": "supported",
+        "codex": "supported"
+      },
+      "outcome": "cross_checked",
+      "reasons": {
+        "claude": "El extracto lo muestra literalmente.",
+        "codex": "Las condiciones mostradas excluyen a Sulfuras tanto del descuento de sellIn como de los descuentos de quality inicial y posterior al vencimiento."
+      },
+      "action": null
+    },
+    {
+      "claim_id": "C-inventario-008",
+      "declared": "confirmed",
+      "verdicts": {
+        "claude": "supported",
+        "codex": "supported"
+      },
+      "outcome": "cross_checked",
+      "reasons": {
+        "claude": "El extracto lo muestra literalmente.",
+        "codex": "La rama mostrada aplica un incremento base y dos incrementos adicionales para sellIn menor que 11 y 6 antes de descontarlo, comprobando quality menor que 50 en cada paso."
+      },
+      "action": null
+    },
+    {
+      "claim_id": "C-inventario-005",
+      "declared": "confirmed",
+      "verdicts": {
+        "claude": "partial",
+        "codex": "partial"
+      },
+      "outcome": "overstated",
+      "reasons": {
+        "claude": "El piso de 0 solo vale para quality entera: con 0.5 el descuento deja -0.5; el código no exige enteros.",
+        "codex": "Cada descuento exige quality mayor que 0, pero restar 1 a un valor entre 0 y 1 produce un negativo y el extracto no exige valores enteros."
+      },
+      "action": {
+        "to": "inferred",
+        "question": "Fiscales en desacuerdo o con reparos sobre C-inventario-005: claude: partial — El piso de 0 solo vale para quality entera: con 0.5 el descuento deja -0.5; el código no exige enteros. | codex: partial — Cada descuento exige quality mayor que 0, pero restar 1 a un valor entre 0 y 1 produce un negativo y el extracto no exige valores enteros."
+      }
+    }
+  ],
+  "usage": {
+    "claude": {
+      "engine": "claude"
+    },
+    "codex": {
+      "engine": "codex",
+      "seconds": 28.4,
+      "prompt_chars": 30607
+    }
+  }
+}

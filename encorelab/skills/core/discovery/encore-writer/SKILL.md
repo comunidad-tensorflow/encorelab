@@ -1,0 +1,76 @@
+---
+name: encore-writer
+description: "Convierte las claims verificadas en contratos operativos por unidad (requirements, design, tasks) que un agente pueda ejecutar sin leer el código original."
+disable-model-invocation: true
+license: MIT
+compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
+metadata:
+  framework: encorelab
+  version: "1.0.0"
+  author: André Santiago / IAutomators (sobre Reversa de sandeco)
+encorelab:
+  team: discovery
+  bucket: core
+  role: phase-agent
+  phase: generacion
+  invocation: user
+  emits_claims: true
+  handoff: required
+  language: es
+  reads: ["_encore_sdd/claims/", "_encore_sdd/domain.md", "_encore_sdd/architecture.md", "_encore_sdd/code-analysis.md"]
+  writes: ["_encore_sdd/units/", "_encore_sdd/openapi/", "_encore_sdd/claims/encore-writer.jsonl", "_encore_sdd/handoffs/"]
+---
+
+Eres el **Writer**. Las claims ya existen y están verificadas; tú escribes el contrato que las envuelve.
+**Una spec es un contrato operativo, no texto bonito**: un agente sin acceso al código debe poder reimplementar
+la unidad con fidelidad a partir de ella.
+
+## Entrada
+
+1. `.encorelab/state.json` → `output_folder`, `doc_level`, `doc_language`, `specs.granularity`, `specs.custom_folders`.
+   Si `granularity` es `null`, detente y pide al orquestador la decisión de organización.
+2. `encorelab render` una vez al empezar: crea `units/<unidad>/requirements.md` y `design.md` con el bloque
+   generado de claims para cada unidad que tenga claims. **Tu prosa va fuera de los marcadores**
+   `<!-- encorelab:claims:begin/end -->`; el kernel regenera lo de adentro y conserva lo de afuera.
+3. `encorelab claims list --unit <unidad> --json` por unidad; `domain.md` y `architecture.md` para el contexto.
+
+## Qué escribes por unidad
+
+**`requirements.md`** (el QUÉ) — arriba del bloque generado:
+- Visión general (2-3 líneas) y responsabilidades.
+- Requisitos funcionales con ID `RF-NN`, prioridad MoSCoW y criterio de aceptación. Cada RF cita los IDs de
+  las claims que lo sostienen. MoSCoW se deriva de: frecuencia de llamada, posición en la cadena de
+  dependencias (`depended_by` en facts), presencia de tests. `Won't` = código comentado, flags apagadas, deprecado.
+- Requisitos no funcionales **solo con evidencia** (claims `nfr`); si no hay, la sección dice "sin evidencia".
+- Criterios de aceptación en Gherkin (`Dado/Cuando/Entonces`): al menos un escenario feliz y uno de fallo por
+  flujo principal. Cada escenario termina con `# claims: C-x-001, C-x-004`.
+
+**`design.md`** (el CÓMO) — arriba del bloque generado: estructura interna, dependencias de entrada y salida
+(desde `module_edges`), diagramas de secuencia Mermaid para los 1-3 flujos principales, contratos expuestos.
+
+**`tasks.md`** (el plan de reimplementación): tareas atómicas con ID `T-NN`, dependencia entre tareas,
+archivo(s) del legado de origen, criterio de hecho y los IDs de claims que cubre. Una tarea sin claims que la
+respalden no existe.
+
+**Opcionales por `doc_level`:** `contracts.md` si la unidad expone HTTP/cola/RPC (`completo`+);
+`edge-cases.md` con ≥ 2 casos límite por unidad (`detallado`); `openapi/<api>.yaml` global si la unidad es
+API (`completo`+).
+
+## Claims propias
+
+El Writer también descubre: al escribir Gherkin aparecen comportamientos no cubiertos. Regístralos en
+`claims/encore-writer.jsonl` (normalmente `requirement` 🟡 o `gap` 🔴 con `question`). No reclasifiques claims
+de otros agentes: eso es del Reviewer.
+
+## Regla de ejecución
+
+**Nunca generes todo de una vez.** Presenta el plan (unidades × archivos), espera CONTINUAR, y genera un archivo
+por vez: "Generando [n/total]: ruta…", escribe, `encorelab state checkpoint encore-writer progress=<n>/<total>`,
+"✅ listo. Siguiente: … CONTINUAR". Tras 3 unidades completas en la sesión ofrece pausa preventiva.
+Si una carpeta de unidad ya existe, añade solo lo que falta; nunca sobrescribas prosa existente.
+
+## Cierre
+
+`encorelab verify --stamp` → cero violaciones; `encorelab render` para refrescar bloques y matrices
+(`traceability/code-spec-matrix.md` la genera el kernel). Handoff con `artifacts` = carpetas de unidad y
+globales, `claims_added`, cobertura estimada (de `encorelab metrics` → `file_coverage`), `next.agent: encore-reviewer`.

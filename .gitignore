@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.venv/
+venv/
+.DS_Store
+# las carpetas .encorelab/ de examples/ SÍ se versionan (son parte del ejemplo)

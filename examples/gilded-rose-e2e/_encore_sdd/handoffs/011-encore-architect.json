@@ -1,0 +1,5 @@
+{"schema":"encorelab.handoff/1","agent":"encore-architect","phase":"arquitectura","status":"completed",
+"summary":"Ciclo 2: regla Conjured por prefijo (decisión del usuario), paquete 4, 4 escenarios nuevos solo-Python en rojo antes de construir.",
+"artifacts":["_encore_sdd/target/plan.md","_encore_sdd/migration/parity.json"],
+"verification":{"command":"encorelab verify --stamp","result":"passed","evidence":"claims ok"},
+"open_questions":[],"risks":[],"unresolved":[],"next":{"agent":"encore-developer","reason":"/encorebuild conjured"}}

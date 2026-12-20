@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab N8N"
+  short_description: "Gera specs SDD (workflow-overview, requirements, design) a partir de w…"
+policy:
+  allow_implicit_invocation: false

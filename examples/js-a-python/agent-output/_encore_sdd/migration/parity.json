@@ -1,0 +1,706 @@
+{
+  "schema": "encorelab.parity/1",
+  "description": "Escenarios de paridad derivados de las claims del Discovery (rol del encore-inspector). Cada escenario se envía por stdin a ambos lados.",
+  "sides": {
+    "legacy": {
+      "cmd": [
+        "node",
+        "cli.js"
+      ],
+      "cwd": "."
+    },
+    "target": {
+      "cmd": [
+        "python3",
+        "-m",
+        "shop"
+      ],
+      "cwd": "_encore_next"
+    }
+  },
+  "scenarios": [
+    {
+      "id": "P-001",
+      "title": "IVA 19 % sobre el neto y tramo de 5 %",
+      "claims": [
+        "C-pricing-001",
+        "C-pricing-002",
+        "C-pricing-008",
+        "C-pricing-009"
+      ],
+      "input": {
+        "op": "quote",
+        "order": {
+          "items": [
+            {
+              "sku": "A",
+              "price": 50000,
+              "qty": 2
+            }
+          ],
+          "region": "V",
+          "customer": {
+            "type": "minorista",
+            "orders": 4
+          }
+        }
+      },
+      "expect": {
+        "subtotal": 100000,
+        "discount_rate": 0.05,
+        "discount": 5000,
+        "net": 95000,
+        "iva": 18050,
+        "shipping": 0,
+        "total": 113050
+      }
+    },
+    {
+      "id": "P-002",
+      "title": "Tramo de 10 % más extra mayorista (13 %)",
+      "claims": [
+        "C-pricing-002",
+        "C-pricing-003"
+      ],
+      "input": {
+        "op": "quote",
+        "order": {
+          "items": [
+            {
+              "sku": "A",
+              "price": 250000,
+              "qty": 2
+            }
+          ],
+          "region": "RM",
+          "customer": {
+            "type": "mayorista",
+            "orders": 9
+          }
+        }
+      },
+      "expect": {
+        "discount_rate": 0.13,
+        "discount": 65000,
+        "total": 517650
+      }
+    },
+    {
+      "id": "P-003",
+      "title": "El cupón no se suma: gana el mayor descuento",
+      "claims": [
+        "C-pricing-005"
+      ],
+      "input": {
+        "op": "quote",
+        "order": {
+          "items": [
+            {
+              "sku": "A",
+              "price": 400000,
+              "qty": 2
+            }
+          ],
+          "region": "RM",
+          "customer": {
+            "type": "mayorista",
+            "orders": 0
+          },
+          "coupon": "BIENVENIDA"
+        }
+      },
+      "expect": {
+        "discount_rate": 0.13,
+        "discount": 104000
+      }
+    },
+    {
+      "id": "P-004",
+      "title": "Cupón BIENVENIDA en la primera compra",
+      "claims": [
+        "C-pricing-005"
+      ],
+      "input": {
+        "op": "quote",
+        "order": {
+          "items": [
+            {
+              "sku": "A",
+              "price": 20000,
+              "qty": 2
+            }
+          ],
+          "region": "RM",
+          "customer": {
+            "type": "minorista",
+            "orders": 0
+          },
+          "coupon": "BIENVENIDA"
+        }
+      },
+      "expect": {
+        "discount_rate": 0.1,
+        "discount": 4000,
+        "total": 42840
+      }
+    },
+    {
+      "id": "P-005",
+      "title": "Cupón ignorado si ya hubo compras",
+      "claims": [
+        "C-pricing-005"
+      ],
+      "input": {
+        "op": "quote",
+        "order": {
+          "items": [
+            {
+              "sku": "A",
+              "price": 20000,
+              "qty": 2
+            }
+          ],
+          "region": "RM",
+          "customer": {
+            "type": "minorista",
+            "orders": 2
+          },
+          "coupon": "BIENVENIDA"
+        }
+      },
+      "expect": {
+        "discount_rate": 0,
+        "discount": 0,
+        "total": 47600
+      }
+    },
+    {
+      "id": "P-006",
+      "title": "Despacho gratis en RM desde 30.000",
+      "claims": [
+        "C-pricing-006"
+      ],
+      "input": {
+        "op": "quote",
+        "order": {
+          "items": [
+            {
+              "sku": "A",
+              "price": 15000,
+              "qty": 2
+            }
+          ],
+          "region": "RM",
+          "customer": {
+            "type": "minorista",
+            "orders": 3
+          }
+        }
+      },
+      "expect": {
+        "shipping": 0,
+        "total": 35700
+      }
+    },
+    {
+      "id": "P-007",
+      "title": "Despacho 7.990 fuera de RM bajo 50.000",
+      "claims": [
+        "C-pricing-006",
+        "C-pricing-008",
+        "C-pricing-010"
+      ],
+      "input": {
+        "op": "quote",
+        "order": {
+          "items": [
+            {
+              "sku": "A",
+              "price": 15000,
+              "qty": 2
+            }
+          ],
+          "region": "BIO",
+          "customer": {
+            "type": "minorista",
+            "orders": 3
+          }
+        }
+      },
+      "expect": {
+        "shipping": 7990,
+        "total": 43690
+      }
+    },
+    {
+      "id": "P-008",
+      "title": "Despacho 4.990 en RM bajo 30.000",
+      "claims": [
+        "C-pricing-006"
+      ],
+      "input": {
+        "op": "quote",
+        "order": {
+          "items": [
+            {
+              "sku": "A",
+              "price": 9990,
+              "qty": 2
+            }
+          ],
+          "region": "RM",
+          "customer": {
+            "type": "minorista",
+            "orders": 3
+          }
+        }
+      },
+      "expect": {
+        "shipping": 4990
+      }
+    },
+    {
+      "id": "P-009",
+      "title": "Redondeo del descuento: 5494,5 → 5495 (mitad hacia arriba)",
+      "claims": [
+        "C-pricing-007"
+      ],
+      "input": {
+        "op": "quote",
+        "order": {
+          "items": [
+            {
+              "sku": "A",
+              "price": 9990,
+              "qty": 11
+            }
+          ],
+          "region": "RM",
+          "customer": {
+            "type": "minorista",
+            "orders": 3
+          }
+        }
+      },
+      "expect": {
+        "discount": 5495,
+        "net": 104395,
+        "total": 124230
+      }
+    },
+    {
+      "id": "P-010",
+      "title": "Redondeo del IVA: 5728,5 → 5729 (mitad hacia arriba)",
+      "claims": [
+        "C-pricing-007",
+        "C-pricing-001"
+      ],
+      "input": {
+        "op": "quote",
+        "order": {
+          "items": [
+            {
+              "sku": "A",
+              "price": 30150,
+              "qty": 1
+            }
+          ],
+          "region": "BIO",
+          "customer": {
+            "type": "minorista",
+            "orders": 3
+          }
+        }
+      },
+      "expect": {
+        "iva": 5729,
+        "total": 43869
+      }
+    },
+    {
+      "id": "P-011",
+      "title": "Pedido sobre 1.000.000 sin aprobación queda pendiente",
+      "claims": [
+        "C-orders-005"
+      ],
+      "input": {
+        "op": "place",
+        "order": {
+          "items": [
+            {
+              "sku": "A",
+              "price": 1000000,
+              "qty": 1
+            }
+          ],
+          "region": "RM",
+          "customer": {
+            "rut": "12.345.678-5",
+            "type": "minorista",
+            "orders": 1
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "status": "pending_approval",
+        "quote": {
+          "total": 1071000
+        }
+      }
+    },
+    {
+      "id": "P-012",
+      "title": "Pedido sobre 1.000.000 con approved_by queda placed",
+      "claims": [
+        "C-orders-005"
+      ],
+      "input": {
+        "op": "place",
+        "order": {
+          "items": [
+            {
+              "sku": "A",
+              "price": 1000000,
+              "qty": 1
+            }
+          ],
+          "region": "RM",
+          "customer": {
+            "rut": "12.345.678-5",
+            "type": "minorista",
+            "orders": 1
+          },
+          "approved_by": "jefa-ventas"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "status": "placed"
+      }
+    },
+    {
+      "id": "P-013",
+      "title": "Pedido sin ítems",
+      "claims": [
+        "C-orders-001"
+      ],
+      "input": {
+        "op": "place",
+        "order": {
+          "items": [],
+          "region": "RM",
+          "customer": {
+            "rut": "12.345.678-5"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": "order has no items"
+      }
+    },
+    {
+      "id": "P-014",
+      "title": "Cantidad no entera",
+      "claims": [
+        "C-orders-002"
+      ],
+      "input": {
+        "op": "place",
+        "order": {
+          "items": [
+            {
+              "sku": "A",
+              "price": 1000,
+              "qty": 1.5
+            }
+          ],
+          "region": "RM",
+          "customer": {
+            "rut": "12.345.678-5"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": "invalid qty for A"
+      }
+    },
+    {
+      "id": "P-015",
+      "title": "Cantidad sobre 999",
+      "claims": [
+        "C-orders-002"
+      ],
+      "input": {
+        "op": "place",
+        "order": {
+          "items": [
+            {
+              "sku": "A",
+              "price": 1000,
+              "qty": 1000
+            }
+          ],
+          "region": "RM",
+          "customer": {
+            "rut": "12.345.678-5"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": "invalid qty for A"
+      }
+    },
+    {
+      "id": "P-016",
+      "title": "Precio cero",
+      "claims": [
+        "C-orders-003"
+      ],
+      "input": {
+        "op": "place",
+        "order": {
+          "items": [
+            {
+              "sku": "A",
+              "price": 0,
+              "qty": 1
+            }
+          ],
+          "region": "RM",
+          "customer": {
+            "rut": "12.345.678-5"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": "invalid price for A"
+      }
+    },
+    {
+      "id": "P-017",
+      "title": "RUT inválido rechaza el pedido",
+      "claims": [
+        "C-orders-004",
+        "C-customers-001"
+      ],
+      "input": {
+        "op": "place",
+        "order": {
+          "items": [
+            {
+              "sku": "A",
+              "price": 1000,
+              "qty": 1
+            }
+          ],
+          "region": "RM",
+          "customer": {
+            "rut": "12.345.678-9"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": "invalid customer rut"
+      }
+    },
+    {
+      "id": "P-018",
+      "title": "Primer error gana: cantidad antes que RUT",
+      "claims": [
+        "C-orders-004"
+      ],
+      "input": {
+        "op": "place",
+        "order": {
+          "items": [
+            {
+              "sku": "A",
+              "price": 1000,
+              "qty": 0
+            }
+          ],
+          "region": "RM",
+          "customer": {
+            "rut": "no-es-rut"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": "invalid qty for A"
+      }
+    },
+    {
+      "id": "P-019",
+      "title": "RUT con puntos y guion",
+      "claims": [
+        "C-customers-001",
+        "C-customers-002"
+      ],
+      "input": {
+        "op": "validate_rut",
+        "rut": "12.345.678-5"
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "P-020",
+      "title": "RUT con verificador K en minúscula",
+      "claims": [
+        "C-customers-001",
+        "C-customers-002"
+      ],
+      "input": {
+        "op": "validate_rut",
+        "rut": "10000013-k"
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "P-021",
+      "title": "RUT con verificador 0",
+      "claims": [
+        "C-customers-001"
+      ],
+      "input": {
+        "op": "validate_rut",
+        "rut": "10.000.004-0"
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "P-022",
+      "title": "RUT con dígito verificador incorrecto",
+      "claims": [
+        "C-customers-001"
+      ],
+      "input": {
+        "op": "validate_rut",
+        "rut": "11.111.111-2"
+      },
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "id": "P-023",
+      "title": "RUT con cuerpo demasiado corto",
+      "claims": [
+        "C-customers-002"
+      ],
+      "input": {
+        "op": "validate_rut",
+        "rut": "123456-7"
+      },
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "id": "P-024",
+      "title": "Transición permitida placed → paid",
+      "claims": [
+        "C-orders-006"
+      ],
+      "input": {
+        "op": "transition",
+        "from": "placed",
+        "to": "paid"
+      },
+      "expect": {
+        "ok": true,
+        "status": "paid"
+      }
+    },
+    {
+      "id": "P-025",
+      "title": "Transición prohibida paid → cancelled",
+      "claims": [
+        "C-orders-006"
+      ],
+      "input": {
+        "op": "transition",
+        "from": "paid",
+        "to": "cancelled"
+      },
+      "expect": {
+        "ok": false,
+        "error": "transition paid -> cancelled not allowed"
+      }
+    },
+    {
+      "id": "P-026",
+      "title": "shipped es estado final",
+      "claims": [
+        "C-orders-006"
+      ],
+      "input": {
+        "op": "transition",
+        "from": "shipped",
+        "to": "paid"
+      },
+      "expect": {
+        "ok": false,
+        "error": "transition shipped -> paid not allowed"
+      }
+    },
+    {
+      "id": "P-027",
+      "title": "pending_approval → placed al aprobar",
+      "claims": [
+        "C-orders-006"
+      ],
+      "input": {
+        "op": "transition",
+        "from": "pending_approval",
+        "to": "placed"
+      },
+      "expect": {
+        "ok": true,
+        "status": "placed"
+      }
+    },
+    {
+      "id": "P-028",
+      "title": "Estado desconocido",
+      "claims": [
+        "C-orders-006"
+      ],
+      "input": {
+        "op": "transition",
+        "from": "archived",
+        "to": "draft"
+      },
+      "expect": {
+        "ok": false,
+        "error": "unknown state archived"
+      }
+    },
+    {
+      "id": "P-029",
+      "title": "Operación desconocida",
+      "claims": [
+        "C-proyecto-001"
+      ],
+      "input": {
+        "op": "refund"
+      },
+      "expect": {
+        "ok": false,
+        "error": "unknown op refund"
+      }
+    }
+  ]
+}

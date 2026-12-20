@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab To Do"
+  short_description: "Decompõe o roadmap em ações atômicas com IDs sequenciais, dependências…"
+policy:
+  allow_implicit_invocation: false

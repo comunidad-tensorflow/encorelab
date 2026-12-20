@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Debugger Graph"
+  short_description: "Gerador de views do time Bugs: varre os bug.md, valida invariantes e r…"
+policy:
+  allow_implicit_invocation: false

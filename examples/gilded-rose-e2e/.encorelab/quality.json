@@ -1,0 +1,105 @@
+{
+  "before": {
+    "path": ".",
+    "files": 1,
+    "test_files": 2,
+    "loc": 64,
+    "test_loc": 30,
+    "functions": 3,
+    "cc_total": 21,
+    "cc_per_function": 7.0,
+    "cc_per_100_loc": 32.81,
+    "test_ratio": 0.47,
+    "languages": {
+      "JavaScript": 64
+    },
+    "hotspots": [
+      {
+        "path": "src/gilded_rose.js",
+        "cc": 21,
+        "loc": 64
+      }
+    ],
+    "method": "python-ast + keyword-count (aprox. McCabe)"
+  },
+  "after": {
+    "path": "./_encore_next",
+    "files": 5,
+    "test_files": 1,
+    "loc": 99,
+    "test_loc": 49,
+    "functions": 14,
+    "cc_total": 36,
+    "cc_per_function": 2.57,
+    "cc_per_100_loc": 36.36,
+    "test_ratio": 0.49,
+    "languages": {
+      "Python": 99
+    },
+    "hotspots": [
+      {
+        "path": "gilded_rose/rules.py",
+        "cc": 20,
+        "loc": 54
+      },
+      {
+        "path": "gilded_rose/__main__.py",
+        "cc": 9,
+        "loc": 24
+      },
+      {
+        "path": "gilded_rose/shop.py",
+        "cc": 4,
+        "loc": 9
+      },
+      {
+        "path": "gilded_rose/item.py",
+        "cc": 2,
+        "loc": 9
+      },
+      {
+        "path": "gilded_rose/__init__.py",
+        "cc": 1,
+        "loc": 3
+      }
+    ],
+    "method": "python-ast + keyword-count (aprox. McCabe)"
+  },
+  "delta": {
+    "files": {
+      "before": 1,
+      "after": 5,
+      "change_pct": 400.0
+    },
+    "loc": {
+      "before": 64,
+      "after": 99,
+      "change_pct": 54.7
+    },
+    "functions": {
+      "before": 3,
+      "after": 14,
+      "change_pct": 366.7
+    },
+    "cc_total": {
+      "before": 21,
+      "after": 36,
+      "change_pct": 71.4
+    },
+    "cc_per_function": {
+      "before": 7.0,
+      "after": 2.57,
+      "change_pct": -63.3
+    },
+    "cc_per_100_loc": {
+      "before": 32.81,
+      "after": 36.36,
+      "change_pct": 10.8
+    },
+    "test_ratio": {
+      "before": 0.47,
+      "after": 0.49,
+      "change_pct": 4.3
+    }
+  }
+}

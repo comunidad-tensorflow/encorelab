@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Strategist"
+  short_description: "Conduce el preflight: decide con el usuario qué vale la pena re-desarr"
+policy:
+  allow_implicit_invocation: false

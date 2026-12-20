@@ -1,0 +1,13 @@
+{
+  "schema": "encorelab.handoff/1",
+  "agent": "encore-developer",
+  "phase": "construccion",
+  "status": "completed",
+  "summary": "4 tareas ODD cerradas con evidencia; paridad 29/29 en ambos lados.",
+  "artifacts": ["_encore_sdd/build/tasks/cotizacion.md", "_encore_next/shop/pricing.py"],
+  "verification": {"command": "encorelab odd check", "result": "passed", "evidence": "4/4 tareas con evidencia"},
+  "open_questions": [],
+  "risks": [],
+  "unresolved": [],
+  "next": {"agent": "encore-reviewer", "reason": "entrega"}
+}

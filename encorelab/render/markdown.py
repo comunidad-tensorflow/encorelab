@@ -1,0 +1,236 @@
+"""Render determinista de Markdown a partir de claims y hechos.
+
+Las specs por unidad (``<output>/units/<unit>/requirements.md`` y ``design.md``)
+mezclan prosa del Writer con un bloque generado por el kernel, delimitado por
+marcadores. El kernel solo reescribe lo que está entre los marcadores; la prosa
+del agente fuera de ellos se conserva. Así la narrativa es del LLM y la tabla de
+afirmaciones (con su confianza verificada) es de la máquina.
+"""
+from __future__ import annotations
+
+import os
+import re
+from collections import Counter
+from pathlib import Path
+
+from ..claims.model import EMOJI, LABEL_ES, Claim
+
+BEGIN = "<!-- encorelab:claims:begin -->"
+END = "<!-- encorelab:claims:end -->"
+GENERATED_NOTE = "> Bloque generado por `encorelab render` a partir de `claims/`. No editar a mano: edite las claims."
+
+KIND_SECTIONS = {
+    "requirements.md": [
+        ("Reglas de negocio", ["business_rule"]),
+        ("Requisitos funcionales", ["requirement"]),
+        ("Requisitos no funcionales", ["nfr"]),
+        ("Permisos y roles", ["permission"]),
+        ("Cachos (validación humana)", ["__gap__"]),
+    ],
+    "design.md": [
+        ("Entidades y datos", ["entity", "data"]),
+        ("Funciones y algoritmos", ["function"]),
+        ("Flujos", ["flow", "state_machine"]),
+        ("Contratos e integraciones", ["contract", "integration", "ui"]),
+        ("Decisiones y deuda", ["decision", "debt", "other"]),
+    ],
+}
+
+
+def _evref(c: Claim) -> str:
+    refs = [f"`{e.ref()}`" for e in c.evidence[:3]]
+    if len(c.evidence) > 3:
+        refs.append(f"+{len(c.evidence) - 3}")
+    return ", ".join(refs) if refs else "—"
+
+
+def _table(claims: list[Claim]) -> str:
+    rows = ["| ID | Afirmación | Confianza | Evidencia |", "|----|------------|-----------|-----------|"]
+    for c in claims:
+        st = c.statement.replace("|", "\\|").replace("\n", " ")
+        if c.confidence == "gap" and c.question:
+            q = c.question.replace("|", "\\|")
+            st += f" — **Pregunta:** {q}"
+        if c.blocking:
+            st += " ⛔"
+        rows.append(f"| {c.id} | {st} | {c.emoji()} {LABEL_ES[c.confidence]} | {_evref(c)} |")
+    return "\n".join(rows)
+
+
+def render_unit_block(unit: str, claims: list[Claim], file_name: str) -> str:
+    parts = [BEGIN, GENERATED_NOTE, ""]
+    for title, kinds in KIND_SECTIONS[file_name]:
+        if kinds == ["__gap__"]:
+            sel = [c for c in claims if c.confidence == "gap"]
+        else:
+            sel = [c for c in claims if c.kind in kinds and c.confidence != "gap"]
+        if not sel:
+            continue
+        parts.append(f"### {title}")
+        parts.append(_table(sel))
+        parts.append("")
+    cc = Counter(c.confidence for c in claims)
+    parts.append(f"_Resumen de la unidad `{unit}`: {EMOJI['confirmed']} {cc['confirmed']} · {EMOJI['inferred']} {cc['inferred']} · {EMOJI['gap']} {cc['gap']}_")
+    parts.append(END)
+    return "\n".join(parts)
+
+
+def splice_block(existing: str | None, block: str, header: str) -> str:
+    if existing and BEGIN in existing and END in existing:
+        return re.sub(re.escape(BEGIN) + r".*?" + re.escape(END), lambda _: block, existing, count=1, flags=re.S)
+    if existing:
+        return existing.rstrip() + "\n\n" + block + "\n"
+    return header + "\n\n" + block + "\n"
+
+
+def render_units(output_dir: Path, claims: list[Claim]) -> list[Path]:
+    written = []
+    by_unit: dict[str, list[Claim]] = {}
+    for c in claims:
+        by_unit.setdefault(c.unit, []).append(c)
+    for unit, cs in sorted(by_unit.items()):
+        udir = output_dir / "units" / unit
+        udir.mkdir(parents=True, exist_ok=True)
+        for fname, title in (("requirements.md", "Requisitos"), ("design.md", "Diseño")):
+            p = udir / fname
+            existing = p.read_text(encoding="utf-8") if p.exists() else None
+            header = f"# {unit} — {title}\n\n_Prosa del Writer arriba de este bloque; afirmaciones verificadas abajo._"
+            p.write_text(splice_block(existing, render_unit_block(unit, cs, fname), header), encoding="utf-8")
+            written.append(p)
+    return written
+
+
+def render_confidence_report(output_dir: Path, metrics: dict, verification: dict | None, project: str) -> Path:
+    m = metrics
+    d = m["confidence_distribution"]
+    total = m["claims_total"] or 1
+    lines = [f"# Informe de confianza — {project or 'proyecto'}", "",
+             "> Generado por `encorelab metrics`. El índice resume la clasificación interna, **no** la precisión factual.", "",
+             "## Resumen", "", "| Nivel | Cantidad | % |", "|---|---:|---:|"]
+    for k in ("confirmed", "inferred", "gap"):
+        lines.append(f"| {EMOJI[k]} {LABEL_ES[k]} | {d[k]} | {d[k] / total * 100:.1f}% |")
+    lines += [f"| **Total** | {m['claims_total']} | 100% |", "",
+              f"**Índice de confianza interno:** {m['confidence_index']}% (🟢 = 1.0, 🟡 = 0.5)  ",
+              f"**Densidad de trazabilidad:** {m['traceability_density']} evidencias/claim  ",
+              f"**Cachos bloqueantes:** {m['blocking_gaps']} · **Preguntas abiertas:** {m['open_questions']}  "]
+    if m.get("expert_precision") is not None:
+        lines.append(f"**Precisión validada por humano:** {m['expert_precision']}% ({m['validated']} aceptadas / {m['rejected']} rechazadas)  ")
+    fc, uc = m["file_coverage"], m["unit_coverage"]
+    lines += ["", "## Cobertura", "",
+              f"- Archivos de código con evidencia: {fc['covered']}/{fc['total']}" + (f" ({fc['ratio'] * 100:.1f}%)" if fc['ratio'] is not None else ""),
+              f"- Módulos con al menos una claim: {uc['covered']}/{uc['total']}" + (f" ({uc['ratio'] * 100:.1f}%)" if uc['ratio'] is not None else "")]
+    if uc.get("uncovered"):
+        lines.append("- Módulos sin claims: " + ", ".join(f"`{u}`" for u in uc["uncovered"][:20]))
+    if verification:
+        ev = verification.get("evidence", {})
+        lines += ["", "## Verificación de evidencia", "",
+                  f"- Resultado: {'✅ aprobada' if verification.get('passed') else '❌ con violaciones'}",
+                  f"- Evidencias: ok {ev.get('ok', 0)} · sin sello {ev.get('unstamped', 0)} · desplazadas {ev.get('drifted', 0)} · faltantes {ev.get('missing', 0)}",
+                  f"- Violaciones: {len(verification.get('violations', []))} · Sugerencias de reclasificación: {len(verification.get('suggestions', []))}"]
+    lines += ["", "## Por unidad", "", "| Unidad | Claims | 🟢 | 🟡 | 🔴 | Índice | Bloqueantes |", "|---|---:|---:|---:|---:|---:|---:|"]
+    for u, r in m["by_unit"].items():
+        lines.append(f"| `{u}` | {r['claims']} | {r['confirmed']} | {r['inferred']} | {r['gap']} | {r['index']}% | {r['blocking_gaps']} |")
+    p = output_dir / "confidence-report.md"
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return p
+
+
+def render_questions(output_dir: Path, claims: list[Claim]) -> Path:
+    gaps = [c for c in claims if c.confidence == "gap"]
+    lines = ["# Preguntas para validación humana", "",
+             "> Una por cacho 🔴. Responda en el campo **Respuesta**; luego `encorelab claims answer <id> --confidence firme|ojimetro --note \"...\"`.", ""]
+    if not gaps:
+        lines.append("_Sin cachos registrados._")
+    for c in sorted(gaps, key=lambda x: (not x.blocking, x.unit, x.id)):
+        lines += [f"## {c.id} {'⛔ bloqueante' if c.blocking else ''}".rstrip(), "",
+                  f"- **Unidad:** `{c.unit}` · **Tipo:** {c.kind} · **Estado:** {c.status}",
+                  f"- **Afirmación:** {c.statement}",
+                  f"- **Pregunta:** {c.question or '—'}",
+                  f"- **Evidencia parcial:** {_evref(c)}",
+                  "- **Respuesta:** ", ""]
+    p = output_dir / "questions.md"
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return p
+
+
+def render_traceability(output_dir: Path, claims: list[Claim], facts: dict | None) -> list[Path]:
+    tdir = output_dir / "traceability"
+    tdir.mkdir(parents=True, exist_ok=True)
+    # código → spec
+    file_units: dict[str, set[str]] = {}
+    file_conf: dict[str, Counter] = {}
+    for c in claims:
+        for e in c.evidence:
+            if e.kind != "code":
+                continue
+            file_units.setdefault(e.path, set()).add(c.unit)
+            file_conf.setdefault(e.path, Counter())[c.confidence] += 1
+    code_files = [f["path"] for f in (facts or {}).get("files", []) if f.get("loc") is not None and not f.get("test")] if facts else sorted(file_units)
+    lines = ["# Matriz código → spec", "", "> Generada por `encorelab render` desde las evidencias de las claims.", "",
+             "| Archivo | Unidades | 🟢 | 🟡 | 🔴 | Cobertura |", "|---|---|---:|---:|---:|---|"]
+    for f in sorted(set(code_files) | set(file_units)):
+        units = ", ".join(f"`{u}`" for u in sorted(file_units.get(f, ())))
+        cc = file_conf.get(f, Counter())
+        cov = "n/a" if not units else ("🟢" if cc["confirmed"] else "🟡")
+        lines.append(f"| `{f}` | {units or '—'} | {cc['confirmed']} | {cc['inferred']} | {cc['gap']} | {cov} |")
+    p1 = tdir / "code-spec-matrix.md"
+    p1.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # impacto entre unidades (desde module_edges de facts + units)
+    p2 = tdir / "spec-impact-matrix.md"
+    edges = (facts or {}).get("module_edges", [])
+    lines = ["# Matriz de impacto entre unidades", "", "> Aristas observadas en el grafo de imports (hechos, no inferencias).", "",
+             "| Desde | Hacia | Peso (imports) |", "|---|---|---:|"]
+    for e in edges:
+        lines.append(f"| `{e['from']}` | `{e['to']}` | {e['weight']} |")
+    if not edges:
+        lines.append("| — | — | — |")
+    p2.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return [p1, p2]
+
+
+def render_inventory(output_dir: Path, facts: dict) -> Path:
+    t = facts["totals"]
+    lines = [f"# Inventario — {Path(facts['project_root']).name}", "",
+             f"> Generado por `encorelab facts` el {facts['generated_at']}. Hechos observados, no inferencias.", "",
+             "## Totales", "",
+             f"- Archivos: {t['files']} · Código (sin tests): {t['code_files']} · Tests: {t['test_files']} · LOC: {t['loc']}",
+             f"- Lenguaje principal: **{facts.get('primary_language') or 'n/d'}**"]
+    g = facts.get("git")
+    if g:
+        lines.append(f"- Git: {g.get('commits')} commits · {g.get('authors')} autores · {g.get('first_commit', '')[:10]} → {g.get('last_commit', '')[:10]}")
+    lines += ["", "## Lenguajes", "", "| Lenguaje | Archivos | LOC | Tipo |", "|---|---:|---:|---|"]
+    for l in facts["languages"][:25]:
+        lines.append(f"| {l['name']} | {l['files']} | {l['loc']} | {l['kind']} |")
+    lines += ["", "## Dependencias", ""]
+    for m in facts["manifests"]:
+        lines.append(f"### `{m['path']}` ({m['manager']}, {len(m['dependencies'])} deps)")
+        lines.append("")
+        for d in m["dependencies"][:60]:
+            lines.append(f"- {d['name']} `{d['version']}` _{d['scope']}_")
+        lines.append("")
+    lines += ["## Puntos de entrada", ""] + [f"- `{e['path']}` ({e['type']})" for e in facts["entry_points"][:60]] or ["- ninguno detectado"]
+    lines += ["", "## Pistas de base de datos", ""] + ([f"- `{d['path']}` ({d['type']})" for d in facts["database_hints"][:60]] or ["- ninguna"])
+    ts = facts["test_summary"]
+    lines += ["", "## Tests", "", f"- Archivos de test: {ts['files']} (ratio {ts['ratio']}) · Frameworks: {', '.join(ts['frameworks']) or 'ninguno detectado'}"]
+    lines += ["", "## Módulos (por carpeta)", "", "| Módulo | Archivos | LOC | Depende de | Usado por |", "|---|---:|---:|---|---|"]
+    for m in facts["modules"]:
+        lines.append(f"| `{m['path']}` | {m['file_count']} | {m['loc']} | {', '.join(f'`{d}`' for d in m['depends_on']) or '—'} | {', '.join(f'`{d}`' for d in m['depended_by']) or '—'} |")
+    o = facts["organization_suggestion"]
+    lines += ["", "## Sugerencia de organización de specs", "", f"- Granularidad sugerida: **{o['granularity']}** — {o['rationale']}"]
+    for s in o["signals"]:
+        lines.append(f"- Señal `{s['type']}`: " + ", ".join(f"`{e}`" for e in s["evidence"][:6]))
+    p = output_dir / "inventory.md"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return p
+
+
+def render_all(output_dir: str | os.PathLike, claims: list[Claim], facts: dict | None, metrics: dict,
+               verification: dict | None, project: str = "") -> list[Path]:
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    written = render_units(out, claims)
+    written.append(render_confidence_report(out, metrics, verification, project))
+    written.append(render_questions(out, claims))
+    written += render_traceability(out, claims, facts)
+    return written

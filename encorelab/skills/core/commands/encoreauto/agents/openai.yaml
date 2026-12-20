@@ -1,0 +1,3 @@
+interface:
+  display_name: "EncoreAuto"
+  short_description: "EncoreAuto, el piloto automático de EncoreLab: corre el ciclo completo"

@@ -1,0 +1,14 @@
+{
+  "engine": "codex",
+  "seconds": 8.4,
+  "findings": [
+    {
+      "claim_id": "C-inventario-013",
+      "severity": "media",
+      "file": "_encore_next/gilded_rose/rules.py",
+      "line": 71,
+      "finding": "La búsqueda en RULES lanza TypeError para nombres no hashables, como listas o diccionarios, que el legado trataba como artículos normales mediante comparación exacta.",
+      "test": "Shop([Item([], 3, 6)]).update_quality(): debería dejar sellIn=2 y quality=5, pero lanza TypeError: unhashable type: 'list'."
+    }
+  ]
+}

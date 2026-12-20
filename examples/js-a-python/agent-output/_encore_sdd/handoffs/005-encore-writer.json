@@ -1,0 +1,25 @@
+{
+  "schema": "encorelab.handoff/1",
+  "agent": "encore-writer",
+  "phase": "generacion",
+  "status": "completed",
+  "summary": "Specs para pricing, orders y customers; pricing con RF, Gherkin y tareas citando claims.",
+  "artifacts": [
+    "_encore_sdd/units/pricing/requirements.md",
+    "_encore_sdd/units/pricing/tasks.md",
+    "_encore_sdd/units/orders/requirements.md",
+    "_encore_sdd/units/customers/requirements.md"
+  ],
+  "verification": {
+    "command": "encorelab verify --stamp",
+    "result": "passed",
+    "evidence": "encorelab verify --stamp: 0 violaciones"
+  },
+  "open_questions": [],
+  "risks": [],
+  "unresolved": [],
+  "next": {
+    "agent": "encore-reviewer",
+    "reason": "revisar y cerrar preguntas"
+  }
+}

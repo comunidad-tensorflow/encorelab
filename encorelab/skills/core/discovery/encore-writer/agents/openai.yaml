@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Writer"
+  short_description: "Convierte las claims verificadas en contratos operativos por unidad (r"
+policy:
+  allow_implicit_invocation: false

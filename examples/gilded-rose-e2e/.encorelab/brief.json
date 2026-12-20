@@ -1,0 +1,58 @@
+{
+  "schema": "encorelab.brief/1",
+  "project": "gilded-rose",
+  "objective": "Agregar los artículos Conjured (degradan el doble que los normales) a la versión Python, sin romper el resto del comportamiento ya migrado.",
+  "wave": 2,
+  "route": "rebuild",
+  "decision": {
+    "choice": "rebuild",
+    "why": "Cambio de comportamiento pedido por el negocio sobre la versión nueva, con reglas ya auditadas.",
+    "criteria": {
+      "business_logic": "Conocida y verificada en el ciclo 1",
+      "documentation": "Specs y claims del ciclo 1",
+      "operational_risk": "Bajo: un tipo nuevo",
+      "budget_time": "Un día"
+    }
+  },
+  "goals": [
+    "Conjured degrada el doble",
+    "Todo lo demás idéntico al ciclo 1"
+  ],
+  "success_metrics": [
+    "Escenarios Conjured en verde en Python",
+    "Paridad del resto 100 % contra el legado",
+    "Codex sin hallazgos altos en la entrega"
+  ],
+  "constraints": [
+    "Python 3.9+, solo biblioteca estándar",
+    "No modificar la clase Item (requisito del goblin)",
+    "El legado no se toca"
+  ],
+  "non_goals": [
+    "Validar quality al ingreso (sigue replicado)"
+  ],
+  "ui": false,
+  "branding": "keep",
+  "target_stack": "Python 3 (biblioteca estándar)",
+  "target_path": "_encore_next",
+  "reviewers": {
+    "mode": "dual",
+    "critic": "claude",
+    "cross": "codex",
+    "optimizer": "codex",
+    "sample": 20,
+    "max_rounds": 1
+  },
+  "odd": {
+    "tdd": true,
+    "runner": "python3 -m unittest discover -s _encore_next/tests",
+    "slice_lines": 400
+  },
+  "pre_mortem": [],
+  "ownership": [],
+  "stakeholders": [
+    "Allison (dueña de la posada)",
+    "Leeroy (desarrollador original, se fue)"
+  ],
+  "reuse_forge": true
+}

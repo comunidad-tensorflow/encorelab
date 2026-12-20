@@ -1,0 +1,168 @@
+{
+  "schema": "encorelab.metrics/1",
+  "claims_total": 34,
+  "confidence_distribution": {
+    "confirmed": 16,
+    "inferred": 17,
+    "gap": 1
+  },
+  "confidence_index": 72.1,
+  "expert_precision": 100.0,
+  "validated": 4,
+  "rejected": 0,
+  "blocking_gaps": 0,
+  "open_questions": 1,
+  "traceability_density": 1.91,
+  "file_coverage": {
+    "covered": 1,
+    "total": 1,
+    "ratio": 1.0
+  },
+  "unit_coverage": {
+    "covered": 1,
+    "total": 1,
+    "ratio": 1.0,
+    "uncovered": []
+  },
+  "by_kind": {
+    "entity": 1,
+    "function": 1,
+    "business_rule": 16,
+    "debt": 2,
+    "nfr": 2,
+    "proposal": 1,
+    "decision": 3,
+    "requirement": 1,
+    "permission": 1,
+    "other": 3,
+    "contract": 1,
+    "data": 1,
+    "integration": 1
+  },
+  "by_unit": {
+    "inventario": {
+      "claims": 25,
+      "confirmed": 15,
+      "inferred": 10,
+      "gap": 0,
+      "index": 80.0,
+      "blocking_gaps": 0
+    },
+    "proyecto": {
+      "claims": 9,
+      "confirmed": 1,
+      "inferred": 7,
+      "gap": 1,
+      "index": 50.0,
+      "blocking_gaps": 0
+    }
+  },
+  "verification": {
+    "passed": true,
+    "evidence": {
+      "ok": 65,
+      "unstamped": 0,
+      "drifted": 0,
+      "missing": 0
+    }
+  },
+  "usage": {
+    "per_agent": {
+      "encore-strategist": {
+        "handoffs": 1,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "seconds": 0.0,
+        "models": []
+      },
+      "encore-scout": {
+        "handoffs": 1,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "seconds": 0.0,
+        "models": []
+      },
+      "encore-archaeologist": {
+        "handoffs": 1,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "seconds": 0.0,
+        "models": []
+      },
+      "encore-detective": {
+        "handoffs": 1,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "seconds": 0.0,
+        "models": []
+      },
+      "encore-cartographer": {
+        "handoffs": 1,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "seconds": 0.0,
+        "models": []
+      },
+      "encore-writer": {
+        "handoffs": 1,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "seconds": 0.0,
+        "models": []
+      },
+      "encore-reviewer": {
+        "handoffs": 2,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "seconds": 0.0,
+        "models": []
+      },
+      "encore-architect": {
+        "handoffs": 1,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "seconds": 0.0,
+        "models": []
+      },
+      "encore-developer": {
+        "handoffs": 1,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "seconds": 0.0,
+        "models": []
+      }
+    },
+    "totals": {
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "seconds": 0.0
+    },
+    "fiscales": {
+      "claude": {
+        "engine": "claude"
+      },
+      "codex": {
+        "engine": "codex",
+        "seconds": 28.4,
+        "prompt_chars": 30607
+      }
+    },
+    "note": "tokens y tiempo los declara cada agente en handoff.usage; el kernel solo suma"
+  },
+  "fiscales": {
+    "names": [
+      "claude",
+      "codex"
+    ],
+    "sampled": 20,
+    "judged": 20,
+    "outcomes": {
+      "cross_checked": 10,
+      "overstated": 4,
+      "disputed": 6
+    },
+    "agreement_rate": 0.7,
+    "hallucination_rate": 0.0,
+    "flagged_rate": 0.5
+  }
+}

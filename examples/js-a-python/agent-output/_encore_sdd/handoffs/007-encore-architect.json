@@ -1,0 +1,13 @@
+{
+  "schema": "encorelab.handoff/1",
+  "agent": "encore-architect",
+  "phase": "arquitectura",
+  "status": "completed",
+  "summary": "Stack Python 3 stdlib (elegido por el usuario), Parallel Run, 3 paquetes de trabajo; C-orders-008 se replica tal cual.",
+  "artifacts": ["_encore_sdd/target/architecture.md", "_encore_sdd/target/plan.md"],
+  "verification": {"command": "encorelab verify --stamp", "result": "passed", "evidence": "0 violaciones"},
+  "open_questions": [],
+  "risks": ["Redondeo bancario de Python (C-pricing-007)"],
+  "unresolved": [],
+  "next": {"agent": "encore-developer", "reason": "sin UI: directo a /encorebuild"}
+}

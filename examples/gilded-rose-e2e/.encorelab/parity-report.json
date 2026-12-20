@@ -1,0 +1,550 @@
+{
+  "schema": "encorelab.parity-report/1",
+  "ran_at": "2026-12-19T17:15:49+00:00",
+  "sides_run": [
+    "legacy",
+    "target"
+  ],
+  "sides_skipped": {},
+  "scenarios": 25,
+  "passed": 25,
+  "failed": 0,
+  "ok": true,
+  "coverage": {
+    "behavioral_claims": 18,
+    "covered": [
+      "C-inventario-003",
+      "C-inventario-004",
+      "C-inventario-005",
+      "C-inventario-006",
+      "C-inventario-007",
+      "C-inventario-008",
+      "C-inventario-009",
+      "C-inventario-010",
+      "C-inventario-011",
+      "C-inventario-012",
+      "C-inventario-013",
+      "C-inventario-014",
+      "C-inventario-017",
+      "C-inventario-018",
+      "C-inventario-024",
+      "C-proyecto-003"
+    ],
+    "uncovered": [
+      "C-inventario-019",
+      "C-inventario-021"
+    ],
+    "unknown_refs": [],
+    "ratio": 0.889
+  },
+  "results": [
+    {
+      "id": "P-001",
+      "title": "Normal antes de la fecha: −1",
+      "claims": [
+        "C-inventario-003",
+        "C-inventario-011"
+      ],
+      "sides": {
+        "legacy": {
+          "passed": true,
+          "diffs": [],
+          "ms": 157.5
+        },
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 19.1
+        }
+      },
+      "divergent": [],
+      "passed": true
+    },
+    {
+      "id": "P-002",
+      "title": "Normal vencido: −2",
+      "claims": [
+        "C-inventario-004"
+      ],
+      "sides": {
+        "legacy": {
+          "passed": true,
+          "diffs": [],
+          "ms": 42.5
+        },
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 19.5
+        }
+      },
+      "divergent": [],
+      "passed": true
+    },
+    {
+      "id": "P-003",
+      "title": "Normal nunca negativo",
+      "claims": [
+        "C-inventario-005"
+      ],
+      "sides": {
+        "legacy": {
+          "passed": true,
+          "diffs": [],
+          "ms": 49.8
+        },
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 18.0
+        }
+      },
+      "divergent": [],
+      "passed": true
+    },
+    {
+      "id": "P-004",
+      "title": "Normal vencido con quality 1: solo −1",
+      "claims": [
+        "C-inventario-004",
+        "C-inventario-005"
+      ],
+      "sides": {
+        "legacy": {
+          "passed": true,
+          "diffs": [],
+          "ms": 40.5
+        },
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 18.8
+        }
+      },
+      "divergent": [],
+      "passed": true
+    },
+    {
+      "id": "P-005",
+      "title": "Aged Brie +1",
+      "claims": [
+        "C-inventario-006"
+      ],
+      "sides": {
+        "legacy": {
+          "passed": true,
+          "diffs": [],
+          "ms": 41.4
+        },
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 18.4
+        }
+      },
+      "divergent": [],
+      "passed": true
+    },
+    {
+      "id": "P-006",
+      "title": "Aged Brie vencido +2",
+      "claims": [
+        "C-inventario-007"
+      ],
+      "sides": {
+        "legacy": {
+          "passed": true,
+          "diffs": [],
+          "ms": 41.2
+        },
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 19.0
+        }
+      },
+      "divergent": [],
+      "passed": true
+    },
+    {
+      "id": "P-007",
+      "title": "Aged Brie tope 50",
+      "claims": [
+        "C-inventario-006",
+        "C-inventario-007"
+      ],
+      "sides": {
+        "legacy": {
+          "passed": true,
+          "diffs": [],
+          "ms": 41.4
+        },
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 17.8
+        }
+      },
+      "divergent": [],
+      "passed": true
+    },
+    {
+      "id": "P-008",
+      "title": "Backstage a 15 días: +1",
+      "claims": [
+        "C-inventario-008"
+      ],
+      "sides": {
+        "legacy": {
+          "passed": true,
+          "diffs": [],
+          "ms": 40.4
+        },
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 18.6
+        }
+      },
+      "divergent": [],
+      "passed": true
+    },
+    {
+      "id": "P-009",
+      "title": "Backstage a 10 días: +2",
+      "claims": [
+        "C-inventario-008"
+      ],
+      "sides": {
+        "legacy": {
+          "passed": true,
+          "diffs": [],
+          "ms": 41.9
+        },
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 18.5
+        }
+      },
+      "divergent": [],
+      "passed": true
+    },
+    {
+      "id": "P-010",
+      "title": "Backstage a 5 días: +3",
+      "claims": [
+        "C-inventario-008"
+      ],
+      "sides": {
+        "legacy": {
+          "passed": true,
+          "diffs": [],
+          "ms": 42.5
+        },
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 18.7
+        }
+      },
+      "divergent": [],
+      "passed": true
+    },
+    {
+      "id": "P-011",
+      "title": "Backstage el día del concierto cae a 0",
+      "claims": [
+        "C-inventario-009",
+        "C-inventario-014"
+      ],
+      "sides": {
+        "legacy": {
+          "passed": true,
+          "diffs": [],
+          "ms": 40.8
+        },
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 17.6
+        }
+      },
+      "divergent": [],
+      "passed": true
+    },
+    {
+      "id": "P-012",
+      "title": "Backstage tope 50 por aumentos",
+      "claims": [
+        "C-inventario-008"
+      ],
+      "sides": {
+        "legacy": {
+          "passed": true,
+          "diffs": [],
+          "ms": 40.6
+        },
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 18.0
+        }
+      },
+      "divergent": [],
+      "passed": true
+    },
+    {
+      "id": "P-013",
+      "title": "Sulfuras inmutable",
+      "claims": [
+        "C-inventario-010"
+      ],
+      "sides": {
+        "legacy": {
+          "passed": true,
+          "diffs": [],
+          "ms": 40.8
+        },
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 18.0
+        }
+      },
+      "divergent": [],
+      "passed": true
+    },
+    {
+      "id": "P-014",
+      "title": "Conjured se trata como normal (comportamiento actual) (solo legado: comportamiento reemplazado en ciclo 2)",
+      "claims": [
+        "C-inventario-013",
+        "C-inventario-017"
+      ],
+      "sides": {
+        "legacy": {
+          "passed": true,
+          "diffs": [],
+          "ms": 40.7
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "P-015",
+      "title": "Otro concierto se trata como normal",
+      "claims": [
+        "C-inventario-013"
+      ],
+      "sides": {
+        "legacy": {
+          "passed": true,
+          "diffs": [],
+          "ms": 40.8
+        },
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 18.4
+        }
+      },
+      "divergent": [],
+      "passed": true
+    },
+    {
+      "id": "P-016",
+      "title": "Quality sobre 50 se conserva",
+      "claims": [
+        "C-inventario-012",
+        "C-inventario-018"
+      ],
+      "sides": {
+        "legacy": {
+          "passed": true,
+          "diffs": [],
+          "ms": 40.4
+        },
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 18.9
+        }
+      },
+      "divergent": [],
+      "passed": true
+    },
+    {
+      "id": "P-017",
+      "title": "Quality fraccionaria puede quedar negativa (se replica)",
+      "claims": [
+        "C-inventario-024"
+      ],
+      "sides": {
+        "legacy": {
+          "passed": true,
+          "diffs": [],
+          "ms": 41.1
+        },
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 18.4
+        }
+      },
+      "divergent": [],
+      "passed": true
+    },
+    {
+      "id": "P-018",
+      "title": "Devuelve la misma lista (identidad)",
+      "claims": [
+        "C-inventario-002"
+      ],
+      "sides": {
+        "legacy": {
+          "passed": true,
+          "diffs": [],
+          "ms": 42.1
+        },
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 18.0
+        }
+      },
+      "divergent": [],
+      "passed": true
+    },
+    {
+      "id": "P-019",
+      "title": "Grilla de bordes (112 casos, capturada del legado)",
+      "claims": [
+        "C-inventario-003",
+        "C-inventario-004",
+        "C-inventario-006",
+        "C-inventario-007",
+        "C-inventario-008",
+        "C-inventario-009",
+        "C-inventario-010",
+        "C-inventario-014"
+      ],
+      "sides": {
+        "legacy": {
+          "passed": true,
+          "diffs": [],
+          "ms": 43.1
+        },
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 18.2
+        }
+      },
+      "divergent": [],
+      "passed": true
+    },
+    {
+      "id": "P-020",
+      "title": "Golden master: fixture texttest 30 días (solo legado: comportamiento reemplazado en ciclo 2)",
+      "claims": [
+        "C-proyecto-003",
+        "C-inventario-011"
+      ],
+      "sides": {
+        "legacy": {
+          "passed": true,
+          "diffs": [],
+          "ms": 41.0
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "P-021",
+      "title": "Conjured antes de la fecha: −2",
+      "claims": [
+        "C-inventario-017",
+        "C-inventario-026"
+      ],
+      "sides": {
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 18.3
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "P-022",
+      "title": "Conjured vencido: −4",
+      "claims": [
+        "C-inventario-017",
+        "C-inventario-026"
+      ],
+      "sides": {
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 19.0
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "P-023",
+      "title": "Conjured nunca negativo",
+      "claims": [
+        "C-inventario-017",
+        "C-inventario-026"
+      ],
+      "sides": {
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 17.9
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "P-024",
+      "title": "Conjured con quality 1: queda en 0",
+      "claims": [
+        "C-inventario-017",
+        "C-inventario-026"
+      ],
+      "sides": {
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 18.2
+        }
+      },
+      "passed": true
+    },
+    {
+      "id": "P-025",
+      "title": "Golden master 30 días sin Conjured (ambos lados)",
+      "claims": [
+        "C-proyecto-003",
+        "C-inventario-011"
+      ],
+      "sides": {
+        "legacy": {
+          "passed": true,
+          "diffs": [],
+          "ms": 43.4
+        },
+        "target": {
+          "passed": true,
+          "diffs": [],
+          "ms": 18.7
+        }
+      },
+      "divergent": [],
+      "passed": true
+    }
+  ]
+}

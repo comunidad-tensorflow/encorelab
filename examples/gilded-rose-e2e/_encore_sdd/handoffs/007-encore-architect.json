@@ -1,0 +1,5 @@
+{"schema":"encorelab.handoff/1","agent":"encore-architect","phase":"arquitectura","status":"completed",
+"summary":"Python 3 stdlib (usuario), Parallel Run, reglas por tipo (P-004), 3 paquetes. Paridad: 20 escenarios (18 desde specs, 2 capturados) en verde contra el legado.",
+"artifacts":["_encore_sdd/target/architecture.md","_encore_sdd/target/plan.md","_encore_sdd/target/stack.md","_encore_sdd/target/migration.md","_encore_sdd/target/adrs/ADR-001-python.md","_encore_sdd/migration/parity.json"],
+"verification":{"command":"encorelab parity --side legacy","result":"passed","evidence":"20/20 legacy"},
+"open_questions":[],"risks":["Orden del día (C-inventario-014)"],"unresolved":[],"next":{"agent":"encore-developer","reason":"sin UI → /encorebuild"}}

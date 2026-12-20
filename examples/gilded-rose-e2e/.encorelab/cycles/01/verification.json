@@ -1,0 +1,47 @@
+{
+  "schema": "encorelab.verification/1",
+  "verified_at": "2026-12-19T17:10:15+00:00",
+  "claims": 34,
+  "evidence": {
+    "ok": 65,
+    "unstamped": 0,
+    "drifted": 0,
+    "missing": 0
+  },
+  "violations": [],
+  "warnings": [],
+  "suggestions": [],
+  "passed": true,
+  "by_agent": {
+    "encore-archaeologist": {
+      "claims": 16,
+      "violations": 0,
+      "passed": true
+    },
+    "encore-architect": {
+      "claims": 1,
+      "violations": 0,
+      "passed": true
+    },
+    "encore-cartographer": {
+      "claims": 1,
+      "violations": 0,
+      "passed": true
+    },
+    "encore-detective": {
+      "claims": 7,
+      "violations": 0,
+      "passed": true
+    },
+    "encore-reviewer": {
+      "claims": 1,
+      "violations": 0,
+      "passed": true
+    },
+    "encore-scout": {
+      "claims": 8,
+      "violations": 0,
+      "passed": true
+    }
+  }
+}

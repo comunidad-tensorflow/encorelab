@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Optimizer"
+  short_description: "Fiscal B (optimizador) de Los Fiscales: sobre claims ya auditadas prop"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,5 @@
+{"schema":"encorelab.handoff/1","agent":"encore-strategist","phase":"preflight","status":"completed",
+"summary":"Encore ciclo 2: Conjured, ola 2, rebuild reutilizando el Forge (claims re-verificadas).",
+"artifacts":["_encore_sdd/brief.md",".encorelab/brief.json"],
+"verification":{"command":"encorelab brief validate && encorelab verify --stamp","result":"passed","evidence":"brief válido; claims sin deriva"},
+"open_questions":[],"risks":[],"unresolved":[],"next":{"agent":"encore-architect","reason":"reuse_forge"}}

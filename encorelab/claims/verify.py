@@ -1,0 +1,132 @@
+"""Verificación de evidencia: el kernel abre cada referencia y comprueba que existe.
+
+Resultados por evidencia:
+- ``ok``        : el archivo existe, el rango de líneas cabe y el hash coincide.
+- ``unstamped`` : sin hash todavía (``encorelab verify --stamp`` lo rellena).
+- ``drifted``   : el hash ya no coincide (el código cambió desde la extracción).
+- ``missing``   : el archivo o el rango no existen.
+
+Regla dura: una claim ``confirmed`` sin al menos una evidencia ``ok``/``unstamped``
+de código es una violación; el verificador propone bajarla a ``inferred``.
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from .model import Claim, Evidence, hash_lines, now_iso
+
+_FILE_CACHE: dict[str, list[str] | None] = {}
+
+
+def _read_lines(root: Path, rel: str) -> list[str] | None:
+    key = str(root / rel)
+    if key in _FILE_CACHE:
+        return _FILE_CACHE[key]
+    p = root / rel
+    if not p.is_file():
+        _FILE_CACHE[key] = None
+        return None
+    try:
+        lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        lines = None
+    _FILE_CACHE[key] = lines
+    return lines
+
+
+def check_evidence(root: Path, ev: Evidence) -> tuple[str, str | None]:
+    """Devuelve (estado, hash_actual)."""
+    if ev.kind in ("user", "external", "git"):
+        return "ok", None  # no verificable contra el árbol; se acepta como declarada
+    lines = _read_lines(root, ev.path)
+    if lines is None:
+        return "missing", None
+    if ev.line_start is None:
+        return ("ok" if ev.hash is None else "ok"), None
+    start = ev.line_start
+    end = ev.line_end or ev.line_start
+    if start < 1 or end > len(lines):
+        return "missing", None
+    current = hash_lines(lines[start - 1:end])
+    if ev.hash is None:
+        return "unstamped", current
+    return ("ok" if ev.hash == current else "drifted"), current
+
+
+def stamp_evidence(root: str | os.PathLike, claims: list[Claim]) -> int:
+    """Rellena el hash de las evidencias sin sello. Devuelve cuántas selló."""
+    root = Path(root)
+    n = 0
+    for c in claims:
+        for ev in c.evidence:
+            if ev.hash is None and ev.line_start is not None:
+                state, cur = check_evidence(root, ev)
+                if state == "unstamped" and cur:
+                    ev.hash = cur
+                    n += 1
+    return n
+
+
+def verify_claims(root: str | os.PathLike, claims: list[Claim], strict: bool = False) -> dict:
+    """Verifica un conjunto de claims. Devuelve informe serializable.
+
+    ``strict``: también cuenta como violación la evidencia ``unstamped`` y las
+    claims ``inferred`` sin ninguna evidencia (ni siquiera una nota).
+    """
+    root = Path(root)
+    _FILE_CACHE.clear()
+    violations: list[dict] = []
+    warnings: list[dict] = []
+    suggestions: list[dict] = []
+    ev_counter = {"ok": 0, "unstamped": 0, "drifted": 0, "missing": 0}
+    ids_seen: set[str] = set()
+
+    for c in claims:
+        for err in c.validate():
+            violations.append({"claim": c.id, "type": "schema", "detail": err})
+        if c.id in ids_seen:
+            violations.append({"claim": c.id, "type": "duplicate_id", "detail": "id repetido"})
+        ids_seen.add(c.id)
+
+        states = []
+        for ev in c.evidence:
+            state, _ = check_evidence(root, ev)
+            ev_counter[state] = ev_counter.get(state, 0) + 1
+            states.append((ev, state))
+            if state in ("missing", "drifted"):
+                (violations if c.confidence == "confirmed" else warnings).append(
+                    {"claim": c.id, "type": f"evidence_{state}", "detail": ev.ref()})
+            elif state == "unstamped" and strict:
+                warnings.append({"claim": c.id, "type": "evidence_unstamped", "detail": ev.ref()})
+
+        code_ok = [ev for ev, st in states if st in ("ok", "unstamped") and ev.kind in ("code", "artifact", "user")]
+        if c.confidence == "confirmed" and not code_ok:
+            suggestions.append({"claim": c.id, "from": "confirmed", "to": "inferred",
+                                "reason": "sin evidencia verificable vigente"})
+        if c.confidence == "inferred" and not c.evidence and strict:
+            warnings.append({"claim": c.id, "type": "inferred_without_evidence", "detail": "inferida sin ninguna referencia"})
+
+    report = {
+        "schema": "encorelab.verification/1",
+        "verified_at": now_iso(),
+        "claims": len(claims),
+        "evidence": ev_counter,
+        "violations": violations,
+        "warnings": warnings,
+        "suggestions": suggestions,
+        "passed": not violations,
+    }
+    return report
+
+
+def apply_suggestions(claims: list[Claim], report: dict, by: str = "encore-verify") -> int:
+    """Aplica las reclasificaciones sugeridas (solo bajadas automáticas)."""
+    idx = {c.id: c for c in claims}
+    n = 0
+    for s in report.get("suggestions", []):
+        c = idx.get(s["claim"])
+        if c and s["from"] == "confirmed" and s["to"] == "inferred" and c.confidence == "confirmed":
+            c.reclassify("inferred", s["reason"], by)
+            n += 1
+    return n

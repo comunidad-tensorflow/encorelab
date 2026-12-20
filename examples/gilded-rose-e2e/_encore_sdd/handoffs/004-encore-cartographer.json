@@ -1,0 +1,6 @@
+{"schema":"encorelab.handoff/1","agent":"encore-cartographer","phase":"interpretacion","status":"completed",
+"summary":"Arquitectura as-is: un módulo, sin capas ni extensión por tipo.",
+"artifacts":["_encore_sdd/architecture.md","_encore_sdd/claims/encore-cartographer.jsonl"],
+"claims_file":"_encore_sdd/claims/encore-cartographer.jsonl","claims_added":1,
+"verification":{"command":"encorelab verify --stamp","result":"passed","evidence":"32 claims ok"},
+"open_questions":[],"risks":[],"unresolved":[],"next":{"agent":"encore-writer","reason":"specs por unidad"}}

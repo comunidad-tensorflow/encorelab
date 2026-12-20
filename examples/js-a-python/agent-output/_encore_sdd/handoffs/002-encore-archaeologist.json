@@ -1,0 +1,27 @@
+{
+  "schema": "encorelab.handoff/1",
+  "agent": "encore-archaeologist",
+  "phase": "excavacion",
+  "status": "completed",
+  "summary": "Analizadas las 3 unidades: 17 claims confirmadas línea a línea. Riesgo de migración: redondeo Math.round (C-pricing-007).",
+  "artifacts": [
+    "_encore_sdd/code-analysis.md",
+    "_encore_sdd/claims/encore-archaeologist.jsonl"
+  ],
+  "verification": {
+    "command": "encorelab verify --stamp",
+    "result": "passed",
+    "evidence": "encorelab verify --stamp: 0 violaciones"
+  },
+  "open_questions": [],
+  "risks": [
+    "redondeo distinto en lenguajes con redondeo bancario"
+  ],
+  "unresolved": [],
+  "next": {
+    "agent": "encore-detective",
+    "reason": "faltan reglas implícitas y permisos"
+  },
+  "claims_file": "_encore_sdd/claims/encore-archaeologist.jsonl",
+  "claims_added": 17
+}

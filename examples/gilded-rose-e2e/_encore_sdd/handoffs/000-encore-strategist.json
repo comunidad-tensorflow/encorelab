@@ -1,0 +1,6 @@
+{"schema":"encorelab.handoff/1","agent":"encore-strategist","phase":"preflight","status":"completed",
+"summary":"Brief: ola 1, ruta shift JS→Python, re-ingeniería, sin UI, Fiscales duales claude+codex, TDD on.",
+"artifacts":["_encore_sdd/brief.md",".encorelab/brief.json"],
+"verification":{"command":"encorelab brief validate","result":"passed","evidence":"✓ brief válido"},
+"open_questions":[],"risks":["Sin tests de comportamiento en el legado (solo un test de ejemplo que falla)"],"unresolved":[],
+"next":{"agent":"encore-scout","reason":"brief confirmado"}}

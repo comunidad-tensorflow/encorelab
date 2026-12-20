@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Docs Storyteller"
+  short_description: "Narrador do Time EncoreLab Docs"
+policy:
+  allow_implicit_invocation: false

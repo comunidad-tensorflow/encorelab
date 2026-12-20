@@ -1,0 +1,333 @@
+{
+  "schema": "encorelab.review-packet/1",
+  "created_at": "2026-12-19T17:08:33+00:00",
+  "seed": 7,
+  "sample": 20,
+  "pool": 30,
+  "items": [
+    {
+      "claim_id": "C-inventario-009",
+      "unit": "inventario",
+      "kind": "business_rule",
+      "statement": "Backstage passes queda en quality 0 cuando sellIn queda bajo 0 después del descuento del día.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "ref": "src/gilded_rose.js:38-51",
+          "excerpt": "    9 | class Shop {\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n  ... | (contexto que encierra el extracto)\n   36 |         }\n   37 |       }\n   38 |       if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   39 |         this.items[i].sellIn = this.items[i].sellIn - 1;\n   40 |       }\n   41 |       if (this.items[i].sellIn < 0) {\n   42 |         if (this.items[i].name != 'Aged Brie') {\n   43 |           if (this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   44 |             if (this.items[i].quality > 0) {\n   45 |               if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   46 |                 this.items[i].quality = this.items[i].quality - 1;\n   47 |               }\n   48 |             }\n   49 |           } else {\n   50 |             this.items[i].quality = this.items[i].quality - this.items[i].quality;\n   51 |           }\n   52 |         } else {\n   53 |           if (this.items[i].quality < 50) {"
+        }
+      ]
+    },
+    {
+      "claim_id": "C-proyecto-003",
+      "unit": "proyecto",
+      "kind": "contract",
+      "statement": "El fixture de texttest imprime, por cada día, nombre, sellIn y quality de 9 artículos de ejemplo; es el candidato natural a prueba de aprobación (golden master) para la paridad.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "ref": "test/texttest_fixture.js:3-28",
+          "excerpt": "    1 | \n    2 | const { Shop, Item } = require(\"../src/gilded_rose\");\n    3 | \n    4 | const items = [\n    5 |   new Item(\"+5 Dexterity Vest\", 10, 20),\n    6 |   new Item(\"Aged Brie\", 2, 0),\n    7 |   new Item(\"Elixir of the Mongoose\", 5, 7),\n    8 |   new Item(\"Sulfuras, Hand of Ragnaros\", 0, 80),\n    9 |   new Item(\"Sulfuras, Hand of Ragnaros\", -1, 80),\n   10 |   new Item(\"Backstage passes to a TAFKAL80ETC concert\", 15, 20),\n   11 |   new Item(\"Backstage passes to a TAFKAL80ETC concert\", 10, 49),\n   12 |   new Item(\"Backstage passes to a TAFKAL80ETC concert\", 5, 49),\n   13 | \n   14 |   // This Conjured item does not work properly yet\n   15 |   new Item(\"Conjured Mana Cake\", 3, 6),\n   16 | ];\n   17 | \n   18 | const days = Number(process.argv[2]) || 2;\n   19 | const gildedRose = new Shop(items);\n   20 | \n   21 | console.log(\"OMGHAI!\");\n   22 | for (let day = 0; day < days + 1; day++) {\n   23 |   console.log(`-------- day ${day} --------`);\n   24 |   console.log(\"name, sellIn, quality\");\n   25 |   items.forEach(item => console.log(`${item.name}, ${item.sellIn}, ${item.quality}`));\n   26 |   gildedRose.updateQuality();\n   27 |   console.log(\"\")\n   28 | }"
+        }
+      ]
+    },
+    {
+      "claim_id": "C-inventario-007",
+      "unit": "inventario",
+      "kind": "business_rule",
+      "statement": "Aged Brie gana 1 de quality y, si sellIn queda bajo 0 tras el descuento del día, 1 más (2 por día tras la fecha); cada aumento exige quality menor que 50.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "ref": "src/gilded_rose.js:15-23",
+          "excerpt": "    9 | class Shop {\n  ... | (contexto que encierra el extracto)\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n   15 |       if (this.items[i].name != 'Aged Brie' && this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   16 |         if (this.items[i].quality > 0) {\n   17 |           if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   18 |             this.items[i].quality = this.items[i].quality - 1;\n   19 |           }\n   20 |         }\n   21 |       } else {\n   22 |         if (this.items[i].quality < 50) {\n   23 |           this.items[i].quality = this.items[i].quality + 1;\n   24 |           if (this.items[i].name == 'Backstage passes to a TAFKAL80ETC concert') {\n   25 |             if (this.items[i].sellIn < 11) {"
+        },
+        {
+          "ref": "src/gilded_rose.js:38-42",
+          "excerpt": "    9 | class Shop {\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n  ... | (contexto que encierra el extracto)\n   36 |         }\n   37 |       }\n   38 |       if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   39 |         this.items[i].sellIn = this.items[i].sellIn - 1;\n   40 |       }\n   41 |       if (this.items[i].sellIn < 0) {\n   42 |         if (this.items[i].name != 'Aged Brie') {\n   43 |           if (this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   44 |             if (this.items[i].quality > 0) {"
+        },
+        {
+          "ref": "src/gilded_rose.js:52-55",
+          "excerpt": "    9 | class Shop {\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n   41 |       if (this.items[i].sellIn < 0) {\n   42 |         if (this.items[i].name != 'Aged Brie') {\n  ... | (contexto que encierra el extracto)\n   50 |             this.items[i].quality = this.items[i].quality - this.items[i].quality;\n   51 |           }\n   52 |         } else {\n   53 |           if (this.items[i].quality < 50) {\n   54 |             this.items[i].quality = this.items[i].quality + 1;\n   55 |           }\n   56 |         }\n   57 |       }"
+        }
+      ]
+    },
+    {
+      "claim_id": "C-proyecto-002",
+      "unit": "proyecto",
+      "kind": "nfr",
+      "statement": "Los tests existentes no protegen el comportamiento: el único test de Jest espera el nombre 'fixme' para un ítem 'foo', así que falla, y el resto es un fixture de texto (texttest) sin salida esperada versionada.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "ref": "test/gilded_rose.test.js:4-8",
+          "excerpt": "    2 | \n    3 | describe(\"Gilded Rose\", function() {\n    4 |   it(\"should foo\", function() {\n    5 |     const gildedRose = new Shop([new Item(\"foo\", 0, 0)]);\n    6 |     const items = gildedRose.updateQuality();\n    7 |     expect(items[0].name).toBe(\"fixme\");\n    8 |   });\n    9 | });"
+        },
+        {
+          "ref": "test/texttest_fixture.js:1-28",
+          "excerpt": "    1 | \n    2 | const { Shop, Item } = require(\"../src/gilded_rose\");\n    3 | \n    4 | const items = [\n    5 |   new Item(\"+5 Dexterity Vest\", 10, 20),\n    6 |   new Item(\"Aged Brie\", 2, 0),\n    7 |   new Item(\"Elixir of the Mongoose\", 5, 7),\n    8 |   new Item(\"Sulfuras, Hand of Ragnaros\", 0, 80),\n    9 |   new Item(\"Sulfuras, Hand of Ragnaros\", -1, 80),\n   10 |   new Item(\"Backstage passes to a TAFKAL80ETC concert\", 15, 20),\n   11 |   new Item(\"Backstage passes to a TAFKAL80ETC concert\", 10, 49),\n   12 |   new Item(\"Backstage passes to a TAFKAL80ETC concert\", 5, 49),\n   13 | \n   14 |   // This Conjured item does not work properly yet\n   15 |   new Item(\"Conjured Mana Cake\", 3, 6),\n   16 | ];\n   17 | \n   18 | const days = Number(process.argv[2]) || 2;\n   19 | const gildedRose = new Shop(items);\n   20 | \n   21 | console.log(\"OMGHAI!\");\n   22 | for (let day = 0; day < days + 1; day++) {\n   23 |   console.log(`-------- day ${day} --------`);\n   24 |   console.log(\"name, sellIn, quality\");\n   25 |   items.forEach(item => console.log(`${item.name}, ${item.sellIn}, ${item.quality}`));\n   26 |   gildedRose.updateQuality();\n   27 |   console.log(\"\")\n   28 | }"
+        }
+      ]
+    },
+    {
+      "claim_id": "C-inventario-011",
+      "unit": "inventario",
+      "kind": "business_rule",
+      "statement": "Todos los artículos salvo Sulfuras descuentan 1 a sellIn por día; el descuento ocurre después del primer ajuste de quality y antes de las reglas de vencimiento.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "ref": "src/gilded_rose.js:14-41",
+          "excerpt": "    9 | class Shop {\n  ... | (contexto que encierra el extracto)\n   12 |   }\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n   15 |       if (this.items[i].name != 'Aged Brie' && this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   16 |         if (this.items[i].quality > 0) {\n   17 |           if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   18 |             this.items[i].quality = this.items[i].quality - 1;\n   19 |           }\n   20 |         }\n   21 |       } else {\n   22 |         if (this.items[i].quality < 50) {\n   23 |           this.items[i].quality = this.items[i].quality + 1;\n   24 |           if (this.items[i].name == 'Backstage passes to a TAFKAL80ETC concert') {\n   25 |             if (this.items[i].sellIn < 11) {\n   26 |               if (this.items[i].quality < 50) {\n   27 |                 this.items[i].quality = this.items[i].quality + 1;\n   28 |               }\n   29 |             }\n   30 |             if (this.items[i].sellIn < 6) {\n   31 |               if (this.items[i].quality < 50) {\n   32 |                 this.items[i].quality = this.items[i].quality + 1;\n   33 |               }\n   34 |             }\n   35 |           }\n   36 |         }\n   37 |       }\n   38 |       if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   39 |         this.items[i].sellIn = this.items[i].sellIn - 1;\n   40 |       }\n   41 |       if (this.items[i].sellIn < 0) {\n   42 |         if (this.items[i].name != 'Aged Brie') {\n   43 |           if (this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {"
+        }
+      ]
+    },
+    {
+      "claim_id": "C-proyecto-006",
+      "unit": "proyecto",
+      "kind": "data",
+      "statement": "No hay persistencia ni base de datos: el estado son objetos Item en memoria que updateQuality muta en el lugar y devuelve.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "ref": "src/gilded_rose.js:1-7",
+          "excerpt": "    1 | class Item {\n    2 |   constructor(name, sellIn, quality){\n    3 |     this.name = name;\n    4 |     this.sellIn = sellIn;\n    5 |     this.quality = quality;\n    6 |   }\n    7 | }\n    8 | \n    9 | class Shop {"
+        },
+        {
+          "ref": "src/gilded_rose.js:60",
+          "excerpt": "    9 | class Shop {\n   13 |   updateQuality() {\n  ... | (contexto que encierra el extracto)\n   58 |     }\n   59 | \n   60 |     return this.items;\n   61 |   }\n   62 | }"
+        }
+      ]
+    },
+    {
+      "claim_id": "C-inventario-004",
+      "unit": "inventario",
+      "kind": "business_rule",
+      "statement": "Un artículo normal con sellIn bajo 0 tras el descuento del día pierde 1 de quality antes del descuento y 1 más después (2 por día), sin bajar de 0.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "ref": "src/gilded_rose.js:15-20",
+          "excerpt": "    9 | class Shop {\n  ... | (contexto que encierra el extracto)\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n   15 |       if (this.items[i].name != 'Aged Brie' && this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   16 |         if (this.items[i].quality > 0) {\n   17 |           if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   18 |             this.items[i].quality = this.items[i].quality - 1;\n   19 |           }\n   20 |         }\n   21 |       } else {\n   22 |         if (this.items[i].quality < 50) {"
+        },
+        {
+          "ref": "src/gilded_rose.js:38-48",
+          "excerpt": "    9 | class Shop {\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n  ... | (contexto que encierra el extracto)\n   36 |         }\n   37 |       }\n   38 |       if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   39 |         this.items[i].sellIn = this.items[i].sellIn - 1;\n   40 |       }\n   41 |       if (this.items[i].sellIn < 0) {\n   42 |         if (this.items[i].name != 'Aged Brie') {\n   43 |           if (this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   44 |             if (this.items[i].quality > 0) {\n   45 |               if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   46 |                 this.items[i].quality = this.items[i].quality - 1;\n   47 |               }\n   48 |             }\n   49 |           } else {\n   50 |             this.items[i].quality = this.items[i].quality - this.items[i].quality;"
+        }
+      ]
+    },
+    {
+      "claim_id": "C-proyecto-001",
+      "unit": "proyecto",
+      "kind": "decision",
+      "statement": "Es una biblioteca JavaScript de un solo módulo (src/gilded_rose.js) que exporta las clases Item y Shop; no hay servidor, CLI propia ni interfaz de usuario.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "ref": "src/gilded_rose.js:1-67",
+          "excerpt": "    1 | class Item {\n    2 |   constructor(name, sellIn, quality){\n    3 |     this.name = name;\n    4 |     this.sellIn = sellIn;\n    5 |     this.quality = quality;\n    6 |   }\n    7 | }\n    8 | \n    9 | class Shop {\n   10 |   constructor(items=[]){\n   11 |     this.items = items;\n   12 |   }\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n   15 |       if (this.items[i].name != 'Aged Brie' && this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   16 |         if (this.items[i].quality > 0) {\n   17 |           if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   18 |             this.items[i].quality = this.items[i].quality - 1;\n   19 |           }\n   20 |         }\n   21 |       } else {\n   22 |         if (this.items[i].quality < 50) {\n   23 |           this.items[i].quality = this.items[i].quality + 1;\n   24 |           if (this.items[i].name == 'Backstage passes to a TAFKAL80ETC concert') {\n   25 |             if (this.items[i].sellIn < 11) {\n   26 |               if (this.items[i].quality < 50) {\n   27 |                 this.items[i].quality = this.items[i].quality + 1;\n   28 |               }\n   29 |             }\n   30 |             if (this.items[i].sellIn < 6) {\n   31 |               if (this.items[i].quality < 50) {\n   32 |                 this.items[i].quality = this.items[i].quality + 1;\n   33 |               }\n   34 |             }\n   35 |           }\n   36 |         }\n   37 |       }\n   38 |       if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   39 |         this.items[i].sellIn = this.items[i].sellIn - 1;\n   40 |       }"
+        }
+      ]
+    },
+    {
+      "claim_id": "C-inventario-015",
+      "unit": "inventario",
+      "kind": "debt",
+      "statement": "Los nombres de artículo especiales están repetidos como literales en 7 comparaciones y la función anida hasta 5 niveles de if: agregar un tipo nuevo exige tocar varias ramas.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "ref": "src/gilded_rose.js:15",
+          "excerpt": "    9 | class Shop {\n  ... | (contexto que encierra el extracto)\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n   15 |       if (this.items[i].name != 'Aged Brie' && this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   16 |         if (this.items[i].quality > 0) {\n   17 |           if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {"
+        },
+        {
+          "ref": "src/gilded_rose.js:17",
+          "excerpt": "    9 | class Shop {\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n  ... | (contexto que encierra el extracto)\n   15 |       if (this.items[i].name != 'Aged Brie' && this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   16 |         if (this.items[i].quality > 0) {\n   17 |           if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   18 |             this.items[i].quality = this.items[i].quality - 1;\n   19 |           }"
+        },
+        {
+          "ref": "src/gilded_rose.js:24",
+          "excerpt": "    9 | class Shop {\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n   15 |       if (this.items[i].name != 'Aged Brie' && this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   21 |       } else {\n  ... | (contexto que encierra el extracto)\n   22 |         if (this.items[i].quality < 50) {\n   23 |           this.items[i].quality = this.items[i].quality + 1;\n   24 |           if (this.items[i].name == 'Backstage passes to a TAFKAL80ETC concert') {\n   25 |             if (this.items[i].sellIn < 11) {\n   26 |               if (this.items[i].quality < 50) {"
+        }
+      ]
+    },
+    {
+      "claim_id": "C-proyecto-004",
+      "unit": "proyecto",
+      "kind": "other",
+      "statement": "El fixture marca 'Conjured Mana Cake' como artículo que aún no funciona correctamente.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "ref": "test/texttest_fixture.js:14-15",
+          "excerpt": "    4 | const items = [\n  ... | (contexto que encierra el extracto)\n   12 |   new Item(\"Backstage passes to a TAFKAL80ETC concert\", 5, 49),\n   13 | \n   14 |   // This Conjured item does not work properly yet\n   15 |   new Item(\"Conjured Mana Cake\", 3, 6),\n   16 | ];\n   17 | "
+        }
+      ]
+    },
+    {
+      "claim_id": "C-inventario-002",
+      "unit": "inventario",
+      "kind": "function",
+      "statement": "Shop.updateQuality recorre todos los ítems, modifica quality y sellIn en el mismo objeto y devuelve la misma lista.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "ref": "src/gilded_rose.js:13-18",
+          "excerpt": "    9 | class Shop {\n  ... | (contexto que encierra el extracto)\n   11 |     this.items = items;\n   12 |   }\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n   15 |       if (this.items[i].name != 'Aged Brie' && this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   16 |         if (this.items[i].quality > 0) {\n   17 |           if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   18 |             this.items[i].quality = this.items[i].quality - 1;\n   19 |           }\n   20 |         }"
+        },
+        {
+          "ref": "src/gilded_rose.js:38-40",
+          "excerpt": "    9 | class Shop {\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n  ... | (contexto que encierra el extracto)\n   36 |         }\n   37 |       }\n   38 |       if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   39 |         this.items[i].sellIn = this.items[i].sellIn - 1;\n   40 |       }\n   41 |       if (this.items[i].sellIn < 0) {\n   42 |         if (this.items[i].name != 'Aged Brie') {"
+        },
+        {
+          "ref": "src/gilded_rose.js:58-61",
+          "excerpt": "    9 | class Shop {\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n  ... | (contexto que encierra el extracto)\n   56 |         }\n   57 |       }\n   58 |     }\n   59 | \n   60 |     return this.items;\n   61 |   }\n   62 | }\n   63 | "
+        }
+      ]
+    },
+    {
+      "claim_id": "C-proyecto-005",
+      "unit": "proyecto",
+      "kind": "debt",
+      "statement": "Toda la lógica de negocio vive en un único método updateQuality con condicionales anidados hasta 5 niveles y nombres de artículo literales repetidos.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "ref": "src/gilded_rose.js:13-62",
+          "excerpt": "    9 | class Shop {\n  ... | (contexto que encierra el extracto)\n   11 |     this.items = items;\n   12 |   }\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n   15 |       if (this.items[i].name != 'Aged Brie' && this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   16 |         if (this.items[i].quality > 0) {\n   17 |           if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   18 |             this.items[i].quality = this.items[i].quality - 1;\n   19 |           }\n   20 |         }\n   21 |       } else {\n   22 |         if (this.items[i].quality < 50) {\n   23 |           this.items[i].quality = this.items[i].quality + 1;\n   24 |           if (this.items[i].name == 'Backstage passes to a TAFKAL80ETC concert') {\n   25 |             if (this.items[i].sellIn < 11) {\n   26 |               if (this.items[i].quality < 50) {\n   27 |                 this.items[i].quality = this.items[i].quality + 1;\n   28 |               }\n   29 |             }\n   30 |             if (this.items[i].sellIn < 6) {\n   31 |               if (this.items[i].quality < 50) {\n   32 |                 this.items[i].quality = this.items[i].quality + 1;\n   33 |               }\n   34 |             }\n   35 |           }\n   36 |         }\n   37 |       }\n   38 |       if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   39 |         this.items[i].sellIn = this.items[i].sellIn - 1;\n   40 |       }\n   41 |       if (this.items[i].sellIn < 0) {\n   42 |         if (this.items[i].name != 'Aged Brie') {\n   43 |           if (this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   44 |             if (this.items[i].quality > 0) {\n   45 |               if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   46 |                 this.items[i].quality = this.items[i].quality - 1;\n   47 |               }\n   48 |             }\n   49 |           } else {\n   50 |             this.items[i].quality = this.items[i].quality - this.items[i].quality;"
+        }
+      ]
+    },
+    {
+      "claim_id": "C-inventario-001",
+      "unit": "inventario",
+      "kind": "entity",
+      "statement": "Item tiene tres campos (name, sellIn, quality) que el constructor asigna sin validar.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "ref": "src/gilded_rose.js:1-7",
+          "excerpt": "    1 | class Item {\n    2 |   constructor(name, sellIn, quality){\n    3 |     this.name = name;\n    4 |     this.sellIn = sellIn;\n    5 |     this.quality = quality;\n    6 |   }\n    7 | }\n    8 | \n    9 | class Shop {"
+        }
+      ]
+    },
+    {
+      "claim_id": "C-proyecto-009",
+      "unit": "proyecto",
+      "kind": "decision",
+      "statement": "Arquitectura actual: una sola clase de servicio (Shop) que opera sobre objetos de datos (Item) en memoria; no hay capas, interfaces ni puntos de extensión por tipo de artículo.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "ref": "src/gilded_rose.js:1-12",
+          "excerpt": "    1 | class Item {\n    2 |   constructor(name, sellIn, quality){\n    3 |     this.name = name;\n    4 |     this.sellIn = sellIn;\n    5 |     this.quality = quality;\n    6 |   }\n    7 | }\n    8 | \n    9 | class Shop {\n   10 |   constructor(items=[]){\n   11 |     this.items = items;\n   12 |   }\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {"
+        },
+        {
+          "ref": "src/gilded_rose.js:63-66",
+          "excerpt": "   61 |   }\n   62 | }\n   63 | \n   64 | module.exports = {\n   65 |   Item,\n   66 |   Shop\n   67 | }"
+        }
+      ]
+    },
+    {
+      "claim_id": "C-inventario-006",
+      "unit": "inventario",
+      "kind": "business_rule",
+      "statement": "Aged Brie gana 1 de quality por día mientras quality sea menor que 50.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "ref": "src/gilded_rose.js:15-23",
+          "excerpt": "    9 | class Shop {\n  ... | (contexto que encierra el extracto)\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n   15 |       if (this.items[i].name != 'Aged Brie' && this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   16 |         if (this.items[i].quality > 0) {\n   17 |           if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   18 |             this.items[i].quality = this.items[i].quality - 1;\n   19 |           }\n   20 |         }\n   21 |       } else {\n   22 |         if (this.items[i].quality < 50) {\n   23 |           this.items[i].quality = this.items[i].quality + 1;\n   24 |           if (this.items[i].name == 'Backstage passes to a TAFKAL80ETC concert') {\n   25 |             if (this.items[i].sellIn < 11) {"
+        }
+      ]
+    },
+    {
+      "claim_id": "C-proyecto-007",
+      "unit": "proyecto",
+      "kind": "integration",
+      "statement": "Única dependencia es jest (desarrollo); no hay integraciones externas.",
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "ref": "package.json:24-26",
+          "excerpt": "    1 | {\n  ... | (contexto que encierra el extracto)\n   22 |   \"bugs\": {\n   23 |     \"url\": \"https://github.com/emilybache/GildedRose-Refactoring-Kata/issues\"\n   24 |   },\n   25 |   \"homepage\": \"https://github.com/emilybache/GildedRose-Refactoring-Kata\",\n   26 |   \"devDependencies\": {\n   27 |     \"jest\": \"^29.7.0\"\n   28 |   }"
+        }
+      ]
+    },
+    {
+      "claim_id": "C-inventario-013",
+      "unit": "inventario",
+      "kind": "business_rule",
+      "statement": "Los tipos de artículo se reconocen por comparación exacta del nombre completo; cualquier otro nombre, incluido 'Conjured Mana Cake' o 'Backstage passes' de otro concierto, se trata como artículo normal.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "ref": "src/gilded_rose.js:15",
+          "excerpt": "    9 | class Shop {\n  ... | (contexto que encierra el extracto)\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n   15 |       if (this.items[i].name != 'Aged Brie' && this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   16 |         if (this.items[i].quality > 0) {\n   17 |           if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {"
+        },
+        {
+          "ref": "src/gilded_rose.js:24",
+          "excerpt": "    9 | class Shop {\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n   15 |       if (this.items[i].name != 'Aged Brie' && this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   21 |       } else {\n  ... | (contexto que encierra el extracto)\n   22 |         if (this.items[i].quality < 50) {\n   23 |           this.items[i].quality = this.items[i].quality + 1;\n   24 |           if (this.items[i].name == 'Backstage passes to a TAFKAL80ETC concert') {\n   25 |             if (this.items[i].sellIn < 11) {\n   26 |               if (this.items[i].quality < 50) {"
+        },
+        {
+          "ref": "src/gilded_rose.js:42-43",
+          "excerpt": "    9 | class Shop {\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n  ... | (contexto que encierra el extracto)\n   40 |       }\n   41 |       if (this.items[i].sellIn < 0) {\n   42 |         if (this.items[i].name != 'Aged Brie') {\n   43 |           if (this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   44 |             if (this.items[i].quality > 0) {\n   45 |               if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {"
+        }
+      ]
+    },
+    {
+      "claim_id": "C-inventario-010",
+      "unit": "inventario",
+      "kind": "business_rule",
+      "statement": "Sulfuras, Hand of Ragnaros nunca cambia: ni su quality ni su sellIn se modifican.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "ref": "src/gilded_rose.js:17",
+          "excerpt": "    9 | class Shop {\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n  ... | (contexto que encierra el extracto)\n   15 |       if (this.items[i].name != 'Aged Brie' && this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   16 |         if (this.items[i].quality > 0) {\n   17 |           if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   18 |             this.items[i].quality = this.items[i].quality - 1;\n   19 |           }"
+        },
+        {
+          "ref": "src/gilded_rose.js:38-40",
+          "excerpt": "    9 | class Shop {\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n  ... | (contexto que encierra el extracto)\n   36 |         }\n   37 |       }\n   38 |       if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   39 |         this.items[i].sellIn = this.items[i].sellIn - 1;\n   40 |       }\n   41 |       if (this.items[i].sellIn < 0) {\n   42 |         if (this.items[i].name != 'Aged Brie') {"
+        },
+        {
+          "ref": "src/gilded_rose.js:45",
+          "excerpt": "    9 | class Shop {\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n   41 |       if (this.items[i].sellIn < 0) {\n   42 |         if (this.items[i].name != 'Aged Brie') {\n  ... | (contexto que encierra el extracto)\n   43 |           if (this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   44 |             if (this.items[i].quality > 0) {\n   45 |               if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   46 |                 this.items[i].quality = this.items[i].quality - 1;\n   47 |               }"
+        }
+      ]
+    },
+    {
+      "claim_id": "C-inventario-008",
+      "unit": "inventario",
+      "kind": "business_rule",
+      "statement": "Backstage passes gana 1 de quality por día; 2 si sellIn (antes de descontar el día) es menor que 11; 3 si es menor que 6; cada aumento exige quality menor que 50.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "ref": "src/gilded_rose.js:15",
+          "excerpt": "    9 | class Shop {\n  ... | (contexto que encierra el extracto)\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n   15 |       if (this.items[i].name != 'Aged Brie' && this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   16 |         if (this.items[i].quality > 0) {\n   17 |           if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {"
+        },
+        {
+          "ref": "src/gilded_rose.js:21-40",
+          "excerpt": "    9 | class Shop {\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n   15 |       if (this.items[i].name != 'Aged Brie' && this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n  ... | (contexto que encierra el extracto)\n   19 |           }\n   20 |         }\n   21 |       } else {\n   22 |         if (this.items[i].quality < 50) {\n   23 |           this.items[i].quality = this.items[i].quality + 1;\n   24 |           if (this.items[i].name == 'Backstage passes to a TAFKAL80ETC concert') {\n   25 |             if (this.items[i].sellIn < 11) {\n   26 |               if (this.items[i].quality < 50) {\n   27 |                 this.items[i].quality = this.items[i].quality + 1;\n   28 |               }\n   29 |             }\n   30 |             if (this.items[i].sellIn < 6) {\n   31 |               if (this.items[i].quality < 50) {\n   32 |                 this.items[i].quality = this.items[i].quality + 1;\n   33 |               }\n   34 |             }\n   35 |           }\n   36 |         }\n   37 |       }\n   38 |       if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   39 |         this.items[i].sellIn = this.items[i].sellIn - 1;\n   40 |       }\n   41 |       if (this.items[i].sellIn < 0) {\n   42 |         if (this.items[i].name != 'Aged Brie') {"
+        }
+      ]
+    },
+    {
+      "claim_id": "C-inventario-005",
+      "unit": "inventario",
+      "kind": "business_rule",
+      "statement": "La quality de un artículo normal nunca se vuelve negativa por el proceso diario: cada descuento exige quality mayor que 0.",
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "ref": "src/gilded_rose.js:16",
+          "excerpt": "    9 | class Shop {\n   13 |   updateQuality() {\n  ... | (contexto que encierra el extracto)\n   14 |     for (let i = 0; i < this.items.length; i++) {\n   15 |       if (this.items[i].name != 'Aged Brie' && this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   16 |         if (this.items[i].quality > 0) {\n   17 |           if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   18 |             this.items[i].quality = this.items[i].quality - 1;"
+        },
+        {
+          "ref": "src/gilded_rose.js:44",
+          "excerpt": "    9 | class Shop {\n   13 |   updateQuality() {\n   14 |     for (let i = 0; i < this.items.length; i++) {\n   41 |       if (this.items[i].sellIn < 0) {\n  ... | (contexto que encierra el extracto)\n   42 |         if (this.items[i].name != 'Aged Brie') {\n   43 |           if (this.items[i].name != 'Backstage passes to a TAFKAL80ETC concert') {\n   44 |             if (this.items[i].quality > 0) {\n   45 |               if (this.items[i].name != 'Sulfuras, Hand of Ragnaros') {\n   46 |                 this.items[i].quality = this.items[i].quality - 1;"
+        }
+      ]
+    }
+  ]
+}

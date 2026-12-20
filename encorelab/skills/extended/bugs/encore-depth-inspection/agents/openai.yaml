@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Depth Inspection"
+  short_description: "Pente-fino do time Bugs: mapeia spec→código→testes→dados de uma featur…"
+policy:
+  allow_implicit_invocation: false

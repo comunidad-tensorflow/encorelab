@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Archaeologist"
+  short_description: "Analiza el código unidad por unidad (funciones, algoritmos, estructura"
+policy:
+  allow_implicit_invocation: false

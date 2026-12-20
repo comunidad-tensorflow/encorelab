@@ -1,0 +1,3 @@
+interface:
+  display_name: "EncoreLab Debugger"
+  short_description: "Registrador de bugs do EncoreLab: intake, triagem, dedupe, classificação…"

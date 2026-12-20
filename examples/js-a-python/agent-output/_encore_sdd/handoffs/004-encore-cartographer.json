@@ -1,0 +1,26 @@
+{
+  "schema": "encorelab.handoff/1",
+  "agent": "encore-cartographer",
+  "phase": "interpretacion",
+  "status": "completed",
+  "summary": "Arquitectura de funciones puras + adaptador CLI; dependencias tomadas de module_edges; deuda: reglas fijas en código.",
+  "artifacts": [
+    "_encore_sdd/architecture.md",
+    "_encore_sdd/domain.md",
+    "_encore_sdd/claims/encore-cartographer.jsonl"
+  ],
+  "verification": {
+    "command": "encorelab verify --stamp",
+    "result": "passed",
+    "evidence": "encorelab verify --stamp: 0 violaciones"
+  },
+  "open_questions": [],
+  "risks": [],
+  "unresolved": [],
+  "next": {
+    "agent": "encore-writer",
+    "reason": "listo para specs por unidad"
+  },
+  "claims_file": "_encore_sdd/claims/encore-cartographer.jsonl",
+  "claims_added": 2
+}

@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab UX Researcher"
+  short_description: "Reconstruye la experiencia del sistema: pantallas, roles, recorridos y"
+policy:
+  allow_implicit_invocation: false

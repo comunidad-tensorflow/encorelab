@@ -1,0 +1,21 @@
+{"_meta": {"reviewer": "claude", "role": "critic", "at": "2026-12-19T17:09:11+00:00", "engine": "claude"}}
+{"claim_id": "C-inventario-009", "verdict": "supported", "reason": "El extracto lo muestra literalmente.", "suggested_confidence": "confirmed"}
+{"claim_id": "C-proyecto-001", "verdict": "supported", "reason": "El extracto lo muestra literalmente.", "suggested_confidence": "confirmed"}
+{"claim_id": "C-inventario-007", "verdict": "supported", "reason": "El extracto lo muestra literalmente.", "suggested_confidence": "confirmed"}
+{"claim_id": "C-proyecto-005", "verdict": "supported", "reason": "El extracto lo muestra literalmente.", "suggested_confidence": "confirmed"}
+{"claim_id": "C-inventario-011", "verdict": "supported", "reason": "El extracto lo muestra literalmente.", "suggested_confidence": "confirmed"}
+{"claim_id": "C-proyecto-009", "verdict": "supported", "reason": "El extracto lo muestra literalmente.", "suggested_confidence": "confirmed"}
+{"claim_id": "C-inventario-004", "verdict": "supported", "reason": "El extracto lo muestra literalmente.", "suggested_confidence": "confirmed"}
+{"claim_id": "C-proyecto-006", "verdict": "supported", "reason": "El extracto lo muestra literalmente.", "suggested_confidence": "confirmed"}
+{"claim_id": "C-inventario-002", "verdict": "supported", "reason": "El extracto lo muestra literalmente.", "suggested_confidence": "confirmed"}
+{"claim_id": "C-proyecto-004", "verdict": "supported", "reason": "El extracto lo muestra literalmente.", "suggested_confidence": "confirmed"}
+{"claim_id": "C-inventario-001", "verdict": "supported", "reason": "El extracto lo muestra literalmente.", "suggested_confidence": "confirmed"}
+{"claim_id": "C-inventario-006", "verdict": "supported", "reason": "El extracto lo muestra literalmente.", "suggested_confidence": "confirmed"}
+{"claim_id": "C-inventario-013", "verdict": "supported", "reason": "El extracto lo muestra literalmente.", "suggested_confidence": "confirmed"}
+{"claim_id": "C-inventario-010", "verdict": "supported", "reason": "El extracto lo muestra literalmente.", "suggested_confidence": "confirmed"}
+{"claim_id": "C-inventario-008", "verdict": "supported", "reason": "El extracto lo muestra literalmente.", "suggested_confidence": "confirmed"}
+{"claim_id": "C-proyecto-007", "verdict": "supported", "reason": "package.json solo declara jest en devDependencies.", "suggested_confidence": "inferred"}
+{"claim_id": "C-proyecto-002", "verdict": "partial", "reason": "El test con 'fixme' se ve, pero que falla y que no haya salida esperada versionada no está en el extracto.", "suggested_confidence": "inferred"}
+{"claim_id": "C-proyecto-003", "verdict": "partial", "reason": "El fixture imprime los 9 artículos por día; que sea 'el candidato natural' a golden master es una opinión.", "suggested_confidence": "inferred"}
+{"claim_id": "C-inventario-015", "verdict": "partial", "reason": "Hay 8 comparaciones literales de nombre (líneas 15 x2, 17, 24, 38, 42, 43, 45), no 7.", "suggested_confidence": "inferred"}
+{"claim_id": "C-inventario-005", "verdict": "partial", "reason": "El piso de 0 solo vale para quality entera: con 0.5 el descuento deja -0.5; el código no exige enteros.", "suggested_confidence": "inferred"}

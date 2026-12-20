@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "encorelab.handoff/1",
+  "title": "Handoff de EncoreLab",
+  "type": "object",
+  "required": ["agent", "phase", "status", "summary", "artifacts", "next"],
+  "properties": {
+    "schema": {"const": "encorelab.handoff/1"},
+    "agent": {"type": "string"},
+    "phase": {"type": "string"},
+    "status": {"enum": ["completed", "partial", "blocked"]},
+    "summary": {"type": "string", "minLength": 20},
+    "artifacts": {"type": "array", "items": {"type": "string"}},
+    "claims_file": {"type": "string"},
+    "claims_added": {"type": "integer", "minimum": 0},
+    "verification": {"type": "object", "properties": {
+      "command": {"type": "string"}, "result": {"enum": ["passed", "failed", "n/a"]}, "evidence": {"type": "string"}}},
+    "open_questions": {"type": "array", "items": {"type": "string"}},
+    "risks": {"type": "array", "items": {"type": "string"}},
+    "unresolved": {"type": "array", "items": {"type": "string"}},
+    "next": {"type": "object", "required": ["agent"], "properties": {"agent": {"type": "string"}, "reason": {"type": "string"}}}
+  }
+}

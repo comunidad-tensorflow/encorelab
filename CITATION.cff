@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "Si usas EncoreLab en una investigación, cítalo así."
+title: "EncoreLab: re-desarrollar software con agentes de IA y gobierno"
+type: software
+authors:
+  - family-names: "Santiago"
+    given-names: "André"
+version: "1.1.0"
+date-released: "2026-12-20"
+license: MIT
+repository-code: "https://github.com/comunidad-tensorflow/encorelab"
+keywords: ["legacy modernization", "AI agents", "reverse engineering", "spec-driven development"]
+references:
+  - type: article
+    title: "Reversa: ingeniería reversa de software para agentes de IA"
+    authors:
+      - name: "sandeco"
+    identifiers:
+      - type: other
+        value: "arXiv:2605.18684"

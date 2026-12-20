@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Clarify"
+  short_description: "Gera até cinco perguntas dirigidas para resolver pontos ambíguos do re…"
+policy:
+  allow_implicit_invocation: false

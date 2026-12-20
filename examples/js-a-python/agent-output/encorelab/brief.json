@@ -1,0 +1,30 @@
+{
+  "schema": "encorelab.brief/1",
+  "project": "pedidos",
+  "objective": "Migrar el cotizador y la gestión de pedidos de JavaScript a Python 3 sin cambiar el comportamiento, para que el equipo de datos (que trabaja en Python) pueda mantenerlo.",
+  "wave": 1,
+  "route": "shift",
+  "decision": {
+    "choice": "reengineer",
+    "why": "La lógica de negocio es valiosa y está bien acotada; se conserva y se cambia el lenguaje.",
+    "criteria": {
+      "business_logic": "Valiosa: IVA, tramos, cupón, despacho y RUT son reglas vigentes.",
+      "documentation": "Nula: no hay docs ni tests; el Forge la reconstruye.",
+      "operational_risk": "Medio: se usa a diario; un peso de diferencia es un reclamo.",
+      "budget_time": "Bajo: dos semanas."
+    }
+  },
+  "goals": ["Mismo contrato JSON por stdin/stdout", "Red de seguridad de paridad antes de escribir código"],
+  "success_metrics": ["Paridad 100 % legado ↔ Python", "Cobertura ≥ 90 % de claims de comportamiento", "0 lagunas bloqueantes sin decisión"],
+  "constraints": ["Python 3.9+, sin dependencias", "El legado no se modifica"],
+  "non_goals": ["Cambiar reglas de negocio", "Interfaz web"],
+  "ui": false,
+  "branding": "keep",
+  "target_stack": "Python 3 (biblioteca estándar)",
+  "target_path": "_encore_next",
+  "reviewers": {"mode": "single", "critic": "claude", "cross": "codex", "optimizer": "codex", "sample": 20, "max_rounds": 1},
+  "odd": {"tdd": false, "runner": "encorelab parity --side target", "slice_lines": 400},
+  "pre_mortem": [],
+  "ownership": [],
+  "stakeholders": ["Finanzas (reglas de IVA y despacho)", "Operaciones (aprobación de pedidos)"]
+}

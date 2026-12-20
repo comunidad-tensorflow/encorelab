@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Pricing Research"
+  short_description: "Pesquisa na web referencias de preco para o time de precificacao: taxa…"
+policy:
+  allow_implicit_invocation: false

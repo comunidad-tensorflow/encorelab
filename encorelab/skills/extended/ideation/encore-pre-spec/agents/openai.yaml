@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Pre Spec"
+  short_description: "Agente Pre-Spec do Ideation Team"
+policy:
+  allow_implicit_invocation: false

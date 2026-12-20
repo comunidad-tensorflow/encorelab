@@ -1,0 +1,28 @@
+{
+  "schema": "encorelab.handoff/1",
+  "agent": "encore-detective",
+  "phase": "interpretacion",
+  "status": "completed",
+  "summary": "Máquina de estados documentada; 3 lagunas: aprobador sin validar (bloqueante), IVA del despacho, notificación pendiente.",
+  "artifacts": [
+    "_encore_sdd/domain.md",
+    "_encore_sdd/claims/encore-detective.jsonl"
+  ],
+  "verification": {
+    "command": "encorelab verify --stamp",
+    "result": "passed",
+    "evidence": "encorelab verify --stamp: 0 violaciones"
+  },
+  "open_questions": [
+    "¿Quién puede aprobar pedidos sobre 1.000.000 CLP?",
+    "¿El despacho debe llevar IVA?"
+  ],
+  "risks": [],
+  "unresolved": [],
+  "next": {
+    "agent": "encore-cartographer",
+    "reason": "falta la vista arquitectónica"
+  },
+  "claims_file": "_encore_sdd/claims/encore-detective.jsonl",
+  "claims_added": 4
+}

@@ -1,0 +1,3 @@
+interface:
+  display_name: "EncoreLab Migrate"
+  short_description: "Orquestrador do Time de Migração do EncoreLab"
