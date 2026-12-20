@@ -29,6 +29,9 @@ EncoreLab toma cualquier sistema, legado o hecho por IA, y lo vuelve a desarroll
 **entienden con evidencia, deciden con el negocio, construyen por partes y vuelven a mejorar** en cada ciclo. Como
 el artista que vuelve al escenario para el *encore*: otra vez, y mejor.
 
+Está pensado para desarrolladores y, sobre todo, para equipos: cada etapa deja evidencia y se valida antes de
+avanzar.
+
 > [!IMPORTANT]
 > **El agente declara, el kernel verifica.** Ninguna afirmación sobre tu sistema se da por buena si una herramienta
 > determinista no puede abrir el archivo, contar las líneas y comprobar que el código citado sigue ahí.
@@ -288,6 +291,7 @@ Si EncoreLab te sirve, **dale una ⭐**: ayuda a que más equipos lo encuentren.
 - ODD: Organic Driven Development de Gentleman Programming (gentle-shell).
 - Marco estratégico: Board of Innovation (Three Waves, AI Strategy Framework, Playbook AI-first).
 - Kata Gilded Rose: Emily Bache, MIT.
+- Detalle de componentes de terceros y sus licencias: [`THIRD_PARTY_NOTICES.md`](https://github.com/comunidad-tensorflow/encorelab/blob/main/THIRD_PARTY_NOTICES.md).
 
 ---
 

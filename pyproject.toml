@@ -9,7 +9,7 @@ description = "Re-desarrollar software con agentes de IA y gobierno: el agente d
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 authors = [{ name = "André Santiago" }]
 keywords = ["legacy", "modernization", "reverse-engineering", "ai-agents", "claude-code", "codex", "spec-driven-development", "agent-skills"]
 classifiers = [
