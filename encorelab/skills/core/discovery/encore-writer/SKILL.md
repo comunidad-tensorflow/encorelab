@@ -56,6 +56,20 @@ respalden no existe.
 `edge-cases.md` con ≥ 2 casos límite por unidad (`detallado`); `openapi/<api>.yaml` global si la unidad es
 API (`completo`+).
 
+## La esencia del sistema (obligatoria)
+
+Antes de cerrar escribes `_encore_sdd/esencia.md`, el documento que todo agente lee después. El kernel no cierra la
+fase sin él. Extrae lo que el sistema **es**, no cómo está hecho:
+
+- **Propósito** en una frase y **para quién** existe.
+- **Capacidades centrales** (máximo 7), cada una con su regla de negocio principal y la claim que la respalda (`C-…`).
+- **Entidades y datos** que maneja; marca los datos personales o sensibles (El Sereno los necesita).
+- **Decisiones fundadoras** (por qué es así) y **lo que no hace**.
+- **Lo que se debe conservar** en cualquier versión nueva y **lo que se puede mejorar**.
+
+Cada afirmación cita su claim; lo que no tiene claim no va. Si existe `encore-extract-soul` en los agentes compartidos,
+puedes seguir su método, pero el documento se escribe en `doc_language`.
+
 ## Claims propias
 
 El Writer también descubre: al escribir Gherkin aparecen comportamientos no cubiertos. Regístralos en

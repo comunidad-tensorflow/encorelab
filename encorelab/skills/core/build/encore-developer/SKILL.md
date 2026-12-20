@@ -34,6 +34,10 @@ EncoreLab no confía en tu "listo": el kernel lo verifica (`encorelab odd check`
 3. **No marcas sin evidencia observada**: comando ejecutado y su resultado (p.ej. `pytest -q → 12 passed`), no "debería
    funcionar". Una tarea fallida queda abierta con la causa.
 4. **No entregues código que no entiendes** (Beyond Vibe Coding): si algo funciona por casualidad, investígalo.
+5. **Seguro desde la primera línea**: secretos solo en variables de entorno, consultas parametrizadas, entradas
+   validadas, nada de `eval` ni shell con texto del usuario, dependencias fijadas. Cada requisito de
+   `seguridad/legado.md` es una tarea. Antes de entregar corre `encorelab security --target`: El Sereno revisa después
+   y no deja pasar críticos ni altos.
 
 ## Por paquete del plan (`_encore_sdd/target/plan.md`)
 

@@ -42,8 +42,9 @@ Sigues el *Bucle por fase* y los *Rasgos comunes* de `encorelab/SKILL.md` (léel
 
 Repite hasta que la fase sea `concluido` o hasta la fase indicada en el argumento (`/encoreauto hasta arquitectura`):
 
-1. `encorelab state show` → fase y agente que corresponde.
-2. Lee el `SKILL.md` del comando del acto (`encoreforge`, `encoreshift`, `encorecraft`, `encorebuild`) y ejecuta la
+1. `encorelab resume` → fase, agente y comando que corresponde (y la bitácora de lo anterior).
+2. Lee el `SKILL.md` del comando del acto (`encorenew` en `ideacion`, `encoreforge`, `encoresereno` en `ronda` y
+   `control`, `encoreshift`, `encorecraft`, `encorebuild`) y ejecuta la
    fase con su agente, **en modo autónomo**: las decisiones que el acto pediría (granularidad de specs, stack,
    estrategia de migración, dirección visual) las tomas tú con el valor recomendado y las **declaras** en el handoff
    (`risks` o `open_questions`) para que la persona las revise al final.
@@ -51,7 +52,7 @@ Repite hasta que la fase sea `concluido` o hasta la fase indicada en el argument
 4. Si la compuerta rechaza: corrige lo que dice el kernel (máximo 2 intentos por fase). Si sigue rechazando, aterriza.
 5. Una línea de bitácora por fase: "✓ <fase> · <agente> · claims 🟢 x 🟡 y 🔴 z · <n> min".
 6. Si el contexto se está llenando: handoff `partial`, `encorelab state checkpoint`, y pide a la persona `/clear` y
-   `/encoreauto` para seguir. El estado está en disco: no se pierde nada.
+   `/encoreauto` para seguir. El estado y la bitácora (`_encore_sdd/memoria/`) están en disco: no se pierde nada.
 
 ## Cuándo aterrizas (y solo entonces le hablas a la persona)
 
@@ -61,6 +62,8 @@ Repite hasta que la fase sea `concluido` o hasta la fase indicada en el argument
 - Una compuerta rechaza dos veces seguidas.
 - Algo exige escribir fuera de las carpetas de EncoreLab o una acción que no se puede deshacer.
 - Los Fiscales encuentran una alucinación en algo que ya estaba 🟢.
+- El Sereno encuentra un **secreto real** en el legado (la persona debe rotarlo) o un crítico que no se puede corregir:
+  aceptar un riesgo es solo de la persona.
 
 Los cachos no bloqueantes no detienen el vuelo: quedan en `questions.md` para el final.
 

@@ -1,0 +1,26 @@
+{
+  "schema": "encorelab.handoff/1",
+  "agent": "encore-sereno",
+  "status": "completed",
+  "open_questions": [],
+  "risks": [],
+  "unresolved": [],
+  "phase": "control",
+  "summary": "Control al código nuevo: 0 críticos o altos; SR-3 resuelto, SR-1 y SR-2 pendientes y documentados para producción.",
+  "artifacts": [
+    "_encore_sdd/seguridad/entrega.md",
+    "_encore_sdd/seguridad/escaneo-entrega.md"
+  ],
+  "verification": {
+    "command": "encorelab security --target",
+    "result": "passed",
+    "evidence": "0 críticos ni altos abiertos en _encore_next"
+  },
+  "decisions": [
+    "SR-1 no se corrige en este ciclo: cambiarlo rompería la paridad exigida por la ruta shift"
+  ],
+  "next": {
+    "agent": "encore-reviewer",
+    "reason": "código seguro según el control; sigue el acta de entrega"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "encorelab.handoff/1",
+  "agent": "encore-sereno",
+  "status": "completed",
+  "open_questions": [],
+  "risks": [
+    "SR-1: cualquier texto en approved_by libera pedidos sobre 1.000.000 CLP"
+  ],
+  "unresolved": [],
+  "phase": "ronda",
+  "summary": "Ronda al legado: 0 hallazgos del escaneo; 1 riesgo alto de control de acceso (approved_by sin validar), 1 medio y 1 bajo, cada uno con su reparación para la versión nueva.",
+  "artifacts": [
+    "_encore_sdd/seguridad/legado.md",
+    "_encore_sdd/seguridad/escaneo-legado.md"
+  ],
+  "verification": {
+    "command": "encorelab security",
+    "result": "passed",
+    "evidence": "escaneo del legado: 0 hallazgos; análisis manual en legado.md"
+  },
+  "decisions": [
+    "SR-1 se conserva por paridad y queda como bloqueante para producción hasta que el negocio defina aprobadores"
+  ],
+  "next": {
+    "agent": "encore-architect",
+    "reason": "riesgos convertidos en requisitos; sigue /encoreshift"
+  }
+}

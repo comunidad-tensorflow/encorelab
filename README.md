@@ -7,7 +7,7 @@
   <a href="https://pypi.org/project/encorelab/"><img src="https://img.shields.io/pypi/v/encorelab?style=flat-square&color=22C55E&label=pypi" alt="PyPI"></a>
   <a href="https://pypi.org/project/encorelab/"><img src="https://img.shields.io/pypi/pyversions/encorelab?style=flat-square" alt="Python"></a>
   <img src="https://img.shields.io/badge/dependencias-0-success?style=flat-square" alt="cero dependencias">
-  <img src="https://img.shields.io/badge/agentes-91-22C55E?style=flat-square" alt="91 agentes">
+  <img src="https://img.shields.io/badge/agentes-95-22C55E?style=flat-square" alt="95 agentes">
   <a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-blue?style=flat-square" alt="MIT"></a>
   <img src="https://img.shields.io/badge/hecho%20en-Chile%20🇨🇱-D52B1E?style=flat-square" alt="Hecho en Chile">
 </p>
@@ -65,14 +65,14 @@ Compuertas por fase, paridad con el legado, calidad antes/después y un hook que
 </td>
 <td valign="top">
 
-### 💸 Sabes cuánto costó
-`encorelab usage` mide tiempo y tokens por fase y por modelo, incluidas tus sesiones de Claude Code.
+### 🔦 El Sereno cuida la cuadra
+Revisa la seguridad del legado (alerta sin tocarlo) y no deja entregar código nuevo con riesgos críticos o altos.
 
 </td>
 <td valign="top">
 
-### ♻️ Hecho para repetirse
-Cada ciclo se archiva y el siguiente parte de lo verificado. Re-desarrollar deja de ser un salto al vacío.
+### 🧠 Memoria compartida
+Cada agente deja su bitácora en disco. Haces `/clear` y `/encoreresume` te dice dónde quedó el último y qué sigue.
 
 </td>
 </tr>
@@ -111,15 +111,32 @@ Tu código no se toca.
 iniciada. No necesitas claves de API propias.
 </details>
 
+## 🧭 Cinco caminos de entrada
+
+| Partes de | Quieres | Ruta | Empieza con |
+|---|---|---|---|
+| 💡 Una idea | Construir algo nuevo | `nuevo` | `/encorenew` |
+| 💡 Una idea | Mejorar un sistema que ya tienes (siempre en una copia aparte) | `mejora` | `/encorelab` |
+| 🏛️ Un sistema | Entenderlo: su esencia, propósito y specs | `forge` | `/encoreforge` |
+| 🏛️ Un sistema | Evolucionarlo en su misma tecnología | `evoluciona` | `/encorelab` |
+| 🏛️ Un sistema | Reconstruirlo con tecnología mejor (`shift` si debe conservar el comportamiento exacto) | `rebuild` | `/encorelab` |
+
+El asistente `encorelab init` pregunta desde dónde partes, y `encorelab resume` muestra el mapa exacto de tu ruta:
+cada fase con su agente y el comando que la llama. Toda ruta que construye trabaja en una carpeta aparte; tu sistema
+original no se toca.
+
 ## 🎭 Cuatro actos y un encore
 
 ```mermaid
 flowchart LR
     A0["Acto 0 · /encorelab<br/>La Brújula: brief"] --> A1["Acto I · /encoreforge<br/>Forja: entender con evidencia"]
-    A1 --> A2["Acto II · /encoreshift<br/>Giro: arquitectura y plan"]
+    A2["Acto II · /encoreshift<br/>Giro: arquitectura y plan"]
+    A1 --> S1["Ronda · /encoresereno<br/>El Sereno: seguridad del legado"]
+    S1 --> A2
     A2 --> A3["Acto III · /encorecraft<br/>Oficio: UX y UI"]
     A3 --> A4["Acto IV · /encorebuild<br/>Obra: construir con ODD"]
-    A4 --> E["Encore · /encoreloop<br/>otra vez, y mejor"]
+    A4 --> S2["Control · /encoresereno<br/>El Sereno: código nuevo seguro"]
+    S2 --> E["Encore · /encoreloop<br/>otra vez, y mejor"]
     E -.-> A0
     K{{"kernel encorelab<br/>verifica cada compuerta"}} -.- A1 & A2 & A4
 ```
@@ -127,15 +144,18 @@ flowchart LR
 | Acto | Comando | Quién | Qué deja |
 |---|---|---|---|
 | 0 · Preflight | `/encorelab` | La Brújula | brief: objetivo, ola (BOI), métricas, ruta, marca, Fiscales |
-| I · Forja | `/encoreforge` | El Sapo → El Viejo → El Sabueso + El Topógrafo (+ El Copuchento) → El Escribano → Los Fiscales | claims con evidencia, specs, preguntas |
+| Idea | `/encorenew` | El Inventor | esencia y specs de un producto nuevo (ruta `nuevo`) |
+| I · Forja | `/encoreforge` | El Sapo → El Viejo → El Sabueso + El Topógrafo (+ El Copuchento) → El Escribano → Los Fiscales | claims con evidencia, `esencia.md`, specs, preguntas |
+| Ronda | `/encoresereno` | El Sereno | riesgos de seguridad del legado y cómo repararlos en la versión nueva |
 | II · Giro | `/encoreshift` | El Maestro | arquitectura futura, stack, migración, plan por partes |
 | III · Oficio | `/encorecraft` | El Copuchento + El Vitrinero | ux-brief, tokens, prototipo (solo si hay interfaz) |
-| IV · Obra | `/encorebuild` | El Maestro Técnico → Los Fiscales | código nuevo con ODD verificado y acta de entrega |
+| IV · Obra | `/encorebuild` | El Maestro Técnico → El Sereno → Los Fiscales | código nuevo con ODD verificado, control de seguridad y acta de entrega |
 | Encore | `/encoreloop` | El Director | deriva, otra ronda de Fiscales o un ciclo nuevo |
 | Piloto automático | `/encoreauto` | El Director | todo lo anterior de una vez; solo se detiene si algo bloquea |
+| Retomar | `/encoreresume` | El Director | tras `/clear`: dónde quedó el último agente y qué comando sigue |
 
-Rutas que fija el brief: `forge` (entender y especificar) · `shift` (migrar sin cambiar comportamiento, paridad
-obligatoria) · `rebuild` (re-desarrollar con mejoras).
+Los agentes escriben su memoria en `_encore_sdd/memoria/`: `bitacora.md` (qué hizo cada uno, sus decisiones, lo que
+quedó abierto y quién sigue) y `decisiones.md`. El kernel la actualiza en cada cambio de fase.
 
 ## 🚦 Qué tan seguro es cada dato
 
@@ -156,6 +176,8 @@ obligatoria) · `rebuild` (re-desarrollar con mejoras).
 | **ODD** | Cada tarea cita claims y solo se marca hecha con evidencia observada | `encorelab odd check` |
 | **Paridad** | Escenarios legado ↔ versión nueva, antes y después de construir | `encorelab parity` |
 | **Calidad** | Líneas, funciones y complejidad, antes vs. después | `encorelab quality` |
+| **Seguridad** | Secretos, SQL armado a mano, `eval`, TLS apagado, XSS y más; bloquea la entrega con críticos o altos | `encorelab security [--target]` |
+| **Memoria** | Mapa de la ruta, último agente y comando para seguir | `encorelab resume` |
 | **Costo** | Tiempo por fase, llamadas y tokens de cada modelo | `encorelab usage --claude` |
 
 ## 🧪 Probado en un legado real
@@ -180,6 +202,7 @@ Todo el rastro, paso a paso: [`examples/gilded-rose-e2e`](https://github.com/com
 <details><summary><b>¿Modifica mi sistema?</b></summary>
 
 No. Todo lo nuevo va a `_encore_sdd/` y `_encore_next/`, y un hook bloquea escrituras fuera de esas carpetas.
+Incluso la ruta `mejora` trabaja sobre una copia aparte.
 </details>
 
 <details><summary><b>¿Necesito claves de API?</b></summary>
@@ -192,6 +215,17 @@ No. Usa las sesiones que ya tienes en Claude Code, Codex o Gemini CLI.
 Sí. Con un modelo, Los Fiscales trabajan en modo simple o contigo como segundo fiscal. Con dos, se complementan.
 </details>
 
+<details><summary><b>¿Y si no tengo sistema, solo una idea?</b></summary>
+
+Ruta `nuevo` (`/encorenew`): El Inventor convierte la idea en esencia y specs, y el resto del ciclo construye con el
+mismo gobierno, seguridad incluida.
+</details>
+
+<details><summary><b>¿Qué se instala en mi máquina?</b></summary>
+
+Solo el kernel y sus agentes. El paquete no lleva histórico, ejemplos ni documentos de trabajo.
+</details>
+
 <details><summary><b>¿Sirve para sistemas hechos con IA, no solo legados?</b></summary>
 
 Sí. Esa es la idea: lo que se construye barato se puede rehacer, siempre que haya gobierno.
@@ -199,7 +233,7 @@ Sí. Esa es la idea: lo que se construye barato se puede rehacer, siempre que ha
 
 ## 🗺️ Hoja de ruta
 
-- [x] **Etapa 1 · Fortalecer el framework:** kernel verificable, cuatro actos y un encore, Fiscales que se complementan, instalador, piloto automático, medición de costo
+- [x] **Etapa 1 · Fortalecer el framework:** kernel verificable, cuatro actos y un encore, Fiscales que se complementan, instalador, piloto automático, medición de costo, cinco caminos de entrada, El Sereno y memoria compartida
 - [ ] **Etapa 2 · Validación experimental:** 2-3 sistemas reales de distinto tamaño contra una línea base de un solo modelo (horas, tokens, alucinaciones, paridad)
 - [ ] **Etapa 3 · Publicación profesional:** ✅ GitHub y PyPI · ⏳ marketplace público del plugin y documentación en inglés
 - [ ] **Etapa 4 · Difusión y comunidad:** early adopters en Chile y Latam
@@ -215,11 +249,14 @@ encorelab/            kernel (CLI `encorelab`, solo biblioteca estándar)
   review.py           Los Fiscales (Claude, Codex, Gemini o humano)
   odd.py quality.py   ODD verificado · calidad antes/después
   telemetry.py        tiempo y tokens por fase
+  security.py         El Sereno: escaneo de seguridad y su compuerta
+  memory.py           bitácora compartida y `encorelab resume`
   parity/ render/     paridad legado ↔ nuevo · specs Markdown desde claims
-  skills/             91 agentes (core 25 · extended 63 · vendored 2 · deprecated 1)
+  skills/             95 agentes (core 30 · extended 63 · vendored 2)
 docs/                 manual y presentación
 examples/             demo sin LLM y prueba real Gilded Rose
 tests/                pruebas del kernel (pytest)
+archive/              agentes retirados (no se instalan ni viajan en el paquete)
 ```
 
 ## 🙌 Contribuir

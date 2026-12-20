@@ -7,11 +7,17 @@ El ciclo tiene tres actos y un *encore*:
   Acto II· Shift/Craft/Build           arquitectura (/encoreshift) → diseno (/encorecraft) → construccion → entrega (/encorebuild)
   Encore · Loop      (/encoreloop)     concluido → nuevo ciclo (preflight) con lo aprendido
 
-La ruta la decide el brief del preflight (``.encorelab/brief.json``):
+La ruta la decide el brief del preflight (``.encorelab/brief.json``). Cinco caminos de entrada:
 
-- ``forge``   : solo entender y especificar (termina tras ``revision``).
-- ``shift``   : migrar/modernizar conservando comportamiento (paridad obligatoria en ``entrega``).
-- ``rebuild`` : re-desarrollar con mejoras (olas 2 y 3 de BOI); paridad recomendada.
+- ``nuevo``      : de una idea a algo nuevo (ideación → esencia y specs → arquitectura → … sin Forja).
+- ``mejora``     : de una idea a mejorar un sistema existente (Forja solo del área afectada; siempre en copia aparte).
+- ``forge``      : entender y documentar un sistema (termina tras la ronda de seguridad del legado).
+- ``evoluciona`` : evolucionar el sistema en su misma tecnología, por partes y con paridad obligatoria.
+- ``rebuild``    : reconstruir con mejor tecnología (paridad recomendada). ``shift`` es la variante
+                   "mismo comportamiento" (paridad obligatoria).
+
+El Sereno (seguridad) hace dos rondas: ``ronda`` revisa el legado al cerrar la Forja (solo alerta) y ``control``
+revisa el código nuevo antes de la entrega (no deja pasar hallazgos críticos o altos sin aceptar).
 
 ``diseno`` se omite si el brief declara ``ui: false``.
 
@@ -35,7 +41,9 @@ from .. import DEFAULT_FORWARD, DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR, __vers
 from .handoff import validate_handoff
 
 STATE_FILE = f"{ENCORE_DIR}/state.json"
-ROUTES = ("forge", "shift", "rebuild")
+ROUTES = ("nuevo", "mejora", "forge", "evoluciona", "rebuild", "shift")
+SYSTEM_ROUTES = ("mejora", "forge", "evoluciona", "rebuild", "shift")      # parten de un sistema existente
+PARITY_ROUTES = ("shift", "evoluciona")                                    # paridad obligatoria en la entrega
 
 # fase → agente principal, artefactos requeridos (relativos a output_folder), siguiente fase,
 # comando que la conduce y alias criollo del agente para los logs.
@@ -43,6 +51,8 @@ PHASES: dict[str, dict] = {
     "init":           {"agent": "encorelab", "requires": [], "next": "preflight", "command": "/encorelab", "alias": "El Director"},
     "preflight":      {"agent": "encore-strategist", "requires": ["brief.md"], "requires_encore": ["brief.json"],
                        "next": "reconocimiento", "command": "/encorelab", "alias": "La Brújula", "verify": False},
+    "ideacion":       {"agent": "encore-inventor", "requires": ["esencia.md", "units/"],
+                       "next": "arquitectura", "command": "/encorenew", "alias": "El Inventor"},
     "reconocimiento": {"agent": "encore-scout", "requires": ["inventory.md"], "requires_encore": ["facts.json"],
                        "next": "excavacion", "command": "/encoreforge", "alias": "El Sapo", "verify": False},
     "excavacion":     {"agent": "encore-archaeologist", "requires": ["code-analysis.md", "claims/encore-archaeologist.jsonl"],
@@ -50,17 +60,21 @@ PHASES: dict[str, dict] = {
     "interpretacion": {"agent": "encore-detective", "also": ["encore-cartographer", "encore-ux-researcher"],
                        "requires": ["domain.md", "architecture.md", "claims/encore-detective.jsonl"],
                        "next": "generacion", "command": "/encoreforge", "alias": "El Sabueso"},
-    "generacion":     {"agent": "encore-writer", "requires": ["units/"], "next": "revision",
+    "generacion":     {"agent": "encore-writer", "requires": ["units/", "esencia.md"], "next": "revision",
                        "command": "/encoreforge", "alias": "El Escribano"},
     "revision":       {"agent": "encore-reviewer", "also": ["encore-optimizer"], "requires": ["confidence-report.md"],
-                       "next": "arquitectura", "command": "/encoreforge", "alias": "Los Fiscales", "fiscales": True},
+                       "next": "ronda", "command": "/encoreforge", "alias": "Los Fiscales", "fiscales": True},
+    "ronda":          {"agent": "encore-sereno", "requires": ["seguridad/legado.md"], "requires_encore": ["security-legacy.json"],
+                       "next": "arquitectura", "command": "/encoresereno", "alias": "El Sereno", "security": "legacy"},
     "arquitectura":   {"agent": "encore-architect", "requires": ["target/architecture.md", "target/plan.md"],
                        "next": "diseno", "command": "/encoreshift", "alias": "El Maestro"},
     "diseno":         {"agent": "encore-ui-designer", "also": ["encore-ux-researcher"],
                        "requires": ["target/design/design-plan.md", "target/design/tokens.json"],
                        "next": "construccion", "command": "/encorecraft", "alias": "El Vitrinero"},
-    "construccion":   {"agent": "encore-developer", "requires": ["build/tasks/"], "next": "entrega",
+    "construccion":   {"agent": "encore-developer", "requires": ["build/tasks/"], "next": "control",
                        "command": "/encorebuild", "alias": "El Maestro Técnico", "odd": True},
+    "control":        {"agent": "encore-sereno", "requires": ["seguridad/entrega.md"], "requires_encore": ["security-target.json"],
+                       "next": "entrega", "command": "/encoresereno", "alias": "El Sereno", "security": "target"},
     "entrega":        {"agent": "encore-reviewer", "also": ["encore-optimizer"], "requires": ["build/delivery-report.md"],
                        "next": "concluido", "command": "/encorebuild", "alias": "Los Fiscales", "odd": True, "parity": True},
     "concluido":      {"agent": None, "requires": [], "next": None, "command": "/encoreloop", "alias": "Encore"},
@@ -68,6 +82,16 @@ PHASES: dict[str, dict] = {
 
 ORDER = list(PHASES)
 FORGE_PHASES = ("reconocimiento", "excavacion", "interpretacion", "generacion", "revision")
+BUILD_PHASES = ("arquitectura", "diseno", "construccion", "control", "entrega", "concluido")
+
+
+def route_sequence(route: str | None) -> list[str]:
+    """Fases que recorre cada ruta, en orden (sin aplicar ``ui`` ni ``reuse_forge``)."""
+    if route == "nuevo":
+        return ["init", "preflight", "ideacion", *BUILD_PHASES]
+    if route == "forge":
+        return ["init", "preflight", *FORGE_PHASES, "ronda", "concluido"]
+    return ["init", "preflight", *FORGE_PHASES, "ronda", *BUILD_PHASES]
 
 
 class GateError(Exception):
@@ -153,18 +177,31 @@ class StateMachine:
     def encore_dir(self) -> Path:
         return self.root / ENCORE_DIR
 
-    def next_phase(self, phase: str | None = None) -> str | None:
-        """Siguiente fase según la ruta del brief (forge termina en revisión; sin UI se omite diseño)."""
-        phase = phase or self.phase
-        nxt = PHASES[phase]["next"]
+    def sequence(self) -> list[str]:
+        """Fases de este ciclo según la ruta, la interfaz y el encore (``reuse_forge``)."""
         route = self.state.get("route")
-        if phase == "revision" and route == "forge":
-            return "concluido"
-        if phase == "preflight" and self._reuse_forge():
-            return "arquitectura"
-        if nxt == "diseno" and self.state.get("ui") is False:
-            return "construccion"
-        return nxt
+        if self.phase == "preflight" or route is None:   # el brief aún no se adopta: se lee del disco
+            brief = _read_json(self.encore_dir / "brief.json") or {}
+            if brief.get("route") in ROUTES:
+                route = brief["route"]
+            else:                                         # propuesta del asistente `encorelab init`
+                setup = _read_json(self.encore_dir / "setup.json") or {}
+                route = setup.get("route") if setup.get("route") in ROUTES else route
+        seq = route_sequence(route)
+        if self.state.get("ui") is False:
+            seq = [p for p in seq if p != "diseno"]
+        if self._reuse_forge():
+            seq = [p for p in seq if p not in (*FORGE_PHASES, "ronda", "ideacion")]
+        return seq
+
+    def next_phase(self, phase: str | None = None) -> str | None:
+        """Siguiente fase según la secuencia de la ruta."""
+        phase = phase or self.phase
+        seq = self.sequence()
+        if phase in seq:
+            i = seq.index(phase)
+            return seq[i + 1] if i + 1 < len(seq) else None
+        return PHASES[phase]["next"]
 
     def _reuse_forge(self) -> bool:
         """Encore (ciclo ≥ 2): si el brief lo pide y la ruta no es forge, se reutiliza el conocimiento del Forge
@@ -172,7 +209,7 @@ class StateMachine:
         if int(self.state.get("cycle", 1)) < 2:
             return False
         brief = _read_json(self.encore_dir / "brief.json") or {}
-        return bool(brief.get("reuse_forge")) and brief.get("route", self.state.get("route")) in ("shift", "rebuild")
+        return bool(brief.get("reuse_forge")) and brief.get("route", self.state.get("route")) in ("shift", "rebuild", "evoluciona")
 
     def checkpoint(self, agent: str, **data) -> None:
         cp = self.state.setdefault("checkpoints", {}).setdefault(agent, {})
@@ -204,12 +241,16 @@ class StateMachine:
             reasons += [f"ODD: {e}" for e in rep["errors"]]
             if self.phase == "entrega" and rep["open_tasks"]:
                 reasons.append(f"ODD: {rep['open_tasks']} tarea(s) sin cerrar con evidencia")
-        if spec.get("parity") and self.state.get("route") == "shift":
+        route = self.state.get("route")
+        if spec.get("parity") and route in PARITY_ROUTES:
             rep = _read_json(self.encore_dir / "parity-report.json")
             if rep is None:
-                reasons.append("ruta shift: falta `encorelab parity` (paridad legado ↔ nueva versión)")
+                reasons.append(f"ruta {route}: falta `encorelab parity` (paridad legado ↔ nueva versión)")
             elif not rep.get("ok"):
-                reasons.append(f"ruta shift: paridad en rojo ({rep.get('passed')}/{rep.get('scenarios')})")
+                reasons.append(f"ruta {route}: paridad en rojo ({rep.get('passed')}/{rep.get('scenarios')})")
+        if spec.get("security"):
+            from ..security import gate_reasons
+            reasons += gate_reasons(self.root, spec["security"])
         return reasons
 
     def gate_report(self, handoff: dict | None, verification: dict | None) -> list[str]:
@@ -259,6 +300,9 @@ class StateMachine:
                                   "agent": (handoff or {}).get("agent")})
         if reasons and force:
             self.event("gate_overridden", reasons=reasons)
+        if prev != "init":
+            from ..memory import record_advance
+            record_advance(self, prev, nxt, handoff, forced=bool(reasons and force))
         return nxt
 
     def _adopt_brief(self) -> None:
@@ -290,11 +334,7 @@ class StateMachine:
 
     def plan(self) -> list[str]:
         """Secuencia de fases que recorrerá este ciclo según la ruta actual."""
-        seq, ph = [], "init"
-        while ph is not None:
-            seq.append(ph)
-            ph = self.next_phase(ph)
-        return seq
+        return self.sequence()
 
     def status(self) -> dict:
         spec = PHASES[self.phase]

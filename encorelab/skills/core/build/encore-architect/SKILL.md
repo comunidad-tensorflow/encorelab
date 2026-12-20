@@ -33,6 +33,11 @@ reparto entre IA y personas; el código lo escribe El Maestro Técnico.
   `fiscales-report.md`.
 - `.encorelab/review/proposals.json`: solo propuestas `accepted`.
 - `encorelab claims list --confidence gap`: cachos abiertos; un cacho ⛔ nunca se "resuelve" con supuestos.
+- `_encore_sdd/esencia.md`: lo que se debe conservar y lo que se puede mejorar.
+- `_encore_sdd/seguridad/legado.md` (de El Sereno): sus **requisitos de seguridad** entran al plan como tareas, sin
+  excepción.
+- Ruta `mejora`: el plan cubre solo el `scope` del brief y describe el cambio sobre la copia en `target_path`.
+- Ruta `nuevo`: no hay as-is; partes de `esencia.md` y las unidades de El Inventor.
 
 ## Proceso
 

@@ -51,7 +51,18 @@ Ronda 2 — el cómo (propón y deja que confirme):
 4. **Decisión re-ingeniería vs. crear desde cero** con los cuatro criterios: ¿la lógica de negocio es sólida y probada?
    ¿hay documentación o solo código? ¿el negocio tolera fallos o detenciones? ¿presupuesto y tiempo para todo o mejoras
    progresivas? → `reengineer` · `rebuild` · `retire` · `keep`.
-5. **Ruta**: `forge` (solo entender y especificar) · `shift` (migrar conservando comportamiento) · `rebuild`.
+5. **Camino de entrada** (`route`; si `setup.route` existe, propónlo):
+
+   | Partes de | Quieres | `route` | Campos que exige el brief |
+   |---|---|---|---|
+   | Una idea | Algo nuevo | `nuevo` | `idea`, `decision.choice: create`, `target_path` |
+   | Una idea | Mejorar un sistema que ya existe | `mejora` | `idea`, `scope` (módulos o carpetas que toca), `target_path` |
+   | Un sistema | Entenderlo y documentarlo | `forge` | — |
+   | Un sistema | Evolucionarlo en su misma tecnología | `evoluciona` | `target_path` (paridad obligatoria) |
+   | Un sistema | Reconstruirlo con mejor tecnología | `rebuild` (o `shift` si debe conservar el comportamiento exacto) | `target_path` |
+
+   **Toda ruta que construye trabaja en una copia aparte** (`target_path`, por defecto `_encore_next/`): nunca en el
+   sistema original. El kernel rechaza `.` o rutas fuera del proyecto. En `mejora`, la Forja se limita al `scope`.
 6. **Interfaz y marca**: ¿hay UI que rediseñar? Si sí: `keep` / `evolve` / `new` de la identidad visual.
 7. **Stack objetivo**: preferencia del usuario o "recomendar" (El Maestro recomendará con lo que vean los agentes).
 8. **Fiscales**: detecta con `which claude codex gemini` qué proveedores hay. Propón `dual` con dos distintos
@@ -65,7 +76,7 @@ documentos, contactos que conocen las reglas (`stakeholders`). Van a `_encore_sd
 ## Salida
 
 1. `encorelab brief template` y completa `.encorelab/brief.json` (schema `encorelab.brief/1`: `objective`, `wave`,
-   `route`, `decision{choice, why, criteria}`, `goals`, `success_metrics`, `constraints`, `non_goals`, `ui`, `branding`,
+   `route`, `idea`, `scope`, `decision{choice, why, criteria}`, `goals`, `success_metrics`, `constraints`, `non_goals`, `ui`, `branding`,
    `target_stack`, `target_path`, `reviewers{mode, critic, cross, optimizer, sample, max_rounds}`,
    `odd{tdd, runner, slice_lines}`, `pre_mortem`, `ownership`, `stakeholders`).
 2. `encorelab brief validate` → verde.
@@ -76,5 +87,6 @@ documentos, contactos que conocen las reglas (`stakeholders`). Van a `_encore_sd
 ## Handoff
 
 `agent: encore-strategist`, `phase: preflight`, `artifacts: ["_encore_sdd/brief.md"]`,
-`verification: {command: "encorelab brief validate", result: "passed"}`, `next.agent: encore-scout`.
+`verification: {command: "encorelab brief validate", result: "passed"}`, `decisions` (la ruta y la decisión con su
+porqué) y `next.agent`: `encore-inventor` en la ruta `nuevo`, `encore-scout` en las demás.
 El orquestador avanza con `encorelab state advance --handoff …`; el kernel copia `route`, `ui` y `target_path` al estado.

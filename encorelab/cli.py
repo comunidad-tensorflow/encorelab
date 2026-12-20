@@ -17,6 +17,8 @@
   encorelab loop        status | new                    (Encore: nuevo ciclo de mejora continua)
   encorelab quality     Calidad antes vs. después (LOC, funciones, complejidad, tests)
   encorelab usage       Costo por fase: tiempo, llamadas y tokens (--claude suma Claude Code)
+  encorelab security    El Sereno: escaneo de seguridad del legado (o --target, del código nuevo) · accept <id>
+  encorelab resume      Dónde quedó el trabajo: mapa de la ruta, último agente y el comando para seguir
   encorelab export      plugin | claude-ai              (Claude Code plugin · skill para claude.ai/API)
   encorelab doctor      Invariantes del repositorio de agentes + del proyecto
 """
@@ -713,6 +715,51 @@ def cmd_usage(a):
     return 0
 
 
+def cmd_security(a):
+    from . import security
+    root = Path(a.root).resolve()
+    if a.action == "accept":
+        if not a.id_pos or not a.note:
+            print("✗ uso: encorelab security accept <id> --note \"por qué se acepta el riesgo\"", file=sys.stderr)
+            return 2
+        try:
+            security.accept(root, a.id_pos, a.note)
+        except ValueError as e:
+            print(f"✗ {e}", file=sys.stderr); return 2
+        print(f"✓ riesgo {a.id_pos} aceptado y registrado en {ENCORE_DIR}/security-accepted.json")
+        return 0
+    rep = security.run(root, "target" if a.target else "legacy")
+    if a.json:
+        _out(rep, True); return 0 if rep["ok"] else 1
+    c = rep["counts"]
+    print(f"El Sereno · {'código nuevo' if a.target else 'legado'} ({rep['base']}): {rep['total']} hallazgos · "
+          f"crítica {c['critica']} · alta {c['alta']} · media {c['media']} · baja {c['baja']}")
+    for f in rep["findings"][:a.limit]:
+        print(f"  [{f['severity']:<7}] {f['id']} {f['path']}:{f['line']} · {f['title']}" + (" (aceptado)" if f.get("accepted") else ""))
+    if rep["total"] > a.limit:
+        print(f"  … {rep['total'] - a.limit} más en {rep['markdown']}")
+    print(f"→ {rep['markdown']}")
+    if a.target:
+        print("RESULTADO: ✓ sin críticos ni altos abiertos" if rep["ok"] else
+              f"RESULTADO: ✗ {rep['open_blocking']} crítico(s) o alto(s) abiertos: corrija o acepte con `encorelab security accept <id> --note …`")
+        return 0 if rep["ok"] else 1
+    print("Legado: solo alerta. Cada hallazgo debe quedar resuelto en la versión nueva (seguridad/legado.md).")
+    return 0
+
+
+def cmd_resume(a):
+    from .memory import render_resume, resume_view
+    root = Path(a.root).resolve()
+    if not (root / ENCORE_DIR / "state.json").exists():
+        print("Este proyecto aún no tiene EncoreLab. Empieza con: encorelab init")
+        return 0
+    v = resume_view(_state(root))
+    if a.json:
+        _out(v, True); return 0
+    print(render_resume(v))
+    return 0
+
+
 def cmd_export(a):
     from .export import export_claude_ai, export_plugin
     dest = Path(a.dest).resolve()
@@ -743,6 +790,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--system", default=""); s.add_argument("--company", default=""); s.add_argument("--industry", default="")
     s.add_argument("--country", default=""); s.add_argument("--objective", default="")
     s.add_argument("--no-hook", action="store_true"); s.add_argument("--extended", action="store_true")
+    s.add_argument("--route", choices=["nuevo", "mejora", "forge", "evoluciona", "rebuild", "shift"],
+                   help="desde dónde partes: idea→nuevo, idea→mejora, sistema→forge|evoluciona|rebuild")
+    s.add_argument("--idea", default="", help="rutas nuevo y mejora: qué se quiere construir o cambiar")
 
     s = sub.add_parser("facts"); s.set_defaults(fn=cmd_facts)
     s.add_argument("--exclude", action="append"); s.add_argument("--no-imports", action="store_true")
@@ -814,6 +864,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("usage", help="Costo: tiempo y tokens por fase, agente y fiscal"); s.set_defaults(fn=cmd_usage)
     s.add_argument("--claude", action="store_true", help="sumar tokens reales de las sesiones locales de Claude Code"); s.add_argument("--json", action="store_true")
+
+    s = sub.add_parser("security", help="El Sereno: escaneo de seguridad sin IA"); s.set_defaults(fn=cmd_security)
+    s.add_argument("action", nargs="?", choices=["scan", "accept"], default="scan"); s.add_argument("id_pos", nargs="?")
+    s.add_argument("--target", action="store_true", help="revisar el código nuevo (next_folder) en vez del legado")
+    s.add_argument("--note", default=""); s.add_argument("--limit", type=int, default=15); s.add_argument("--json", action="store_true")
+
+    s = sub.add_parser("resume", help="Dónde quedó el trabajo y qué comando correr ahora"); s.set_defaults(fn=cmd_resume)
+    s.add_argument("--json", action="store_true")
 
     s = sub.add_parser("export", help="Empaquetar para Claude Code (plugin) o claude.ai/API (skill zip)"); s.set_defaults(fn=cmd_export)
     s.add_argument("target", choices=["plugin", "claude-ai"]); s.add_argument("--dest", default="dist")

@@ -13,12 +13,12 @@ def test_frontmatter_parser_handles_nested_maps_and_lists():
     assert fm["encorelab"]["tags"] == ["uno", "dos"] and body.strip() == "cuerpo"
 
 
-def test_registry_has_all_91_agents_and_passes_doctor():
+def test_registry_has_all_95_agents_and_passes_doctor():
     reg = Registry(AGENTS)
-    assert len(reg.agents) == 91
+    assert len(reg.agents) == 95
     assert reg.doctor() == []
     teams = {t: len(v) for t, v in reg.teams().items()}
-    assert teams["core/discovery"] == 7 and teams["core/commands"] == 7 and teams["core/build"] == 2
+    assert teams["core/discovery"] == 7 and teams["core/commands"] == 10 and teams["core/security"] == 1 and teams["core/ideation"] == 1 and teams["core/build"] == 2
     assert teams["core/design"] == 2 and teams["extended/forward"] == 14 and teams["vendored/frontend"] == 2
     orchestrators = [a.name for a in reg.agents.values() if a.role == "orchestrator"]
     assert {"encorelab", "encoreforge", "encoreloop", "encoreauto"} <= set(orchestrators) and all(reg.agents[o].invocation == "model" for o in orchestrators)
@@ -41,7 +41,7 @@ def test_ported_agents_carry_contract_and_renames():
 def test_install_is_non_destructive_and_uninstall_keeps_user_changes(legacy):
     (legacy / "CLAUDE.md").write_text("# Mis reglas\n", encoding="utf-8")
     res = install(legacy, AGENTS, ["claude-code", "codex"], buckets=("core",), project="shop")
-    assert res["agents"] == 25
+    assert res["agents"] == 30
     assert (legacy / ".claude/skills/encorelab/SKILL.md").exists()
     assert (legacy / ".agents/skills/encore-scout/agents/openai.yaml").exists()
     claude_md = (legacy / "CLAUDE.md").read_text(encoding="utf-8")

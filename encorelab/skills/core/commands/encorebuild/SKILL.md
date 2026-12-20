@@ -25,7 +25,7 @@ Eres **EncoreBuild**, la obra de EncoreLab: levantas la nueva versión desde las
 
 ## Precondiciones
 
-1. `encorelab state show` → `phase: construccion` (o `entrega`).
+1. `encorelab resume` → `phase: construccion`, `control` o `entrega`; lee la bitácora para saber qué quedó.
 2. `_encore_sdd/target/plan.md` existe (de /encoreshift) y, si hubo diseño, `target/design/` (de /encorecraft).
 3. Dónde se escribe: `state.next_folder` (por defecto `_encore_next/`, permitido por la política). Si el brief apunta a
    otra ruta, comprueba que el usuario la autorizó en `.encorelab/config.json` → `allowedPaths`; si no, para y pídeselo.
@@ -40,17 +40,23 @@ Lee `encore-developer/SKILL.md` y ejecútalo. Resumen de lo que verás:
 - Por tarea: explorar (`encorelab slice`, claims de la unidad) → implementar → comprobar (tests, ejecución) → marcar
   `[x]` **solo** con `evidencia:` observada. `encorelab odd check` lo verifica.
 - Rebanadas de ~400 líneas de cambio por commit (si `_encore_next/` es su propio repositorio git); lo de alto riesgo va solo.
-- Ruta `shift`: escenarios de paridad en `_encore_sdd/migration/parity.json` y `encorelab parity` en verde antes de entregar.
+- Rutas `shift` y `evoluciona`: escenarios de paridad en `_encore_sdd/migration/parity.json` y `encorelab parity` en verde antes de entregar.
 
 Argumento `[feature]`: construye solo ese paquete del plan.
 
+## Control de El Sereno (seguridad del código nuevo)
+
+Cuando no queden tareas abiertas: `encorelab state advance --handoff <handoff del developer>` pasa a `control`.
+Lee `encore-sereno/SKILL.md` § *Control al código nuevo* y ejecútalo: `encorelab security --target`, cruce con
+`seguridad/legado.md` y `seguridad/entrega.md`. Con críticos o altos abiertos, vuelve a El Maestro Técnico; solo la
+persona puede aceptar un riesgo (`encorelab security accept`). Luego `state advance` pasa a `entrega`.
+
 ## Entrega (Los Fiscales, acta final)
 
-Cuando no queden tareas abiertas: `encorelab state advance --handoff <handoff del developer>` pasa a `entrega`.
 Lee `encore-reviewer/SKILL.md` § *Modo entrega* y ejecútalo: recorre el `delivery-report.md`, corre la suite completa,
 `encorelab odd check`, `encorelab parity` (si aplica), `encorelab quality` (antes vs. después) y, si el brief es
-`dual`, una ronda de Fiscales sobre el código nuevo. La compuerta de `entrega` exige ODD íntegro y, en `shift`,
-paridad en verde.
+`dual`, una ronda de Fiscales sobre el código nuevo. La compuerta de `entrega` exige ODD íntegro y, en `shift`
+y `evoluciona`, paridad en verde.
 
 ## Cierre
 

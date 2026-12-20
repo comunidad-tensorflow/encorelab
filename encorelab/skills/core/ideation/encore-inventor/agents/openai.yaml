@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab El Inventor"
+  short_description: "De una idea a la esencia y las specs del producto nuevo"
+policy:
+  allow_implicit_invocation: false

@@ -17,6 +17,7 @@
       "command": {"type": "string"}, "result": {"enum": ["passed", "failed", "n/a"]}, "evidence": {"type": "string"}}},
     "open_questions": {"type": "array", "items": {"type": "string"}},
     "risks": {"type": "array", "items": {"type": "string"}},
+    "decisions": {"type": "array", "items": {"type": "string"}},
     "unresolved": {"type": "array", "items": {"type": "string"}},
     "next": {"type": "object", "required": ["agent"], "properties": {"agent": {"type": "string"}, "reason": {"type": "string"}}}
   }

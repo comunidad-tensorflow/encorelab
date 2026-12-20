@@ -34,7 +34,7 @@ def test_routes_and_plan(legacy):
     sm.advance()
     _pass_preflight(legacy, sm, route="forge")
     assert sm.state["route"] == "forge"
-    assert sm.plan()[-2:] == ["revision", "concluido"]
+    assert sm.plan()[-3:] == ["revision", "ronda", "concluido"]
     sm.state["route"], sm.state["ui"] = "rebuild", False
     assert "diseno" not in sm.plan() and "construccion" in sm.plan()
     sm.state["ui"] = True

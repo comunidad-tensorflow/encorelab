@@ -33,31 +33,45 @@ Si la compuerta rechaza, muestras las razones literalmente y vuelves al agente.
 | Acto | Comando | Fases | Agentes (alias) |
 |---|---|---|---|
 | 0 · Preflight | `/encorelab` | preflight | Estratega (*La Brújula*) |
-| I · Forge | `/encoreforge` | reconocimiento → excavación → interpretación → generación → revisión | Scout (*El Sapo*), Archaeologist (*El Viejo*), Detective (*El Sabueso*), Cartógrafo (*El Topógrafo*), UX (*El Copuchento*), Writer (*El Escribano*), Reviewer + Optimizer (*Los Fiscales*) |
+| Idea | `/encorenew` | ideación (solo ruta `nuevo`) | Inventor (*El Inventor*) |
+| I · Forge | `/encoreforge` | reconocimiento → excavación → interpretación → generación (con `esencia.md`) → revisión | Scout (*El Sapo*), Archaeologist (*El Viejo*), Detective (*El Sabueso*), Cartógrafo (*El Topógrafo*), UX (*El Copuchento*), Writer (*El Escribano*), Reviewer + Optimizer (*Los Fiscales*) |
+| Seguridad | `/encoresereno` | ronda (legado, tras la Forja) · control (código nuevo, antes de la entrega) | *El Sereno* |
 | II · Shift | `/encoreshift` | arquitectura | Architect (*El Maestro*) |
 | II · Craft | `/encorecraft` | diseño (solo si hay UI) | UX + UI Designer (*El Vitrinero*) |
-| II · Build | `/encorebuild` | construcción → entrega | Developer (*El Maestro Técnico*), Los Fiscales |
+| II · Build | `/encorebuild` | construcción → control → entrega | Developer (*El Maestro Técnico*), El Sereno, Los Fiscales |
+| Retomar | `/encoreresume` | cualquiera | mapa de la ruta y dónde quedó el último agente |
 | Encore | `/encoreloop` | nuevo ciclo | todos, con lo aprendido |
 | Piloto automático | `/encoreauto` | todas las de la ruta, sin pausas | El Director, sin pedir permiso entre fases |
 
-La ruta la fija el brief: `forge` (solo entender y especificar), `shift` (migrar conservando comportamiento, paridad
-obligatoria) o `rebuild` (re-desarrollar mejorando). `encorelab state show` → `plan` muestra la secuencia exacta.
+La ruta la fija el brief. Cinco caminos de entrada:
+
+| Partes de | Quieres | Ruta | Empieza con |
+|---|---|---|---|
+| Una idea | Algo nuevo | `nuevo` | `/encorenew` |
+| Una idea | Mejorar un sistema que ya existe (siempre en copia aparte) | `mejora` | `/encorelab` |
+| Un sistema | Entenderlo y documentarlo | `forge` | `/encoreforge` |
+| Un sistema | Evolucionarlo en su misma tecnología (paridad obligatoria) | `evoluciona` | `/encorelab` |
+| Un sistema | Reconstruirlo con mejor tecnología (`shift` si debe conservar el comportamiento exacto) | `rebuild` | `/encorelab` |
+
+`encorelab resume` muestra el mapa exacto de la ruta: fase por fase, con el agente y el comando de cada una.
 
 ## Al activarte
 
-1. `encorelab state show`. Si falla porque no existe `.encorelab/`, pide a la persona correr `encorelab init` en la
+1. `encorelab resume` y las últimas entradas de `_encore_sdd/memoria/bitacora.md`: así sabes dónde quedó el último
+   agente aunque la conversación sea nueva. Si no existe `.encorelab/`, pide a la persona correr `encorelab init` en la
    terminal (asistente retro: proyecto, empresa, modelos, nivel y modo) o ejecuta
    `encorelab init --yes --project <nombre> --primary claude [--secondary codex] --level completo`.
    Si `state.autopilot` es `true`, lee `encoreauto/SKILL.md` y sigue en piloto automático.
 2. Conversa en `chat_language`; los artefactos van en `doc_language`.
 3. Según `phase`:
    - `init` → `encorelab state advance` (pasa a `preflight`) y sigue.
-   - `preflight` → lee `encore-strategist/SKILL.md` (carpeta hermana) y ejecútalo. Es la fase más corta y la que más
+   - `preflight` → lee `encore-strategist/SKILL.md` (carpeta hermana) y ejecútalo; la primera pregunta es el camino.
+   - `ideacion` → `encorenew/SKILL.md` · `ronda` y `control` → `encoresereno/SKILL.md`. Es la fase más corta y la que más
      decide: "hoy el desafío no es escribir código, sino decidir qué escribir".
    - Fases del Forge → "Esto lo conduce `/encoreforge`"; lee `encoreforge/SKILL.md` y continúa allí.
    - `arquitectura` → `encoreshift/SKILL.md` · `diseno` → `encorecraft/SKILL.md` · `construccion`/`entrega` → `encorebuild/SKILL.md`.
    - `concluido` → resume métricas y ofrece `/encoreloop`.
-   Al reanudar, resume la última entrada de `events` y los handoffs; **no ofrezcas pausa justo después de reanudar**.
+   Al reanudar, resume la última entrada de la bitácora; **no ofrezcas pausa justo después de reanudar**.
 
 ## Bucle por fase (vale para todos los comandos)
 

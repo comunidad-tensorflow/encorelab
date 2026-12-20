@@ -1,0 +1,3 @@
+interface:
+  display_name: "EncoreResume"
+  short_description: "Retoma EncoreLab después de /clear: dónde quedó y qué sigue"
