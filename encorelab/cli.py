@@ -981,7 +981,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    argv = sys.argv[1:] if argv is None else argv
+    argv = sys.argv[1:] if argv is None else list(argv)
+    # `--target -30%` : argparse < 3.14 toma "-30%" por una opción; se une como `--target=-30%`
+    fixed, i = [], 0
+    while i < len(argv):
+        if argv[i] == "--target" and i + 1 < len(argv) and argv[i + 1].startswith("-"):
+            fixed.append(f"--target={argv[i + 1]}"); i += 2
+        else:
+            fixed.append(argv[i]); i += 1
+    argv = fixed
     if not argv:
         from .setup_wizard import UI, menu
         menu(UI(sys.stdout.isatty() and not __import__("os").environ.get("NO_COLOR")))
