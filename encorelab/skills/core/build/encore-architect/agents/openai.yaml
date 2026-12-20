@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Architect"
+  short_description: "Diseña la arquitectura futura sobre specs auditadas: recomienda stack "
+policy:
+  allow_implicit_invocation: false

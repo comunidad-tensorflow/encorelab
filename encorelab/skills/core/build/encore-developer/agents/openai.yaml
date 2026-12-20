@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Developer"
+  short_description: "Construye la nueva versión tarea por tarea con ODD: explora, implement"
+policy:
+  allow_implicit_invocation: false
