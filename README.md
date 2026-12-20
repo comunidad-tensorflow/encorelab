@@ -1,49 +1,117 @@
-# EncoreLab
+<p align="center">
+  <img src="https://raw.githubusercontent.com/comunidad-tensorflow/encorelab/main/docs/assets/banner.png" alt="EncoreLab: otra vez, y mejor. El agente declara, el kernel verifica." width="100%">
+</p>
 
-[![PyPI](https://img.shields.io/pypi/v/encorelab)](https://pypi.org/project/encorelab/)
-[![Python](https://img.shields.io/pypi/pyversions/encorelab)](https://pypi.org/project/encorelab/)
-[![verify](https://github.com/comunidad-tensorflow/encorelab/actions/workflows/verify.yml/badge.svg)](https://github.com/comunidad-tensorflow/encorelab/actions/workflows/verify.yml)
-[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-amber)](https://github.com/comunidad-tensorflow/encorelab/blob/main/LICENSE)
+<p align="center">
+  <a href="https://github.com/comunidad-tensorflow/encorelab/actions/workflows/verify.yml"><img src="https://img.shields.io/github/actions/workflow/status/comunidad-tensorflow/encorelab/verify.yml?branch=main&label=pruebas&style=flat-square" alt="pruebas"></a>
+  <a href="https://pypi.org/project/encorelab/"><img src="https://img.shields.io/pypi/v/encorelab?style=flat-square&color=F5A524&label=pypi" alt="PyPI"></a>
+  <a href="https://pypi.org/project/encorelab/"><img src="https://img.shields.io/pypi/pyversions/encorelab?style=flat-square" alt="Python"></a>
+  <img src="https://img.shields.io/badge/dependencias-0-success?style=flat-square" alt="cero dependencias">
+  <img src="https://img.shields.io/badge/agentes-91-F5A524?style=flat-square" alt="91 agentes">
+  <a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-blue?style=flat-square" alt="MIT"></a>
+  <img src="https://img.shields.io/badge/hecho%20en-Chile%20🇨🇱-D52B1E?style=flat-square" alt="Hecho en Chile">
+</p>
 
-**Re-desarrollar software, otra vez y mejor, con gobierno.** *Encore*: cuando el artista vuelve al escenario para
-dar lo mejor.
+<p align="center">
+  <b><a href="#-instalar-en-un-minuto">Instalar</a></b> ·
+  <b><a href="#-cuatro-actos-y-un-encore">Cómo funciona</a></b> ·
+  <b><a href="#-probado-en-un-legado-real">Prueba real</a></b> ·
+  <b><a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/MANUAL.md">Manual</a></b> ·
+  <b><a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/EncoreLab-presentacion.pdf">Presentación</a></b>
+</p>
 
-Construir software ya es barato; lo escaso es decidir **qué** construir y poder rehacerlo una y otra vez sin perder
-el control. EncoreLab toma un sistema (legado o hecho por IA), lo entiende con evidencia, decide con el negocio qué
-versión nueva vale la pena, la construye por partes y la vuelve a mejorar en el siguiente ciclo.
+---
 
-> **El agente declara, el kernel verifica.** Ninguna afirmación sobre un sistema se da por confirmada si una
-> herramienta determinista no puede abrir el archivo, contar las líneas y comprobar que el código citado sigue ahí.
+**Construir software ya es barato. Lo difícil es decidir qué construir y poder rehacerlo una y otra vez sin perder
+el control.**
 
-## Instalar en un minuto
+EncoreLab toma cualquier sistema, legado o hecho por IA, y lo vuelve a desarrollar con un equipo de agentes que
+**entienden con evidencia, deciden con el negocio, construyen por partes y vuelven a mejorar** en cada ciclo. Como
+el artista que vuelve al escenario para el *encore*: otra vez, y mejor.
+
+> [!IMPORTANT]
+> **El agente declara, el kernel verifica.** Ninguna afirmación sobre tu sistema se da por buena si una herramienta
+> determinista no puede abrir el archivo, contar las líneas y comprobar que el código citado sigue ahí.
+
+## ✨ Por qué EncoreLab
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### 🔍 Evidencia, no fe
+Cada afirmación lleva `ruta:línea` y un hash. Si el código cambia o la IA inventó la cita, el kernel la atrapa.
+
+</td>
+<td width="33%" valign="top">
+
+### 🤝 Dos modelos que se complementan
+**Los Fiscales**: Claude y Codex (o Gemini) se revisan entre sí y uno ayuda al otro a mejorar. Tú desempatas.
+
+</td>
+<td width="33%" valign="top">
+
+### 🛡️ Gobierno de verdad
+Compuertas por fase, paridad con el legado, calidad antes/después y un hook que no deja tocar tu código original.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### ✈️ Piloto automático
+`/encoreauto` corre el ciclo completo y solo aterriza si hay un 🔴 cacho bloqueante o una compuerta falla.
+
+</td>
+<td valign="top">
+
+### 💸 Sabes cuánto costó
+`encorelab usage` mide tiempo y tokens por fase y por modelo, incluidas tus sesiones de Claude Code.
+
+</td>
+<td valign="top">
+
+### ♻️ Hecho para repetirse
+Cada ciclo se archiva y el siguiente parte de lo verificado. Re-desarrollar deja de ser un salto al vacío.
+
+</td>
+</tr>
+</table>
+
+## 🚀 Instalar en un minuto
 
 ```bash
-pipx install encorelab        # o: uv tool install encorelab
-cd /ruta/a/tu-sistema
-encorelab init                # asistente: proyecto, empresa, modelos, nivel y modo
-claude                        # y escribe /encorelab  (o /encoreauto en piloto automático)
+pipx install encorelab
+cd mi-sistema && encorelab init
 ```
 
-¿Sin instalar nada? `uvx encorelab init` (es el `npx` de Python). Requisitos: Python ≥ 3.9, sin dependencias.
-Para el segundo modelo, `codex` (o `gemini`) instalado y con sesión iniciada.
+Después abre `claude` en esa carpeta y escribe **`/encorelab`** (paso a paso) o **`/encoreauto`** (piloto automático).
 
-El asistente pregunta, a la antigua y por pasos:
+<p align="center">
+  <img src="https://raw.githubusercontent.com/comunidad-tensorflow/encorelab/main/docs/assets/terminal.png" alt="Asistente encorelab init en la terminal" width="760">
+</p>
 
-```
- [3/6] MODELO PRIMARIO
- ──────────────────────────────────────────────────────────────────────────
-   ¿Qué modelo hace el trabajo principal?
-   1) Claude (Claude Code)     ✓ instalado
-   2) Codex (OpenAI)           ✓ instalado
-   3) Gemini CLI (Google)      no encontrado
-   › [1]
-```
+El asistente pregunta, a la antigua y por pasos: **proyecto**, **empresa** (rubro, país y objetivo), **modelo
+primario**, **modelo secundario** opcional, **nivel** (`ligero`, `completo` o `detallado`) y **modo** (paso a paso o
+piloto automático). Instala los agentes, protege el legado y deja el contexto listo para el primer agente.
+Tu código no se toca.
 
-Proyecto y qué hace el sistema · empresa, rubro y país · objetivo del ciclo · modelo primario · modelo secundario
-(opcional) · nivel `ligero`, `completo` o `detallado` · modo paso a paso o piloto automático. Instala los agentes,
-activa la protección del legado y deja el contexto para el primer agente. Tu código no se toca.
+<details>
+<summary><b>Otras formas de instalar</b></summary>
 
-## El ciclo
+- **Sin instalar nada:** `uvx encorelab init` (el `npx` de Python) · o `uv tool install encorelab`.
+- **Sin preguntas (CI, scripts):** `encorelab init --yes --project mi-sistema --primary claude --secondary codex --level completo`.
+- **Plugin de Claude Code** (todos tus proyectos): `encorelab export plugin --dest ~/encorelab-dist`, luego en
+  Claude Code `/plugin marketplace add ~/encorelab-dist` y `/plugin install encorelab@encorelab`.
+- **claude.ai y API de Claude**: `encorelab export claude-ai --dest ~/encorelab-dist` y sube `encorelab.zip` como
+  skill (Customize › Skills). Ahí no hay Codex: Los Fiscales trabajan con un modelo o con la persona.
+- **A mano**: `encorelab agents install --engine claude-code --engine codex --claude-hook`.
+
+**Requisitos:** Python ≥ 3.9, sin dependencias. Para el segundo fiscal, `codex` o `gemini` instalado y con sesión
+iniciada. No necesitas claves de API propias.
+</details>
+
+## 🎭 Cuatro actos y un encore
 
 ```mermaid
 flowchart LR
@@ -69,48 +137,75 @@ flowchart LR
 Rutas que fija el brief: `forge` (entender y especificar) · `shift` (migrar sin cambiar comportamiento, paridad
 obligatoria) · `rebuild` (re-desarrollar con mejoras).
 
-## Qué tan seguro es cada dato
+## 🚦 Qué tan seguro es cada dato
 
-| | Nombre | Significa |
-|---|---|---|
+| | Nivel | Significa |
+|:-:|---|---|
 | 🟢 | **Firme** | el kernel abrió el archivo, el rango de líneas existe y el hash coincide |
 | 🟡 | **Al ojímetro** | deducido, sin evidencia directa |
 | 🔴 | **Cacho** | falta información: lo responde una persona |
 
-## Qué lo hace distinto
+## 🧰 Qué verifica el kernel (sin IA)
 
-| Pieza | Qué hace | Quién lo comprueba |
+| Pieza | Qué hace | Comando |
 |---|---|---|
-| **Hechos** | Inventario, lenguajes, dependencias, módulos, grafo de imports | `encorelab facts` (sin IA) |
+| **Hechos** | Inventario, lenguajes, dependencias, módulos, grafo de imports | `encorelab facts` |
 | **Claims** | Cada afirmación con evidencia `ruta:línea` y hash | `encorelab verify` |
 | **Compuertas** | Una fase no cierra sin handoff válido, artefactos y claims verificadas | `encorelab state advance` |
-| **Los Fiscales** | Dos modelos distintos se complementan: uno revisa al otro y lo ayuda a mejorar, sobre una muestra | `encorelab review reconcile` |
+| **Los Fiscales** | Reconcilia la revisión cruzada de dos modelos sobre una muestra | `encorelab review reconcile` |
 | **ODD** | Cada tarea cita claims y solo se marca hecha con evidencia observada | `encorelab odd check` |
-| **Paridad** | Escenarios legado ↔ nueva versión antes y después de construir | `encorelab parity` |
-| **Calidad** | Líneas, funciones y complejidad antes vs. después | `encorelab quality` |
-| **Costo** | Tiempo por fase, llamadas y tokens de cada modelo (incluye Claude Code) | `encorelab usage --claude` |
+| **Paridad** | Escenarios legado ↔ versión nueva, antes y después de construir | `encorelab parity` |
+| **Calidad** | Líneas, funciones y complejidad, antes vs. después | `encorelab quality` |
+| **Costo** | Tiempo por fase, llamadas y tokens de cada modelo | `encorelab usage --claude` |
 
-## Probado en un legado real
+## 🧪 Probado en un legado real
 
-Gilded Rose (JavaScript → Python), dos ciclos, Claude + Codex: acuerdo entre fiscales de 35 % a 70 %, paridad
-25/25, complejidad por función −67 % y el legado intacto. El kernel atrapó una cita inventada y Codex encontró un
-error que los tests no veían. Todo el rastro en
-[`examples/gilded-rose-e2e`](https://github.com/comunidad-tensorflow/encorelab/blob/main/examples/gilded-rose-e2e/RESULTADOS.md).
+[Gilded Rose](https://github.com/emilybache/GildedRose-Refactoring-Kata) de JavaScript a Python, dos ciclos, Claude + Codex:
 
-Demo sin LLM en dos minutos: `bash examples/js-a-python/run_example.sh`.
+<table>
+<tr>
+<td align="center"><h3>25/25</h3>escenarios de paridad</td>
+<td align="center"><h3>−67 %</h3>complejidad por función</td>
+<td align="center"><h3>35 → 70 %</h3>acuerdo entre fiscales</td>
+<td align="center"><h3>0</h3>líneas del legado tocadas</td>
+</tr>
+</table>
 
-## Otras formas de instalar
+El kernel atrapó una cita inventada y Codex encontró un error que los tests no veían.
+Todo el rastro, paso a paso: [`examples/gilded-rose-e2e`](https://github.com/comunidad-tensorflow/encorelab/blob/main/examples/gilded-rose-e2e/RESULTADOS.md).
+¿Sin LLM? Demo en dos minutos: `bash examples/js-a-python/run_example.sh`.
 
-- **Plugin de Claude Code** (todos tus proyectos): `encorelab export plugin --dest ~/encorelab-dist`, luego en
-  Claude Code `/plugin marketplace add ~/encorelab-dist` y `/plugin install encorelab@encorelab`.
-- **claude.ai y API de Claude**: `encorelab export claude-ai --dest ~/encorelab-dist` y sube `encorelab.zip` como
-  skill (Customize › Skills). Ahí no hay Codex: Los Fiscales trabajan con un modelo o con la persona.
-- **A mano**: `encorelab agents install --engine claude-code --engine codex --claude-hook`.
+## ❓ Preguntas frecuentes
 
-Manual completo: [`docs/MANUAL.md`](https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/MANUAL.md) ·
-presentación: [`docs/EncoreLab-presentacion.pdf`](https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/EncoreLab-presentacion.pdf).
+<details><summary><b>¿Modifica mi sistema?</b></summary>
 
-## Estructura
+No. Todo lo nuevo va a `_encore_sdd/` y `_encore_next/`, y un hook bloquea escrituras fuera de esas carpetas.
+</details>
+
+<details><summary><b>¿Necesito claves de API?</b></summary>
+
+No. Usa las sesiones que ya tienes en Claude Code, Codex o Gemini CLI.
+</details>
+
+<details><summary><b>¿Funciona solo con un modelo?</b></summary>
+
+Sí. Con un modelo, Los Fiscales trabajan en modo simple o contigo como segundo fiscal. Con dos, se complementan.
+</details>
+
+<details><summary><b>¿Sirve para sistemas hechos con IA, no solo legados?</b></summary>
+
+Sí. Esa es la idea: lo que se construye barato se puede rehacer, siempre que haya gobierno.
+</details>
+
+## 🗺️ Hoja de ruta
+
+- [x] **Etapa 1 · Fortalecer el framework:** kernel verificable, cuatro actos y un encore, Fiscales que se complementan, instalador, piloto automático, medición de costo
+- [ ] **Etapa 2 · Validación experimental:** 2-3 sistemas reales de distinto tamaño contra una línea base de un solo modelo (horas, tokens, alucinaciones, paridad)
+- [ ] **Etapa 3 · Publicación profesional:** ✅ GitHub y PyPI · ⏳ marketplace público del plugin y documentación en inglés
+- [ ] **Etapa 4 · Difusión y comunidad:** early adopters en Chile y Latam
+- [ ] **Etapa 5 · Paper académico** (cs.SE) con Gilded Rose como primer caso de estudio
+
+## 🗂️ Estructura
 
 ```
 encorelab/            kernel (CLI `encorelab`, solo biblioteca estándar)
@@ -127,11 +222,14 @@ examples/             demo sin LLM y prueba real Gilded Rose
 tests/                pruebas del kernel (pytest)
 ```
 
-## Contribuir
+## 🙌 Contribuir
 
-Issues y pull requests son bienvenidos: lee [`CONTRIBUTING.md`](https://github.com/comunidad-tensorflow/encorelab/blob/main/CONTRIBUTING.md).
+Issues, ideas y pull requests son bienvenidos. Lee [`CONTRIBUTING.md`](https://github.com/comunidad-tensorflow/encorelab/blob/main/CONTRIBUTING.md) y el
+[código de conducta](https://github.com/comunidad-tensorflow/encorelab/blob/main/CODE_OF_CONDUCT.md). ¿Encontraste una vulnerabilidad? Mira [`SECURITY.md`](https://github.com/comunidad-tensorflow/encorelab/blob/main/SECURITY.md).
 
-## Créditos y licencias
+Si EncoreLab te sirve, **dale una ⭐**: ayuda a que más equipos lo encuentren.
+
+## 📜 Créditos y licencias
 
 - EncoreLab: MIT, André Santiago. Cítalo con [`CITATION.cff`](https://github.com/comunidad-tensorflow/encorelab/blob/main/CITATION.cff).
 - Origen: [Reversa](https://github.com/sandeco/reversa) (sandeco, MIT, arXiv:2605.18684); 63 agentes extendidos portados con contrato.
@@ -140,3 +238,10 @@ Issues y pull requests son bienvenidos: lee [`CONTRIBUTING.md`](https://github.c
 - ODD: Organic Driven Development de Gentleman Programming (gentle-shell).
 - Marco estratégico: Board of Innovation (Three Waves, AI Strategy Framework, Playbook AI-first).
 - Kata Gilded Rose: Emily Bache, MIT.
+
+---
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/comunidad-tensorflow/encorelab/main/docs/assets/logo.png" width="56" alt="logo EncoreLab"><br>
+  <sub>Hecho con ☕ en Chile · <b>Encore.</b> Otra vez, y mejor.</sub>
+</p>

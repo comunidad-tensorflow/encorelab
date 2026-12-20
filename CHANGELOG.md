@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.1.1 · 2026-12-20
+
+- Identidad visual: logo, banner, captura del asistente e imagen para redes (`docs/assets/`).
+- README rediseñado para GitHub y PyPI: beneficios, instalación en dos líneas, preguntas frecuentes y hoja de ruta.
+
 ## 1.1.0 · 2026-12-20 (primera versión en PyPI)
 
 - `encorelab init`: asistente de instalación en modo texto (proyecto, empresa, modelo primario y secundario,
