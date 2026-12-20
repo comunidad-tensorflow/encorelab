@@ -36,6 +36,13 @@ avanzar.
 > **El agente declara, el kernel verifica.** Ninguna afirmación sobre tu sistema se da por buena si una herramienta
 > determinista no puede abrir el archivo, contar las líneas y comprobar que el código citado sigue ahí.
 
+## 🧭 El Método Encore: vibe coding con rumbo
+
+EncoreLab aplica una forma de trabajar con IA en cuatro tiempos: **intención** (objetivos que pone la persona),
+**hipótesis** (cada cambio es una apuesta que se puede refutar), **flujo** (agentes autónomos que construyen por
+partes) y **evidencia** (el kernel verifica cada paso). Después, encore: otra vez, y mejor.
+[Lee el método completo](https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/METODO-ENCORE.md).
+
 ## ✨ Por qué EncoreLab
 
 <table>
