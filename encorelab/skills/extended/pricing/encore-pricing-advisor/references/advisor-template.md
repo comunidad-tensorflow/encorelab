@@ -1,106 +1,106 @@
-# Template do advisor.md
+# Plantilla del advisor.md
 
-Este e o template Markdown que o agente `encore-pricing-advisor` usa para gerar `_encore_sdd/_pricing/advisor.md`. Substitua todos os `<placeholders>` pelos valores reais. Mantenha a estrutura fixa.
+Esta es la plantilla Markdown que el agente `encore-pricing-advisor` usa para generar `_encore_sdd/_pricing/advisor.md`. Sustituye todos los `<placeholders>` por los valores reales. Mantén la estructura fija.
 
 ```markdown
-# Modelo de Venda
+# Modelo de venta
 
-**Gerado em:** <created_at_local_legivel>
-**Versao do schema:** 1.0
-**Regras:** `sale-models.md` v1.0
-**Artefato JSON:** `<output_folder>/_pricing/advisor.json`
+**Generado el:** <created_at_local_legible>
+**Versión del schema:** 1.0
+**Reglas:** `sale-models.md` v1.0
+**Artefacto JSON:** `<output_folder>/_pricing/advisor.json`
 
-## Suas respostas
+## Tus respuestas
 
-| Pergunta | Resposta |
+| Pregunta | Respuesta |
 |---|---|
-| Tipo de software | <software_type_legivel> (`<software_type>`) |
-| Origem | <origin_legivel> (`<origin>`) |
-| Quem paga | <payer_legivel> (`<payer>`) |
-| Quem hospeda | <hosting_legivel> (`<hosting>`) |
-| Custo mensal para manter rodando | <monthly_recurring_cost ou "nao sei"> |
-| Preferencia de renda | <income_preference_legivel> (`<income_preference>`) |
+| Tipo de software | <software_type_legible> (`<software_type>`) |
+| Origen | <origin_legible> (`<origin>`) |
+| Quién paga | <payer_legible> (`<payer>`) |
+| Quién aloja | <hosting_legible> (`<hosting>`) |
+| Costo mensual para mantenerlo en ejecución | <monthly_recurring_cost o "no sé"> |
+| Preferencia de ingreso | <income_preference_legible> (`<income_preference>`) |
 
-## Modelos de venda avaliados
+## Modelos de venta evaluados
 
-| # | Modelo | Viavel | Pontos | Por que | Riscos |
+| # | Modelo | Viable | Puntos | Por qué | Riesgos |
 |---|---|---|---|---|---|
-| 1 | <nome_leigo> (`<model>`) | <Sim ou Nao> | <score> | <reason_pt_br> | <risks_pt_br separados por ponto e virgula> |
+| 1 | <nombre_llano> (`<model>`) | <Sí o No> | <score> | <reason_es> | <risks_es separados por punto y coma> |
 | 2 | ... | ... | ... | ... | ... |
 | 3 | ... | ... | ... | ... | ... |
 | 4 | ... | ... | ... | ... | ... |
 | 5 | ... | ... | ... | ... | ... |
 
-<nota_hosting_nao_sei_se_aplicavel>
+<nota_hosting_no_se_si_aplica>
 
-## Modelos escolhidos
+## Modelos elegidos
 
-- `<model>`: <nome_leigo>
+- `<model>`: <nombre_llano>
 - ...
 
-<bloco_forced_models_se_aplicavel>
+<bloque_forced_models_si_aplica>
 
-<bloco_loja_se_aplicavel>
+<bloque_tienda_si_aplica>
 
-Trilhas: servico = <true ou false>, produto = <true ou false>
+Vías: servicio = <true o false>, producto = <true o false>
 
-## Proximo passo
+## Próximo paso
 
-<proximo_passo_pt_br>
+<proximo_paso_es>
 
 ## Disclaimer
 
-Este e um guia de opcoes, nao consultoria comercial. A viabilidade e calculada por regras simples sobre as suas respostas. Percentuais de comissao de loja vem de `store-commissions.md` e mudam com o tempo; confira a pagina oficial antes de decidir. Recomenda-se adicionar `_encore_sdd/_pricing/advisor.json` e `_encore_sdd/_pricing/advisor.md` ao `.gitignore` antes de commitar.
+Esta es una guía de opciones, no una consultoría comercial. La viabilidad se calcula con reglas simples sobre tus respuestas. Los porcentajes de comisión de tienda vienen de `store-commissions.md` y cambian con el tiempo; revisa la página oficial antes de decidir. Se recomienda agregar `_encore_sdd/_pricing/advisor.json` y `_encore_sdd/_pricing/advisor.md` al `.gitignore` antes de hacer commit.
 ```
 
-## Rotulos legiveis
+## Etiquetas legibles
 
-| Campo | Valor | Rotulo |
+| Campo | Valor | Etiqueta |
 |---|---|---|
-| software_type | app_mobile | App mobile |
-| software_type | app_desktop | App desktop |
+| software_type | app_mobile | App móvil |
+| software_type | app_desktop | App de escritorio |
 | software_type | sistema_web | Sistema web |
-| software_type | api_servico | API ou servico |
-| software_type | ferramenta_interna | Ferramenta interna |
-| software_type | outro | Outro |
-| origin | encomenda | Sob encomenda para um cliente |
-| origin | muitos | Para vender a muitos |
-| origin | ambos | Os dois |
-| payer | pessoa_fisica | Pessoa fisica |
+| software_type | api_servico | API o servicio |
+| software_type | ferramenta_interna | Herramienta interna |
+| software_type | outro | Otro |
+| origin | encomenda | Por encargo para un cliente |
+| origin | muitos | Para vender a muchos |
+| origin | ambos | Ambos |
+| payer | pessoa_fisica | Persona natural |
 | payer | empresa | Empresa |
-| payer | ambos | Os dois |
-| hosting | eu_hospedo | Eu hospedo e o cliente acessa |
-| hosting | cliente_instala | O cliente instala na maquina ou servidor dele |
-| hosting | nao_sei | Nao sei |
-| income_preference | unico | Pagamento unico |
-| income_preference | recorrente | Renda recorrente |
-| income_preference | tanto_faz | Tanto faz |
+| payer | ambos | Ambos |
+| hosting | yo_hospedo | Yo alojo y el cliente accede |
+| hosting | cliente_instala | El cliente instala en su máquina o servidor |
+| hosting | no_se | No sé |
+| income_preference | unico | Pago único |
+| income_preference | recorrente | Ingreso recurrente |
+| income_preference | tanto_faz | Me da igual |
 
-## Blocos condicionais
+## Bloques condicionales
 
-Nota de hosting desconhecido, quando `answers.hosting = nao_sei`:
-
-```markdown
-> Descubra quem vai hospedar: isso decide entre assinatura e aluguel/licenca.
-```
-
-Bloco de modelos forcados, quando `forced_models` nao esta vazio:
+Nota de hosting desconocido, cuando `answers.hosting = no_se`:
 
 ```markdown
-> Mantidos mesmo sendo inviaveis pelas regras: `<model>` (<reason_pt_br>), ...
+> Descubre quién va a alojarlo: eso decide entre suscripción y alquiler/licencia.
 ```
 
-Bloco de loja, quando `loja_de_apps` esta em `selected_models`:
+Bloque de modelos forzados, cuando `forced_models` no está vacío:
 
 ```markdown
-Loja: <store_legivel> (`<store>`), cobranca dentro da loja: <unica ou assinatura>. Comissao de referencia: <commission_percent>% (fonte: <source>, data de referencia <data>), conforme `store-commissions.md`. Se a tabela nao estiver disponivel, escreva "comissao: ver store-commissions.md no product".
+> Se mantuvieron aunque son inviables según las reglas: `<model>` (<reason_es>), ...
 ```
 
-## Proximo passo (`<proximo_passo_pt_br>`)
+Bloque de tienda, cuando `tienda_de_apps` está en `selected_models`:
 
-Uma frase, conforme o roteamento do SKILL.md:
+```markdown
+Tienda: <store_legible> (`<store>`), cobro dentro de la tienda: <unica o suscripcion>. Comisión de referencia: <commission_percent>% (fuente: <source>, fecha de referencia <fecha>), según `store-commissions.md`. Si la tabla no está disponible, escribe "comisión: ver store-commissions.md en el product".
+```
 
-- profile.json ausente: "Rode `/encore-pricing-profile` para registrar como voce cobra."
-- profile presente, `tracks.product = true` e product.json ausente: "Rode `/encore-pricing-product` para ver quantos clientes cada preco exige."
-- profile presente, `tracks.service = true` (sem produto pendente), feature ativa com tasks e sem size.json: "Rode `/encore-pricing-size` para medir a feature ativa."
-- qualquer outro caso: "Use `/encore-pricing` para ver o estado do time e o proximo passo."
+## Próximo paso (`<proximo_paso_es>`)
+
+Una frase, según el enrutamiento del SKILL.md:
+
+- profile.json ausente: "Ejecuta `/encore-pricing-profile` para registrar cómo cobras."
+- profile presente, `tracks.product = true` y product.json ausente: "Ejecuta `/encore-pricing-product` para ver cuántos clientes exige cada precio."
+- profile presente, `tracks.service = true` (sin producto pendiente), feature activa con tasks y sin size.json: "Ejecuta `/encore-pricing-size` para medir la feature activa."
+- cualquier otro caso: "Usa `/encore-pricing` para ver el estado del equipo y el próximo paso."

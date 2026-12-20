@@ -1,102 +1,102 @@
-# Formula do ponto de equilibrio (breakeven-formula.md)
+# Fórmula del punto de equilibrio (breakeven-formula.md)
 
-**Versao da formula:** 1.0
+**Versión de la fórmula:** 1.0
 
-Documenta o calculo deterministico que o agente `encore-pricing-product` aplica para cada modelo de venda de produto (assinatura, aluguel, licenca perpetua e loja de apps). A formula responde a uma unica pergunta: **quantos clientes pagantes cada preco da escada exige** para cobrir o custo e para atingir a meta de renda. Ela nao preve quantos clientes vao aparecer.
+Documenta el cálculo determinístico que el agente `encore-pricing-product` aplica a cada modelo de venta de producto (suscripcion, alquiler, licencia perpetua y loja de apps). La fórmula responde a una única pregunta: **cuántos clientes pagantes exige cada precio de la escalera** para cubrir el costo y para alcanzar la meta de ingresos. No prevé cuántos clientes van a aparecer.
 
-## Fonte e criterio
+## Fuente y criterio
 
-Ponto de equilibrio (break-even) e a quantidade vendida em que a receita liquida iguala o custo. E uma conta de contabilidade gerencial basica, nao um modelo de demanda. O EncoreLab usa a versao mais simples: custo fixo dividido pelo liquido por unidade, com arredondamento para cima porque nao existe meio cliente.
+El punto de equilibrio (break-even) es la cantidad vendida en la que el ingreso neto iguala el costo. Es una cuenta básica de contabilidad gerencial, no un modelo de demanda. EncoreLab usa la versión más simple: costo fijo dividido por el neto por unidad, con redondeo hacia arriba porque no existe medio cliente.
 
 Referencia:
 
-- Charles T. Horngren et al., *Cost Accounting: A Managerial Emphasis*, capitulo sobre analise custo-volume-lucro (CVP), Pearson
+- Charles T. Horngren et al., *Cost Accounting: A Managerial Emphasis*, capítulo sobre análisis costo-volumen-utilidad (CVP), Pearson
 - Corporate Finance Institute, Break-Even Analysis: https://corporatefinanceinstitute.com/resources/accounting/break-even-analysis/
 
 ## Entradas
 
-Vindas do profile:
+Provenientes del profile:
 
 ```
-tax_factor = profile.tax_factor          (reserva aproximada de imposto, 0 a 1)
+tax_factor = profile.tax_factor          (reserva aproximada de impuesto, 0 a 1)
 currency   = profile.currency
 ```
 
-Vindas da entrevista do product:
+Provenientes de la entrevista del product:
 
 ```
-monthly_recurring_cost        custo mensal para manter rodando (>= 0)
-monthly_target_income         renda mensal desejada (> 0)
-development_cost_to_recover   investimento a recuperar (>= 0, 0 para ignorar)
-recovery_horizon_months       meses para recuperar e avaliar venda unica (inteiro, 1 a 60)
-price_ladders                 uma escada por unidade presente (mensal, anual, licenca), cada uma com 3 a 5 precos positivos, ordenados
+monthly_recurring_cost        costo mensual para mantenerlo funcionando (>= 0)
+monthly_target_income         ingreso mensual deseado (> 0)
+development_cost_to_recover   inversión a recuperar (>= 0, 0 para ignorar)
+recovery_horizon_months       meses para recuperar y evaluar la venta única (entero, 1 a 60)
+price_ladders                 una escalera por unidad presente (mensual, anual, licencia), cada una con 3 a 5 precios positivos, ordenados
 ```
 
-Cada modelo usa a escada da sua unidade (`ladder_unit`): `mensal` para assinatura, aluguel mensal e loja com assinatura; `anual` para aluguel anual; `licenca` para licenca perpetua e loja com venda unica.
+Cada modelo usa la escalera de su unidad (`ladder_unit`): `mensual` para suscripcion, alquiler mensual y loja con suscripción; `anual` para alquiler anual; `licencia` para licencia perpetua y loja con venta única.
 
-Vindas do modelo:
-
-```
-period_months        1 (mensal) ou 12 (anual) nos modelos recorrentes; null em venda unica
-commission_percent   percentual da loja (0 no canal direto)
-```
-
-## Passo 1: liquido por preco
+Provenientes del modelo:
 
 ```
-commission = commission_percent / 100          (0 no canal direto)
-liquido(preco) = preco * (1 - commission) * (1 - tax_factor)
+period_months        1 (mensual) o 12 (anual) en los modelos recurrentes; null en venta única
+commission_percent   porcentaje de la tienda (0 en canal directo)
 ```
 
-A comissao e descontada antes do imposto porque a loja retem a parte dela antes de repassar ao desenvolvedor. O `tax_factor` entra como reserva aproximada sobre o que chega ao desenvolvedor.
-
-Guarda: se `liquido <= 0`, a linha fica `available = false` com `reason = "nao disponivel: o preco nao cobre comissao e imposto"` e nenhuma contagem e calculada.
-
-## Passo 2: modelos recorrentes (assinatura, aluguel, loja com assinatura)
+## Paso 1: neto por precio
 
 ```
-preco_mensal_equivalente = preco / period_months
-liquido_mensal = liquido(preco_mensal_equivalente)
-custo_mensal_total = monthly_recurring_cost + development_cost_to_recover / recovery_horizon_months
-pagantes_para_cobrir_custo = ceil(custo_mensal_total / liquido_mensal)
-pagantes_para_meta = ceil((custo_mensal_total + monthly_target_income) / liquido_mensal)
+commission = commission_percent / 100          (0 en canal directo)
+neto(precio) = precio * (1 - commission) * (1 - tax_factor)
 ```
 
-O investimento a recuperar e diluido em parcelas mensais iguais ao longo do horizonte. `custo_mensal_total` e calculado sem arredondar (precisao decimal completa). Quando `custo_mensal_total = 0`, `pagantes_para_cobrir_custo = 0`.
+La comisión se descuenta antes del impuesto porque la tienda retiene su parte antes de transferir al desarrollador. El `tax_factor` entra como reserva aproximada sobre lo que llega al desarrollador.
 
-No aluguel anual (`period_months = 12`), o preco da escada e por ano e a tabela mostra tambem o equivalente mensal. Em assinatura e loja com assinatura, `period_months = 1` e `preco_mensal_equivalente = preco`.
+Guarda: si `neto <= 0`, la fila queda `available = false` con `reason = "no disponible: el precio no cubre comisión e impuesto"` y no se calcula ningún conteo.
 
-## Passo 3: venda unica (licenca perpetua, loja com venda unica)
+## Paso 2: modelos recurrentes (suscripcion, alquiler, loja con suscripción)
 
 ```
-liquido_unidade = liquido(preco)
-custo_horizonte = monthly_recurring_cost * recovery_horizon_months + development_cost_to_recover
+precio_mensual_equivalente = precio / period_months
+liquido_mensual = neto(precio_mensual_equivalente)
+costo_mensual_total = monthly_recurring_cost + development_cost_to_recover / recovery_horizon_months
+pagadores_para_cubrir_costo = ceil(costo_mensual_total / liquido_mensual)
+pagadores_para_meta = ceil((costo_mensual_total + monthly_target_income) / liquido_mensual)
+```
+
+La inversión a recuperar se diluye en cuotas mensuales iguales a lo largo del horizonte. `costo_mensual_total` se calcula sin redondear (precisión decimal completa). Cuando `costo_mensual_total = 0`, `pagadores_para_cubrir_costo = 0`.
+
+En el alquiler anual (`period_months = 12`), el precio de la escalera es por año y la tabla muestra también el equivalente mensual. En suscripcion y loja con suscripción, `period_months = 1` y `precio_mensual_equivalente = precio`.
+
+## Paso 3: venta única (licencia perpetua, loja con venta única)
+
+```
+liquido_unidade = neto(precio)
+costo_horizonte = monthly_recurring_cost * recovery_horizon_months + development_cost_to_recover
 meta_horizonte = monthly_target_income * recovery_horizon_months
-unidades_para_cobrir_custo = ceil(custo_horizonte / liquido_unidade)
-unidades_para_meta = ceil((custo_horizonte + meta_horizonte) / liquido_unidade)
+unidades_para_cubrir_costo = ceil(costo_horizonte / liquido_unidade)
+unidades_para_meta = ceil((costo_horizonte + meta_horizonte) / liquido_unidade)
 unidades_por_mes_para_meta = ceil(unidades_para_meta / recovery_horizon_months)
 ```
 
-Venda unica nao tem receita recorrente, entao a conta e feita sobre o horizonte inteiro: tudo que precisa ser coberto nos `recovery_horizon_months` meses, dividido pelo liquido de uma licenca. `custo_horizonte` e calculado sem arredondar (precisao decimal completa). Quando `custo_horizonte = 0`, `unidades_para_cobrir_custo = 0`.
+La venta única no tiene ingreso recurrente, así que la cuenta se hace sobre el horizonte completo: todo lo que debe cubrirse en los `recovery_horizon_months` meses, dividido por el neto de una licencia. `costo_horizonte` se calcula sin redondear (precisión decimal completa). Cuando `costo_horizonte = 0`, `unidades_para_cubrir_costo = 0`.
 
-## Passo 4: arredondamento
+## Paso 4: redondeo
 
-1. Arredondamento comercial, metade para cima (half up), calculado em decimal, nunca em float binario
-2. Moeda com 2 casas decimais: `preco_mensal_equivalente` e `liquido` sao arredondados para 2 casas antes de qualquer divisao
-3. Ordem no aluguel anual: `preco_mensal_equivalente = preco / 12` e arredondado a 2 casas primeiro; depois `liquido_mensal = liquido(preco_mensal_equivalente ja arredondado)`; depois `liquido_mensal` e arredondado a 2 casas; so entao o `ceil`
-4. `custo_mensal_total` e `custo_horizonte` nao sao arredondados: entram na divisao com precisao decimal completa. O product.md imprime os dois com 2 casas na tabela de insumos, para que o leitor refaca a conta
-5. As contagens usam o `liquido` ja arredondado, para que quem le a tabela consiga refazer a conta com os numeros impressos
-6. Contagens sao inteiras, sempre com `ceil` (arredondar para cima): nao existe fracao de cliente
-7. Percentuais de comissao sao usados como estao na tabela, sem arredondar
+1. Redondeo comercial, mitad hacia arriba (half up), calculado en decimal, nunca en float binario
+2. Moneda con 2 decimales: `precio_mensual_equivalente` y `neto` se redondean a 2 decimales antes de cualquier división
+3. Orden en el alquiler anual: `precio_mensual_equivalente = precio / 12` y se redondea a 2 decimales primero; después `liquido_mensual = neto(precio_mensual_equivalente ya redondeado)`; después `liquido_mensual` se redondea a 2 decimales; solo entonces el `ceil`
+4. `costo_mensual_total` y `costo_horizonte` no se redondean: entran en la división con precisión decimal completa. El product.md imprime ambos con 2 decimales en la tabla de insumos, para que el lector rehaga la cuenta
+5. Los conteos usan el `neto` ya redondeado, para que quien lee la tabla pueda rehacer la cuenta con los números impresos
+6. Los conteos son enteros, siempre con `ceil` (redondear hacia arriba): no existe una fracción de cliente
+7. Los porcentajes de comisión se usan tal como están en la tabla, sin redondear
 
-## Exemplo (a): app de assinatura na Google Play
+## Ejemplo (a): app de suscripción en Google Play
 
 ```
 profile:
   currency = BRL, tax_factor = 0.15
 
 modelo:
-  loja_de_apps, store = google_play, store_billing = assinatura
+  tienda_de_apps, store = google_play, store_billing = suscripcion
   recurrence = recurring, period_months = 1
   commission_percent = 15
 
@@ -105,66 +105,66 @@ entrevista:
   monthly_target_income = 5000.00
   development_cost_to_recover = 0
   recovery_horizon_months = 12
-  price_ladders = { mensal: [9.90, 19.90, 29.90] }    (ladder_unit do modelo = mensal)
+  price_ladders = { mensual: [9.90, 19.90, 29.90] }    (ladder_unit del modelo = mensual)
 ```
 
-Fatores:
+Factores:
 
 ```
 commission = 15 / 100 = 0.15
 (1 - commission) = 0.85
 (1 - tax_factor) = 0.85
-fator liquido = 0.85 * 0.85 = 0.7225
-custo_mensal_total = 300.00 + 0 / 12 = 300.00
-custo_mensal_total + monthly_target_income = 300.00 + 5000.00 = 5300.00
+factor neto = 0.85 * 0.85 = 0.7225
+costo_mensual_total = 300.00 + 0 / 12 = 300.00
+costo_mensual_total + monthly_target_income = 300.00 + 5000.00 = 5300.00
 ```
 
-Preco 9,90:
+Precio 9,90:
 
 ```
-preco_mensal_equivalente = 9.90 / 1 = 9.90
+precio_mensual_equivalente = 9.90 / 1 = 9.90
 9.90 * 0.85 = 8.415
-8.415 * 0.85 = 7.15275  ->  liquido_mensal = 7.15
-pagantes_para_cobrir_custo = ceil(300.00 / 7.15) = ceil(41.958...) = 42
-pagantes_para_meta = ceil(5300.00 / 7.15) = ceil(741.258...) = 742
+8.415 * 0.85 = 7.15275  ->  liquido_mensual = 7.15
+pagadores_para_cubrir_costo = ceil(300.00 / 7.15) = ceil(41.958...) = 42
+pagadores_para_meta = ceil(5300.00 / 7.15) = ceil(741.258...) = 742
 ```
 
-Preco 19,90:
+Precio 19,90:
 
 ```
 19.90 * 0.85 = 16.915
-16.915 * 0.85 = 14.37775  ->  liquido_mensal = 14.38
-pagantes_para_cobrir_custo = ceil(300.00 / 14.38) = ceil(20.862...) = 21
-pagantes_para_meta = ceil(5300.00 / 14.38) = ceil(368.567...) = 369
+16.915 * 0.85 = 14.37775  ->  liquido_mensual = 14.38
+pagadores_para_cubrir_costo = ceil(300.00 / 14.38) = ceil(20.862...) = 21
+pagadores_para_meta = ceil(5300.00 / 14.38) = ceil(368.567...) = 369
 ```
 
-Preco 29,90:
+Precio 29,90:
 
 ```
 29.90 * 0.85 = 25.415
-25.415 * 0.85 = 21.60275  ->  liquido_mensal = 21.60
-pagantes_para_cobrir_custo = ceil(300.00 / 21.60) = ceil(13.888...) = 14
-pagantes_para_meta = ceil(5300.00 / 21.60) = ceil(245.370...) = 246
+25.415 * 0.85 = 21.60275  ->  liquido_mensual = 21.60
+pagadores_para_cubrir_costo = ceil(300.00 / 21.60) = ceil(13.888...) = 14
+pagadores_para_meta = ceil(5300.00 / 21.60) = ceil(245.370...) = 246
 ```
 
-Tabela resultante:
+Tabla resultante:
 
-| Preco | Liquido por pagante/mes | Pagantes para cobrir custo | Pagantes para a meta |
+| Precio | Neto por pagante/mes | Pagantes para cubrir el costo | Pagantes para la meta |
 |---:|---:|---:|---:|
 | 9,90 BRL | 7,15 BRL | 42 | 742 |
 | 19,90 BRL | 14,38 BRL | 21 | 369 |
 | 29,90 BRL | 21,60 BRL | 14 | 246 |
 
-Leitura: a 19,90 por mes voce precisa de 21 assinantes para cobrir o custo e 369 para a meta.
+Lectura: a 19,90 por mes necesitas 21 suscriptores para cubrir el costo y 369 para la meta.
 
-## Exemplo (b): sistema web vendido direto como licenca perpetua
+## Ejemplo (b): sistema web vendido directo como licencia perpetua
 
 ```
 profile:
   currency = BRL, tax_factor = 0.15
 
 modelo:
-  licenca_perpetua, canal direto
+  licencia_perpetua, canal directo
   recurrence = one_time, period_months = null
   commission_percent = 0
 
@@ -173,65 +173,65 @@ entrevista:
   monthly_target_income = 4000.00
   development_cost_to_recover = 12000.00
   recovery_horizon_months = 12
-  price_ladders = { licenca: [1500, 3000, 6000] }    (ladder_unit do modelo = licenca)
+  price_ladders = { licencia: [1500, 3000, 6000] }    (ladder_unit del modelo = licencia)
 ```
 
-Fatores:
+Factores:
 
 ```
 commission = 0 / 100 = 0
 (1 - commission) = 1.00
 (1 - tax_factor) = 0.85
-fator liquido = 1.00 * 0.85 = 0.85
-custo_horizonte = 0 * 12 + 12000.00 = 12000.00
+factor neto = 1.00 * 0.85 = 0.85
+costo_horizonte = 0 * 12 + 12000.00 = 12000.00
 meta_horizonte = 4000.00 * 12 = 48000.00
-custo_horizonte + meta_horizonte = 12000.00 + 48000.00 = 60000.00
+costo_horizonte + meta_horizonte = 12000.00 + 48000.00 = 60000.00
 ```
 
-Preco 1500:
+Precio 1500:
 
 ```
 liquido_unidade = 1500 * 0.85 = 1275.00
-unidades_para_cobrir_custo = ceil(12000.00 / 1275.00) = ceil(9.411...) = 10
+unidades_para_cubrir_costo = ceil(12000.00 / 1275.00) = ceil(9.411...) = 10
 unidades_para_meta = ceil(60000.00 / 1275.00) = ceil(47.058...) = 48
 unidades_por_mes_para_meta = ceil(48 / 12) = ceil(4.0) = 4
 ```
 
-Preco 3000:
+Precio 3000:
 
 ```
 liquido_unidade = 3000 * 0.85 = 2550.00
-unidades_para_cobrir_custo = ceil(12000.00 / 2550.00) = ceil(4.705...) = 5
+unidades_para_cubrir_costo = ceil(12000.00 / 2550.00) = ceil(4.705...) = 5
 unidades_para_meta = ceil(60000.00 / 2550.00) = ceil(23.529...) = 24
 unidades_por_mes_para_meta = ceil(24 / 12) = ceil(2.0) = 2
 ```
 
-Preco 6000:
+Precio 6000:
 
 ```
 liquido_unidade = 6000 * 0.85 = 5100.00
-unidades_para_cobrir_custo = ceil(12000.00 / 5100.00) = ceil(2.352...) = 3
+unidades_para_cubrir_costo = ceil(12000.00 / 5100.00) = ceil(2.352...) = 3
 unidades_para_meta = ceil(60000.00 / 5100.00) = ceil(11.764...) = 12
 unidades_por_mes_para_meta = ceil(12 / 12) = ceil(1.0) = 1
 ```
 
-Tabela resultante:
+Tabla resultante:
 
-| Preco | Liquido por licenca | Licencas para cobrir custo (12 meses) | Licencas para a meta | Licencas por mes |
+| Precio | Neto por licencia | Licencias para cubrir el costo (12 meses) | Licencias para la meta | Licencias por mes |
 |---:|---:|---:|---:|---:|
 | 1500,00 BRL | 1275,00 BRL | 10 | 48 | 4 |
 | 3000,00 BRL | 2550,00 BRL | 5 | 24 | 2 |
 | 6000,00 BRL | 5100,00 BRL | 3 | 12 | 1 |
 
-Leitura: a 3000 por licenca voce precisa de 5 licencas em 12 meses para cobrir o investimento e 24 (2 por mes) para a meta.
+Lectura: a 3000 por licencia necesitas 5 licencias en 12 meses para cubrir la inversión y 24 (2 por mes) para la meta.
 
-## Limites
+## Límites
 
-1. Nao modela churn (cancelamentos): o numero de pagantes e o que precisa estar ativo em cada mes, nao quantos precisam entrar
-2. Nao modela conversao (quantos visitantes ou testes viram pagantes)
-3. Nao modela taxa de pagamento (gateway, cartao, boleto, Pix)
-4. Nao modela descontos, cupons nem periodo de trial
-5. Nao modela imposto especifico de venda de produto ou licenciamento: usa o `tax_factor` do profile como reserva aproximada, que pode nao ser o regime certo para esse tipo de venda
-6. Nao modela cambio: precos e custos ficam na moeda do profile
-7. O investimento a recuperar e diluido em parcelas iguais; a formula nao calcula juros nem valor do dinheiro no tempo
-8. A formula diz o que cada preco exige; a escolha do preco e do usuario
+1. No modela churn (cancelaciones): el número de pagantes es el que debe estar activo cada mes, no cuántos necesitan entrar
+2. No modela conversión (cuántos visitantes o pruebas se vuelven pagantes)
+3. No modela comisiones de pago (gateway, tarjeta, boleto, Pix)
+4. No modela descuentos, cupones ni período de trial
+5. No modela impuestos específicos de venta de producto o licenciamiento: usa el `tax_factor` del profile como reserva aproximada, que puede no ser el régimen correcto para ese tipo de venta
+6. No modela tipo de cambio: precios y costos quedan en la moneda del profile
+7. La inversión a recuperar se diluye en cuotas iguales; la fórmula no calcula intereses ni valor del dinero en el tiempo
+8. La fórmula dice lo que exige cada precio; la elección del precio es del usuario

@@ -1,35 +1,35 @@
-# Tratamento de Erros — Highcharts Visualizer
+# Manejo de errores — Highcharts Visualizer
 
-## Dados insuficientes ou vazios
+## Datos insuficientes o vacíos
 
-**Sintoma:** Gráfico renderiza vazio ou com mensagem "No data to display".
+**Síntoma:** El gráfico se renderiza vacío o con el mensaje "No data to display".
 
-**Ação:** Configurar `noData` module ou verificar os dados antes de criar o gráfico:
+**Acción:** Configurar el módulo `noData` o verificar los datos antes de crear el gráfico:
 ```javascript
 // Incluir: modules/no-data-to-display.js
-lang: { noData: 'Nenhum dado disponível para exibir' },
+lang: { noData: 'No hay datos disponibles para mostrar' },
 noData: { style: { fontWeight: 'bold', fontSize: '16px', color: '#666' } }
 ```
 
-Avisar o usuário:
-> "Os dados fornecidos parecem estar vazios ou não foram processados corretamente. Poderia verificar?"
+Avisar al usuario:
+> "Los datos proporcionados parecen estar vacíos o no se procesaron correctamente. ¿Podrías verificarlos?"
 
-## Formato de dados incompatível
+## Formato de datos incompatible
 
-**Sintoma:** Erro no console ou gráfico com valores NaN/undefined.
+**Síntoma:** Error en la consola o gráfico con valores NaN/undefined.
 
-**Ação:** Validar dados com `scripts/parse_data.py` antes de embutir. O script converte automaticamente
-strings numéricas ("1.234,56" → 1234.56) e datas em múltiplos formatos.
+**Acción:** Validar los datos con `scripts/parse_data.py` antes de embeberlos. El script convierte automáticamente
+cadenas numéricas ("1.234,56" → 1234.56) y fechas en múltiples formatos.
 
-## Módulo CDN não carrega
+## Módulo CDN no carga
 
-**Sintoma:** Erro "Highcharts is not defined" ou tipo de gráfico não reconhecido.
+**Síntoma:** Error "Highcharts is not defined" o tipo de gráfico no reconocido.
 
-**Ação:** Verificar ordem dos scripts. O core `highcharts.js` deve vir primeiro, depois os módulos.
-Para Stock/Maps/Gantt, usar o respectivo script principal (highstock.js, highmaps.js, highcharts-gantt.js)
-**no lugar de** highcharts.js, não junto.
+**Acción:** Verificar el orden de los scripts. El core `highcharts.js` debe ir primero, después los módulos.
+Para Stock/Maps/Gantt, usar el respectivo script principal (highstock.js, highmaps.js, highcharts-gantt.js)
+**en lugar de** highcharts.js, no junto con él.
 
-Ordem correta:
+Orden correcto:
 ```html
 <script src="https://code.highcharts.com/highcharts.js"></script>
 <script src="https://code.highcharts.com/highcharts-more.js"></script>
@@ -38,62 +38,62 @@ Ordem correta:
 <script src="https://code.highcharts.com/modules/accessibility.js"></script>
 ```
 
-## Gráfico não responsivo
+## Gráfico no responsivo
 
-**Sintoma:** Gráfico não redimensiona com a janela, ou fica cortado.
+**Síntoma:** El gráfico no se redimensiona con la ventana, o queda cortado.
 
-**Ação:** Não definir `chart.width` fixo. Usar container com CSS responsivo.
-Garantir que `chart.reflow` não está desabilitado.
+**Acción:** No definir un `chart.width` fijo. Usar un contenedor con CSS responsivo.
+Asegurar que `chart.reflow` no esté deshabilitado.
 
 ```javascript
 chart: { 
-    // NÃO definir width/height fixos
-    // Deixar o Highcharts adaptar ao container
+    // NO definir width/height fijos
+    // Dejar que Highcharts se adapte al contenedor
     reflow: true
 }
 ```
 
-## Performance lenta com muitos dados
+## Rendimiento lento con muchos datos
 
-**Sintoma:** Gráfico travando ou demorando para renderizar com >10.000 pontos.
+**Síntoma:** El gráfico se congela o tarda en renderizarse con >10.000 puntos.
 
-**Ação:**
+**Acción:**
 1. Incluir `modules/boost.js`
-2. Setar `boostThreshold: 5000` na série
-3. Desabilitar animações: `plotOptions: { series: { animation: false } }`
-4. Desabilitar markers: `marker: { enabled: false }`
-5. Considerar agregar dados (downsampling) via `scripts/analyze_data.py`
+2. Configurar `boostThreshold: 5000` en la serie
+3. Deshabilitar las animaciones: `plotOptions: { series: { animation: false } }`
+4. Deshabilitar los markers: `marker: { enabled: false }`
+5. Considerar agregar los datos (downsampling) mediante `scripts/analyze_data.py`
 
-## Tooltips com valores incorretos
+## Tooltips con valores incorrectos
 
-**Sintoma:** Tooltip mostra "undefined" ou formato errado.
+**Síntoma:** El tooltip muestra "undefined" o un formato errado.
 
-**Ação:** Verificar se os dados estão no formato correto para o tipo de gráfico.
-Usar `tooltip.formatter` customizado para ter controle total sobre o formato.
+**Acción:** Verificar que los datos estén en el formato correcto para el tipo de gráfico.
+Usar un `tooltip.formatter` personalizado para tener control total sobre el formato.
 
-## Cores ilegíveis
+## Colores ilegibles
 
-**Sintoma:** Séries ou labels com contraste insuficiente.
+**Síntoma:** Series o etiquetas con contraste insuficiente.
 
-**Ação:** Usar `Highcharts.getOptions().colors` para verificar a paleta ativa.
-Para dark mode, garantir que labels/grid/tick tem cores claras.
-O módulo de accessibility alerta sobre problemas de contraste.
+**Acción:** Usar `Highcharts.getOptions().colors` para verificar la paleta activa.
+Para dark mode, asegurar que las etiquetas/grid/ticks tengan colores claros.
+El módulo accessibility avisa sobre problemas de contraste.
 
-## CSV com encoding diferente (UTF-8 BOM, Latin1)
+## CSV con otra codificación (UTF-8 BOM, Latin1)
 
-**Sintoma:** Caracteres especiais (acentos) aparecem como "�" ou "Ã©".
+**Síntoma:** Los caracteres especiales (tildes) aparecen como "�" o "Ã©".
 
-**Ação:** O `scripts/parse_data.py` tenta detectar encoding automaticamente.
-Se falhar, forçar encoding:
+**Acción:** `scripts/parse_data.py` intenta detectar la codificación automáticamente.
+Si falla, forzar la codificación:
 ```bash
-python scripts/parse_data.py dados.csv --encoding latin1
+python scripts/parse_data.py datos.csv --encoding latin1
 ```
 
-## Arquivo Excel com múltiplas abas
+## Archivo Excel con múltiples hojas
 
-**Sintoma:** Dados extraídos são de aba errada.
+**Síntoma:** Los datos extraídos son de la hoja equivocada.
 
-**Ação:**
+**Acción:**
 ```bash
-python scripts/parse_data.py dados.xlsx --sheet "Planilha2"
+python scripts/parse_data.py datos.xlsx --sheet "Hoja2"
 ```

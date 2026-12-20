@@ -1,5 +1,0 @@
-interface:
-  display_name: "EncoreLab Selo Generativo"
-  short_description: "Cria selos visuais generativos seeded com p5.js, gerando HTML standalo…"
-policy:
-  allow_implicit_invocation: false

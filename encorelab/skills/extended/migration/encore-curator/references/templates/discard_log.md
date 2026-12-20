@@ -5,33 +5,33 @@ reversa:
   version: "x.y.z"
 kind: discard_log
 producedBy: curator
-hash: "sha256:<hash do corpo abaixo do front-matter>"
+hash: "sha256:<hash del cuerpo bajo el front-matter>"
 ---
 
 # Discard Log
 
-> Registro completo do que foi descartado da migração e por quê. Cada item tem rastreabilidade para a origem no legado.
+> Registro completo de lo que se descartó de la migración y por qué. Cada ítem tiene trazabilidad hasta su origen en el legado.
 
-## Itens descartados
+## Ítems descartados
 
 ### BR-DESCARTAR-001
-- **Origem**: `_encore_sdd/<unit>/{requirements,design}.md` § <seção>
-- **Descrição**: <regra ou comportamento descartado>
-- **Justificativa**: <texto>
-- **Vinculado a paradigma**: sim | não
-  - Se sim: <qual paradigma e como o paradigma alvo absorve o caso>
-- **Reposição no sistema novo**: <none | substituído por X>
-- **Risco de descartar**: baixo | médio | alto, com nota explicativa
+- **Origen**: `_encore_sdd/<unit>/{requirements,design}.md` § <sección>
+- **Descripción**: <regla o comportamiento descartado>
+- **Justificación**: <texto>
+- **Vinculado a paradigma**: sí | no
+  - Si es sí: <qué paradigma y cómo el paradigma destino absorbe el caso>
+- **Reposición en el sistema nuevo**: <none | sustituido por X>
+- **Riesgo de descartar**: bajo | medio | alto, con nota explicativa
 
-<repetir por item>
+<repetir por ítem>
 
-## Itens descartados por mudança de paradigma (subseção dedicada)
+## Ítems descartados por cambio de paradigma (subsección dedicada)
 
-> Lista apenas dos itens cujo `Vinculado a paradigma = sim`. Auditoria explícita para o agente de codificação.
+> Lista solo los ítems con `Vinculado a paradigma = sí`. Auditoría explícita para el agente de codificación.
 
-| ID | Origem | Paradigma legado | Substituto no paradigma alvo |
+| ID | Origen | Paradigma legado | Sustituto en el paradigma destino |
 |---|---|---|---|
-| BR-DESCARTAR-XXX | <ref> | <ex: lock pessimista síncrono> | <ex: idempotência via event ID> |
+| BR-DESCARTAR-XXX | <ref> | <ej: lock pesimista síncrono> | <ej: idempotencia vía event ID> |
 
 ## Notas
-<Observações finais do Curator sobre o conjunto descartado.>
+<Observaciones finales del Curator sobre el conjunto descartado.>

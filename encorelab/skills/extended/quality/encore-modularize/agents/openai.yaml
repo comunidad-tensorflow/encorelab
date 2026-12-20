@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Modularize"
-  short_description: "Modularização: divide um trecho grande em módulos coesos com responsab…"
+  short_description: "Modularización: divide un fragmento grande en módulos cohesivos con respons…"
 policy:
   allow_implicit_invocation: false

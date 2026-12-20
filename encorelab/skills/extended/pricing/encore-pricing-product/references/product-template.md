@@ -1,113 +1,113 @@
-# Template do product.md
+# Plantilla del product.md
 
-Este e o template Markdown que o agente `encore-pricing-product` usa para gerar `_encore_sdd/_pricing/product/product.md`. Substitua todos os `<placeholders>` pelos valores reais. Mantenha a estrutura fixa. Repita o bloco "Modelo" uma vez por modelo calculado, na ordem de `advisor.selected_models`.
+Esta es la plantilla Markdown que el agente `encore-pricing-product` usa para generar `_encore_sdd/_pricing/product/product.md`. Sustituye todos los `<placeholders>` por los valores reales. Mantén la estructura fija. Repite el bloque "Modelo" una vez por cada modelo calculado, en el orden de `advisor.selected_models`.
 
 ```markdown
-# Ponto de Equilibrio do Produto
+# Punto de Equilibrio del Producto
 
-**Gerado em:** <created_at_local_legivel>
-**Versao da formula:** <formula_version>
-**Moeda:** <currency>
+**Generado el:** <created_at_local_legible>
+**Versión de la fórmula:** <formula_version>
+**Moneda:** <currency>
 
-**Pre-requisitos consumidos:**
-- Advisor: `<output_folder>/_pricing/advisor.json` (modelos escolhidos: <selected_models_legivel>)
-- Profile: `<output_folder>/_pricing/profile.json` (reserva de imposto `<tax_factor>`, regime `<tax_regime>`)
-- Research: `<research_ref_ou_"nao usado">`
+**Prerrequisitos consumidos:**
+- Advisor: `<output_folder>/_pricing/advisor.json` (modelos elegidos: <selected_models_legible>)
+- Profile: `<output_folder>/_pricing/profile.json` (reserva de impuesto `<tax_factor>`, régimen `<tax_regime>`)
+- Research: `<research_ref_ou_"no usado">`
 
-## Entradas
+## Insumos
 
-| Item | Valor |
+| Ítem | Valor |
 |---|---|
-| Custo mensal para manter rodando | <monthly_recurring_cost> <currency> |
-| Renda mensal desejada | <monthly_target_income> <currency> |
-| Investimento a recuperar | <development_cost_to_recover> <currency> |
-| Horizonte de recuperacao | <recovery_horizon_months> meses |
-| Reserva de imposto (profile) | <tax_factor_percent>% |
-| Custo mensal total (custo mais investimento diluido) | <custo_mensal_total_2_casas> <currency> |
-| Custo no horizonte (custo vezes horizonte mais investimento) | <custo_horizonte_2_casas> <currency> |
-| Escada de precos por mes | <price_ladders.mensal.precos_legivel> (<price_ladders.mensal.origem>) |
-| Escada de precos por ano | <price_ladders.anual.precos_legivel> (<price_ladders.anual.origem>) |
-| Escada de precos por licenca | <price_ladders.licenca.precos_legivel> (<price_ladders.licenca.origem>) |
+| Costo mensual para mantenerlo funcionando | <monthly_recurring_cost> <currency> |
+| Ingreso mensual deseado | <monthly_target_income> <currency> |
+| Inversión a recuperar | <development_cost_to_recover> <currency> |
+| Horizonte de recuperación | <recovery_horizon_months> meses |
+| Reserva de impuesto (profile) | <tax_factor_percent>% |
+| Costo mensual total (costo más inversión diluida) | <custo_mensal_total_2_casas> <currency> |
+| Costo en el horizonte (costo por horizonte más inversión) | <custo_horizonte_2_casas> <currency> |
+| Escalera de precios por mes | <price_ladders.mensual.precios_legible> (<price_ladders.mensual.origem>) |
+| Escalera de precios por año | <price_ladders.anual.precios_legible> (<price_ladders.anual.origem>) |
+| Escalera de precios por licencia | <price_ladders.licencia.precios_legible> (<price_ladders.licencia.origem>) |
 
-Inclua apenas as linhas de escada cujo grupo existe em `inputs.price_ladders`. `custo_mensal_total` e `custo_horizonte` sao gravados sem arredondar no product.json e impressos aqui com 2 casas, para que o leitor refaca a conta.
+Incluye solo las líneas de escalera cuyo grupo existe en `inputs.price_ladders`. `costo_mensual_total` y `costo_horizonte` se graban sin redondear en el product.json y se imprimen aquí con 2 decimales, para que el lector rehaga la cuenta.
 
 <aviso_tax_factor_zero_se_aplicavel>
 
-## Modelo: <nome_leigo_do_modelo>
+## Modelo: <nombre_novato_do_modelo>
 
-**Canal:** <direto ou loja: nome da loja>
-**Cobranca:** <mensal, anual ou venda unica>
-**Escada usada:** <por mes, por ano ou por licenca, conforme ladder_unit>
-**Comissao:** <commission_percent>% (<commission_source>) ou "nao se aplica" no canal direto
+**Canal:** <directo o tienda: nombre de la tienda>
+**Cobro:** <mensual, anual o venta única>
+**Escalera usada:** <por mes, por año o por licencia, según ladder_unit>
+**Comisión:** <commission_percent>% (<commission_source>) o "no aplica" en el canal directo
 
-<se recorrente>
+<si es recurrente>
 
-| Preco | Liquido por pagante/mes | Pagantes para cobrir custo | Pagantes para a meta |
+| Precio | Neto por pagante/mes | Pagantes para cubrir el costo | Pagantes para la meta |
 |---:|---:|---:|---:|
-| <preco> <currency> | <liquido> <currency> | <pagantes_para_cobrir_custo> | <pagantes_para_meta> |
+| <precio> <currency> | <neto> <currency> | <pagadores_para_cubrir_costo> | <pagadores_para_meta> |
 
-<se period_months = 12, acrescentar coluna "Equivalente mensal" depois de Preco>
+<si period_months = 12, agregar la columna "Equivalente mensual" después de Precio>
 
-<se venda unica>
+<si es venta única>
 
-| Preco | Liquido por licenca | Licencas para cobrir custo (<recovery_horizon_months> meses) | Licencas para a meta | Licencas por mes |
+| Precio | Neto por licencia | Licencias para cubrir el costo (<recovery_horizon_months> meses) | Licencias para la meta | Licencias por mes |
 |---:|---:|---:|---:|---:|
-| <preco> <currency> | <liquido> <currency> | <unidades_para_cobrir_custo> | <unidades_para_meta> | <unidades_por_mes_para_meta> |
+| <precio> <currency> | <neto> <currency> | <unidades_para_cubrir_costo> | <unidades_para_meta> | <unidades_por_mes_para_meta> |
 
-</se>
+</si>
 
-Linhas indisponiveis aparecem como "nao disponivel: <reason>" em todas as colunas de contagem.
+Las filas no disponibles aparecen como "no disponible: <reason>" en todas las columnas de conteo.
 
-**Leitura:** <reading_pt_br>
+**Lectura:** <reading_es>
 
 <nota_de_excecoes_da_loja_se_aplicavel>
 
-## Resumo
+## Resumen
 
-| Modelo | Menor exigencia (preco mais alto) | Maior exigencia (preco mais baixo) |
+| Modelo | Menor exigencia (precio más alto) | Mayor exigencia (precio más bajo) |
 |---|---|---|
-| <nome_leigo_do_modelo> | a <preco_mais_alto>: <N> para o custo, <M> para a meta | a <preco_mais_baixo>: <N> para o custo, <M> para a meta |
+| <nombre_novato_do_modelo> | a <precio_mas_alto>: <N> para el costo, <M> para la meta | a <precio_mas_bajo>: <N> para el costo, <M> para la meta |
 
-## Como escolher
+## Cómo elegir
 
-<guidance_pt_br>
+<guidance_es>
 
-Escolha o ponto da escada que voce acredita conseguir vender; a tabela diz o que cada ponto exige. Nenhum preco desta lista e recomendacao: a calculadora nao sabe quantos clientes existem para o seu produto.
+Elige el punto de la escalera que crees poder vender; la tabla dice qué exige cada punto. Ningún precio de esta lista es una recomendación: la calculadora no sabe cuántos clientes existen para tu producto.
 
-## Limites
+## Límites
 
-Esta calculadora nao modela churn, conversao, taxa de pagamento (gateway), descontos, trial, imposto especifico de produto nem cambio. O investimento a recuperar e diluido em parcelas iguais ao longo do horizonte, sem juros.
+Esta calculadora no modela churn, conversión, comisión de pago (gateway), descuentos, trial, impuesto específico de producto ni tipo de cambio. La inversión a recuperar se diluye en cuotas iguales a lo largo del horizonte, sin intereses.
 
 ## Disclaimer
 
-Esta calculadora mostra o que cada preco exige, nao quantos clientes voce vai conseguir. Nao modela churn, conversao nem taxas de pagamento. A reserva de imposto vem do profile e pode nao ser o regime certo para venda de produto; valide com o contador. Comissoes de loja mudam; confira a pagina oficial. Recomenda-se adicionar `_encore_sdd/_pricing/product/` ao `.gitignore`.
+Esta calculadora muestra lo que exige cada precio, no cuántos clientes lograrás conseguir. No modela churn, conversión ni comisiones de pago. La reserva de impuesto viene del profile y puede no ser el régimen correcto para la venta de un producto; valídala con el contador. Las comisiones de las tiendas cambian; confirma en la página oficial. Se recomienda agregar `_encore_sdd/_pricing/product/` al `.gitignore`.
 ```
 
-## Nomes leigos dos modelos
+## Nombres llanos de los modelos
 
-| model | nome_leigo_do_modelo |
+| model | nombre_novato_do_modelo |
 |---|---|
-| licenca_perpetua | Licenca perpetua (venda unica, o cliente instala) |
-| aluguel | Aluguel (licenca por periodo, o cliente instala e renova) |
-| assinatura | Assinatura (voce hospeda, cobranca recorrente) |
-| loja_de_apps | Loja de apps: <nome da loja> (<venda unica ou assinatura dentro da loja>) |
+| licencia_perpetua | Licencia perpetua (venta única, el cliente instala) |
+| alquiler | Alquiler (licencia por período, el cliente instala y renueva) |
+| suscripcion | Suscripción (tú alojas, cobro recurrente) |
+| tienda_de_apps | Tienda de apps: <nombre de la tienda> (<venta única o suscripción dentro de la tienda>) |
 
-## Aviso de tax_factor zero
+## Aviso de tax_factor cero
 
-Quando `profile.tax_factor = 0` (regime `outro` ou `not_computed`), inclua depois da tabela de entradas:
-
-```markdown
-> Reserva de imposto nao computada: o profile usa regime `outro`. Os liquidos abaixo nao descontam imposto; o calculo fica a cargo do contador.
-```
-
-## Nota de excecoes da loja
-
-Quando `channel = loja`, inclua depois da leitura a linha de excecoes copiada de `store-commissions.md`:
+Cuando `profile.tax_factor = 0` (régimen `outro` o `not_computed`), incluye después de la tabla de insumos:
 
 ```markdown
-> Comissao de <nome da loja>: <commission_percent>% padrao. Excecoes conhecidas: <faixas e excecoes conhecidas>. Fonte: <source>, data de referencia <data>.
+> Reserva de impuesto no computada: el profile usa el régimen `outro`. Los netos de abajo no descuentan impuesto; el cálculo queda a cargo del contador.
 ```
 
-## Formato de numeros
+## Nota de excepciones de la tienda
 
-No product.md e no chat, use separador decimal em pt-br (19,90) e o codigo da moeda depois do numero. No product.json, numeros ficam no formato JSON (19.90).
+Cuando `channel = loja`, incluye después de la lectura la línea de excepciones copiada de `store-commissions.md`:
+
+```markdown
+> Comisión de <nombre de la tienda>: <commission_percent>% estándar. Excepciones conocidas: <rangos y excepciones conocidas>. Fuente: <source>, fecha de referencia <fecha>.
+```
+
+## Formato de números
+
+En el product.md y en el chat, usa la coma como separador decimal (19,90) y el código de la moneda después del número. En el product.json, los números quedan en formato JSON (19.90).

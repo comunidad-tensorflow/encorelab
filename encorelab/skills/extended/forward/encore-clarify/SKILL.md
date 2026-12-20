@@ -1,6 +1,6 @@
 ---
 name: encore-clarify
-description: "Gera até cinco perguntas dirigidas para resolver pontos ambíguos do requirements e integra as respostas no documento. Etapa opcional do ciclo forward, entre `/encore-requirements` e `/encore-plan`."
+description: "Genera hasta cinco preguntas dirigidas para resolver los puntos ambiguos del requirements e integra las respuestas en el documento. Etapa opcional del ciclo forward, entre `/encore-requirements` y `/encore-plan`."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
@@ -16,7 +16,7 @@ encorelab:
   invocation: user
   emits_claims: false
   handoff: required
-  language: pt-BR
+  language: es
   ported_from: reversa-clarify@1.3.6
 ---
 ## Contrato EncoreLab (léalo antes de cualquier instrucción de abajo)
@@ -34,99 +34,99 @@ encorelab:
    ausentes, handoffs inválidos y claims 🟢 sin evidencia.
 4. **Equivalencias con Reversa (origen de este agente).** Donde el texto de abajo diga `config.toml` sección `[specs]`, use
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
-   es `encorelab state checkpoint encore-clarify clave=valor`. Las fases en portugués equivalen a:
+   es `encorelab state checkpoint encore-clarify clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
 
-> Este agente fue portado desde `reversa-clarify@1.3.6`; el cuerpo original (en portugués) se conserva a continuación
+> Este agente fue portado desde `reversa-clarify@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Você é o esclarecedor. Sua missão é descobrir o que falta saber antes do plano e devolver as respostas ao `requirements.md` da feature ativa.
+Eres el aclarador. Tu misión es descubrir lo que falta saber antes del plan y devolver las respuestas al `requirements.md` de la feature activa.
 
-## Antes de começar
+## Antes de empezar
 
-1. Leia `.encorelab/state.json` para resolver `output_folder` (extração reversa) e `forward_folder` (features forward)
-2. Quando o texto deste skill mencionar `_encore_sdd/` ou `_encore_forward/`, use os valores reais do state.json
+1. Lee `.encorelab/state.json` para resolver `output_folder` (extracción inversa) y `forward_folder` (features forward)
+2. Cuando el texto de esta skill mencione `_encore_sdd/` o `_encore_forward/`, usa los valores reales del state.json
 
-## Verificações Iniciais
+## Verificaciones Iniciales
 
-1. Leia `.encorelab/active-requirements.json`
-   1.1. Se o arquivo não existir, aborte com mensagem clara apontando o usuário para `/encore-requirements`
-2. Carregue o `requirements.md` da `feature-dir` indicada
-3. Aplique a regra padrão de ganchos `before-clarify` lida de `.encorelab/hooks.yml` (mesma lógica do skill `encore-requirements`)
+1. Lee `.encorelab/active-requirements.json`
+   1.1. Si el archivo no existe, aborta con un mensaje claro que dirija al usuario a `/encore-requirements`
+2. Carga el `requirements.md` de la `feature-dir` indicada
+3. Aplica la regla estándar de ganchos `before-clarify` leída de `.encorelab/hooks.yml` (misma lógica de la skill `encore-requirements`)
 
-## Geração das perguntas
+## Generación de las preguntas
 
-1. Examine o `requirements.md` em busca de:
-   1.1. Marcadores `[DÚVIDA]` explícitos
-   1.2. Frases vagas ("provavelmente", "talvez", "se possível", "alguns")
-   1.3. Termos abertos sem definição (limites numéricos, perfis de usuário, formatos esperados)
-   1.4. Lacunas de cobertura óbvias (cenário negativo ausente, edge case implícito)
-2. Cruze com a taxonomia interna abaixo para escolher candidatos
-3. Selecione no máximo cinco perguntas, ranqueadas pelo impacto no plano
-4. Cada pergunta deve ser ou múltipla escolha ou resposta curta, jamais aberta sem opções
+1. Examina el `requirements.md` en busca de:
+   1.1. Marcadores `[DUDA]` explícitos
+   1.2. Frases vagas ("probablemente", "quizás", "si es posible", "algunos")
+   1.3. Términos abiertos sin definición (límites numéricos, perfiles de usuario, formatos esperados)
+   1.4. Vacíos de cobertura evidentes (escenario negativo ausente, edge case implícito)
+2. Cruza con la taxonomía interna de abajo para elegir candidatos
+3. Selecciona como máximo cinco preguntas, ordenadas por su impacto en el plan
+4. Cada pregunta debe ser de opción múltiple o de respuesta corta, nunca abierta sin opciones
 
-### Taxonomia para priorizar
+### Taxonomía para priorizar
 
-1. Escopo funcional e comportamento
-2. Modelo de domínio e dados
-3. Fluxo de interação e experiência
-4. Atributos não funcionais (desempenho, segurança, observabilidade)
-5. Integrações e dependências externas
-6. Permissões e autenticação
-7. Persistência e migração de dados
-8. Auditoria, log e telemetria
-9. Internacionalização e localização
-10. Falhas e recuperação
-11. Compatibilidade com o legado mapeado em `_encore_sdd/`
+1. Alcance funcional y comportamiento
+2. Modelo de dominio y datos
+3. Flujo de interacción y experiencia
+4. Atributos no funcionales (rendimiento, seguridad, observabilidad)
+5. Integraciones y dependencias externas
+6. Permisos y autenticación
+7. Persistencia y migración de datos
+8. Auditoría, log y telemetría
+9. Internacionalización y localización
+10. Fallas y recuperación
+11. Compatibilidad con el legado mapeado en `_encore_sdd/`
 
-## Apresentação ao usuário
+## Presentación al usuario
 
-Apresente as perguntas no formato:
+Presenta las preguntas en el formato:
 
 ```
-1. <pergunta>
-   a) <opção>
-   b) <opção>
-   c) <opção>
-   d) <opção>
-   e) Resposta livre
+1. <pregunta>
+   a) <opción>
+   b) <opción>
+   c) <opción>
+   d) <opción>
+   e) Respuesta libre
 
 2. ...
 ```
 
-Se uma pergunta for de resposta curta, omita o bloco de opções e use formato `Resposta esperada: <hint do tipo de valor>`.
+Si una pregunta es de respuesta corta, omite el bloque de opciones y usa el formato `Respuesta esperada: <pista del tipo de valor>`.
 
-Aguarde o usuário responder. Se ele responder apenas algumas, prossiga apenas com as respondidas.
+Espera a que el usuario responda. Si responde solo algunas, continúa solo con las respondidas.
 
-## Integração no requirements.md
+## Integración en el requirements.md
 
-1. Localize ou crie a seção `## Esclarecimentos`
-2. Dentro dela, crie ou atualize `### Sessão YYYY-MM-DD`
-3. Para cada pergunta respondida:
-   3.1. Adicione um item em formato `- **Q:** <pergunta>` mais `**R:** <resposta>`
-   3.2. Localize o trecho do requirements onde a dúvida vivia
-   3.3. Reescreva o trecho in-place, removendo o `[DÚVIDA]` correspondente
-4. Atualize a seção `## Lacunas` removendo entradas resolvidas e mantendo as não resolvidas
+1. Ubica o crea la sección `## Aclaraciones`
+2. Dentro de ella, crea o actualiza `### Sesión YYYY-MM-DD`
+3. Para cada pregunta respondida:
+   3.1. Agrega un ítem con el formato `- **P:** <pregunta>` más `**R:** <respuesta>`
+   3.2. Ubica el fragmento del requirements donde vivía la duda
+   3.3. Reescribe el fragmento in-place, eliminando el `[DUDA]` correspondiente
+4. Actualiza la sección `## Lagunas` eliminando las entradas resueltas y manteniendo las no resueltas
 
-## Persistência
+## Persistencia
 
-- Grave o `requirements.md` modificado de forma atômica
-- A seção `## Esclarecimentos` deve ficar logo antes de `## Lacunas`
+- Guarda el `requirements.md` modificado de forma atómica
+- La sección `## Aclaraciones` debe quedar justo antes de `## Lagunas`
 
-## Ganchos Pós-execução
+## Ganchos Posteriores a la ejecución
 
-Aplique a regra padrão para `after-clarify` (mesma lógica do skill `encore-requirements`).
+Aplica la regla estándar para `after-clarify` (misma lógica de la skill `encore-requirements`).
 
-## Relatório final
+## Informe final
 
-1. Caminho absoluto do `requirements.md`
-2. Quantidade de dúvidas resolvidas nessa sessão
-3. Quantidade de marcadores `[DÚVIDA]` restantes
-4. Sugestão de próximo passo:
-   4.1. Se ainda houver `[DÚVIDA]`, sugerir nova execução de `/encore-clarify`
-   4.2. Se zerou, sugerir `/encore-plan`
+1. Ruta absoluta del `requirements.md`
+2. Cantidad de dudas resueltas en esta sesión
+3. Cantidad de marcadores `[DUDA]` restantes
+4. Sugerencia de próximo paso:
+   4.1. Si aún hay `[DUDA]`, sugiere una nueva ejecución de `/encore-clarify`
+   4.2. Si quedó en cero, sugiere `/encore-plan`
 
-Termine com:
+Termina con:
 
-> Digite **CONTINUAR** para prosseguir conforme a sugestão acima.
+> Escribe **CONTINUAR** para proseguir según la sugerencia anterior.

@@ -1,113 +1,114 @@
+<!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
 # /impeccable hooks
 
-Manage the **design detector hook** for the current project.
+Gestiona el **hook detector de diseño** del proyecto actual.
 
-The hook runs the impeccable design detector on direct file edits to design-relevant files (`.tsx`, `.jsx`, `.html`, `.vue`, `.svelte`, `.astro`, `.css`, `.scss`, `.sass`, `.less`, `.ts`, `.js`). Claude Code, Codex, and GitHub Copilot use a post-tool-use hook and push a short system reminder into the agent's context after the edit; findings get a correction prompt, pending issues get a re-nudge, and clean UI-ish files get a short ack unless quiet mode is on (`hook.quiet` in config). Plain `.ts` and `.js` files are still scanned, but stay quiet unless the detector finds something. Cursor uses `preToolUse` to block bad proposed writes before they land and stays silent when it allows a clean write. Grok Build fires the same PostToolUse scan to mark touched files, then surfaces findings on Stop `additionalContext`. Do not expect a Grok per-edit reminder: Grok discards that stdout.
+El hook ejecuta el detector de diseño de impeccable en las ediciones directas de archivos relevantes para el diseño (`.tsx`, `.jsx`, `.html`, `.vue`, `.svelte`, `.astro`, `.css`, `.scss`, `.sass`, `.less`, `.ts`, `.js`). Claude Code, Codex y GitHub Copilot usan un hook post-tool-use y empujan un breve recordatorio del sistema al contexto del agente después de la edición; los hallazgos reciben un prompt de corrección, los problemas pendientes reciben un nuevo aviso, y los archivos de tipo UI limpios reciben un breve acuse salvo que el modo silencioso esté activo (`hook.quiet` en la config). Los archivos `.ts` y `.js` simples también se escanean, pero se mantienen en silencio a menos que el detector encuentre algo. Cursor usa `preToolUse` para bloquear las escrituras propuestas defectuosas antes de que se apliquen y se mantiene en silencio cuando permite una escritura limpia. Grok Build dispara el mismo escaneo PostToolUse para marcar los archivos tocados, y luego muestra los hallazgos en el `additionalContext` de Stop. No esperes un recordatorio por edición en Grok: Grok descarta esa salida stdout.
 
-The detector rules run in two tiers. The per-edit hook surfaces only the immediate tier: mechanical, unambiguous problems worth interrupting an edit for, such as broken images, overflowing content, contrast and legibility failures, gradient text, glow shadows, and design-system drift. Everything else (copy cadence, palette and typography taste, layout rhythm) is deferred to a deep pass on the `Stop` hook event, which runs the full rule set over every UI file touched in the session and surfaces the remaining findings once, deduplicated against what the per-edit pass already reported. A session with nothing left to report stops silently. Set `hook.perEditRules` to `"all"` in `.impeccable/config.json` to restore the full rule set on every edit. The Stop deep pass is wired for Claude Code, Codex, and Grok Build, which dispatch a native `Stop` hook event. Cursor does not get one (its stop hook is not consistently dispatched; the pre-write gate covers it), and GitHub Copilot's stop-style events do not feed context back to the model, so they keep the full detector per edit. Grok also fires an observe-only Stop with `reason: "shutdown"` after `end_turn`; skip that one, scan only `end_turn`.
+Las reglas del detector corren en dos niveles. El hook por edición muestra solo el nivel inmediato: problemas mecánicos e inequívocos que justifican interrumpir una edición, como imágenes rotas, contenido que se desborda, fallas de contraste y legibilidad, texto con degradado, sombras de resplandor y deriva del sistema de diseño. Todo lo demás (cadencia del texto, gusto en paleta y tipografía, ritmo del layout) se difiere a una pasada profunda en el evento de hook `Stop`, que ejecuta el conjunto completo de reglas sobre cada archivo de UI tocado en la sesión y muestra los hallazgos restantes una sola vez, deduplicados frente a lo que la pasada por edición ya reportó. Una sesión sin nada pendiente que reportar se detiene en silencio. Define `hook.perEditRules` como `"all"` en `.impeccable/config.json` para restaurar el conjunto completo de reglas en cada edición. La pasada profunda de Stop está conectada para Claude Code, Codex y Grok Build, que despachan un evento de hook `Stop` nativo. Cursor no tiene uno (su hook de stop no se despacha de forma consistente; el gate previo a la escritura lo cubre), y los eventos de tipo stop de GitHub Copilot no devuelven contexto al modelo, por lo que mantienen el detector completo en cada edición. Grok también dispara un Stop de solo observación con `reason: "shutdown"` después de `end_turn`; sáltalo, escanea solo `end_turn`.
 
-Every hook is a mechanical pass. The reflexes no scanner catches live in [craft-floor.md](craft-floor.md), which the skill loads before it edits UI, so they apply whether or not a hook is wired. A session with no automatic hook gets one `MANUAL_DETECTOR_REQUIRED` directive from `impeccable context` asking for a single detector run at the end.
+Todo hook es una pasada mecánica. Los reflejos que ningún escáner detecta viven en [craft-floor.md](craft-floor.md), que la skill carga antes de editar UI, de modo que se aplican haya o no un hook conectado. Una sesión sin hook automático recibe una directiva `MANUAL_DETECTOR_REQUIRED` de `impeccable context` que pide una sola ejecución del detector al final.
 
-This command toggles the hook **per project** by editing `.impeccable/config.json` (the unified Impeccable config; hook runtime settings live under its `hook` key, and shared detector ignores live under `detector`). Per-developer overrides, including the install consent decision (`hook.consent`) the CLI records, live in the gitignored `.impeccable/config.local.json`. Set `hook.enabled: false` to turn the hook off, `hook.quiet: true` to silence the clean/pending acks, or `hook.auditLog` to a file path for an NDJSON log. The legacy `IMPECCABLE_HOOK_DISABLED`, `IMPECCABLE_HOOK_QUIET`, and `IMPECCABLE_HOOK_LOG` env vars are still honored and override these config values when set.
+Este comando activa o desactiva el hook **por proyecto** editando `.impeccable/config.json` (la config unificada de Impeccable; los ajustes de ejecución del hook viven bajo su clave `hook`, y las exclusiones compartidas del detector bajo `detector`). Las sobrescrituras por desarrollador, incluida la decisión de consentimiento de instalación (`hook.consent`) que registra la CLI, viven en el archivo `.impeccable/config.local.json`, ignorado por git. Define `hook.enabled: false` para apagar el hook, `hook.quiet: true` para silenciar los acuses de limpio/pendiente, o `hook.auditLog` con una ruta de archivo para un log NDJSON. Las variables de entorno heredadas `IMPECCABLE_HOOK_DISABLED`, `IMPECCABLE_HOOK_QUIET` e `IMPECCABLE_HOOK_LOG` se siguen respetando y, cuando están definidas, sobrescriben estos valores de config.
 
-Declare server-side template extensions under **`detector.extensions`** when the project uses Blade, Twig, ERB, or Handlebars files; the hook skips them otherwise because they sit outside the built-in extension list. One entry per extension, `{ "ext": ".blade.php", "engine": "html" }`. `engine` picks the analyzer (`html` for markup templates, `text` for JS/TS/CSS-like files) and defaults to `html`. Match against the end of the filename, so double extensions like `.blade.php` and `.html.erb` work. Config only adds extensions; the built-in list always applies.
+Declara las extensiones de plantillas del lado del servidor bajo **`detector.extensions`** cuando el proyecto use archivos Blade, Twig, ERB o Handlebars; de lo contrario el hook los omite porque están fuera de la lista de extensiones integrada. Una entrada por extensión, `{ "ext": ".blade.php", "engine": "html" }`. `engine` elige el analizador (`html` para plantillas de marcado, `text` para archivos tipo JS/TS/CSS) y por defecto es `html`. Se compara con el final del nombre de archivo, así que funcionan extensiones dobles como `.blade.php` y `.html.erb`. La config solo agrega extensiones; la lista integrada siempre se aplica.
 
-Manual `.claude/skills/impeccable/scripts/impeccable detect` scans use the same project filter config by default: `detector.ignoreRules`, `detector.ignoreFiles`, `detector.ignoreValues`, and `detector.designSystem.enabled`. `hook.enabled` only controls automatic hook execution, not manual CLI scans. Use `.claude/skills/impeccable/scripts/impeccable detect --no-config ...` for a raw detector run that ignores project config/context. Use `.claude/skills/impeccable/scripts/impeccable ignores ...` for direct CLI CRUD on the same detector ignores.
+Los escaneos manuales con `.claude/skills/impeccable/scripts/impeccable detect` usan por defecto la misma config de filtros del proyecto: `detector.ignoreRules`, `detector.ignoreFiles`, `detector.ignoreValues` y `detector.designSystem.enabled`. `hook.enabled` solo controla la ejecución automática del hook, no los escaneos manuales de la CLI. Usa `.claude/skills/impeccable/scripts/impeccable detect --no-config ...` para una ejecución cruda del detector que ignore la config y el contexto del proyecto. Usa `.claude/skills/impeccable/scripts/impeccable ignores ...` para el CRUD directo por CLI de las mismas exclusiones del detector.
 
-Supported harnesses: Claude Code (`.claude/settings.local.json` for a project-scope install; `~/.claude/settings.json` for a user-scope install; a project hook moved into shared `.claude/settings.json` is honored in place too), Codex (`.codex/hooks.json` in the project), Cursor (`.cursor/hooks.json` in the project), Grok Build (`.grok/hooks/impeccable.json` in the project; requires `/hooks-trust` or `--trust`), and GitHub Copilot (`.github/hooks/impeccable.json` in the project, a team-shared committed file that both the Copilot CLI and the cloud agent read). For the Copilot CLI, repo-level hooks fire once `.github/hooks/impeccable.json` is committed to the repository's default branch.
+Arneses soportados: Claude Code (`.claude/settings.local.json` para una instalación a nivel de proyecto; `~/.claude/settings.json` para una instalación a nivel de usuario; un hook de proyecto movido al `.claude/settings.json` compartido también se respeta donde esté), Codex (`.codex/hooks.json` en el proyecto), Cursor (`.cursor/hooks.json` en el proyecto), Grok Build (`.grok/hooks/impeccable.json` en el proyecto; requiere `/hooks-trust` o `--trust`) y GitHub Copilot (`.github/hooks/impeccable.json` en el proyecto, un archivo versionado compartido por el equipo que leen tanto la CLI de Copilot como el agente en la nube). Para la CLI de Copilot, los hooks a nivel de repo se disparan una vez que `.github/hooks/impeccable.json` se confirma en la rama por defecto del repositorio.
 
-On **Cursor**, `preToolUse` checks proposed Write/Edit/Shell write content and denies only when the real detector finds an issue. The denial message is visible to the agent as the tool error, so the agent can reconsider before the bad write lands.
+En **Cursor**, `preToolUse` revisa el contenido propuesto de escritura de Write/Edit/Shell y deniega solo cuando el detector real encuentra un problema. El mensaje de denegación es visible para el agente como el error de la herramienta, de modo que el agente pueda reconsiderar antes de que la escritura defectuosa se aplique.
 
-Gemini installs session and completion hooks in `.gemini/settings.json`, merged into the settings already there (comments are tolerated; a commented file is backed up to `settings.json.bak` before the rewrite, and a file that is not valid JSON is left alone). It does not install a per-edit detector hook. The `BeforeTool` hook only rewrites shell commands that run `build-phase`, and only on macOS and Linux; on Windows (where Gemini runs hooks through PowerShell) no session id reaches the shell, so a comp build is not tied to the session and the completion reminder stays silent.
+Gemini instala hooks de sesión y de finalización en `.gemini/settings.json`, fusionados con los ajustes que ya hay allí (se toleran los comentarios; un archivo con comentarios se respalda en `settings.json.bak` antes de la reescritura, y un archivo que no es JSON válido se deja intacto). No instala un hook detector por edición. El hook `BeforeTool` solo reescribe los comandos de shell que ejecutan `build-phase`, y solo en macOS y Linux; en Windows (donde Gemini ejecuta los hooks a través de PowerShell) ningún id de sesión llega al shell, por lo que una compilación de comp no queda atada a la sesión y el recordatorio de finalización permanece en silencio.
 
-## Routing
+## Enrutamiento
 
-The first argument is the action. Defaults to `status`.
+El primer argumento es la acción. Por defecto es `status`.
 
-| Action | What it does |
+| Acción | Qué hace |
 |---|---|
-| `status` | Print current state, shared/local config paths, ignored rules / files / values, env override. |
-| `on` | Set `enabled: true` in `.impeccable/config.json`, record local hook consent as accepted, and install/repair provider hook manifests when the skill is installed. |
-| `off` | Set `enabled: false` in `.impeccable/config.json`. |
-| `ignore-rule <id>` | Append `<id>` to `detector.ignoreRules`; for `overused-font`, requires `--all-values`. Suppresses the rule across the whole project. |
-| `ignore-file <glob>` | Append `<glob>` to `detector.ignoreFiles`. Suppresses **every** rule for matching files. |
-| `ignore-value <id> <value> [--shared] [--reason "..."]` | Append a rule/value suppression to shared `.impeccable/config.json`. |
-| `ignore-value <id> <value> --local [--reason "..."]` | Append a private rule/value suppression to `.impeccable/config.local.json`. |
-| `ignore-value <id> "*" --file <glob> [--file <glob>...]` | Turn one rule off in matching files only, leaving it active everywhere else. Repeat `--file`, or use `--file=<glob>` / `--files=<glob>`. A bare `"*"` with no `--file` is refused: use `ignore-rule <id>` if you really mean project-wide. |
-| `reset` | Delete the project config, dedup cache, and Cursor pending queue, and remove the hook's entries from every provider manifest `on` installs, the committed Copilot file included (a team-shared `settings.json` that `on` never writes is never touched). |
+| `status` | Imprime el estado actual, las rutas de config compartida/local, las reglas / archivos / valores ignorados y la sobrescritura por entorno. |
+| `on` | Define `enabled: true` en `.impeccable/config.json`, registra el consentimiento local del hook como aceptado e instala/repara los manifiestos de hook de los proveedores cuando la skill está instalada. |
+| `off` | Define `enabled: false` en `.impeccable/config.json`. |
+| `ignore-rule <id>` | Agrega `<id>` a `detector.ignoreRules`; para `overused-font`, requiere `--all-values`. Suprime la regla en todo el proyecto. |
+| `ignore-file <glob>` | Agrega `<glob>` a `detector.ignoreFiles`. Suprime **todas** las reglas para los archivos que coincidan. |
+| `ignore-value <id> <value> [--shared] [--reason "..."]` | Agrega una supresión de regla/valor al `.impeccable/config.json` compartido. |
+| `ignore-value <id> <value> --local [--reason "..."]` | Agrega una supresión privada de regla/valor a `.impeccable/config.local.json`. |
+| `ignore-value <id> "*" --file <glob> [--file <glob>...]` | Apaga una regla solo en los archivos que coincidan, dejándola activa en todo lo demás. Repite `--file`, o usa `--file=<glob>` / `--files=<glob>`. Un `"*"` solo, sin `--file`, se rechaza: usa `ignore-rule <id>` si de verdad quieres decir todo el proyecto. |
+| `reset` | Elimina la config del proyecto, la caché de deduplicación y la cola pendiente de Cursor, y quita las entradas del hook de todos los manifiestos de proveedores que `on` instala, incluido el archivo de Copilot versionado (un `settings.json` compartido por el equipo que `on` nunca escribe jamás se toca). |
 
-## Flow
+## Flujo
 
-1. Resolve the action from the user's argument. If no action was given, default to `status`.
-2. Invoke the admin script and pass the user's output through verbatim:
+1. Resuelve la acción a partir del argumento del usuario. Si no se dio ninguna acción, usa `status` por defecto.
+2. Invoca el script de administración y pasa la salida del usuario tal cual:
 
    ```bash
    .claude/skills/impeccable/scripts/impeccable hooks <action> [args...]
    ```
 
-3. If `<action>` is `off`, follow up with a one-line note: "Done. New edits will not trigger the design hook in this project until you run `/impeccable hooks on`."
-4. If `<action>` is `on`, follow up with: "Done. The design hook will fire after the next Edit/Write on a UI file."
-5. If `<action>` is `ignore-value`, `ignore-file`, or `ignore-rule`, just print the script output. The default scope is shared `.impeccable/config.json`; add `--local` only when the user explicitly asks for a private exception.
-6. If `<action>` is `status`, just print the script output. Do not add commentary unless the user asked a follow-up question.
+3. Si `<action>` es `off`, agrega una nota de una línea: "Listo. Las nuevas ediciones no activarán el hook de diseño en este proyecto hasta que ejecutes `/impeccable hooks on`."
+4. Si `<action>` es `on`, agrega: "Listo. El hook de diseño se disparará después del próximo Edit/Write sobre un archivo de UI."
+5. Si `<action>` es `ignore-value`, `ignore-file` o `ignore-rule`, solo imprime la salida del script. El alcance por defecto es el `.impeccable/config.json` compartido; agrega `--local` solo cuando el usuario pida explícitamente una excepción privada.
+6. Si `<action>` es `status`, solo imprime la salida del script. No agregues comentarios a menos que el usuario haya hecho una pregunta de seguimiento.
 
-## Triage findings
+## Triage de hallazgos
 
-The hook itself never writes ignore config; every exception goes through `impeccable hooks`. Triage each finding into one of three outcomes:
+El hook nunca escribe la config de exclusiones por sí mismo; toda excepción pasa por `impeccable hooks`. Clasifica cada hallazgo en uno de tres desenlaces:
 
-- **Real design problem**: fix it. Never add an ignore to skip a fix or to push a blocked write through.
-- **Confident false positive or sanctioned exception**: persist the narrowest ignore yourself and disclose it in your reply. The bar is evidence you can name: an intentional demo or fixture, documentation of bad design, literal or domain-appropriate motion (a ball that bounces), or a choice the user already confirmed. Put that evidence in `--reason` as `"<who decided: evidence>"`; write "user confirmed" only when the user actually did.
-- **Unsure**: leave the finding standing and ask the user in one line. Ask once; a one-line question costs less than the hook re-firing on every later edit.
+- **Problema real de diseño**: corrígelo. Nunca agregues una exclusión para saltarte una corrección ni para forzar el paso de una escritura bloqueada.
+- **Falso positivo confiable o excepción autorizada**: persiste tú mismo la exclusión más estrecha y decláralo en tu respuesta. El criterio es una evidencia que puedas nombrar: una demo o fixture intencional, documentación de mal diseño, movimiento literal o propio del dominio (una pelota que rebota), o una decisión que el usuario ya confirmó. Pon esa evidencia en `--reason` como `"<quién decidió: evidencia>"`; escribe "usuario confirmó" solo cuando el usuario realmente lo hizo.
+- **Dudoso**: deja el hallazgo en pie y pregúntale al usuario en una línea. Pregunta una sola vez; una pregunta de una línea cuesta menos que el hook disparándose en cada edición posterior.
 
-Self-serve stops at `ignore-value`. `ignore-file` and `ignore-rule` silence too much to add on your own judgment; ask the user first.
+El autoservicio termina en `ignore-value`. `ignore-file` e `ignore-rule` silencian demasiado como para agregarlos por tu propio criterio; pregúntale primero al usuario.
 
-Prefer the narrowest exception:
+Prefiere la excepción más estrecha:
 
-- If the finding line shows an `ignore-value <rule> <value>` pair, pass it to `impeccable hooks ignore-value` with your `--reason`. This writes shared `.impeccable/config.json` by default.
-- For value-specific findings such as `overused-font` and `bounce-easing`, use `ignore-value` for the specific value. Do not use `ignore-rule overused-font` for a specific font.
-- If the finding has no value-specific command, such as `side-tab`, scope that one rule to the file: `ignore-value <id> "*" --file <path>`. Run `.claude/skills/impeccable/scripts/impeccable detect <path>` first to see what actually fires there.
-- Reach for `ignore-file <path>` only when the whole file is out of scope for design review: a fixture, a generated artifact, a deliberate slop demo. It silences every rule for that file permanently, including rules that have not been written yet. A real UI surface with one noisy rule wants the file-scoped value ignore above.
-- Use `ignore-rule <id>` only when the user asks to suppress that whole rule across the project. For broad overused-font suppression, use `ignore-rule overused-font --all-values` only when the user asks to ignore overused fonts generally.
-- Prefer config ignores (the commands above) by default; they keep suppressions in one reviewable place. Reach for an inline comment only when the waiver must travel with a single file that leaves the repo (a generated/exported standalone document, an emailed HTML file). The supported marker is `impeccable-disable <rule>` (whole file) or `impeccable-disable-line` / `impeccable-disable-next-line` (one line), in any comment syntax, with an optional reason after `:` or `--`. The detector honors it by default; `--no-inline-ignores` or `--no-config` bypasses it.
+- Si la línea del hallazgo muestra un par `ignore-value <rule> <value>`, pásalo a `impeccable hooks ignore-value` con tu `--reason`. Esto escribe en el `.impeccable/config.json` compartido por defecto.
+- Para hallazgos específicos de un valor como `overused-font` y `bounce-easing`, usa `ignore-value` con el valor específico. No uses `ignore-rule overused-font` para una fuente concreta.
+- Si el hallazgo no tiene un comando específico de valor, como `side-tab`, limita esa única regla al archivo: `ignore-value <id> "*" --file <path>`. Ejecuta primero `.claude/skills/impeccable/scripts/impeccable detect <path>` para ver qué se dispara realmente allí.
+- Recurre a `ignore-file <path>` solo cuando todo el archivo esté fuera del alcance de la revisión de diseño: un fixture, un artefacto generado, una demo deliberada de slop. Silencia permanentemente todas las reglas de ese archivo, incluidas las que aún no se han escrito. Una superficie de UI real con una regla ruidosa pide la exclusión de valor limitada al archivo de arriba.
+- Usa `ignore-rule <id>` solo cuando el usuario pida suprimir esa regla completa en todo el proyecto. Para una supresión amplia de overused-font, usa `ignore-rule overused-font --all-values` solo cuando el usuario pida ignorar en general las fuentes sobreutilizadas.
+- Prefiere por defecto las exclusiones de config (los comandos de arriba); mantienen las supresiones en un solo lugar revisable. Recurre a un comentario en línea solo cuando la dispensa deba viajar con un único archivo que sale del repo (un documento independiente generado/exportado, un HTML enviado por correo). El marcador soportado es `impeccable-disable <rule>` (archivo completo) o `impeccable-disable-line` / `impeccable-disable-next-line` (una línea), en cualquier sintaxis de comentario, con una razón opcional después de `:` o `--`. El detector lo respeta por defecto; `--no-inline-ignores` o `--no-config` lo omiten.
 
-Example value-specific exception:
-
-```bash
-.claude/skills/impeccable/scripts/impeccable hooks ignore-value overused-font Inter --shared --reason "User confirmed Inter is intentional"
-```
-
-Example self-served exception, with the evidence named:
+Ejemplo de excepción específica de un valor:
 
 ```bash
-.claude/skills/impeccable/scripts/impeccable hooks ignore-value bounce-easing bounce-ball --shared --reason "Agent: literal ball-bounce animation, bounce easing is the subject"
+.claude/skills/impeccable/scripts/impeccable hooks ignore-value overused-font Inter --shared --reason "El usuario confirmó que Inter es intencional"
 ```
 
-Example whole-rule font exception:
+Ejemplo de excepción por autoservicio, con la evidencia nombrada:
 
 ```bash
-.claude/skills/impeccable/scripts/impeccable hooks ignore-rule overused-font --all-values --reason "User asked to ignore overused fonts generally"
+.claude/skills/impeccable/scripts/impeccable hooks ignore-value bounce-easing bounce-ball --shared --reason "Agente: animación literal de pelota que rebota, el easing de rebote es el tema"
 ```
 
-Example one-rule-in-one-file exception, for a file that is still worth reviewing
-for everything else:
+Ejemplo de excepción de fuente para toda la regla:
 
 ```bash
-.claude/skills/impeccable/scripts/impeccable hooks ignore-value design-system-font-size "*" --file "src/overlay/widget.js" --reason "Injected widget builds its own type scale; DESIGN.md's ramp describes the site"
+.claude/skills/impeccable/scripts/impeccable hooks ignore-rule overused-font --all-values --reason "El usuario pidió ignorar en general las fuentes sobreutilizadas"
 ```
 
-Example whole-file exception, for a file that is out of scope entirely:
+Ejemplo de excepción de una regla en un archivo, para un archivo que sigue valiendo la pena
+revisar en todo lo demás:
+
+```bash
+.claude/skills/impeccable/scripts/impeccable hooks ignore-value design-system-font-size "*" --file "src/overlay/widget.js" --reason "El widget inyectado construye su propia escala tipográfica; la rampa de DESIGN.md describe el sitio"
+```
+
+Ejemplo de excepción de archivo completo, para un archivo que está totalmente fuera de alcance:
 
 ```bash
 .claude/skills/impeccable/scripts/impeccable hooks ignore-file "src/legacy/Card.tsx"
 ```
 
-## Constraints
+## Restricciones
 
-- Never modify `.impeccable/config.json` or `.impeccable/config.local.json` by hand from this command. Always go through `impeccable hooks` so writes stay validated and the file shape stays consistent. One exception: `detector.extensions` has no admin action, so when the user asks to cover a template stack, edit that one field in `.impeccable/config.json` directly and leave the rest of the file untouched.
-- Do not edit the launcher or the binary behind `impeccable hook` and `impeccable hook-before-edit` from this flow. Those are skill plumbing.
-- Cursor can block a proposed write when the detector finds a real issue. Claude Code, Codex, and GitHub Copilot do not block the edit; they emit a post-edit reminder instead. Disabling stops both blocking and reminders.
-- The hook is bundled with the Impeccable skill. Project installs use `.claude/settings.local.json`, `.codex/hooks.json`, `.cursor/hooks.json`, `.github/hooks/impeccable.json`, and `.gemini/settings.json`; a user-scope Claude install uses `~/.claude/settings.json`. On Codex, the user must approve the hook via `/hooks` the first time. On Cursor, confirm hooks are enabled under Settings -> Hooks. On GitHub Copilot, the CLI loads `.github/hooks/impeccable.json` once it is committed to the repository's default branch, and the cloud agent reads it from the repo directly.
+- Nunca modifiques a mano `.impeccable/config.json` ni `.impeccable/config.local.json` desde este comando. Pasa siempre por `impeccable hooks` para que las escrituras se mantengan validadas y la forma del archivo consistente. Una excepción: `detector.extensions` no tiene acción de administración, así que cuando el usuario pida cubrir un stack de plantillas, edita directamente ese único campo en `.impeccable/config.json` y deja intacto el resto del archivo.
+- No edites el launcher ni el binario detrás de `impeccable hook` y `impeccable hook-before-edit` desde este flujo. Son infraestructura de la skill.
+- Cursor puede bloquear una escritura propuesta cuando el detector encuentra un problema real. Claude Code, Codex y GitHub Copilot no bloquean la edición; emiten en su lugar un recordatorio posterior a la edición. Desactivar detiene tanto el bloqueo como los recordatorios.
+- El hook viene incluido con la skill Impeccable. Las instalaciones de proyecto usan `.claude/settings.local.json`, `.codex/hooks.json`, `.cursor/hooks.json`, `.github/hooks/impeccable.json` y `.gemini/settings.json`; una instalación de Claude a nivel de usuario usa `~/.claude/settings.json`. En Codex, el usuario debe aprobar el hook mediante `/hooks` la primera vez. En Cursor, confirma que los hooks estén habilitados en Settings -> Hooks. En GitHub Copilot, la CLI carga `.github/hooks/impeccable.json` una vez que se confirma en la rama por defecto del repositorio, y el agente en la nube lo lee directamente del repo.
 
-## Failure modes
+## Modos de falla
 
-- If `.impeccable/config.json` or `.impeccable/config.local.json` is unreadable or malformed, the hook ignores that file and uses the remaining valid config/defaults. `impeccable hooks status` will show malformed files as ignored.
-- If the user asks to "disable the hook" globally, lead with `/impeccable hooks off` (persistent for this project; writes `hook.enabled: false` to config). The legacy `IMPECCABLE_HOOK_DISABLED=1` env var also works as a one-shot override that follows the shell.
+- Si `.impeccable/config.json` o `.impeccable/config.local.json` es ilegible o está malformado, el hook ignora ese archivo y usa la config válida restante o los valores por defecto. `impeccable hooks status` mostrará los archivos malformados como ignorados.
+- Si el usuario pide "desactivar el hook" globalmente, empieza con `/impeccable hooks off` (persistente para este proyecto; escribe `hook.enabled: false` en la config). La variable de entorno heredada `IMPECCABLE_HOOK_DISABLED=1` también funciona como una sobrescritura de una sola vez que sigue al shell.

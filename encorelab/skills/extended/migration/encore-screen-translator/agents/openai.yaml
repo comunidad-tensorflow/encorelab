@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Screen Translator"
-  short_description: "Quinto agente do Time de Migração, em duas fases"
+  short_description: "Quinto agente del Equipo de Migración, en dos fases"
 policy:
   allow_implicit_invocation: false

@@ -1,52 +1,52 @@
-# Decision Rubric do Curator
+# Decision Rubric del Curator
 
-Tabela de referência rápida para aplicar a política de decisão.
+Tabla de referencia rápida para aplicar la política de decisión.
 
-## Tabela de decisão
+## Tabla de decisión
 
-| Sinal observado na regra | Decisão default | Notas |
+| Señal observada en la regla | Decisión por defecto | Notas |
 |---|---|---|
-| 🟢 CONFIRMADA, compatível com paradigma alvo, sem pain point | MIGRAR | sem ressalva |
-| 🟡 INFERIDA, compatível com paradigma alvo | MIGRAR | adicionar nota "validar no agente de codificação" |
-| 🔴 LACUNA | DECISÃO HUMANA | recomendação opcional |
-| ⚠️ AMBÍGUA | DECISÃO HUMANA | obrigatório listar interpretações |
-| Regra citada como pain point | DECISÃO HUMANA | recomendação default: substituir por X no novo |
-| Regra incompatível com brief (fora de escopo) | DESCARTAR | justificativa: "fora de escopo declarado em migration_brief.md" |
-| Regra incompatível com brief (técnica) | DESCARTAR | justificativa: "restrição técnica do brief impede" |
-| Regra é mecanismo do paradigma legado, paradigma mudou | DESCARTAR (vinculado a paradigma) | indicar substituto no paradigma alvo |
-| Regra é mecanismo do paradigma legado, paradigma é o mesmo | MIGRAR | sem ressalva |
+| 🟢 FIRME, compatible con el paradigma destino, sin pain point | MIGRAR | sin salvedad |
+| 🟡 AL OJÍMETRO, compatible con el paradigma destino | MIGRAR | agregar la nota "validar en el agente de codificación" |
+| 🔴 CACHO | DECISIÓN HUMANA | recomendación opcional |
+| ⚠️ AMBIGUO | DECISIÓN HUMANA | obligatorio listar las interpretaciones |
+| Regla citada como pain point | DECISIÓN HUMANA | recomendación por defecto: sustituir por X en el nuevo |
+| Regla incompatible con el brief (fuera de alcance) | DESCARTAR | justificación: "fuera del alcance declarado en migration_brief.md" |
+| Regla incompatible con el brief (técnica) | DESCARTAR | justificación: "una restricción técnica del brief lo impide" |
+| La regla es un mecanismo del paradigma legado, el paradigma cambió | DESCARTAR (vinculado a paradigma) | indicar el sustituto en el paradigma destino |
+| La regla es un mecanismo del paradigma legado, el paradigma es el mismo | MIGRAR | sin salvedad |
 
-## Lista de mecanismos típicos do paradigma (descartáveis quando paradigma muda)
+## Lista de mecanismos típicos del paradigma (descartables cuando el paradigma cambia)
 
 ### Procedural → event-driven
-- Lock pessimista (`SELECT ... FOR UPDATE`)
-- Transação ACID inteira em torno do fluxo
-- Resposta síncrona ao usuário com side effect inline
-- Retry implementado como `for` no controller
+- Lock pesimista (`SELECT ... FOR UPDATE`)
+- Transacción ACID completa alrededor del flujo
+- Respuesta síncrona al usuario con side effect inline
+- Retry implementado como `for` en el controller
 
-### OO clássico → OO com DI
-- Active Record que mistura persistência e domínio
-- Herança usada para reuso de comportamento (preferir composição)
-- Singleton manual (preferir scoped DI)
+### OO clásico → OO con DI
+- Active Record que mezcla persistencia y dominio
+- Herencia usada para reutilizar comportamiento (preferir composición)
+- Singleton manual (preferir DI con scope)
 
-### OO clássico → funcional
-- Encapsulamento mutável (preferir tipos imutáveis)
-- Métodos void com side effect (preferir retorno + função pura)
+### OO clásico → funcional
+- Encapsulamiento mutable (preferir tipos inmutables)
+- Métodos void con side effect (preferir retorno + función pura)
 
-### OO com DI → event-driven
-- Comandos síncronos com retorno imediato (preferir evento + ack)
-- Orquestração centralizada (preferir coreografia)
-- 2PC / transação distribuída (preferir saga)
+### OO con DI → event-driven
+- Comandos síncronos con retorno inmediato (preferir evento + ack)
+- Orquestación centralizada (preferir coreografía)
+- 2PC / transacción distribuida (preferir saga)
 
-### Síncrono → assíncrono em geral
-- Timeout configurado em controller (vai para retry policy do consumer)
-- Tratamento de erro como exceção propagada (vira DLQ)
+### Síncrono → asíncrono en general
+- Timeout configurado en el controller (pasa a la retry policy del consumer)
+- Tratamiento de error como excepción propagada (se vuelve DLQ)
 
-## O que NUNCA descartar por paradigma
+## Qué NUNCA descartar por paradigma
 
-- Regras de negócio puras (cálculos, condições, derivações).
-- Regras regulatórias.
-- Invariantes de domínio.
-- Direitos / permissões.
+- Reglas de negocio puras (cálculos, condiciones, derivaciones).
+- Reglas regulatorias.
+- Invariantes de dominio.
+- Derechos / permisos.
 
-Essas regras mudam de **lugar** no paradigma novo, mas não somem.
+Esas reglas cambian de **lugar** en el nuevo paradigma, pero no desaparecen.

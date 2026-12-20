@@ -1,124 +1,124 @@
-# Guia de Metodologia — Spec-Driven Development
+# Guía de Metodología — Spec-Driven Development
 
-## O que é SDD?
+## ¿Qué es SDD?
 
-Spec-Driven Development é a prática de escrever uma especificação detalhada de comportamento **antes** de escrever qualquer código. A spec responde ao **quê** o sistema deve fazer — não ao **como** implementar.
+Spec-Driven Development es la práctica de escribir una especificación detallada del comportamiento **antes** de escribir cualquier código. La spec responde **qué** debe hacer el sistema — no **cómo** implementarlo.
 
-Não confundir com:
-- **TDD** (Test-Driven Development): escreve testes antes do código — complementar ao SDD
-- **DDD** (Domain-Driven Design): padrão arquitetural — independente do SDD
-- **BDD** (Behavior-Driven Development): foco em comportamentos com Gherkin — um subconjunto de SDD
+No confundir con:
+- **TDD** (Test-Driven Development): escribe los tests antes del código — complementario al SDD
+- **DDD** (Domain-Driven Design): patrón arquitectónico — independiente del SDD
+- **BDD** (Behavior-Driven Development): foco en comportamientos con Gherkin — un subconjunto de SDD
 
 ---
 
-## Princípios Fundamentais
+## Principios Fundamentales
 
 ### 1. Behavior, not Implementation
 
-A spec descreve o comportamento observável, não a implementação interna.
+La spec describe el comportamiento observable, no la implementación interna.
 
-❌ Ruim: "O sistema deve usar Redis para cache das sessões"
-✅ Bom: "O sistema deve manter a sessão do usuário ativa por 30 dias em dispositivos onde ele marcou 'lembrar de mim'"
+❌ Malo: "El sistema debe usar Redis para cachear las sesiones"
+✅ Bueno: "El sistema debe mantener la sesión del usuario activa por 30 días en los dispositivos donde marcó 'recordarme'"
 
-A implementação (Redis, JWT, banco de dados) é uma decisão técnica de quem implementa — não da spec.
+La implementación (Redis, JWT, base de datos) es una decisión técnica de quien implementa — no de la spec.
 
-### 2. Ambiguidade = Bug Futuro
+### 2. Ambigüedad = Bug Futuro
 
-Toda ambiguidade na spec se torna um bug, uma reunião de alinhamento ou uma discussão em PR no futuro. Torne ambiguidades explícitas com `⚠️ ABERTO:` — é melhor um item aberto visível do que uma suposição silenciosa.
+Toda ambigüedad en la spec se convierte en un bug, una reunión de alineación o una discusión en un PR en el futuro. Haz explícitas las ambigüedades con `⚠️ ABIERTO:` — es mejor un ítem abierto visible que una suposición silenciosa.
 
-### 3. Non-Goals são tão importantes quanto Goals
+### 3. Los Non-Goals son tan importantes como los Goals
 
-"O que não vamos fazer" previne scope creep, alinha expectativas e acelera decisões. Uma feature sem non-goals tende a crescer indefinidamente.
+"Lo que no vamos a hacer" previene el scope creep, alinea expectativas y acelera decisiones. Una feature sin non-goals tiende a crecer indefinidamente.
 
-### 4. A Spec é um Contrato Vivo
+### 4. La Spec es un Contrato Vivo
 
-A spec muda conforme o entendimento evolui — e isso é saudável. O que importa é que as mudanças sejam registradas (Decision Log) e que todos os stakeholders estejam alinhados com a versão atual.
+La spec cambia a medida que evoluciona el entendimiento — y eso es saludable. Lo que importa es que los cambios queden registrados (Decision Log) y que todos los stakeholders estén alineados con la versión actual.
 
 ### 5. LLM-Readiness
 
-Uma boa spec moderna deve ser legível por LLMs que vão ajudar a implementar. Isso significa:
-- Requisitos numerados (IDs rastreáveis)
-- Comportamentos explícitos, não implícitos
-- Edge cases documentados (LLMs não adivinham casos extremos)
-- Contexto de negócio incluído (o "porquê" ajuda a tomar boas decisões de implementação)
+Una buena spec moderna debe ser legible por los LLMs que ayudarán a implementar. Esto significa:
+- Requisitos numerados (IDs rastreables)
+- Comportamientos explícitos, no implícitos
+- Edge cases documentados (los LLMs no adivinan casos extremos)
+- Contexto de negocio incluido (el "por qué" ayuda a tomar buenas decisiones de implementación)
 
 ---
 
-## O Ciclo SDD
+## El Ciclo SDD
 
 ```
-Ideia/Problema
+Idea/Problema
       ↓
   Entrevista  ←──────────────────────┐
       ↓                              │
-  Rascunho da Spec                   │
+  Borrador de la Spec                │
       ↓                              │
-  Avaliação (Score)                  │
+  Evaluación (Score)                 │
       ↓                              │
-  Score < 80? ──── Sim ──── Identificar gaps
-      ↓ Não
-  Spec Aprovada
+  ¿Score < 80? ──── Sí ──── Identificar gaps
+      ↓ No
+  Spec Aprobada
       ↓
-  Implementação
+  Implementación
       ↓
-  Spec vs. Código (validação final)
+  Spec vs. Código (validación final)
 ```
 
 ---
 
-## Quando Escrever a Spec
+## Cuándo Escribir la Spec
 
-| Tamanho da feature | Recomendação |
+| Tamaño de la feature | Recomendación |
 |-------------------|--------------|
-| Fix de bug | Não precisa de spec |
-| Melhoria pequena (< 1 dia dev) | Spec mínima: goals + requisitos principais |
-| Feature nova (1–5 dias) | Spec completa, mas concisa |
-| Feature complexa (> 5 dias) | Spec completa + revisão por 2+ pessoas |
-| Sistema novo | Spec de arquitetura + specs por feature |
+| Fix de bug | No necesita spec |
+| Mejora pequeña (< 1 día dev) | Spec mínima: goals + requisitos principales |
+| Feature nueva (1–5 días) | Spec completa, pero concisa |
+| Feature compleja (> 5 días) | Spec completa + revisión por 2+ personas |
+| Sistema nuevo | Spec de arquitectura + specs por feature |
 
 ---
 
 ## Prioridades de Requisitos (MoSCoW)
 
-| Prioridade | Significado | Decisão se não couber no prazo |
+| Prioridad | Significado | Decisión si no cabe en el plazo |
 |-----------|-------------|-------------------------------|
-| **Must** | Obrigatório — sem isso não lança | Bloqueia o lançamento |
-| **Should** | Importante — mas há workaround | Adia para próxima versão |
-| **Could** | Nice-to-have | Descarta se necessário |
-| **Won't** | Conscientemente fora do escopo | Documenta como Non-Goal |
+| **Must** | Obligatorio — sin esto no se lanza | Bloquea el lanzamiento |
+| **Should** | Importante — pero hay workaround | Se pospone a la próxima versión |
+| **Could** | Nice-to-have | Se descarta si es necesario |
+| **Won't** | Conscientemente fuera del alcance | Se documenta como Non-Goal |
 
 ---
 
-## Antipadrões Comuns
+## Antipatrones Comunes
 
-### "Spec like a PRD de grande empresa"
-Specs de 50 páginas que ninguém lê. Prefira specs concisas que cobrem o essencial com clareza.
+### "Spec como PRD de gran empresa"
+Specs de 50 páginas que nadie lee. Prefiere specs concisas que cubran lo esencial con claridad.
 
-### "Spec como lista de tarefas técnicas"
-"Criar tabela users, adicionar endpoint POST /auth, integrar com OAuth..." — isso é um plano de implementação, não uma spec. A spec fala em comportamento.
+### "Spec como lista de tareas técnicas"
+"Crear tabla users, agregar endpoint POST /auth, integrar con OAuth..." — eso es un plan de implementación, no una spec. La spec habla de comportamiento.
 
-### "Spec verbal / em Slack"
-Decisões tomadas em conversa sem registro se perdem e geram conflitos. Toda spec deve existir como documento escrito.
+### "Spec verbal / en Slack"
+Las decisiones tomadas en una conversación sin registro se pierden y generan conflictos. Toda spec debe existir como documento escrito.
 
-### "Spec que nunca muda"
-Specs congeladas que não refletem a realidade do que foi implementado. A spec deve ser atualizada quando a implementação divergir intencionalmente.
+### "Spec que nunca cambia"
+Specs congeladas que no reflejan la realidad de lo que se implementó. La spec debe actualizarse cuando la implementación diverja intencionalmente.
 
 ### "Open Questions silenciosas"
-Assumir respostas para perguntas não respondidas. Sempre use `⚠️ ABERTO:` e resolva antes de implementar.
+Asumir respuestas a preguntas sin responder. Usa siempre `⚠️ ABIERTO:` y resuélvelas antes de implementar.
 
 ---
 
-## Vocabulário do SDD
+## Vocabulario del SDD
 
-| Termo | Definição |
+| Término | Definición |
 |-------|-----------|
-| **Spec** | Documento que descreve o comportamento esperado de uma feature |
-| **RF** | Requisito Funcional — o que o sistema deve fazer |
-| **RNF** | Requisito Não-Funcional — como o sistema deve se comportar (performance, segurança...) |
-| **Goal** | Objetivo que a feature deve atingir |
-| **Non-Goal** | O que está explicitamente fora do escopo |
-| **Edge Case** | Caso limite ou não-óbvio que o sistema deve tratar corretamente |
-| **Happy Path** | O fluxo principal e mais comum de uso |
-| **Critério de Aceite** | Condição verificável que define quando um requisito está implementado |
-| **Open Question** | Dúvida não resolvida que pode impactar o design |
-| **Decision Log** | Registro de decisões importantes e o porquê foram tomadas |
+| **Spec** | Documento que describe el comportamiento esperado de una feature |
+| **RF** | Requisito Funcional — lo que el sistema debe hacer |
+| **RNF** | Requisito No Funcional — cómo debe comportarse el sistema (performance, seguridad...) |
+| **Goal** | Objetivo que la feature debe alcanzar |
+| **Non-Goal** | Lo que está explícitamente fuera del alcance |
+| **Edge Case** | Caso límite o no obvio que el sistema debe tratar correctamente |
+| **Happy Path** | El flujo principal y más común de uso |
+| **Criterio de Aceptación** | Condición verificable que define cuándo un requisito está implementado |
+| **Open Question** | Duda no resuelta que puede impactar el diseño |
+| **Decision Log** | Registro de decisiones importantes y por qué se tomaron |

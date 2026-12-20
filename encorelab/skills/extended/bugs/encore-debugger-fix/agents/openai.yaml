@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Debugger Fix"
-  short_description: "Corretor de bugs do EncoreLab: reproduz, investiga causa raiz, oferece d…"
+  short_description: "Corrector de bugs de EncoreLab: reproduce, investiga la causa raíz, of…"
 policy:
   allow_implicit_invocation: false

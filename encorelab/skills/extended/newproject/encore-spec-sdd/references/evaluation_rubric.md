@@ -1,113 +1,113 @@
-# Rubrica de Avaliação de Specs
+# Rúbrica de Evaluación de Specs
 
-Usada pelo `scripts/spec_scorer.py` e como guia de revisão manual.
+La usa `scripts/spec_scorer.py` y sirve como guía de revisión manual.
 
-Score total: **0–100 pontos**
-
----
-
-## Dimensão 1: Completude (30 pontos)
-
-Avalia se todas as seções essenciais estão presentes e preenchidas.
-
-| Critério | Pontos | Como verificar |
-|----------|--------|----------------|
-| Seções 1–6 todas presentes e preenchidas (não apenas headers) | 10 | Cada seção tem ≥ 2 frases ou 1 item de lista |
-| Requisitos funcionais com IDs (RF-XX) | 8 | Pelo menos 3 requisitos numerados |
-| Critérios de aceite definidos para cada RF Must | 7 | Coluna "Critério de Aceite" preenchida |
-| Non-Goals explícitos (seção 4) | 5 | Pelo menos 2 non-goals listados |
-
-**Penalidades:**
-- Seção obrigatória completamente ausente: -5 por seção
-- Seção com placeholder não preenchido (`[colchetes]`): -2 por ocorrência
+Score total: **0–100 puntos**
 
 ---
 
-## Dimensão 2: Testabilidade (25 pontos)
+## Dimensión 1: Completitud (30 puntos)
 
-Avalia se um QA consegue escrever testes a partir da spec sem fazer perguntas.
+Evalúa si todas las secciones esenciales están presentes y completas.
 
-| Critério | Pontos | Como verificar |
+| Criterio | Puntos | Cómo verificar |
 |----------|--------|----------------|
-| Requisitos usam verbos concretos e mensuráveis | 10 | Ausência de "deve ser bom", "deve ser rápido", "deve ser intuitivo" |
-| Fluxo principal (happy path) descrito passo a passo | 8 | Seção 6.2 com ≥ 3 passos |
-| Métricas de sucesso com valores numéricos | 7 | Seção 3 tem pelo menos 1 métrica com target numérico |
+| Secciones 1–6 todas presentes y completas (no solo los headers) | 10 | Cada sección tiene ≥ 2 frases o 1 ítem de lista |
+| Requisitos funcionales con IDs (RF-XX) | 8 | Al menos 3 requisitos numerados |
+| Criterios de aceptación definidos para cada RF Must | 7 | Columna "Criterio de Aceptación" completa |
+| Non-Goals explícitos (sección 4) | 5 | Al menos 2 non-goals listados |
 
-**Penalidades:**
-- Requisito não-testável ("o sistema deve ser fácil de usar"): -3 por ocorrência
+**Penalizaciones:**
+- Sección obligatoria completamente ausente: -5 por sección
+- Sección con placeholder sin completar (`[corchetes]`): -2 por ocurrencia
+
+---
+
+## Dimensión 2: Testabilidad (25 puntos)
+
+Evalúa si un QA puede escribir tests a partir de la spec sin hacer preguntas.
+
+| Criterio | Puntos | Cómo verificar |
+|----------|--------|----------------|
+| Los requisitos usan verbos concretos y medibles | 10 | Ausencia de "debe ser bueno", "debe ser rápido", "debe ser intuitivo" |
+| Flujo principal (happy path) descrito paso a paso | 8 | Sección 6.2 con ≥ 3 pasos |
+| Métricas de éxito con valores numéricos | 7 | La sección 3 tiene al menos 1 métrica con target numérico |
+
+**Penalizaciones:**
+- Requisito no testeable ("el sistema debe ser fácil de usar"): -3 por ocurrencia
 - Happy path ausente: -8
 
 ---
 
-## Dimensão 3: Clareza (20 pontos)
+## Dimensión 3: Claridad (20 puntos)
 
-Avalia se a linguagem é precisa e não ambígua.
+Evalúa si el lenguaje es preciso y no ambiguo.
 
-| Critério | Pontos | Como verificar |
+| Criterio | Puntos | Cómo verificar |
 |----------|--------|----------------|
-| Ausência de termos vagos sem definição | 8 | "rapidamente", "logo", "muitos", "alguns" sem valor — -2 cada |
-| Open Questions sinalizadas com ⚠️ ou na seção 14 | 6 | Ambiguidades são explícitas, não silenciosas |
-| Sujeito claro em cada requisito ("o sistema", "o usuário") | 6 | Não há requisitos sem sujeito identificado |
+| Ausencia de términos vagos sin definición | 8 | "rápidamente", "pronto", "muchos", "algunos" sin valor — -2 cada uno |
+| Open Questions señaladas con ⚠️ o en la sección 14 | 6 | Las ambigüedades son explícitas, no silenciosas |
+| Sujeto claro en cada requisito ("el sistema", "el usuario") | 6 | No hay requisitos sin sujeto identificado |
 
-**Penalidades:**
-- Contradição entre requisitos: -5 por contradição
-- Termo técnico sem definição para audiência não-técnica: -2 por ocorrência
+**Penalizaciones:**
+- Contradicción entre requisitos: -5 por contradicción
+- Término técnico sin definición para una audiencia no técnica: -2 por ocurrencia
 
 ---
 
-## Dimensão 4: Escopo (15 pontos)
+## Dimensión 4: Alcance (15 puntos)
 
-Avalia se os limites da feature estão claros.
+Evalúa si los límites de la feature están claros.
 
-| Critério | Pontos | Como verificar |
+| Criterio | Puntos | Cómo verificar |
 |----------|--------|----------------|
-| Seção de Non-Goals (4) clara e útil | 7 | Pelo menos 2 non-goals que previnem scope creep real |
-| Dependências e integrações mapeadas (seção 10) | 5 | Toda dependência externa está listada |
-| Plano de rollout / rollback presente (seção 13) | 3 | Estratégia e como reverter definidos |
+| Sección de Non-Goals (4) clara y útil | 7 | Al menos 2 non-goals que previenen scope creep real |
+| Dependencias e integraciones mapeadas (sección 10) | 5 | Toda dependencia externa está listada |
+| Plan de rollout / rollback presente (sección 13) | 3 | Estrategia y cómo revertir definidos |
 
-**Penalidades:**
-- Non-goals vagos ("funcionalidades futuras"): -2 por ocorrência
-- Dependência crítica não mapeada: -3
+**Penalizaciones:**
+- Non-goals vagos ("funcionalidades futuras"): -2 por ocurrencia
+- Dependencia crítica sin mapear: -3
 
 ---
 
-## Dimensão 5: Edge Cases (10 pontos)
+## Dimensión 5: Edge Cases (10 puntos)
 
-Avalia se os casos difíceis foram antecipados.
+Evalúa si se anticiparon los casos difíciles.
 
-| Critério | Pontos | Como verificar |
+| Criterio | Puntos | Cómo verificar |
 |----------|--------|----------------|
-| Pelo menos 3 edge cases listados (seção 11) | 5 | Tabela com ≥ 3 linhas preenchidas |
-| Tratamento de erro com mensagem/comportamento definido | 3 | Cada erro tem comportamento esperado |
-| Casos de falha de dependências externas cobertos | 2 | Pelo menos 1 EC para timeout/indisponibilidade |
+| Al menos 3 edge cases listados (sección 11) | 5 | Tabla con ≥ 3 filas completas |
+| Manejo de errores con mensaje/comportamiento definido | 3 | Cada error tiene un comportamiento esperado |
+| Casos de falla de dependencias externas cubiertos | 2 | Al menos 1 EC para timeout/indisponibilidad |
 
-**Penalidades:**
-- Zero edge cases: -10 (esta seção zera)
-- Edge case sem comportamento definido: -1 por ocorrência
+**Penalizaciones:**
+- Cero edge cases: -10 (esta sección se anula)
+- Edge case sin comportamiento definido: -1 por ocurrencia
 
 ---
 
-## Classificação por Score
+## Clasificación por Score
 
-| Score | Classificação | Significado |
+| Score | Clasificación | Significado |
 |-------|--------------|-------------|
-| 90–100 | ⭐ Excelente | Pronta para implementação imediata |
-| 80–89 | ✅ Boa | Pronta com ajustes menores |
-| 65–79 | ⚠️ Adequada | Implementável mas com riscos |
-| 50–64 | 🔶 Incompleta | Precisa de revisão antes de implementar |
-| < 50 | ❌ Insuficiente | Voltar para entrevista / rascunho |
+| 90–100 | ⭐ Excelente | Lista para implementación inmediata |
+| 80–89 | ✅ Buena | Lista con ajustes menores |
+| 65–79 | ⚠️ Adecuada | Implementable pero con riesgos |
+| 50–64 | 🔶 Incompleta | Necesita revisión antes de implementar |
+| < 50 | ❌ Insuficiente | Volver a la entrevista / borrador |
 
 ---
 
-## Checklist Rápido de Revisão
+## Checklist Rápido de Revisión
 
-Antes de marcar uma spec como "Aprovada", confirme:
+Antes de marcar una spec como "Aprobada", confirma:
 
-- [ ] Qualquer dev pode implementar sem perguntar nada?
-- [ ] Qualquer QA pode escrever testes sem perguntar nada?
-- [ ] Os non-goals estão tão claros quanto os goals?
-- [ ] Todo caso de erro tem um comportamento definido?
-- [ ] Todos os requisitos têm IDs rastreáveis?
-- [ ] Não há contradições entre requisitos?
-- [ ] Open questions estão documentadas (não silenciosas)?
-- [ ] Métricas de sucesso são numéricas e verificáveis?
+- [ ] ¿Cualquier dev puede implementarla sin preguntar nada?
+- [ ] ¿Cualquier QA puede escribir tests sin preguntar nada?
+- [ ] ¿Los non-goals están tan claros como los goals?
+- [ ] ¿Todo caso de error tiene un comportamiento definido?
+- [ ] ¿Todos los requisitos tienen IDs rastreables?
+- [ ] ¿No hay contradicciones entre requisitos?
+- [ ] ¿Las open questions están documentadas (no silenciosas)?
+- [ ] ¿Las métricas de éxito son numéricas y verificables?

@@ -5,76 +5,76 @@ reversa:
   version: "x.y.z"
 kind: data_migration_plan
 producedBy: designer
-hash: "sha256:<hash do corpo abaixo do front-matter>"
+hash: "sha256:<hash del cuerpo bajo el front-matter>"
 ---
 
 # Data Migration Plan
 
-> Plano de migração dos dados do legado para o sistema novo: mapeamento, transformações, ETL, cutover de dados e validação.
+> Plan de migración de los datos del legado al sistema nuevo: mapeo, transformaciones, ETL, cutover de datos y validación.
 
-## Resumo
-- Volume estimado: <linhas / GB por entidade principal>
-- Janela de migração: <ver `cutover_plan.md`>
-- Estratégia: backfill prévio + delta + corte | bulk único | replicação contínua
+## Resumen
+- Volumen estimado: <filas / GB por entidad principal>
+- Ventana de migración: <ver `cutover_plan.md`>
+- Estrategia: backfill previo + delta + corte | bulk único | replicación continua
 
-## Mapeamento legado → novo
+## Mapeo legado → nuevo
 
-| Origem | Destino | Tipo | Notas |
+| Origen | Destino | Tipo | Notas |
 |---|---|---|---|
-| `<schema legado>.tb_pedidos` | `pedidos` | renomeação | normalização de tipos |
-| `<schema legado>.tb_pedido_item` | `pedido_itens` | renomeação | FK ajustada |
-| `<schema legado>.usr_x` | `usuarios` (parcial) + `perfis` | divisão | extrai dados de perfil |
+| `<schema legado>.tb_pedidos` | `pedidos` | renombrado | normalización de tipos |
+| `<schema legado>.tb_pedido_item` | `pedido_itens` | renombrado | FK ajustada |
+| `<schema legado>.usr_x` | `usuarios` (parcial) + `perfis` | división | extrae datos de perfil |
 
-## Transformações
+## Transformaciones
 
-### Transformação T-01: <nome>
-- **Aplica em**: <coluna ou tabela>
-- **Regra**: <texto explícito>
-- **Tratamento de inválidos**: <descartar | rejeitar | preencher com default>
-- **Origem da regra**: <referência a `target_business_rules.md` ou `discard_log.md`>
+### Transformación T-01: <nombre>
+- **Aplica a**: <columna o tabla>
+- **Regla**: <texto explícito>
+- **Tratamiento de inválidos**: <descartar | rechazar | completar con default>
+- **Origen de la regla**: <referencia a `target_business_rules.md` o `discard_log.md`>
 
-<repetir por transformação>
+<repetir por transformación>
 
-## Estratégia de ETL
+## Estrategia de ETL
 
-- **Ferramenta**: <ex: scripts SQL, dbt, Airbyte, custom>
-- **Fluxo**:
-  1. <extração>
-  2. <transformação>
+- **Herramienta**: <ej.: scripts SQL, dbt, Airbyte, custom>
+- **Flujo**:
+  1. <extracción>
+  2. <transformación>
   3. <carga>
-- **Idempotência**: <como o ETL é seguro para reexecução>
-- **Throughput esperado**: <ex: 50k linhas/s>
+- **Idempotencia**: <cómo el ETL es seguro para la reejecución>
+- **Throughput esperado**: <ej.: 50k filas/s>
 
-## Backfill e delta
+## Backfill y delta
 
-- **Backfill**: <data inicial, escopo, duração>
+- **Backfill**: <fecha inicial, alcance, duración>
 - **Captura de delta**:
-  - **Mecanismo**: CDC | log mining | timestamps | replicação | trigger
-  - **Latência aceitável**: <segundos>
-- **Reconciliação periódica**: <frequência, escopo>
+  - **Mecanismo**: CDC | log mining | timestamps | replicación | trigger
+  - **Latencia aceptable**: <segundos>
+- **Reconciliación periódica**: <frecuencia, alcance>
 
-## Cutover de dados
+## Cutover de datos
 
-> Ver também `cutover_plan.md`. Aqui apenas a parte específica de dados.
+> Ver también `cutover_plan.md`. Aquí solo la parte específica de datos.
 
-- **Janela**: <ISO-8601>
-- **Sequência de corte**:
-  1. <passo>
-  2. <passo>
-- **Verificação pós-corte**:
-  - **Contagens**: <quais tabelas, tolerância>
-  - **Checksums**: <colunas críticas>
+- **Ventana**: <ISO-8601>
+- **Secuencia de corte**:
+  1. <paso>
+  2. <paso>
+- **Verificación posterior al corte**:
+  - **Conteos**: <qué tablas, tolerancia>
+  - **Checksums**: <columnas críticas>
 
-## Validação de qualidade
+## Validación de calidad
 
-| Métrica | Alvo | Fonte de medição |
+| Métrica | Objetivo | Fuente de medición |
 |---|---|---|
-| Contagem por entidade | igual ± 0% | comparação direta |
-| Soma de valores monetários | igual ± 0,01% | reconciliação financeira |
-| Integridade referencial | 0 órfãos | scripts de auditoria |
+| Conteo por entidad | igual ± 0% | comparación directa |
+| Suma de valores monetarios | igual ± 0,01% | conciliación financiera |
+| Integridad referencial | 0 huérfanos | scripts de auditoría |
 
-## Riscos específicos de dados
+## Riesgos específicos de datos
 - <RISK-XXX: ver `risk_register.md`>
 
 ## Notas
-<Observações adicionais.>
+<Observaciones adicionales.>

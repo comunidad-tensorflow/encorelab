@@ -1,819 +1,820 @@
-### Purpose
+<!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
+### Propósito
 
-Resolve one stable target, run two independent assessments, synthesize a design critique, persist a snapshot, and ask the user what to improve next. The chat response is the primary deliverable; the snapshot is an archive of that run.
+Resuelve un único objetivo estable, ejecuta dos evaluaciones independientes, sintetiza una crítica de diseño, persiste una instantánea y pregunta al usuario qué mejorar a continuación. La respuesta en el chat es el entregable principal; la instantánea es un archivo de esa ejecución.
 
-### Hard Invariants
+### Invariantes estrictas
 
-- Assessment A (design review) and Assessment B (detector/browser evidence) are both required, except on a native platform (see Assessment Orchestration).
-- Assessment A and B MUST run as two isolated sub-agents whenever a sub-agent/Task tool is exposed. Running them inline in this context is "possible" but is NOT permitted; it is a degraded run. Inline is allowed ONLY when no sub-agent tool exists (or the user declined, on harnesses that ask). Native platforms run A alone (see Assessment Orchestration).
-- If you degrade for any reason, the report's first line MUST be a banner: `⚠️ DEGRADED: single-context (<reason>)`. A silent degraded critique is a failed critique.
-- Assessment A must finish before detector findings enter the parent synthesis context. Detector output is deterministic, but it still anchors judgment.
-- A skipped detector is a failed critique run unless `impeccable detect` is missing or crashes after a real attempt, or the platform is native (see Assessment Orchestration).
-- Viewable targets require browser inspection when available.
-- Any local server started only for critique visualization must run in the background, have a recorded stop method, and be stopped before final reporting unless the user asks to keep it.
-- Do not claim a user-visible overlay exists unless script injection succeeded and the detector ran in the page.
-- The question is the LAST thing in the response. Write the entire report out first, then ask; nothing follows the question. Prose emitted after a structured question is withheld until the user answers it, so a report written after the question reads as if the critique never ran.
-- A run that ends with neither the targeted questions nor a literal `Questions skipped: <reason>` line is an incomplete run. The report is not the finish; the close is.
+- La Evaluación A (revisión de diseño) y la Evaluación B (evidencia del detector/navegador) son ambas obligatorias, salvo en una plataforma nativa (ver Orquestación de evaluaciones).
+- Las Evaluaciones A y B DEBEN ejecutarse como dos sub-agentes aislados siempre que haya una herramienta de sub-agentes/Task disponible. Ejecutarlas en línea en este contexto es "posible", pero NO está permitido; es una ejecución degradada. Ejecutar en línea solo se permite cuando NO existe ninguna herramienta de sub-agentes (o el usuario lo rechazó, en los harnesses que preguntan). Las plataformas nativas ejecutan solo la A (ver Orquestación de evaluaciones).
+- Si degradas por cualquier motivo, la primera línea del informe DEBE ser un banner: `⚠️ DEGRADADO: contexto único (<motivo>)`. Una crítica degradada en silencio es una crítica fallida.
+- La Evaluación A debe terminar antes de que los hallazgos del detector entren en el contexto de síntesis del agente principal. La salida del detector es determinista, pero aun así ancla el juicio.
+- Un detector omitido es una ejecución de crítica fallida, salvo que `impeccable detect` falte o se caiga tras un intento real, o que la plataforma sea nativa (ver Orquestación de evaluaciones).
+- Los objetivos visualizables requieren inspección en el navegador cuando esté disponible.
+- Cualquier servidor local iniciado solo para la visualización de la crítica debe correr en segundo plano, tener un método de detención registrado y detenerse antes del informe final, salvo que el usuario pida mantenerlo.
+- No afirmes que existe un overlay visible para el usuario a menos que la inyección del script haya tenido éxito y el detector se haya ejecutado en la página.
+- La pregunta es lo ÚLTIMO de la respuesta. Escribe primero el informe completo y luego pregunta; nada va después de la pregunta. La prosa emitida después de una pregunta estructurada queda retenida hasta que el usuario la responda, así que un informe escrito después de la pregunta parece como si la crítica nunca se hubiera ejecutado.
+- Una ejecución que termina sin las preguntas dirigidas ni una línea literal `Preguntas omitidas: <motivo>` es una ejecución incompleta. El informe no es el final; el cierre sí.
 
-### Setup
+### Preparación
 
-1. **Resolve the target** to a concrete file path or URL. Prefer a source path over a dev-server URL when both identify the same surface; ports drift, paths do not.
-   - "the homepage" -> `site/pages/index.astro` or `index.html`
-   - "the settings modal" -> the primary component file
-   - "this page" -> the current URL or source file
-2. **Confirm the target slugs cleanly**:
+1. **Resuelve el objetivo** a una ruta de archivo o URL concreta. Prefiere una ruta de código fuente a una URL de servidor de desarrollo cuando ambas identifican la misma superficie; los puertos cambian, las rutas no.
+   - "la página de inicio" -> `site/pages/index.astro` o `index.html`
+   - "el modal de configuración" -> el archivo del componente principal
+   - "esta página" -> la URL actual o el archivo fuente
+2. **Confirma que el objetivo genera un slug limpio**:
    ```bash
    .claude/skills/impeccable/scripts/impeccable critique-storage slug "<resolved-path-or-url>"
    ```
-   Every later command also accepts the resolved target directly and derives the same slug internally; never hand-write a slug. If this exits non-zero, skip persistence and trend for this run, but continue the critique.
-3. **Read `.impeccable/critique/ignore.md`** if it exists. Drop matching findings silently; it is the only prior-run input critique consumes.
+   Todo comando posterior también acepta directamente el objetivo resuelto y deriva internamente el mismo slug; nunca escribas un slug a mano. Si esto termina con un código distinto de cero, omite la persistencia y la tendencia en esta ejecución, pero continúa con la crítica.
+3. **Lee `.impeccable/critique/ignore.md`** si existe. Descarta en silencio los hallazgos que coincidan; es la única entrada de ejecuciones previas que consume la crítica.
 
-### Assessment Orchestration
+### Orquestación de evaluaciones
 
-**Native platforms** (`ios` / `android` / `adaptive`): Assessment B does not apply, because `impeccable detect` and the browser overlay read only web markup. Run Assessment A alone in this context and skip both sub-agent gates below, the Codex permission question included: with no B there is nothing to isolate A from, so this is the complete native method and carries no degraded banner. Do not run `impeccable detect` on native source; its empty result reads as clean.
+**Plataformas nativas** (`ios` / `android` / `adaptive`): la Evaluación B no aplica, porque `impeccable detect` y el overlay del navegador solo leen marcado web. Ejecuta la Evaluación A sola en este contexto y omite las dos compuertas de sub-agentes de abajo, incluida la pregunta de permiso de Codex: sin B no hay nada de lo cual aislar a A, así que este es el método nativo completo y no lleva banner de degradación. No ejecutes `impeccable detect` sobre código fuente nativo; su resultado vacío se lee como limpio.
 
-Delegate Assessment A and Assessment B to separate sub-agents. They must not see each other's output. Do not show findings to the user until synthesis.
+Delega la Evaluación A y la Evaluación B a sub-agentes separados. No deben ver la salida del otro. No muestres hallazgos al usuario hasta la síntesis.
 
-Sub-agent gate (all harnesses):
-- Unless a harness-specific gate below overrides this, spawn A and B as two isolated, parallel sub-agents whenever a sub-agent/Task tool is exposed. This is the default and is mandatory; do not run them inline because it is faster.
-- Desktop apps (see **Desktop apps** under Assessment B) are the one exception to parallel: both sub-agents would drive the app's single window at once. Seed the window, spawn A, wait until it has finished and put the window back, then spawn B. They are still two isolated sub-agents, so this is not the degraded path.
-- "Unavailable" means exactly one thing: no sub-agent/Task tool is exposed in this session (or, on harnesses that ask, the user declined). It does not mean inconvenient.
-- If and only if sub-agents are unavailable, fall back sequentially: finish and record Assessment A, then run Assessment B, then synthesize, and emit the degraded banner.
-- Whichever path you take, declare it in the report header (see Report header provenance). Skipping sub-agents without the banner is the most common failure of this command.
+Compuerta de sub-agentes (todos los harnesses):
+- Salvo que una compuerta específica del harness más abajo lo anule, lanza A y B como dos sub-agentes aislados y en paralelo siempre que haya una herramienta de sub-agentes/Task disponible. Este es el valor por defecto y es obligatorio; no las ejecutes en línea porque sea más rápido.
+- Las apps de escritorio (ver **Apps de escritorio** en la Evaluación B) son la única excepción al paralelismo: ambos sub-agentes manejarían la única ventana de la app a la vez. Siembra la ventana, lanza A, espera a que termine y deja la ventana como estaba, y luego lanza B. Siguen siendo dos sub-agentes aislados, así que este no es el camino degradado.
+- "No disponible" significa exactamente una cosa: no hay ninguna herramienta de sub-agentes/Task disponible en esta sesión (o, en los harnesses que preguntan, el usuario lo rechazó). No significa que sea incómodo.
+- Si y solo si los sub-agentes no están disponibles, recurre al modo secuencial: termina y registra la Evaluación A, luego ejecuta la Evaluación B, luego sintetiza y emite el banner de degradación.
+- Cualquiera sea el camino que tomes, decláralo en el encabezado del informe (ver Procedencia en el encabezado del informe). Omitir los sub-agentes sin el banner es la falla más común de este comando.
 
-If browser automation is available, each assessment creates its own new tab. Never reuse an existing tab, even if it is already at the right URL. Desktop apps are the exception (see **Desktop apps** under Assessment B).
+Si hay automatización del navegador disponible, cada evaluación crea su propia pestaña nueva. Nunca reutilices una pestaña existente, aunque ya esté en la URL correcta. Las apps de escritorio son la excepción (ver **Apps de escritorio** en la Evaluación B).
 
-### Assessment A: Design Review
+### Evaluación A: Revisión de diseño
 
-Read relevant source files and visually inspect the live page when browser automation is available. Think like a design director.
+Lee los archivos fuente relevantes e inspecciona visualmente la página en vivo cuando haya automatización del navegador disponible. Piensa como un director de diseño.
 
-Evaluate:
-- **Design specificity**: Is the composition, interaction, and visual language grounded in this product, or could an unrelated product use it unchanged? Make this judgment before seeing detector output.
-- **Holistic design**: hierarchy, IA, emotional fit, discoverability, composition, typography, color, accessibility, states, copy, and edge cases.
-- **Cognitive load**: consult the [Cognitive Load Assessment](#cognitive-load-assessment) section below; report checklist failures and decision points with >4 visible options.
-- **Emotional journey**: peak-end rule, emotional valleys, reassurance at high-stakes moments.
-- **Nielsen heuristics**: consult the [Heuristics Scoring Guide](#heuristics-scoring-guide) section below; score all 10 heuristics 0-4, marking any heuristic the mode-applicability rule allows as `n/a` instead of forcing a number.
+Evalúa:
+- **Especificidad del diseño**: ¿la composición, la interacción y el lenguaje visual están enraizados en este producto, o podría usarlos sin cambios un producto sin relación? Emite este juicio antes de ver la salida del detector.
+- **Diseño holístico**: jerarquía, IA, ajuste emocional, descubribilidad, composición, tipografía, color, accesibilidad, estados, copy y casos extremos.
+- **Carga cognitiva**: consulta la sección [Evaluación de carga cognitiva](#evaluación-de-carga-cognitiva) de más abajo; reporta las fallas de la checklist y los puntos de decisión con >4 opciones visibles.
+- **Recorrido emocional**: regla del pico-final, valles emocionales, tranquilidad en momentos de alto riesgo.
+- **Heurísticas de Nielsen**: consulta la sección [Guía de puntuación de heurísticas](#guía-de-puntuación-de-heurísticas) de más abajo; puntúa las 10 heurísticas de 0 a 4 y marca como `n/a` cualquier heurística que la regla de aplicabilidad por modo permita, en lugar de forzar un número.
 
-Return: design-specificity verdict, heuristic scores, cognitive load, emotional journey, 2-3 strengths, 3-5 priority issues, persona red flags, minor observations, and provocative questions.
+Devuelve: veredicto de especificidad del diseño, puntajes de heurísticas, carga cognitiva, recorrido emocional, 2-3 fortalezas, 3-5 problemas prioritarios, alertas por persona, observaciones menores y preguntas provocadoras.
 
-### Assessment B: Detector + Browser Evidence
+### Evaluación B: Detector + evidencia del navegador
 
-Run the bundled detector and browser visualization evidence. On web, Assessment B is mandatory and must remain isolated from Assessment A until both are complete.
+Ejecuta el detector incluido y la evidencia de visualización en el navegador. En web, la Evaluación B es obligatoria y debe permanecer aislada de la Evaluación A hasta que ambas estén completas.
 
-CLI scan:
+Escaneo por CLI:
 ```bash
 .claude/skills/impeccable/scripts/impeccable detect --json [target]
 ```
 
-- Pass markup files/directories as `[target]`; do not pass CSS-only files.
-- For URLs, skip CLI scan and use browser visualization.
-- For very large trees (500+ scannable files), narrow scope or ask.
-- Exit code 0 = clean; 2 = findings.
-- If the detector entrypoint is missing or fails to load, report deterministic scan unavailable and continue with browser/manual review.
+- Pasa archivos/directorios de marcado como `[target]`; no pases archivos solo de CSS.
+- Para URL, omite el escaneo por CLI y usa la visualización en el navegador.
+- Para árboles muy grandes (500+ archivos escaneables), acota el alcance o pregunta.
+- Código de salida 0 = limpio; 2 = hay hallazgos.
+- Si el punto de entrada del detector falta o no carga, reporta que el escaneo determinista no está disponible y continúa con la revisión en el navegador/manual.
 
-Browser visualization is required for a viewable target when browser automation is available. Use a localhost dev/static URL for local files; avoid `file://` unless the available browser explicitly supports this workflow. Overlay flow:
+La visualización en el navegador es obligatoria para un objetivo visualizable cuando haya automatización del navegador disponible. Usa una URL localhost de desarrollo/estática para los archivos locales; evita `file://` salvo que el navegador disponible admita explícitamente este flujo. Flujo del overlay:
 
-1. Create a fresh tab and navigate. Prefer the harness's native/browser-canvas screenshot path before hand-rolling a Playwright/Puppeteer script; only fall back to a custom script when no native browser tool is exposed.
-2. Preflight mutable injection by setting `document.title` and appending a `<script>` tag. Read-only evaluate APIs do not count.
-3. If mutation is unavailable, skip live server, browser presentation, and injection; report fallback signal.
-4. If mutation is available, start `.claude/skills/impeccable/scripts/impeccable live-server --background`, present the browser if supported, label `[Human]`, scroll top, inject `http://localhost:PORT/detect.js`, wait 2-3 seconds, read `impeccable` console messages, then run `.claude/skills/impeccable/scripts/impeccable live-server stop --keep-inject`. The overlay went in through the browser, so the project's HTML has no script tag to strip; a bare `stop` also runs `live-inject --remove` against the project's entry file, an edit a read-only critique should not make.
-5. For multi-view targets, inject on 3-5 representative pages.
+1. Crea una pestaña nueva y navega. Prefiere la vía nativa de captura de pantalla del harness/canvas del navegador antes de armar a mano un script de Playwright/Puppeteer; recurre a un script propio solo cuando no haya ninguna herramienta nativa de navegador.
+2. Haz una verificación previa de la inyección mutable estableciendo `document.title` y agregando una etiqueta `<script>`. Las APIs de evaluación de solo lectura no cuentan.
+3. Si la mutación no está disponible, omite el servidor en vivo, la presentación en el navegador y la inyección; reporta la señal de respaldo.
+4. Si la mutación está disponible, inicia `.claude/skills/impeccable/scripts/impeccable live-server --background`, presenta el navegador si es compatible, etiqueta `[Human]`, desplázate al inicio, inyecta `http://localhost:PORT/detect.js`, espera 2-3 segundos, lee los mensajes de consola de `impeccable` y luego ejecuta `.claude/skills/impeccable/scripts/impeccable live-server stop --keep-inject`. El overlay entró a través del navegador, así que el HTML del proyecto no tiene ninguna etiqueta script que quitar; un `stop` a secas también ejecuta `live-inject --remove` sobre el archivo de entrada del proyecto, una edición que una crítica de solo lectura no debería hacer.
+5. Para objetivos con varias vistas, inyecta en 3-5 páginas representativas.
 
-**Desktop apps** (Electron, NW.js, CEF, WebView2): there is no URL to open, so Assessment B attaches to the running app instead.
+**Apps de escritorio** (Electron, NW.js, CEF, WebView2): no hay una URL que abrir, así que la Evaluación B se conecta a la app en ejecución.
 
-1. Launch the app with a local DevTools port: `--remote-debugging-port=9222` (Electron, NW.js, CEF), or `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222` for WebView2. Keep the port on 127.0.0.1 and never expose it beyond this machine; prefer a test profile and test data.
-2. Seed the state under review (route, open panel, theme, data). The scan reads the window as it stands. Keep the window on screen: a minimized or hidden window scans without the pixel contrast reads.
-3. Run `.claude/skills/impeccable/scripts/impeccable detect --cdp 9222 --target <part of the page URL or title> --json`. It returns the same JSON as a URL scan and leaves the page as found. With several pages open it fails and lists them; rerun with a `--target` that names one.
-4. Take screenshots through the harness's CDP tooling (`Page.captureScreenshot` on the same target). Skip the live-server overlay: there is no `[Human]` tab.
+1. Lanza la app con un puerto local de DevTools: `--remote-debugging-port=9222` (Electron, NW.js, CEF), o `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222` para WebView2. Mantén el puerto en 127.0.0.1 y nunca lo expongas fuera de esta máquina; prefiere un perfil de prueba y datos de prueba.
+2. Siembra el estado bajo revisión (ruta, panel abierto, tema, datos). El escaneo lee la ventana tal como está. Mantén la ventana en pantalla: una ventana minimizada u oculta se escanea sin las lecturas de contraste por píxeles.
+3. Ejecuta `.claude/skills/impeccable/scripts/impeccable detect --cdp 9222 --target <parte de la URL o del título de la página> --json`. Devuelve el mismo JSON que un escaneo de URL y deja la página como la encontró. Con varias páginas abiertas falla y las enumera; vuelve a ejecutar con un `--target` que nombre una sola.
+4. Toma las capturas de pantalla con las herramientas CDP del harness (`Page.captureScreenshot` sobre el mismo target). Omite el overlay del servidor en vivo: no hay pestaña `[Human]`.
 
-The app has one window, so the assessments take turns in it instead of opening tabs (A, then B; see the sub-agent gate), and each must leave it as found: put back any route, scroll, theme, or panel it changed. Tauri on macOS (WKWebView) and on Linux (WebKitGTK) expose no CDP: run Assessment A and the source scan only, and say so in Run Notes.
+La app tiene una sola ventana, así que las evaluaciones se turnan en ella en lugar de abrir pestañas (primero A, luego B; ver la compuerta de sub-agentes), y cada una debe dejarla como la encontró: restituye cualquier ruta, scroll, tema o panel que haya cambiado. Tauri en macOS (WKWebView) y en Linux (WebKitGTK) no exponen CDP: ejecuta solo la Evaluación A y el escaneo del código fuente, y dilo en las Notas de ejecución.
 
-Return: CLI findings JSON/counts, browser console findings if applicable, false positives, and skipped/failed browser steps with concrete reasons.
+Devuelve: JSON/conteos de hallazgos del CLI, hallazgos de la consola del navegador si aplica, falsos positivos y pasos del navegador omitidos o fallidos con motivos concretos.
 
-After Assessment B returns usable CLI findings, reuse them. Do not rerun `impeccable detect` in the parent unless Assessment B failed, was truncated, or omitted count, rule names, or file locations.
+Cuando la Evaluación B devuelva hallazgos utilizables del CLI, reutilízalos. No vuelvas a ejecutar `impeccable detect` en el agente principal salvo que la Evaluación B haya fallado, haya quedado truncada u omita el conteo, los nombres de las reglas o las ubicaciones de los archivos.
 
-### Generate Combined Critique Report
+### Genera el informe de crítica combinado
 
-Synthesize both assessments into a single report. Do not simply concatenate. Weave the findings together, noting where the LLM review and detector agree, where the detector caught issues the LLM missed, and where detector findings are false positives.
+Sintetiza ambas evaluaciones en un único informe. No te limites a concatenarlas. Entreteje los hallazgos, señalando dónde coinciden la revisión del LLM y el detector, dónde el detector captó problemas que el LLM pasó por alto y dónde los hallazgos del detector son falsos positivos.
 
-The chat response is the primary user-facing deliverable. Present the full structured critique below in chat; do not replace it with a summary and a link. The persisted snapshot is an archive of that run.
+La respuesta en el chat es el entregable principal de cara al usuario. Presenta en el chat la crítica estructurada completa de abajo; no la reemplaces con un resumen y un enlace. La instantánea persistida es un archivo de esa ejecución.
 
-Structure your feedback as a design director would:
+Estructura tu retroalimentación como lo haría un director de diseño:
 
-#### Report header provenance
+#### Procedencia en el encabezado del informe
 
-The report's first line MUST declare how the assessments were run, so a degraded run is never silent:
-- Dual-agent: `Method: dual-agent (A: <agent-id> · B: <agent-id>)`
-- Degraded: `⚠️ DEGRADED: single-context (<reason, e.g. no sub-agent tool exposed>)`
-- Native: `Method: design review only (detector not applicable, native platform)`
+La primera línea del informe DEBE declarar cómo se ejecutaron las evaluaciones, para que una ejecución degradada nunca sea silenciosa:
+- Doble agente: `Método: doble agente (A: <agent-id> · B: <agent-id>)`
+- Degradada: `⚠️ DEGRADADO: contexto único (<motivo, p. ej. no hay herramienta de sub-agentes disponible>)`
+- Nativa: `Método: solo revisión de diseño (detector no aplicable, plataforma nativa)`
 
-#### Design Health Score
-> *Consult the [Heuristics Scoring Guide](#heuristics-scoring-guide) section below.*
+#### Puntaje de salud del diseño
+> *Consulta la sección [Guía de puntuación de heurísticas](#guía-de-puntuación-de-heurísticas) de más abajo.*
 
-Present the Nielsen's 10 heuristics scores as a table:
+Presenta los puntajes de las 10 heurísticas de Nielsen en una tabla:
 
-| # | Heuristic | Score | Key Issue |
+| # | Heurística | Puntaje | Problema clave |
 |---|-----------|-------|-----------|
-| 1 | Visibility of System Status | ? | [specific finding or "n/a" if solid] |
-| 2 | Match System / Real World | ? | |
-| 3 | User Control and Freedom | ? | |
-| 4 | Consistency and Standards | ? | |
-| 5 | Error Prevention | ? | |
-| 6 | Recognition Rather Than Recall | ? | |
-| 7 | Flexibility and Efficiency | ? | |
-| 8 | Aesthetic and Minimalist Design | ? | |
-| 9 | Error Recovery | ? | |
-| 10 | Help and Documentation | ? | |
-| **Total** | | **??/[applicable max]** | **[Rating band]** |
+| 1 | Visibilidad del estado del sistema | ? | [hallazgo específico o "n/a" si es sólido] |
+| 2 | Correspondencia entre el sistema y el mundo real | ? | |
+| 3 | Control y libertad del usuario | ? | |
+| 4 | Consistencia y estándares | ? | |
+| 5 | Prevención de errores | ? | |
+| 6 | Reconocimiento antes que recuerdo | ? | |
+| 7 | Flexibilidad y eficiencia de uso | ? | |
+| 8 | Diseño estético y minimalista | ? | |
+| 9 | Recuperación de errores | ? | |
+| 10 | Ayuda y documentación | ? | |
+| **Total** | | **??/[máximo aplicable]** | **[Banda de calificación]** |
 
-The applicable maximum is 4 times the number of heuristics you actually scored: **/40** when all ten apply, **/32** when two are `n/a`. Never print `/40` over a partial set.
+El máximo aplicable es 4 veces el número de heurísticas que realmente puntuaste: **/40** cuando aplican las diez, **/32** cuando dos son `n/a`. Nunca imprimas `/40` sobre un conjunto parcial.
 
-Be honest with scores. A 4 means genuinely excellent. Most real interfaces score 20-32 out of 40.
+Sé honesto con los puntajes. Un 4 significa genuinamente excelente. La mayoría de las interfaces reales puntúan 20-32 de 40.
 
-**Mode applicability**: heuristics 7 (Flexibility and Efficiency) and 10 (Help and Documentation) may be scored `n/a` on Persuade and Experience surfaces (landing pages, campaigns, portfolios, bodies of work), as may any other heuristic that genuinely cannot apply to the surface under review. Write `n/a` in the Score cell with a one-line reason, and renormalize the total to the applicable maximum (e.g. **24/32** when two heuristics are n/a) so the rating band stays proportional. The persisted snapshot must record the applicable maximum and which heuristics were scored n/a.
+**Aplicabilidad por modo**: las heurísticas 7 (Flexibilidad y eficiencia de uso) y 10 (Ayuda y documentación) pueden puntuarse como `n/a` en superficies de Persuadir y Experiencia (landing pages, campañas, portafolios, conjuntos de obra), igual que cualquier otra heurística que genuinamente no pueda aplicarse a la superficie bajo revisión. Escribe `n/a` en la celda de Puntaje con una razón de una línea y renormaliza el total al máximo aplicable (p. ej., **24/32** cuando dos heurísticas son n/a) para que la banda de calificación siga siendo proporcional. La instantánea persistida debe registrar el máximo aplicable y qué heurísticas se puntuaron como n/a.
 
-#### Design Specificity Verdict
+#### Veredicto de especificidad del diseño
 
-**Start here.** Does the result feel authored for this product, or category-interchangeable?
+**Empieza aquí.** ¿El resultado se siente hecho a medida para este producto o intercambiable con los de su categoría?
 
-**LLM assessment**: Your unanchored evaluation of design specificity. Cover overall coherence, structural sameness, category-interchangeable choices, and missed opportunities for product character.
+**Evaluación del LLM**: tu evaluación no anclada de la especificidad del diseño. Cubre la coherencia general, la uniformidad estructural, las decisiones intercambiables con las de la categoría y las oportunidades perdidas de dar carácter al producto.
 
-**Deterministic scan**: Summarize what the automated detector found, with counts and file locations. Note any additional issues the detector caught that you missed, and flag any false positives. On a native platform, write `not applicable (native platform)` instead.
+**Escaneo determinista**: resume lo que encontró el detector automatizado, con conteos y ubicaciones de archivos. Anota los problemas adicionales que el detector captó y que a ti se te pasaron, y señala los falsos positivos. En una plataforma nativa, escribe `no aplicable (plataforma nativa)` en su lugar.
 
-**Visual overlays** (if injection succeeded): Tell the user that overlays are now visible in the **[Human]** tab in their browser, highlighting the detected issues. Summarize what the console output reported. If browser visualization was attempted but injection failed, say that no reliable user-visible overlay is available and report the fallback signal instead.
+**Overlays visuales** (si la inyección tuvo éxito): dile al usuario que los overlays ya son visibles en la pestaña **[Human]** de su navegador, resaltando los problemas detectados. Resume lo que reportó la salida de la consola. Si se intentó la visualización en el navegador pero la inyección falló, di que no hay un overlay confiable visible para el usuario y reporta la señal de respaldo.
 
-#### Overall Impression
-A brief gut reaction: what works, what doesn't, and the single biggest opportunity.
+#### Impresión general
+Una reacción instintiva breve: qué funciona, qué no y la mayor oportunidad.
 
-#### What's Working
-Highlight 2-3 things done well. Be specific about why they work.
+#### Lo que funciona
+Destaca 2-3 cosas bien hechas. Sé específico sobre por qué funcionan.
 
-#### Priority Issues
-The 3-5 most impactful design problems, ordered by importance.
+#### Problemas prioritarios
+Los 3-5 problemas de diseño de mayor impacto, ordenados por importancia.
 
-For each issue, tag with **P0-P3 severity** (see [Issue Severity below](#issue-severity-p0p3) for definitions):
-- **[P?] What**: Name the problem clearly
-- **Why it matters**: How this hurts users or undermines goals
-- **Fix**: What to do about it (be concrete)
-- **Suggested command**: Which command could address this (from: /impeccable adapt, /impeccable animate, /impeccable audit, /impeccable bolder, /impeccable clarify, /impeccable colorize, /impeccable critique, /impeccable delight, /impeccable distill, /impeccable document, /impeccable harden, /impeccable layout, /impeccable onboard, /impeccable optimize, /impeccable overdrive, /impeccable polish, /impeccable quieter, /impeccable shape, /impeccable typeset)
+Para cada problema, etiquétalo con una **severidad P0-P3** (ver [Severidad de los problemas](#severidad-de-los-problemas-p0p3) más abajo para las definiciones):
+- **[P?] Qué**: nombra el problema con claridad
+- **Por qué importa**: cómo perjudica a los usuarios o socava los objetivos
+- **Solución**: qué hacer al respecto (sé concreto)
+- **Comando sugerido**: qué comando podría abordarlo (de: /impeccable adapt, /impeccable animate, /impeccable audit, /impeccable bolder, /impeccable clarify, /impeccable colorize, /impeccable critique, /impeccable delight, /impeccable distill, /impeccable document, /impeccable harden, /impeccable layout, /impeccable onboard, /impeccable optimize, /impeccable overdrive, /impeccable polish, /impeccable quieter, /impeccable shape, /impeccable typeset)
 
-#### Persona Red Flags
-> *Consult the [Personas reference](#persona-based-design-testing) below.*
+#### Alertas por persona
+> *Consulta la [referencia de Personas](#pruebas-de-diseño-basadas-en-personas) de más abajo.*
 
-Auto-select 2-3 personas most relevant to this interface type (use the selection table in the reference). If `CLAUDE.md` contains a `## Design Context` section from `impeccable init`, also generate 1-2 project-specific personas from the audience/brand info.
+Selecciona automáticamente 2-3 personas, las más relevantes para este tipo de interfaz (usa la tabla de selección de la referencia). Si `CLAUDE.md` contiene una sección `## Design Context` de `impeccable init`, genera también 1-2 personas específicas del proyecto a partir de la información de audiencia/marca.
 
-For each selected persona, walk through the primary user action and list specific red flags found:
+Para cada persona seleccionada, recorre la acción principal del usuario y enumera las alertas específicas encontradas:
 
-**Alex (Power User)**: No keyboard shortcuts detected. Form requires 8 clicks for primary action. Forced modal onboarding. High abandonment risk.
+**Alex (usuario avanzado)**: no se detectaron atajos de teclado. El formulario requiere 8 clics para la acción principal. Onboarding modal forzado. Alto riesgo de abandono.
 
-**Jordan (First-Timer)**: Icon-only nav in sidebar. Technical jargon in error messages ("404 Not Found"). No visible help. Will abandon at step 2.
+**Jordan (primerizo)**: navegación lateral solo con íconos. Jerga técnica en los mensajes de error ("404 Not Found"). Sin ayuda visible. Abandonará en el paso 2.
 
-Be specific. Name the exact elements and interactions that fail each persona. Don't write generic persona descriptions; write what broke for them.
+Sé específico. Nombra los elementos e interacciones exactos que fallan para cada persona. No escribas descripciones genéricas de personas; escribe qué se rompió para ellas.
 
-#### Minor Observations
-Quick notes on smaller issues worth addressing.
+#### Observaciones menores
+Notas rápidas sobre problemas más pequeños que vale la pena atender.
 
-#### Questions to Consider
-Provocative questions that might unlock better solutions:
-- "What if the primary action were more prominent?"
-- "Does this need to feel this complex?"
-- "What would a confident version of this look like?"
+#### Preguntas para considerar
+Preguntas provocadoras que podrían desbloquear mejores soluciones:
+- "¿Y si la acción principal fuera más prominente?"
+- "¿Esto necesita sentirse así de complejo?"
+- "¿Cómo se vería una versión segura de sí misma de esto?"
 
-**Remember**:
-- Be direct. Vague feedback wastes everyone's time.
-- Be specific. "The submit button," not "some elements."
-- Say what's wrong AND why it matters to users.
-- Give concrete suggestions. Cut "consider exploring..." entirely.
-- Prioritize ruthlessly. If everything is important, nothing is.
-- Don't soften criticism. Developers need honest feedback to ship great design.
+**Recuerda**:
+- Sé directo. La retroalimentación vaga hace perder el tiempo a todos.
+- Sé específico. "El botón de enviar", no "algunos elementos".
+- Di qué está mal Y por qué le importa a los usuarios.
+- Da sugerencias concretas. Elimina por completo el "considera explorar...".
+- Prioriza sin piedad. Si todo es importante, nada lo es.
+- No suavices la crítica. Los desarrolladores necesitan retroalimentación honesta para lanzar un gran diseño.
 
-### Deliver the Report
+### Entrega el informe
 
-Write the full report into the chat response now, before any persistence work. This is the deliverable; everything below it is bookkeeping.
+Escribe ahora el informe completo en la respuesta del chat, antes de cualquier trabajo de persistencia. Este es el entregable; todo lo que viene después es contabilidad.
 
-Do this first because the alternative is the most common way this command fails: the report gets composed once, straight into the persistence heredoc, and the run ends with a perfect archive nobody has read. Composing it into a file is not delivering it. If the report exists only in `.impeccable/critique/`, the run produced nothing.
+Haz esto primero porque la alternativa es la forma más común en que falla este comando: el informe se compone una sola vez, directo en el heredoc de persistencia, y la ejecución termina con un archivo perfecto que nadie ha leído. Componerlo en un archivo no es entregarlo. Si el informe existe solo en `.impeccable/critique/`, la ejecución no produjo nada.
 
-Persistence is not the end of the run. After it, the response continues with the trend line and the close.
+La persistencia no es el final de la ejecución. Después de ella, la respuesta continúa con la línea de tendencia y el cierre.
 
-### Persist the Snapshot
+### Persiste la instantánea
 
-Once the report above is finalized, write it to `.impeccable/critique/` so the user can refer back, and so `/impeccable polish` can pick up the priority issues without a copy-paste.
+Una vez finalizado el informe de arriba, escríbelo en `.impeccable/critique/` para que el usuario pueda consultarlo después y para que `/impeccable polish` pueda recoger los problemas prioritarios sin copiar y pegar.
 
-Skip this step if the Setup slug was null (vague or root-level target).
+Omite este paso si el slug de la Preparación fue nulo (objetivo vago o de nivel raíz).
 
-1. **Write the body to a temp file** so you can pipe it to the helper. Use the full critique report (heuristic table, design-specificity verdict, priority issues, persona red flags, minor observations, and questions), but stop before the "Ask the User" / "Recommended Actions" sections that come later.
+1. **Escribe el cuerpo en un archivo temporal** para poder pasarlo por tubería al helper. Usa el informe de crítica completo (tabla de heurísticas, veredicto de especificidad del diseño, problemas prioritarios, alertas por persona, observaciones menores y preguntas), pero detente antes de las secciones "Pregunta al usuario" / "Acciones recomendadas" que vienen más adelante.
 
-   This is a copy of the report you already delivered above, for later commands to read. It is not delivery. If you find yourself composing the report for the first time inside this heredoc, you have skipped Deliver the Report; go back and send it.
+   Esta es una copia del informe que ya entregaste arriba, para que la lean comandos posteriores. No es la entrega. Si te encuentras componiendo el informe por primera vez dentro de este heredoc, te saltaste Entrega el informe; vuelve y envíalo.
 
-2. **Pass the structured metadata** through `IMPECCABLE_CRITIQUE_META` (JSON), then run the write command:
+2. **Pasa los metadatos estructurados** mediante `IMPECCABLE_CRITIQUE_META` (JSON) y luego ejecuta el comando de escritura:
    ```bash
    IMPECCABLE_CRITIQUE_META='{"target":"<user phrasing>","total_score":<n>,"max_score":<n>,"na_heuristics":"<comma-separated numbers, or empty>","p0_count":<n>,"p1_count":<n>}' \
      .claude/skills/impeccable/scripts/impeccable critique-storage write "<resolved target>" <body-file>
    ```
-   `max_score` is the applicable maximum from the heuristic table (40 when every heuristic applied), so a later run can tell a renormalized total from a full one. For a local file target, the helper also records an exact content fingerprint so polish can distinguish the assessed bytes from later edits without relying on Git state or timestamps. The helper prints the absolute path it wrote. Leave that file on disk. Polish closes it; this run does not.
+   `max_score` es el máximo aplicable de la tabla de heurísticas (40 cuando aplicó cada heurística), de modo que una ejecución posterior pueda distinguir un total renormalizado de uno completo. Para un objetivo de archivo local, el helper también registra una huella exacta del contenido para que polish pueda distinguir los bytes evaluados de ediciones posteriores sin depender del estado de Git ni de marcas de tiempo. El helper imprime la ruta absoluta que escribió. Deja ese archivo en disco. Polish lo cierra; esta ejecución no.
 
-3. **Delete the temp body file** after the write attempt completes, whether the write succeeded or failed. If deletion fails, mention `temp-file cleanup failed: <reason>` briefly in the final output, but do not block the critique.
+3. **Elimina el archivo temporal del cuerpo** una vez que termine el intento de escritura, haya tenido éxito o no. Si la eliminación falla, menciona brevemente `limpieza del archivo temporal fallida: <motivo>` en la salida final, pero no bloquees la crítica.
 
-4. **Read the trend** for context:
+4. **Lee la tendencia** para tener contexto:
    ```bash
    .claude/skills/impeccable/scripts/impeccable critique-storage trend "<resolved target>" 5
    ```
-   This returns a JSON array of the last 5 frontmatter entries (including the one you just wrote).
+   Esto devuelve un arreglo JSON con las últimas 5 entradas de frontmatter (incluida la que acabas de escribir).
 
-5. **Append a single line to the user-visible output**, after the report and before the questions:
+5. **Agrega una sola línea a la salida visible para el usuario**, después del informe y antes de las preguntas:
 
-   > **Trend for `<slug>` (last 5 runs): 24 → 28 → 32 → 29 → 32 (out of 40)**
-   > Wrote `.impeccable/critique/<filename>`.
+   > **Tendencia para `<slug>` (últimas 5 ejecuciones): 24 → 28 → 32 → 29 → 32 (sobre 40)**
+   > Se escribió `.impeccable/critique/<filename>`.
 
-   Read `max_score` on each trend entry. When every entry shares one maximum, state it once as above. When they differ, print each score with its own denominator (`24/32 → 30/40`) and note that the runs scored different heuristic sets, so the line is not a like-for-like comparison. Treat a missing `max_score` on an older entry as 40.
+   Lee `max_score` en cada entrada de la tendencia. Cuando todas las entradas comparten un mismo máximo, indícalo una sola vez como arriba. Cuando difieren, imprime cada puntaje con su propio denominador (`24/32 → 30/40`) y anota que las ejecuciones puntuaron conjuntos de heurísticas distintos, por lo que la línea no es una comparación equivalente. Trata un `max_score` ausente en una entrada antigua como 40.
 
-   If this is the first run for the slug, the trend is just one score; say so: "First run for this target, no trend yet."
+   Si es la primera ejecución para el slug, la tendencia es solo un puntaje; dilo: "Primera ejecución para este objetivo, aún sin tendencia."
 
-6. **Close the run.** Go to Ask the User below and emit the questions, or the `Questions skipped: <reason>` line when the count allows it. The run is not complete until you do. Persistence is bookkeeping and cleanup is not an ending; stopping here leaves the user with a report and no way forward, and leaves `/impeccable polish` with no priorities to inherit.
+6. **Cierra la ejecución.** Ve a Pregunta al usuario más abajo y emite las preguntas, o la línea `Preguntas omitidas: <motivo>` cuando el conteo lo permita. La ejecución no está completa hasta que lo hagas. La persistencia es contabilidad y la limpieza no es un final; detenerte aquí deja al usuario con un informe y sin camino a seguir, y deja a `/impeccable polish` sin prioridades que heredar.
 
-This is fire-and-forget. Do not show the user the helper's JSON output; only the human-readable trend line and the written path. Failures here should not block the rest of the flow; print the error and move on.
+Esto es "dispara y olvida". No muestres al usuario la salida JSON del helper; solo la línea de tendencia legible y la ruta escrita. Las fallas aquí no deben bloquear el resto del flujo; imprime el error y sigue adelante.
 
-### Ask the User
+### Pregunta al usuario
 
-**After presenting findings**, use targeted questions based on what was actually found. Ask with the AskUserQuestion tool and wait for the answer before continuing. These answers will shape the action plan.
+**Después de presentar los hallazgos**, usa preguntas dirigidas según lo que realmente se encontró. Pregunta con la herramienta AskUserQuestion y espera la respuesta antes de continuar. Estas respuestas darán forma al plan de acción.
 
-Ask in the same message that carries the report, with the report written out first and the question last. Do not split the two across turns: a turn that ends on the report is a turn that ends, and the questions never arrive. Order within the message is what matters, because prose emitted after a structured question is withheld until the user answers.
+Pregunta en el mismo mensaje que lleva el informe, con el informe escrito primero y la pregunta al final. No separes ambos en turnos distintos: un turno que termina en el informe es un turno que termina, y las preguntas nunca llegan. Lo que importa es el orden dentro del mensaje, porque la prosa emitida después de una pregunta estructurada queda retenida hasta que el usuario responda.
 
-Ask questions along these lines (adapt to the specific findings; do not ask generic questions):
+Haz preguntas en esta línea (adáptalas a los hallazgos específicos; no hagas preguntas genéricas):
 
-1. **Priority direction**: Based on the issues found, ask which category matters most to the user right now. For example: "I found problems with visual hierarchy, color usage, and information overload. Which area should we tackle first?" Offer the top 2-3 issue categories as options.
+1. **Dirección prioritaria**: según los problemas encontrados, pregunta qué categoría le importa más al usuario en este momento. Por ejemplo: "Encontré problemas de jerarquía visual, uso del color y sobrecarga de información. ¿Qué área abordamos primero?" Ofrece como opciones las 2-3 categorías de problemas principales.
 
-2. **Design intent**: If the critique found a tonal mismatch, ask whether it was intentional. For example: "The interface feels clinical and corporate. Is that the intended tone, or should it feel warmer/bolder/more playful?" Offer 2-3 tonal directions as options based on what would fix the issues found.
+2. **Intención de diseño**: si la crítica encontró un desajuste tonal, pregunta si fue intencional. Por ejemplo: "La interfaz se siente clínica y corporativa. ¿Es el tono buscado, o debería sentirse más cálida/audaz/lúdica?" Ofrece 2-3 direcciones tonales como opciones según lo que resolvería los problemas encontrados.
 
-3. **Scope**: Ask how much the user wants to take on. For example: "I found N issues. Want to address everything, or focus on the top 3?" Offer scope options like "Top 3 only", "All issues", "Critical issues only".
+3. **Alcance**: pregunta cuánto quiere abarcar el usuario. Por ejemplo: "Encontré N problemas. ¿Quieres abordarlos todos o enfocarnos en los 3 principales?" Ofrece opciones de alcance como "Solo los 3 principales", "Todos los problemas", "Solo los problemas críticos".
 
-4. **Constraints** (optional; only ask if relevant): If the findings touch many areas, ask if anything is off-limits. For example: "Should any sections stay as-is?" This prevents the plan from touching things the user considers done.
+4. **Restricciones** (opcional; pregunta solo si es relevante): si los hallazgos tocan muchas áreas, pregunta si algo está fuera de límites. Por ejemplo: "¿Alguna sección debe quedarse como está?" Esto evita que el plan toque cosas que el usuario considera terminadas.
 
-**Rules for questions**:
-- Every question must reference specific findings from the report. Never ask generic "who is your audience?" questions.
-- Keep it to 2-4 questions maximum. Respect the user's time.
-- Offer concrete options, not open-ended prompts.
-- Skipping is allowed only when the report listed **fewer than 3 Priority Issues**. Count them; do not judge the findings "straightforward" by feel. At 3 or more, the questions are required.
+**Reglas para las preguntas**:
+- Cada pregunta debe referirse a hallazgos específicos del informe. Nunca hagas preguntas genéricas del tipo "¿quién es tu audiencia?".
+- Limítate a 2-4 preguntas como máximo. Respeta el tiempo del usuario.
+- Ofrece opciones concretas, no preguntas abiertas.
+- Omitir está permitido solo cuando el informe enumeró **menos de 3 Problemas prioritarios**. Cuéntalos; no juzgues los hallazgos como "sencillos" por intuición. Con 3 o más, las preguntas son obligatorias.
 
-**Final-question gate.** The user-visible response must either include the targeted questions or carry the literal line `Questions skipped: <reason>` naming the count that permitted the skip. Each question must include 2-3 concrete answer options tied to the actual critique findings. Do not end with only open-ended questions, and do not end with neither: stopping after the report, having asked nothing and printed no skip line, is the most common way this command fails.
+**Compuerta de la pregunta final.** La respuesta visible para el usuario debe incluir las preguntas dirigidas o llevar la línea literal `Preguntas omitidas: <motivo>` que nombre el conteo que permitió la omisión. Cada pregunta debe incluir 2-3 opciones de respuesta concretas ligadas a los hallazgos reales de la crítica. No termines solo con preguntas abiertas, y no termines sin ninguna de las dos cosas: detenerte tras el informe, sin haber preguntado nada y sin imprimir la línea de omisión, es la forma más común en que falla este comando.
 
-### Recommended Actions
+### Acciones recomendadas
 
-**After receiving the user's answers**, present a prioritized action summary reflecting the user's priorities and scope from Ask the User.
+**Tras recibir las respuestas del usuario**, presenta un resumen de acciones priorizado que refleje las prioridades y el alcance del usuario según Pregunta al usuario.
 
-#### Action Summary
+#### Resumen de acciones
 
-List recommended commands in priority order, based on the user's answers:
+Enumera los comandos recomendados en orden de prioridad, según las respuestas del usuario:
 
-1. **`/command-name`**: Brief description of what to fix (specific context from critique findings)
-2. **`/command-name`**: Brief description (specific context)
+1. **`/command-name`**: descripción breve de qué corregir (contexto específico de los hallazgos de la crítica)
+2. **`/command-name`**: descripción breve (contexto específico)
 ...
 
-**Rules for recommendations**:
-- Only recommend commands from: /impeccable adapt, /impeccable animate, /impeccable audit, /impeccable bolder, /impeccable clarify, /impeccable colorize, /impeccable critique, /impeccable delight, /impeccable distill, /impeccable document, /impeccable harden, /impeccable layout, /impeccable onboard, /impeccable optimize, /impeccable overdrive, /impeccable polish, /impeccable quieter, /impeccable shape, /impeccable typeset
-- Order by the user's stated priorities first, then by impact
-- Each item's description should carry enough context that the command knows what to focus on
-- Map each Priority Issue to the appropriate command
-- Skip commands that would address zero issues
-- If the user chose a limited scope, only include items within that scope
-- If the user marked areas as off-limits, exclude commands that would touch those areas
-- End with `/impeccable polish` as the final step if any fixes were recommended
+**Reglas para las recomendaciones**:
+- Recomienda únicamente comandos de esta lista: /impeccable adapt, /impeccable animate, /impeccable audit, /impeccable bolder, /impeccable clarify, /impeccable colorize, /impeccable critique, /impeccable delight, /impeccable distill, /impeccable document, /impeccable harden, /impeccable layout, /impeccable onboard, /impeccable optimize, /impeccable overdrive, /impeccable polish, /impeccable quieter, /impeccable shape, /impeccable typeset
+- Ordena primero por las prioridades declaradas del usuario y luego por impacto
+- La descripción de cada ítem debe llevar suficiente contexto para que el comando sepa en qué enfocarse
+- Asigna cada Problema prioritario al comando adecuado
+- Omite los comandos que no abordarían ningún problema
+- Si el usuario eligió un alcance limitado, incluye solo los ítems dentro de ese alcance
+- Si el usuario marcó áreas como fuera de límites, excluye los comandos que tocarían esas áreas
+- Termina con `/impeccable polish` como paso final si se recomendó alguna corrección
 
-After presenting the summary, tell the user:
+Tras presentar el resumen, dile al usuario:
 
-> You can ask me to run these one at a time, all at once, or in any order you prefer.
+> Puedes pedirme que los ejecute uno por uno, todos a la vez o en el orden que prefieras.
 >
-> Re-run `/impeccable critique` after fixes to see your score improve.
+> Vuelve a ejecutar `/impeccable critique` después de las correcciones para ver cómo mejora tu puntaje.
 
 ---
 
-## Reference Material
+## Material de referencia
 
-The sections below were previously separate reference files (`cognitive-load.md`, `heuristics-scoring.md`, `personas.md`). They live inline now so the critique flow has all its deep context in one place.
+Las secciones siguientes antes eran archivos de referencia separados (`cognitive-load.md`, `heuristics-scoring.md`, `personas.md`). Ahora viven en línea para que el flujo de crítica tenga todo su contexto profundo en un solo lugar.
 
-### Cognitive Load Assessment
+### Evaluación de carga cognitiva
 
-Cognitive load is the total mental effort required to use an interface. Overloaded users make mistakes, get frustrated, and leave. This reference helps identify and fix cognitive overload.
-
----
-
-#### Three Types of Cognitive Load
-
-##### Intrinsic Load: The Task Itself
-Complexity inherent to what the user is trying to do. You can't eliminate this, but you can structure it.
-
-**Manage it by**:
-- Breaking complex tasks into discrete steps
-- Providing scaffolding (templates, defaults, examples)
-- Progressive disclosure: show what's needed now, hide the rest
-- Grouping related decisions together
-
-##### Extraneous Load: Bad Design
-Mental effort caused by poor design choices. **Eliminate this ruthlessly.** It's pure waste.
-
-**Common sources**:
-- Confusing navigation that requires mental mapping
-- Unclear labels that force users to guess meaning
-- Visual clutter competing for attention
-- Inconsistent patterns that prevent learning
-- Unnecessary steps between user intent and result
-
-##### Germane Load: Learning Effort
-Mental effort spent building understanding. This is *good* cognitive load; it leads to mastery.
-
-**Support it by**:
-- Progressive disclosure that reveals complexity gradually
-- Consistent patterns that reward learning
-- Feedback that confirms correct understanding
-- Onboarding that teaches through action, not walls of text
+La carga cognitiva es el esfuerzo mental total que exige usar una interfaz. Los usuarios sobrecargados cometen errores, se frustran y se van. Esta referencia ayuda a identificar y corregir la sobrecarga cognitiva.
 
 ---
 
-#### Cognitive Load Checklist
+#### Tres tipos de carga cognitiva
 
-Evaluate the interface against these 8 items:
+##### Carga intrínseca: la tarea misma
+Complejidad inherente a lo que el usuario intenta hacer. No puedes eliminarla, pero sí estructurarla.
 
-- [ ] **Single focus**: Can the user complete their primary task without distraction from competing elements?
-- [ ] **Chunking**: Is information presented in digestible groups (≤4 items per group)?
-- [ ] **Grouping**: Are related items visually grouped together (proximity, borders, shared background)?
-- [ ] **Visual hierarchy**: Is it immediately clear what's most important on the screen?
-- [ ] **One thing at a time**: Can the user focus on a single decision before moving to the next?
-- [ ] **Minimal choices**: Are decisions simplified (≤4 visible options at any decision point)?
-- [ ] **Working memory**: Does the user need to remember information from a previous screen to act on the current one?
-- [ ] **Progressive disclosure**: Is complexity revealed only when the user needs it?
+**Gestiónala así**:
+- Dividiendo las tareas complejas en pasos discretos
+- Ofreciendo andamiaje (plantillas, valores por defecto, ejemplos)
+- Divulgación progresiva: muestra lo que se necesita ahora y oculta el resto
+- Agrupando las decisiones relacionadas
 
-**Scoring**: Count the failed items. 0–1 failures = low cognitive load (good). 2–3 = moderate (address soon). 4+ = high cognitive load (critical fix needed).
+##### Carga extrínseca: mal diseño
+Esfuerzo mental causado por malas decisiones de diseño. **Elimínala sin piedad.** Es puro desperdicio.
 
----
+**Fuentes comunes**:
+- Navegación confusa que exige un mapa mental
+- Etiquetas poco claras que obligan a adivinar el significado
+- Desorden visual que compite por la atención
+- Patrones inconsistentes que impiden aprender
+- Pasos innecesarios entre la intención del usuario y el resultado
 
-#### The Working Memory Rule
+##### Carga germana: esfuerzo de aprendizaje
+Esfuerzo mental dedicado a construir comprensión. Esta es *buena* carga cognitiva; conduce a la maestría.
 
-**Humans can hold ≤4 items in working memory at once** (Miller's Law revised by Cowan, 2001).
-
-At any decision point, count the number of distinct options, actions, or pieces of information a user must simultaneously consider:
-- **≤4 items**: Within working memory limits, manageable
-- **5–7 items**: Pushing the boundary; consider grouping or progressive disclosure
-- **8+ items**: Overloaded; users will skip, misclick, or abandon
-
-**Practical applications**:
-- Action buttons: 1 primary, 1–2 secondary, group the rest in a menu
-- Navigation menus: ≤5 top-level items (group the rest under clear categories)
-- Long-form articles: one reading path; gather related links into a single block at the end instead of scattering them mid-flow
-- Documentation sidebars: ≤4 sibling choices visible per level before grouping kicks in
-- Portfolio and gallery indexes: one decision per screen (which piece to open), not filter, sort, and tag controls all at once
+**Apóyala con**:
+- Divulgación progresiva que revele la complejidad gradualmente
+- Patrones consistentes que premien el aprendizaje
+- Retroalimentación que confirme la comprensión correcta
+- Onboarding que enseñe a través de la acción, no de muros de texto
 
 ---
 
-#### Common Cognitive Load Violations
+#### Checklist de carga cognitiva
 
-##### 1. The Wall of Options
-**Problem**: Presenting 10+ choices at once with no hierarchy.
-**Fix**: Group into categories, highlight recommended, use progressive disclosure.
+Evalúa la interfaz con estos 8 ítems:
 
-##### 2. The Memory Bridge
-**Problem**: User must remember info from step 1 to complete step 3.
-**Fix**: Keep relevant context visible, or repeat it where it's needed.
+- [ ] **Foco único**: ¿puede el usuario completar su tarea principal sin distracción de elementos que compiten?
+- [ ] **Chunking**: ¿la información se presenta en grupos digeribles (≤4 ítems por grupo)?
+- [ ] **Agrupación**: ¿los ítems relacionados están agrupados visualmente (proximidad, bordes, fondo compartido)?
+- [ ] **Jerarquía visual**: ¿queda claro de inmediato qué es lo más importante en la pantalla?
+- [ ] **Una cosa a la vez**: ¿puede el usuario concentrarse en una sola decisión antes de pasar a la siguiente?
+- [ ] **Opciones mínimas**: ¿las decisiones están simplificadas (≤4 opciones visibles en cualquier punto de decisión)?
+- [ ] **Memoria de trabajo**: ¿necesita el usuario recordar información de una pantalla anterior para actuar en la actual?
+- [ ] **Divulgación progresiva**: ¿la complejidad se revela solo cuando el usuario la necesita?
 
-##### 3. The Hidden Navigation
-**Problem**: User must build a mental map of where things are.
-**Fix**: Always show current location (breadcrumbs, active states, progress indicators).
-
-##### 4. The Jargon Barrier
-**Problem**: Technical or domain language forces translation effort.
-**Fix**: Use plain language. If domain terms are unavoidable, define them inline.
-
-##### 5. The Visual Noise Floor
-**Problem**: Every element has the same visual weight; nothing stands out.
-**Fix**: Establish clear hierarchy: one primary element, 2–3 secondary, everything else muted.
-
-##### 6. The Inconsistent Pattern
-**Problem**: Similar actions work differently in different places.
-**Fix**: Standardize interaction patterns. Same type of action = same type of UI.
-
-##### 7. The Multi-Task Demand
-**Problem**: Interface requires processing multiple simultaneous inputs (reading + deciding + navigating).
-**Fix**: Sequence the steps. Let the user do one thing at a time.
-
-##### 8. The Context Switch
-**Problem**: User must jump between screens/tabs/modals to gather info for a single decision.
-**Fix**: Co-locate the information needed for each decision. Reduce back-and-forth.
+**Puntaje**: cuenta los ítems fallidos. 0–1 fallas = carga cognitiva baja (buena). 2–3 = moderada (atender pronto). 4+ = carga cognitiva alta (corrección crítica necesaria).
 
 ---
 
-### Heuristics Scoring Guide
+#### La regla de la memoria de trabajo
 
-Score each of Nielsen's 10 Usability Heuristics on a 0–4 scale. Be honest: a 4 means genuinely excellent, not "good enough."
+**Los humanos pueden mantener ≤4 ítems en la memoria de trabajo a la vez** (la ley de Miller revisada por Cowan, 2001).
 
-#### Nielsen's 10 Heuristics
+En cualquier punto de decisión, cuenta el número de opciones, acciones o piezas de información distintas que un usuario debe considerar simultáneamente:
+- **≤4 ítems**: dentro de los límites de la memoria de trabajo, manejable
+- **5–7 ítems**: rozando el límite; considera agrupar o usar divulgación progresiva
+- **8+ ítems**: sobrecargado; los usuarios saltarán, se equivocarán al hacer clic o abandonarán
 
-##### 1. Visibility of System Status
-
-Keep users informed about what's happening through timely, appropriate feedback.
-
-**Check for**:
-- Loading indicators during async operations
-- Confirmation of user actions (save, submit, delete)
-- Progress indicators for multi-step processes
-- Current location in navigation (breadcrumbs, active states)
-- Form validation feedback (inline, not just on submit)
-
-**Scoring**:
-| Score | Criteria |
-|-------|----------|
-| 0 | No feedback; user is guessing what happened |
-| 1 | Rare feedback; most actions produce no visible response |
-| 2 | Partial; some states communicated, major gaps remain |
-| 3 | Good; most operations give clear feedback, minor gaps |
-| 4 | Excellent; every action confirms, progress is always visible |
-
-##### 2. Match Between System and Real World
-
-Speak the user's language. Follow real-world conventions. Information appears in natural, logical order.
-
-**Check for**:
-- Familiar terminology (no unexplained jargon)
-- Logical information order matching user expectations
-- Recognizable icons and metaphors
-- Domain-appropriate language for the target audience
-- Natural reading flow (left-to-right, top-to-bottom priority)
-
-**Scoring**:
-| Score | Criteria |
-|-------|----------|
-| 0 | Pure tech jargon, alien to users |
-| 1 | Mostly confusing; requires domain expertise to navigate |
-| 2 | Mixed; some plain language, some jargon leaks through |
-| 3 | Mostly natural; occasional term needs context |
-| 4 | Speaks the user's language fluently throughout |
-
-##### 3. User Control and Freedom
-
-Users need a clear "emergency exit" from unwanted states without extended dialogue.
-
-**Check for**:
-- Undo/redo functionality
-- Cancel buttons on forms and modals
-- Clear navigation back to safety (home, previous)
-- Easy way to clear filters, search, selections
-- Escape from long or multi-step processes
-
-**Scoring**:
-| Score | Criteria |
-|-------|----------|
-| 0 | Users get trapped; no way out without refreshing |
-| 1 | Difficult exits; must find obscure paths to escape |
-| 2 | Some exits; main flows have escape, edge cases don't |
-| 3 | Good control; users can exit and undo most actions |
-| 4 | Full control; undo, cancel, back, and escape everywhere |
-
-##### 4. Consistency and Standards
-
-Users shouldn't wonder whether different words, situations, or actions mean the same thing.
-
-**Check for**:
-- Consistent terminology throughout the interface
-- Same actions produce same results everywhere
-- Platform conventions followed (standard UI patterns)
-- Visual consistency (colors, typography, spacing, components)
-- Consistent interaction patterns (same gesture = same behavior)
-
-**Scoring**:
-| Score | Criteria |
-|-------|----------|
-| 0 | Inconsistent everywhere; feels like different products stitched together |
-| 1 | Many inconsistencies; similar things look/behave differently |
-| 2 | Partially consistent; main flows match, details diverge |
-| 3 | Mostly consistent; occasional deviation, nothing confusing |
-| 4 | Fully consistent; cohesive system, predictable behavior |
-
-##### 5. Error Prevention
-
-Better than good error messages is a design that prevents problems in the first place.
-
-**Check for**:
-- Confirmation before destructive actions (delete, overwrite)
-- Constraints preventing invalid input (date pickers, dropdowns)
-- Smart defaults that reduce errors
-- Clear labels that prevent misunderstanding
-- Autosave and draft recovery
-
-**Scoring**:
-| Score | Criteria |
-|-------|----------|
-| 0 | Errors easy to make; no guardrails anywhere |
-| 1 | Few safeguards; some inputs validated, most aren't |
-| 2 | Partial prevention; common errors caught, edge cases slip |
-| 3 | Good prevention; most error paths blocked proactively |
-| 4 | Excellent; errors nearly impossible through smart constraints |
-
-##### 6. Recognition Rather Than Recall
-
-Minimize memory load. Make objects, actions, and options visible or easily retrievable.
-
-**Check for**:
-- Visible options (not buried in hidden menus)
-- Contextual help when needed (tooltips, inline hints)
-- Recent items and history
-- Autocomplete and suggestions
-- Labels on icons (not icon-only navigation)
-
-**Scoring**:
-| Score | Criteria |
-|-------|----------|
-| 0 | Heavy memorization; users must remember paths and commands |
-| 1 | Mostly recall; many hidden features, few visible cues |
-| 2 | Some aids; main actions visible, secondary features hidden |
-| 3 | Good recognition; most things discoverable, few memory demands |
-| 4 | Everything discoverable; users never need to memorize |
-
-##### 7. Flexibility and Efficiency of Use
-
-Accelerators, invisible to novices, speed up expert interaction.
-
-**Check for**:
-- Keyboard shortcuts for common actions
-- Customizable interface elements
-- Recent items and favorites
-- Bulk/batch actions
-- Power user features that don't complicate the basics
-
-**Scoring**:
-| Score | Criteria |
-|-------|----------|
-| 0 | One rigid path; no shortcuts or alternatives |
-| 1 | Limited flexibility; few alternatives to the main path |
-| 2 | Some shortcuts; basic keyboard support, limited bulk actions |
-| 3 | Good accelerators; keyboard nav, some customization |
-| 4 | Highly flexible; multiple paths, power features, customizable |
-
-##### 8. Aesthetic and Minimalist Design
-
-Interfaces should not contain irrelevant or rarely needed information. Every element should serve a purpose.
-
-**Check for**:
-- Only necessary information visible at each step
-- Clear visual hierarchy directing attention
-- Purposeful use of color and emphasis
-- No decorative clutter competing for attention
-- Focused, uncluttered layouts
-
-**Scoring**:
-| Score | Criteria |
-|-------|----------|
-| 0 | Overwhelming; everything competes for attention equally |
-| 1 | Cluttered; too much noise, hard to find what matters |
-| 2 | Some clutter; main content clear, periphery noisy |
-| 3 | Mostly clean; focused design, minor visual noise |
-| 4 | Perfectly minimal; every element earns its pixel |
-
-##### 9. Help Users Recognize, Diagnose, and Recover from Errors
-
-Error messages should use plain language, precisely indicate the problem, and constructively suggest a solution.
-
-**Check for**:
-- Plain language error messages (no error codes for users)
-- Specific problem identification ("Email is missing @" not "Invalid input")
-- Actionable recovery suggestions
-- Errors displayed near the source of the problem
-- Non-blocking error handling (don't wipe the form)
-
-**Scoring**:
-| Score | Criteria |
-|-------|----------|
-| 0 | Cryptic errors; codes, jargon, or no message at all |
-| 1 | Vague errors; "Something went wrong" with no guidance |
-| 2 | Clear but unhelpful; names the problem but not the fix |
-| 3 | Clear with suggestions; identifies problem and offers next steps |
-| 4 | Perfect recovery; pinpoints issue, suggests fix, preserves user work |
-
-##### 10. Help and Documentation
-
-Even if the system is usable without docs, help should be easy to find, task-focused, and concise.
-
-**Check for**:
-- Searchable help or documentation
-- Contextual help (tooltips, inline hints, guided tours)
-- Task-focused organization (not feature-organized)
-- Concise, scannable content
-- Easy access without leaving current context
-
-**Scoring**:
-| Score | Criteria |
-|-------|----------|
-| 0 | No help available anywhere |
-| 1 | Help exists but hard to find or irrelevant |
-| 2 | Basic help; FAQ or docs exist, not contextual |
-| 3 | Good documentation; searchable, mostly task-focused |
-| 4 | Excellent contextual help; right info at the right moment |
+**Aplicaciones prácticas**:
+- Botones de acción: 1 primario, 1–2 secundarios, agrupa el resto en un menú
+- Menús de navegación: ≤5 ítems de primer nivel (agrupa el resto bajo categorías claras)
+- Artículos largos: un solo camino de lectura; reúne los enlaces relacionados en un único bloque al final en lugar de dispersarlos a mitad del flujo
+- Barras laterales de documentación: ≤4 opciones hermanas visibles por nivel antes de que entre la agrupación
+- Índices de portafolios y galerías: una decisión por pantalla (qué pieza abrir), no controles de filtro, orden y etiquetas todos a la vez
 
 ---
 
-#### Score Summary
+#### Violaciones comunes de carga cognitiva
 
-**Total possible**: 40 points (10 heuristics × 4 max)
+##### 1. El muro de opciones
+**Problema**: presentar 10+ opciones a la vez sin jerarquía.
+**Solución**: agrupa en categorías, destaca la recomendada, usa divulgación progresiva.
 
-| Score Range | Rating | What It Means |
+##### 2. El puente de memoria
+**Problema**: el usuario debe recordar información del paso 1 para completar el paso 3.
+**Solución**: mantén visible el contexto relevante, o repítelo donde se necesite.
+
+##### 3. La navegación oculta
+**Problema**: el usuario debe construir un mapa mental de dónde está cada cosa.
+**Solución**: muestra siempre la ubicación actual (migas de pan, estados activos, indicadores de progreso).
+
+##### 4. La barrera de la jerga
+**Problema**: el lenguaje técnico o de dominio obliga a un esfuerzo de traducción.
+**Solución**: usa lenguaje sencillo. Si los términos de dominio son inevitables, defínelos en línea.
+
+##### 5. El piso de ruido visual
+**Problema**: todos los elementos tienen el mismo peso visual; nada destaca.
+**Solución**: establece una jerarquía clara: un elemento primario, 2–3 secundarios, todo lo demás atenuado.
+
+##### 6. El patrón inconsistente
+**Problema**: acciones similares funcionan distinto en distintos lugares.
+**Solución**: estandariza los patrones de interacción. Mismo tipo de acción = mismo tipo de UI.
+
+##### 7. La demanda multitarea
+**Problema**: la interfaz exige procesar varias entradas simultáneas (leer + decidir + navegar).
+**Solución**: secuencia los pasos. Deja que el usuario haga una cosa a la vez.
+
+##### 8. El cambio de contexto
+**Problema**: el usuario debe saltar entre pantallas/pestañas/modales para reunir información para una sola decisión.
+**Solución**: coloca juntas las informaciones necesarias para cada decisión. Reduce el ir y venir.
+
+---
+
+### Guía de puntuación de heurísticas
+
+Puntúa cada una de las 10 heurísticas de usabilidad de Nielsen en una escala de 0–4. Sé honesto: un 4 significa genuinamente excelente, no "suficientemente bueno".
+
+#### Las 10 heurísticas de Nielsen
+
+##### 1. Visibilidad del estado del sistema
+
+Mantén informados a los usuarios sobre lo que sucede mediante retroalimentación oportuna y apropiada.
+
+**Revisa**:
+- Indicadores de carga durante las operaciones asíncronas
+- Confirmación de las acciones del usuario (guardar, enviar, eliminar)
+- Indicadores de progreso para procesos de varios pasos
+- Ubicación actual en la navegación (migas de pan, estados activos)
+- Retroalimentación de validación de formularios (en línea, no solo al enviar)
+
+**Puntuación**:
+| Puntaje | Criterios |
+|-------|----------|
+| 0 | Sin retroalimentación; el usuario adivina qué pasó |
+| 1 | Retroalimentación rara; la mayoría de las acciones no produce respuesta visible |
+| 2 | Parcial; se comunican algunos estados, quedan brechas importantes |
+| 3 | Bueno; la mayoría de las operaciones da retroalimentación clara, brechas menores |
+| 4 | Excelente; cada acción se confirma, el progreso siempre es visible |
+
+##### 2. Correspondencia entre el sistema y el mundo real
+
+Habla el idioma del usuario. Sigue las convenciones del mundo real. La información aparece en un orden natural y lógico.
+
+**Revisa**:
+- Terminología familiar (sin jerga sin explicar)
+- Orden lógico de la información acorde a las expectativas del usuario
+- Íconos y metáforas reconocibles
+- Lenguaje apropiado al dominio para la audiencia objetivo
+- Flujo de lectura natural (prioridad de izquierda a derecha, de arriba hacia abajo)
+
+**Puntuación**:
+| Puntaje | Criterios |
+|-------|----------|
+| 0 | Pura jerga técnica, ajena a los usuarios |
+| 1 | Mayormente confuso; requiere experiencia en el dominio para navegar |
+| 2 | Mixto; algo de lenguaje sencillo, algo de jerga que se cuela |
+| 3 | Mayormente natural; algún término ocasional necesita contexto |
+| 4 | Habla el idioma del usuario con fluidez en todo momento |
+
+##### 3. Control y libertad del usuario
+
+Los usuarios necesitan una "salida de emergencia" clara de los estados no deseados sin diálogos extensos.
+
+**Revisa**:
+- Funcionalidad de deshacer/rehacer
+- Botones de cancelar en formularios y modales
+- Navegación clara de vuelta a un lugar seguro (inicio, anterior)
+- Forma fácil de limpiar filtros, búsqueda y selecciones
+- Salida de procesos largos o de varios pasos
+
+**Puntuación**:
+| Puntaje | Criterios |
+|-------|----------|
+| 0 | Los usuarios quedan atrapados; no hay salida sin recargar |
+| 1 | Salidas difíciles; hay que encontrar rutas oscuras para escapar |
+| 2 | Algunas salidas; los flujos principales tienen escape, los casos extremos no |
+| 3 | Buen control; los usuarios pueden salir y deshacer la mayoría de las acciones |
+| 4 | Control total; deshacer, cancelar, volver y escapar en todas partes |
+
+##### 4. Consistencia y estándares
+
+Los usuarios no deberían preguntarse si palabras, situaciones o acciones distintas significan lo mismo.
+
+**Revisa**:
+- Terminología consistente en toda la interfaz
+- Las mismas acciones producen los mismos resultados en todas partes
+- Se siguen las convenciones de la plataforma (patrones de UI estándar)
+- Consistencia visual (colores, tipografía, espaciado, componentes)
+- Patrones de interacción consistentes (mismo gesto = mismo comportamiento)
+
+**Puntuación**:
+| Puntaje | Criterios |
+|-------|----------|
+| 0 | Inconsistente en todas partes; parece una mezcla de productos distintos |
+| 1 | Muchas inconsistencias; cosas similares se ven/comportan distinto |
+| 2 | Parcialmente consistente; los flujos principales coinciden, los detalles divergen |
+| 3 | Mayormente consistente; alguna desviación ocasional, nada confuso |
+| 4 | Totalmente consistente; sistema cohesivo, comportamiento predecible |
+
+##### 5. Prevención de errores
+
+Mejor que los buenos mensajes de error es un diseño que prevenga los problemas desde el principio.
+
+**Revisa**:
+- Confirmación antes de acciones destructivas (eliminar, sobrescribir)
+- Restricciones que impiden entradas inválidas (selectores de fecha, listas desplegables)
+- Valores por defecto inteligentes que reducen errores
+- Etiquetas claras que evitan malentendidos
+- Autoguardado y recuperación de borradores
+
+**Puntuación**:
+| Puntaje | Criterios |
+|-------|----------|
+| 0 | Es fácil cometer errores; sin barandillas en ninguna parte |
+| 1 | Pocas salvaguardas; algunas entradas se validan, la mayoría no |
+| 2 | Prevención parcial; se atrapan los errores comunes, los casos extremos se escapan |
+| 3 | Buena prevención; la mayoría de las rutas de error se bloquea de forma proactiva |
+| 4 | Excelente; los errores son casi imposibles gracias a restricciones inteligentes |
+
+##### 6. Reconocimiento antes que recuerdo
+
+Minimiza la carga de memoria. Haz que los objetos, acciones y opciones sean visibles o fáciles de recuperar.
+
+**Revisa**:
+- Opciones visibles (no enterradas en menús ocultos)
+- Ayuda contextual cuando se necesita (tooltips, pistas en línea)
+- Elementos recientes e historial
+- Autocompletado y sugerencias
+- Etiquetas en los íconos (no navegación solo con íconos)
+
+**Puntuación**:
+| Puntaje | Criterios |
+|-------|----------|
+| 0 | Mucha memorización; los usuarios deben recordar rutas y comandos |
+| 1 | Mayormente recuerdo; muchas funciones ocultas, pocas pistas visibles |
+| 2 | Algunas ayudas; acciones principales visibles, funciones secundarias ocultas |
+| 3 | Buen reconocimiento; casi todo es descubrible, pocas exigencias de memoria |
+| 4 | Todo es descubrible; los usuarios nunca necesitan memorizar |
+
+##### 7. Flexibilidad y eficiencia de uso
+
+Los aceleradores, invisibles para los novatos, agilizan la interacción de los expertos.
+
+**Revisa**:
+- Atajos de teclado para acciones comunes
+- Elementos de interfaz personalizables
+- Elementos recientes y favoritos
+- Acciones masivas/por lotes
+- Funciones para usuarios avanzados que no compliquen lo básico
+
+**Puntuación**:
+| Puntaje | Criterios |
+|-------|----------|
+| 0 | Un solo camino rígido; sin atajos ni alternativas |
+| 1 | Flexibilidad limitada; pocas alternativas al camino principal |
+| 2 | Algunos atajos; soporte básico de teclado, acciones masivas limitadas |
+| 3 | Buenos aceleradores; navegación por teclado, algo de personalización |
+| 4 | Muy flexible; múltiples caminos, funciones avanzadas, personalizable |
+
+##### 8. Diseño estético y minimalista
+
+Las interfaces no deberían contener información irrelevante o rara vez necesaria. Cada elemento debe cumplir un propósito.
+
+**Revisa**:
+- Solo la información necesaria visible en cada paso
+- Jerarquía visual clara que dirige la atención
+- Uso intencional del color y el énfasis
+- Sin desorden decorativo que compita por la atención
+- Layouts enfocados y despejados
+
+**Puntuación**:
+| Puntaje | Criterios |
+|-------|----------|
+| 0 | Abrumador; todo compite por igual por la atención |
+| 1 | Recargado; demasiado ruido, cuesta encontrar lo que importa |
+| 2 | Algo de desorden; el contenido principal es claro, la periferia ruidosa |
+| 3 | Mayormente limpio; diseño enfocado, ruido visual menor |
+| 4 | Perfectamente minimalista; cada elemento se gana su píxel |
+
+##### 9. Ayudar a los usuarios a reconocer, diagnosticar y recuperarse de los errores
+
+Los mensajes de error deben usar lenguaje sencillo, indicar con precisión el problema y sugerir una solución de forma constructiva.
+
+**Revisa**:
+- Mensajes de error en lenguaje sencillo (sin códigos de error para los usuarios)
+- Identificación específica del problema ("Al correo le falta @" y no "Entrada inválida")
+- Sugerencias de recuperación accionables
+- Errores mostrados cerca del origen del problema
+- Manejo de errores no bloqueante (no borres el formulario)
+
+**Puntuación**:
+| Puntaje | Criterios |
+|-------|----------|
+| 0 | Errores crípticos; códigos, jerga o ningún mensaje |
+| 1 | Errores vagos; "Algo salió mal" sin orientación |
+| 2 | Claros pero poco útiles; nombran el problema pero no la solución |
+| 3 | Claros con sugerencias; identifican el problema y ofrecen próximos pasos |
+| 4 | Recuperación perfecta; señala el problema, sugiere la solución, preserva el trabajo del usuario |
+
+##### 10. Ayuda y documentación
+
+Aunque el sistema sea utilizable sin documentación, la ayuda debe ser fácil de encontrar, centrada en la tarea y concisa.
+
+**Revisa**:
+- Ayuda o documentación con búsqueda
+- Ayuda contextual (tooltips, pistas en línea, recorridos guiados)
+- Organización centrada en tareas (no organizada por funciones)
+- Contenido conciso y escaneable
+- Acceso fácil sin salir del contexto actual
+
+**Puntuación**:
+| Puntaje | Criterios |
+|-------|----------|
+| 0 | No hay ayuda disponible en ninguna parte |
+| 1 | La ayuda existe pero es difícil de encontrar o irrelevante |
+| 2 | Ayuda básica; hay FAQ o documentación, pero no contextual |
+| 3 | Buena documentación; con búsqueda, mayormente centrada en tareas |
+| 4 | Excelente ayuda contextual; la información correcta en el momento correcto |
+
+---
+
+#### Resumen de puntajes
+
+**Total posible**: 40 puntos (10 heurísticas × 4 máx.)
+
+| Rango de puntaje | Calificación | Qué significa |
 |-------------|--------|---------------|
-| 36–40 | Excellent | Minor polish only; ship it |
-| 28–35 | Good | Address weak areas, solid foundation |
-| 20–27 | Acceptable | Significant improvements needed before users are happy |
-| 12–19 | Poor | Major UX overhaul required; core experience broken |
-| 0–11 | Critical | Redesign needed; unusable in current state |
+| 36–40 | Excelente | Solo pulido menor; lánzalo |
+| 28–35 | Bueno | Atender las áreas débiles, base sólida |
+| 20–27 | Aceptable | Se necesitan mejoras significativas antes de que los usuarios estén contentos |
+| 12–19 | Deficiente | Se requiere una reforma mayor de UX; la experiencia central está rota |
+| 0–11 | Crítico | Se necesita rediseño; inutilizable en su estado actual |
 
-When heuristics were scored `n/a`, the maximum is lower than 40; read the band off the percentage instead of the raw number (90%+ Excellent, 70%+ Good, 50%+ Acceptable, 30%+ Poor, below that Critical). 24/32 is 75%, so Good.
+Cuando alguna heurística se puntuó como `n/a`, el máximo es menor que 40; lee la banda a partir del porcentaje en lugar del número bruto (90%+ Excelente, 70%+ Bueno, 50%+ Aceptable, 30%+ Deficiente, por debajo Crítico). 24/32 es 75%, así que Bueno.
 
 ---
 
-#### Issue Severity (P0–P3)
+#### Severidad de los problemas (P0–P3)
 
-Tag each individual issue found during scoring with a priority level:
+Etiqueta cada problema individual encontrado durante la puntuación con un nivel de prioridad:
 
-| Priority | Name | Description | Action |
+| Prioridad | Nombre | Descripción | Acción |
 |----------|------|-------------|--------|
-| **P0** | Blocking | Prevents task completion entirely | Fix immediately; this is a showstopper |
-| **P1** | Major | Causes significant difficulty or confusion | Fix before release |
-| **P2** | Minor | Annoyance, but workaround exists | Fix in next pass |
-| **P3** | Polish | Nice-to-fix, no real user impact | Fix if time permits |
+| **P0** | Bloqueante | Impide por completo completar la tarea | Corrígelo de inmediato; es un obstáculo total |
+| **P1** | Mayor | Causa dificultad o confusión significativa | Corrígelo antes del lanzamiento |
+| **P2** | Menor | Molestia, pero existe un workaround | Corrígelo en la siguiente pasada |
+| **P3** | Pulido | Conviene corregirlo, sin impacto real en el usuario | Corrígelo si hay tiempo |
 
-**Tip**: If you're unsure between two levels, ask: "Would a user contact support about this?" If yes, it's at least P1.
-
----
-
-### Persona-Based Design Testing
-
-Test the interface through the eyes of 5 distinct user archetypes. Each persona exposes different failure modes that a single "design director" perspective would miss.
-
-**How to use**: Select 2–3 personas most relevant to the interface being critiqued. Walk through the primary user action as each persona. Report specific red flags, not generic concerns.
+**Consejo**: si dudas entre dos niveles, pregúntate: "¿Un usuario contactaría a soporte por esto?" Si la respuesta es sí, es al menos P1.
 
 ---
 
-#### 1. Impatient Power User: "Alex"
+### Pruebas de diseño basadas en personas
 
-**Profile**: Expert with similar products. Expects efficiency, hates hand-holding. Will find shortcuts or leave.
+Prueba la interfaz con los ojos de 5 arquetipos de usuario distintos. Cada persona expone modos de falla distintos que una única perspectiva de "director de diseño" pasaría por alto.
 
-**Behaviors**:
-- Skips all onboarding and instructions
-- Looks for keyboard shortcuts immediately
-- Tries to bulk-select, batch-edit, and automate
-- Gets frustrated by required steps that feel unnecessary
-- Abandons if anything feels slow or patronizing
-
-**Test Questions**:
-- Can Alex complete the core task in under 60 seconds?
-- Are there keyboard shortcuts for common actions?
-- Can onboarding be skipped entirely?
-- Do modals have keyboard dismiss (Esc)?
-- Is there a "power user" path (shortcuts, bulk actions)?
-
-**Red Flags** (report these specifically):
-- Forced tutorials or unskippable onboarding
-- No keyboard navigation for primary actions
-- Slow animations that can't be skipped
-- One-item-at-a-time workflows where batch would be natural
-- Redundant confirmation steps for low-risk actions
+**Cómo usarlo**: selecciona 2–3 personas, las más relevantes para la interfaz que se critica. Recorre la acción principal del usuario como cada persona. Reporta alertas específicas, no inquietudes genéricas.
 
 ---
 
-#### 2. Confused First-Timer: "Jordan"
+#### 1. Usuario avanzado impaciente: "Alex"
 
-**Profile**: Never used this type of product. Needs guidance at every step. Will abandon rather than figure it out.
+**Perfil**: experto en productos similares. Espera eficiencia, odia que lo lleven de la mano. Encontrará atajos o se irá.
 
-**Behaviors**:
-- Reads all instructions carefully
-- Hesitates before clicking anything unfamiliar
-- Looks for help or support constantly
-- Misunderstands jargon and abbreviations
-- Takes the most literal interpretation of any label
+**Comportamientos**:
+- Se salta todo el onboarding y las instrucciones
+- Busca atajos de teclado de inmediato
+- Intenta seleccionar en bloque, editar por lotes y automatizar
+- Se frustra con pasos obligatorios que le parecen innecesarios
+- Abandona si algo se siente lento o condescendiente
 
-**Test Questions**:
-- Is the first action obviously clear within 5 seconds?
-- Are all icons labeled with text?
-- Is there contextual help at decision points?
-- Does terminology assume prior knowledge?
-- Is there a clear "back" or "undo" at every step?
+**Preguntas de prueba**:
+- ¿Puede Alex completar la tarea principal en menos de 60 segundos?
+- ¿Hay atajos de teclado para las acciones comunes?
+- ¿Se puede omitir por completo el onboarding?
+- ¿Los modales se pueden cerrar con el teclado (Esc)?
+- ¿Existe un camino para "usuario avanzado" (atajos, acciones masivas)?
 
-**Red Flags** (report these specifically):
-- Icon-only navigation with no labels
-- Technical jargon without explanation
-- No visible help option or guidance
-- Ambiguous next steps after completing an action
-- No confirmation that an action succeeded
-
----
-
-#### 3. Accessibility-Dependent User: "Sam"
-
-**Profile**: Uses screen reader (VoiceOver/NVDA), keyboard-only navigation. May have low vision, motor impairment, or cognitive differences.
-
-**Behaviors**:
-- Tabs through the interface linearly
-- Relies on ARIA labels and heading structure
-- Cannot see hover states or visual-only indicators
-- Needs adequate color contrast (4.5:1 minimum)
-- May use browser zoom up to 200%
-
-**Test Questions**:
-- Can the entire primary flow be completed keyboard-only?
-- Are all interactive elements focusable with visible focus indicators?
-- Do images have meaningful alt text?
-- Is color contrast WCAG AA compliant (4.5:1 for text)?
-- Does the screen reader announce state changes (loading, success, errors)?
-
-**Red Flags** (report these specifically):
-- Click-only interactions with no keyboard alternative
-- Missing or invisible focus indicators
-- Meaning conveyed by color alone (red = error, green = success)
-- Unlabeled form fields or buttons
-- Time-limited actions without extension option
-- Custom components that break screen reader flow
+**Alertas** (repórtalas de forma específica):
+- Tutoriales forzados u onboarding que no se puede omitir
+- Sin navegación por teclado para las acciones principales
+- Animaciones lentas que no se pueden omitir
+- Flujos de un ítem a la vez donde lo natural sería por lotes
+- Pasos de confirmación redundantes para acciones de bajo riesgo
 
 ---
 
-#### 4. Deliberate Stress Tester: "Riley"
+#### 2. Primerizo confundido: "Jordan"
 
-**Profile**: Methodical user who pushes interfaces beyond the happy path. Tests edge cases, tries unexpected inputs, and probes for gaps in the experience.
+**Perfil**: nunca ha usado este tipo de producto. Necesita orientación en cada paso. Abandonará en lugar de resolverlo.
 
-**Behaviors**:
-- Tests edge cases intentionally (empty states, long strings, special characters)
-- Submits forms with unexpected data (emoji, RTL text, very long values)
-- Tries to break workflows by navigating backwards, refreshing mid-flow, or opening in multiple tabs
-- Looks for inconsistencies between what the UI promises and what actually happens
-- Documents problems methodically
+**Comportamientos**:
+- Lee con atención todas las instrucciones
+- Duda antes de hacer clic en algo desconocido
+- Busca ayuda o soporte constantemente
+- Malinterpreta la jerga y las abreviaturas
+- Toma la interpretación más literal de cualquier etiqueta
 
-**Test Questions**:
-- What happens at the edges (0 items, 1000 items, very long text)?
-- Do error states recover gracefully or leave the UI in a broken state?
-- What happens on refresh mid-workflow? Is state preserved?
-- Are there features that appear to work but produce broken results?
-- How does the UI handle unexpected input (emoji, special chars, paste from Excel)?
+**Preguntas de prueba**:
+- ¿La primera acción es obviamente clara en 5 segundos?
+- ¿Todos los íconos tienen una etiqueta de texto?
+- ¿Hay ayuda contextual en los puntos de decisión?
+- ¿La terminología asume conocimiento previo?
+- ¿Hay un "volver" o "deshacer" claro en cada paso?
 
-**Red Flags** (report these specifically):
-- Features that appear to work but silently fail or produce wrong results
-- Error handling that exposes technical details or leaves UI in a broken state
-- Empty states that show nothing useful ("No results" with no guidance)
-- Workflows that lose user data on refresh or navigation
-- Inconsistent behavior between similar interactions in different parts of the UI
-
----
-
-#### 5. Distracted Mobile User: "Casey"
-
-**Profile**: Using phone one-handed on the go. Frequently interrupted. Possibly on a slow connection.
-
-**Behaviors**:
-- Uses thumb only; prefers bottom-of-screen actions
-- Gets interrupted mid-flow and returns later
-- Switches between apps frequently
-- Has limited attention span and low patience
-- Types as little as possible, prefers taps and selections
-
-**Test Questions**:
-- Are primary actions in the thumb zone (bottom half of screen)?
-- Is state preserved if the user leaves and returns?
-- Does it work on slow connections (3G)?
-- Can forms use autocomplete and smart defaults?
-- Are touch targets at least 44×44pt?
-
-**Red Flags** (report these specifically):
-- Important actions positioned at the top of the screen (unreachable by thumb)
-- No state persistence; progress lost on tab switch or interruption
-- Large text inputs required where selection would work
-- Heavy assets loading on every page (no lazy loading)
-- Tiny tap targets or targets too close together
+**Alertas** (repórtalas de forma específica):
+- Navegación solo con íconos y sin etiquetas
+- Jerga técnica sin explicación
+- Sin opción de ayuda ni orientación visible
+- Próximos pasos ambiguos tras completar una acción
+- Sin confirmación de que una acción tuvo éxito
 
 ---
 
-#### Selecting Personas
+#### 3. Usuario dependiente de la accesibilidad: "Sam"
 
-Choose personas based on the interface type:
+**Perfil**: usa lector de pantalla (VoiceOver/NVDA) y navegación solo con teclado. Puede tener baja visión, discapacidad motriz o diferencias cognitivas.
 
-| Interface Type | Primary Personas | Why |
+**Comportamientos**:
+- Recorre la interfaz linealmente con Tab
+- Depende de las etiquetas ARIA y de la estructura de encabezados
+- No puede ver estados hover ni indicadores solo visuales
+- Necesita un contraste de color adecuado (4.5:1 como mínimo)
+- Puede usar el zoom del navegador hasta el 200%
+
+**Preguntas de prueba**:
+- ¿Se puede completar todo el flujo principal solo con teclado?
+- ¿Todos los elementos interactivos son enfocables con indicadores de foco visibles?
+- ¿Las imágenes tienen texto alternativo significativo?
+- ¿El contraste de color cumple WCAG AA (4.5:1 para texto)?
+- ¿El lector de pantalla anuncia los cambios de estado (carga, éxito, errores)?
+
+**Alertas** (repórtalas de forma específica):
+- Interacciones solo con clic y sin alternativa de teclado
+- Indicadores de foco ausentes o invisibles
+- Significado transmitido solo por el color (rojo = error, verde = éxito)
+- Campos de formulario o botones sin etiqueta
+- Acciones con límite de tiempo sin opción de extensión
+- Componentes personalizados que rompen el flujo del lector de pantalla
+
+---
+
+#### 4. Probador de estrés deliberado: "Riley"
+
+**Perfil**: usuario metódico que empuja las interfaces más allá del camino feliz. Prueba casos extremos, intenta entradas inesperadas y sondea las brechas de la experiencia.
+
+**Comportamientos**:
+- Prueba casos extremos a propósito (estados vacíos, cadenas largas, caracteres especiales)
+- Envía formularios con datos inesperados (emoji, texto RTL, valores muy largos)
+- Intenta romper los flujos navegando hacia atrás, recargando a mitad del flujo o abriendo varias pestañas
+- Busca inconsistencias entre lo que promete la UI y lo que realmente ocurre
+- Documenta los problemas de forma metódica
+
+**Preguntas de prueba**:
+- ¿Qué pasa en los extremos (0 ítems, 1000 ítems, texto muy largo)?
+- ¿Los estados de error se recuperan con elegancia o dejan la UI rota?
+- ¿Qué pasa al recargar a mitad del flujo? ¿Se conserva el estado?
+- ¿Hay funciones que parecen funcionar pero producen resultados rotos?
+- ¿Cómo maneja la UI las entradas inesperadas (emoji, caracteres especiales, pegar desde Excel)?
+
+**Alertas** (repórtalas de forma específica):
+- Funciones que parecen funcionar pero fallan en silencio o producen resultados erróneos
+- Manejo de errores que expone detalles técnicos o deja la UI rota
+- Estados vacíos que no muestran nada útil ("Sin resultados" sin orientación)
+- Flujos que pierden los datos del usuario al recargar o navegar
+- Comportamiento inconsistente entre interacciones similares en distintas partes de la UI
+
+---
+
+#### 5. Usuario móvil distraído: "Casey"
+
+**Perfil**: usa el teléfono con una sola mano en movimiento. Se le interrumpe con frecuencia. Posiblemente con conexión lenta.
+
+**Comportamientos**:
+- Usa solo el pulgar; prefiere acciones en la parte inferior de la pantalla
+- Lo interrumpen a mitad del flujo y regresa más tarde
+- Cambia de app con frecuencia
+- Tiene poca atención y poca paciencia
+- Escribe lo menos posible, prefiere toques y selecciones
+
+**Preguntas de prueba**:
+- ¿Las acciones principales están en la zona del pulgar (mitad inferior de la pantalla)?
+- ¿Se conserva el estado si el usuario sale y regresa?
+- ¿Funciona con conexiones lentas (3G)?
+- ¿Los formularios pueden usar autocompletado y valores por defecto inteligentes?
+- ¿Las áreas táctiles miden al menos 44×44pt?
+
+**Alertas** (repórtalas de forma específica):
+- Acciones importantes ubicadas en la parte superior de la pantalla (inalcanzables con el pulgar)
+- Sin persistencia de estado; el progreso se pierde al cambiar de pestaña o al ser interrumpido
+- Entradas de texto largas exigidas donde bastaría una selección
+- Assets pesados cargándose en cada página (sin carga diferida)
+- Áreas de toque diminutas o demasiado juntas
+
+---
+
+#### Selección de personas
+
+Elige las personas según el tipo de interfaz:
+
+| Tipo de interfaz | Personas principales | Por qué |
 |---------------|-----------------|-----|
-| Landing page / marketing | Jordan, Riley, Casey | First impressions, trust, mobile |
-| Dashboard / admin | Alex, Sam | Power users, accessibility |
-| E-commerce / checkout | Casey, Riley, Jordan | Mobile, edge cases, clarity |
-| Onboarding flow | Jordan, Casey | Confusion, interruption |
-| Data-heavy / analytics | Alex, Sam | Efficiency, keyboard nav |
-| Form-heavy / wizard | Jordan, Sam, Casey | Clarity, accessibility, mobile |
+| Landing page / marketing | Jordan, Riley, Casey | Primeras impresiones, confianza, móvil |
+| Dashboard / administración | Alex, Sam | Usuarios avanzados, accesibilidad |
+| E-commerce / checkout | Casey, Riley, Jordan | Móvil, casos extremos, claridad |
+| Flujo de onboarding | Jordan, Casey | Confusión, interrupción |
+| Intensivo en datos / analítica | Alex, Sam | Eficiencia, navegación por teclado |
+| Intensivo en formularios / wizard | Jordan, Sam, Casey | Claridad, accesibilidad, móvil |
 
 ---
 
-#### Project-Specific Personas
+#### Personas específicas del proyecto
 
-If `CLAUDE.md` contains a `## Design Context` section (generated by `impeccable init`), derive 1–2 additional personas from the audience and brand information:
+Si `CLAUDE.md` contiene una sección `## Design Context` (generada por `impeccable init`), deriva 1–2 personas adicionales a partir de la información de audiencia y marca:
 
-1. Read the target audience description
-2. Identify the primary user archetype not covered by the 5 predefined personas
-3. Create a persona following this template:
+1. Lee la descripción de la audiencia objetivo
+2. Identifica el arquetipo de usuario principal no cubierto por las 5 personas predefinidas
+3. Crea una persona siguiendo esta plantilla:
 
 ```
-##### [Role]: "[Name]"
+##### [Rol]: "[Nombre]"
 
-**Profile**: [2-3 key characteristics derived from Design Context]
+**Perfil**: [2-3 características clave derivadas del Design Context]
 
-**Behaviors**: [3-4 specific behaviors based on the described audience]
+**Comportamientos**: [3-4 comportamientos específicos basados en la audiencia descrita]
 
-**Red Flags**: [3-4 things that would alienate this specific user type]
+**Alertas**: [3-4 cosas que alejarían a este tipo de usuario específico]
 ```
 
-Only generate project-specific personas when real Design Context data is available. Don't invent audience details; use the 5 predefined personas when no context exists.
+Genera personas específicas del proyecto solo cuando haya datos reales de Design Context. No inventes detalles de la audiencia; usa las 5 personas predefinidas cuando no exista contexto.

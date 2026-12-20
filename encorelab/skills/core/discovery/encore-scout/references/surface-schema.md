@@ -1,13 +1,13 @@
 # Schema — .encorelab/context/surface.json
 
-Arquivo gerado pelo Scout. Usado pelos demais agentes como fonte de contexto estruturado.
+Archivo generado por el Scout. Lo usan los demás agentes como fuente de contexto estructurado.
 
-## Estrutura completa
+## Estructura completa
 
 ```json
 {
   "generated_at": "2026-04-26T10:00:00Z",
-  "project_root": "/caminho/do/projeto",
+  "project_root": "/ruta/del/proyecto",
   "languages": [
     { "name": "TypeScript", "extensions": [".ts", ".tsx"], "file_count": 142 },
     { "name": "JavaScript", "extensions": [".js", ".mjs"], "file_count": 23 }
@@ -44,7 +44,7 @@ Arquivo gerado pelo Scout. Usado pelos demais agentes como fonte de contexto est
   "total_files": 312,
   "organization_suggestion": {
     "granularity": "module",
-    "rationale": "A estrutura de pastas top-level está organizada por domínio: auth/, orders/, payments/, users/, notifications/.",
+    "rationale": "La estructura de carpetas de primer nivel está organizada por dominio: auth/, orders/, payments/, users/, notifications/.",
     "signals": [
       { "type": "top_level_domain_folders", "evidence": ["src/auth/", "src/orders/", "src/payments/"] }
     ],
@@ -53,41 +53,41 @@ Arquivo gerado pelo Scout. Usado pelos demais agentes como fonte de contexto est
 }
 ```
 
-## Campos obrigatórios
+## Campos obligatorios
 
 `generated_at`, `languages`, `primary_language`, `frameworks`, `entry_points`, `modules`, `organization_suggestion`
 
-## Campos opcionais
+## Campos opcionales
 
-Todos os demais, inclua apenas o que for encontrado.
+Todos los demás: incluye solo lo que se encuentre.
 
 ## Campo `organization_suggestion`
 
-Sugestão de como organizar as specs deste projeto. Lido pelo orquestrador EncoreLab para pré-marcar a opção default no menu de organização das specs.
+Sugerencia de cómo organizar las specs de este proyecto. La lee el orquestador EncoreLab para premarcar la opción por defecto en el menú de organización de las specs.
 
 ### Subcampos
 
-| Campo | Tipo | Obrigatório | Descrição |
+| Campo | Tipo | Obligatorio | Descripción |
 |-------|------|-------------|-----------|
-| `granularity` | string | sim | Um de: `module`, `use-case`, `endpoint`, `hybrid`, `feature`, `custom`. O Scout nunca sugere `custom`, esse valor só vem da escolha do usuário. |
-| `rationale` | string | sim | Frase curta explicando por que essa granularidade foi escolhida. Aparece no menu como "Razão:" do Scout. |
-| `signals` | array | sim | Lista dos sinais detectados que levaram à sugestão. Cada item tem `type` e `evidence` (lista de caminhos). Pode ser vazia quando o fallback `feature` é usado. |
-| `features` | array | sim quando `granularity = "feature"` | Lista de nomes de features descobertas pelo Scout. Cada nome vira uma pasta de primeiro nível. |
+| `granularity` | string | sí | Uno de: `module`, `use-case`, `endpoint`, `hybrid`, `feature`, `custom`. El Scout nunca sugiere `custom`; ese valor solo viene de la elección del usuario. |
+| `rationale` | string | sí | Frase corta que explica por qué se eligió esa granularidad. Aparece en el menú como "Razón:" del Scout. |
+| `signals` | array | sí | Lista de las señales detectadas que llevaron a la sugerencia. Cada ítem tiene `type` y `evidence` (lista de rutas). Puede estar vacía cuando se usa el fallback `feature`. |
+| `features` | array | sí cuando `granularity = "feature"` | Lista de nombres de features descubiertas por el Scout. Cada nombre se convierte en una carpeta de primer nivel. |
 
 ### Heurísticas para definir `granularity`
 
-| Sinal detectado | `granularity` sugerida |
+| Señal detectada | `granularity` sugerida |
 |-----------------|------------------------|
-| Roteamento centralizado (`routes.*`, `urls.py`, `*Controller.cs`, `@RestController`) | `endpoint` |
-| Pastas top-level com nomes de domínio (`auth/`, `orders/`, `payments/`) | `module` |
-| Specs Gherkin / E2E orientadas a comportamento (`features/*.feature`, `*.spec.*` BDD) | `use-case` |
-| Múltiplos sinais coexistindo com peso parecido | `hybrid` |
-| Nenhum sinal claro de organização | `feature` (fallback, preencher `features` com o que foi possível extrair) |
+| Enrutamiento centralizado (`routes.*`, `urls.py`, `*Controller.cs`, `@RestController`) | `endpoint` |
+| Carpetas de primer nivel con nombres de dominio (`auth/`, `orders/`, `payments/`) | `module` |
+| Specs Gherkin / E2E orientadas al comportamiento (`features/*.feature`, `*.spec.*` BDD) | `use-case` |
+| Múltiples señales coexistiendo con peso parecido | `hybrid` |
+| Ninguna señal clara de organización | `feature` (fallback; rellena `features` con lo que se haya podido extraer) |
 
-### Imutabilidade
+### Inmutabilidad
 
-Após a primeira execução, o orquestrador persiste o `granularity` sugerido em `.encorelab/config.toml` no campo `scout_suggestion`. Em re-execuções, o Scout pode regerar o `surface.json` (o legado pode ter mudado), mas o orquestrador NÃO atualiza o `scout_suggestion` em `config.toml` (RF-14 da spec de organização das specs).
+Tras la primera ejecución, el orquestador persiste la `granularity` sugerida en `.encorelab/config.toml` en el campo `scout_suggestion`. En re-ejecuciones, el Scout puede regenerar `surface.json` (el legado pudo haber cambiado), pero el orquestador NO actualiza `scout_suggestion` en `config.toml` (RF-14 de la spec de organización de las specs).
 
 ## Nota
 
-Use este schema como guia. Se um campo não se aplicar ao projeto, omita-o, exceto os obrigatórios listados acima.
+Usa este schema como guía. Si un campo no aplica al proyecto, omítelo, excepto los obligatorios listados arriba.

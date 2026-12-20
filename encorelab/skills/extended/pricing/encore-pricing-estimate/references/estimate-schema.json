@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "encore-pricing-estimate-v1.1",
   "title": "EncoreLab Pricing Estimate",
-  "description": "Estimativa de preço com três cenários (Esforço, Valor, Mercado) gerada pelo agente encore-pricing-estimate.",
+  "description": "Estimación de precio con tres escenarios (Esfuerzo, Valor, Mercado) generada por el agente encore-pricing-estimate.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -73,19 +73,19 @@
             "horas_max": { "type": "number", "minimum": 0 },
             "horas_estimadas": { "type": "number", "minimum": 0 },
             "seniority_factor": { "type": "number", "exclusiveMinimum": 0 },
-            "custo_direto_min": { "type": "number", "minimum": 0 },
-            "custo_direto_max": { "type": "number", "minimum": 0 },
-            "custo_direto": { "type": "number", "minimum": 0 },
-            "imposto_aproximado_min": { "type": "number", "minimum": 0 },
-            "imposto_aproximado_max": { "type": "number", "minimum": 0 },
-            "imposto_aproximado": { "type": "number", "minimum": 0 },
+            "costo_directo_min": { "type": "number", "minimum": 0 },
+            "costo_directo_max": { "type": "number", "minimum": 0 },
+            "costo_directo": { "type": "number", "minimum": 0 },
+            "impuesto_aproximado_min": { "type": "number", "minimum": 0 },
+            "impuesto_aproximado_max": { "type": "number", "minimum": 0 },
+            "impuesto_aproximado": { "type": "number", "minimum": 0 },
             "markup_aplicado_min": { "type": "number", "minimum": 0 },
             "markup_aplicado_max": { "type": "number", "minimum": 0 },
             "markup_aplicado": { "type": "number", "minimum": 0 },
-            "preco_minimo": { "type": "number", "minimum": 0 },
-            "preco_maximo": { "type": "number", "minimum": 0 },
-            "preco_total": { "type": "number", "minimum": 0 },
-            "explanation_pt_br": { "type": "string" }
+            "precio_minimo": { "type": "number", "minimum": 0 },
+            "precio_maximo": { "type": "number", "minimum": 0 },
+            "precio_total": { "type": "number", "minimum": 0 },
+            "explanation_es": { "type": "string" }
           }
         },
         "value": {
@@ -101,12 +101,12 @@
             "value_capture_min": { "type": "number", "minimum": 0, "maximum": 1 },
             "value_capture_recommended": { "type": "number", "minimum": 0, "maximum": 1 },
             "value_capture_max": { "type": "number", "minimum": 0, "maximum": 1 },
-            "preco_minimo": { "type": "number", "minimum": 0 },
-            "preco_recomendado": { "type": "number", "minimum": 0 },
-            "preco_maximo": { "type": "number", "minimum": 0 },
+            "precio_minimo": { "type": "number", "minimum": 0 },
+            "precio_recomendado": { "type": "number", "minimum": 0 },
+            "precio_maximo": { "type": "number", "minimum": 0 },
             "payback_months_min": { "type": ["number", "null"], "minimum": 0 },
             "payback_months_max": { "type": ["number", "null"], "minimum": 0 },
-            "explanation_pt_br": { "type": "string" }
+            "explanation_es": { "type": "string" }
           }
         },
         "market": {
@@ -128,14 +128,14 @@
               "type": "array",
               "items": { "type": "string", "minLength": 1 }
             },
-            "preco_minimo": { "type": "number", "minimum": 0 },
-            "preco_maximo": { "type": "number", "minimum": 0 },
+            "precio_minimo": { "type": "number", "minimum": 0 },
+            "precio_maximo": { "type": "number", "minimum": 0 },
             "fallback_applied": { "type": "boolean" },
-            "explanation_pt_br": { "type": "string" }
+            "explanation_es": { "type": "string" }
           }
         }
       }
     },
-    "guidance_pt_br": { "type": "string" }
+    "guidance_es": { "type": "string" }
   }
 }

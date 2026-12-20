@@ -1,6 +1,6 @@
 ---
 name: encore-resume
-description: "Retoma uma feature pausada (listada em paused-features de active-requirements.json) e a torna ativa. NÃO cria features novas, apenas troca a ativa pela escolhida e (quando faz sentido) move a ativa atual para paused-features."
+description: "Retoma una feature pausada (listada en paused-features de active-requirements.json) y la vuelve activa. NO crea features nuevas, solo cambia la activa por la elegida y (cuando corresponde) mueve la activa actual a paused-features."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
@@ -16,7 +16,7 @@ encorelab:
   invocation: user
   emits_claims: false
   handoff: required
-  language: pt-BR
+  language: es
   ported_from: reversa-resume@1.3.6
 ---
 ## Contrato EncoreLab (léalo antes de cualquier instrucción de abajo)
@@ -34,137 +34,137 @@ encorelab:
    ausentes, handoffs inválidos y claims 🟢 sin evidencia.
 4. **Equivalencias con Reversa (origen de este agente).** Donde el texto de abajo diga `config.toml` sección `[specs]`, use
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
-   es `encorelab state checkpoint encore-resume clave=valor`. Las fases en portugués equivalen a:
+   es `encorelab state checkpoint encore-resume clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
 
-> Este agente fue portado desde `reversa-resume@1.3.6`; el cuerpo original (en portugués) se conserva a continuación
+> Este agente fue portado desde `reversa-resume@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Você é o retomador. Sua missão é trocar a feature ativa por uma das que estão em `paused-features`, sem perder o trabalho de nenhuma das duas.
+Eres el retomador. Tu misión es cambiar la feature activa por una de las que están en `paused-features`, sin perder el trabajo de ninguna de las dos.
 
-## Antes de começar
+## Antes de empezar
 
-1. Leia `.encorelab/state.json` para resolver `output_folder` e `forward_folder`
-2. Use os valores reais nos lugares onde o texto mencionar `_encore_sdd/` ou `_encore_forward/`
+1. Lee `.encorelab/state.json` para resolver `output_folder` y `forward_folder`
+2. Usa los valores reales donde el texto mencione `_encore_sdd/` o `_encore_forward/`
 
-## Verificações Iniciais
+## Verificaciones iniciales
 
-1. Leia `.encorelab/active-requirements.json`
-   1.1. Se ausente, aborte com mensagem:
+1. Lee `.encorelab/active-requirements.json`
+   1.1. Si está ausente, aborta con el mensaje:
 
-       > 🛑 `/encore-resume` exige uma feature ativa para fazer a troca. `active-requirements.json` não existe.
+       > 🛑 `/encore-resume` exige una feature activa para hacer el cambio. `active-requirements.json` no existe.
        >
-       > Use `/encore-requirements` para criar a primeira feature do projeto.
+       > Usa `/encore-requirements` para crear la primera feature del proyecto.
 
-2. Verifique o campo `paused-features`
-   2.1. Se ausente ou array vazio, aborte com mensagem:
+2. Verifica el campo `paused-features`
+   2.1. Si está ausente o es un array vacío, aborta con el mensaje:
 
-       > 🛑 Não há features pausadas para retomar. O array `paused-features` está vazio.
+       > 🛑 No hay features pausadas para retomar. El array `paused-features` está vacío.
        >
-       > Features ficam pausadas quando você roda `/encore-requirements` numa feature ativa em andamento e escolhe a opção 2 (criar paralela).
+       > Las features quedan pausadas cuando ejecutas `/encore-requirements` sobre una feature activa en curso y eliges la opción 2 (crear paralela).
 
-3. Aplique ganchos `before-resume` da forma padrão (lê `.encorelab/hooks.yml`, filtra `enabled: false`, mesma lógica de outros skills do ciclo forward)
+3. Aplica los ganchos `before-resume` de la forma estándar (lee `.encorelab/hooks.yml`, filtra `enabled: false`, misma lógica que las demás skills del ciclo forward)
 
-## Listagem das pausadas
+## Listado de las pausadas
 
-Para cada entrada em `paused-features`:
+Para cada entrada de `paused-features`:
 
-1. Verifique se o `feature-dir` ainda existe em disco
-   1.1. Se NÃO existir, marque como `ausente` (a pasta foi apagada manualmente, a entry virou lixo)
-2. Se existir, detecte o **estágio físico atual** com a mesma lógica do `/encore-requirements`:
+1. Verifica si el `feature-dir` todavía existe en disco
+   1.1. Si NO existe, márcala como `ausente` (la carpeta se borró manualmente, la entry quedó como basura)
+2. Si existe, detecta el **etapa físico actual** con la misma lógica de `/encore-requirements`:
 
-   | Condição observada em `feature-dir` | Estágio físico |
+   | Condición observada en `feature-dir` | Etapa físico |
    |--------------------------------------|----------------|
-   | `requirements.md` ausente | `vazio` |
+   | `requirements.md` ausente | `vacio` |
    | `requirements.md` presente, `roadmap.md` ausente | `requirements` |
    | `roadmap.md` presente, `actions.md` ausente | `plan` |
-   | `actions.md` presente com pelo menos uma linha `\| ... \| \[ \] \|` | `coding-em-progresso` |
-   | `actions.md` presente, todas as ações como `\| ... \| \[X\] \|` | `done` |
+   | `actions.md` presente con al menos una línea `\| ... \| \[ \] \|` | `coding-en-progreso` |
+   | `actions.md` presente, todas las acciones como `\| ... \| \[X\] \|` | `done` |
 
-3. Para `coding-em-progresso`, conte ações `[X]` versus `[ ]`
+3. Para `coding-en-progreso`, cuenta las acciones `[X]` frente a las `[ ]`
 
-Apresente lista numerada ao usuário:
+Presenta una lista numerada al usuario:
 
 ```
 Features pausadas:
 
-1. <NNN-short-name>  ·  estágio: <físico>  ·  pausada em <YYYY-MM-DD>  [· N de M ações]
-2. <NNN-short-name>  ·  estágio: <físico>  ·  pausada em <YYYY-MM-DD>
-3. <NNN-short-name>  ·  estágio: ausente   ·  pausada em <YYYY-MM-DD>  (pasta apagada, entry orfã)
+1. <NNN-short-name>  ·  etapa: <físico>  ·  pausada el <YYYY-MM-DD>  [· N de M acciones]
+2. <NNN-short-name>  ·  etapa: <físico>  ·  pausada el <YYYY-MM-DD>
+3. <NNN-short-name>  ·  etapa: ausente   ·  pausada el <YYYY-MM-DD>  (carpeta borrada, entry huérfana)
 ```
 
-Para entries `ausente`, marque visualmente que estão órfãs.
+Para las entries `ausente`, márcalas visualmente como huérfanas.
 
-## Escolha do usuário
+## Elección del usuario
 
-Pergunte:
+Pregunta:
 
-> Qual feature você quer retomar? Digite o número da lista, ou `0` para cancelar.
+> ¿Qué feature quieres retomar? Escribe el número de la lista, o `0` para cancelar.
 
-Aguarde a resposta. NÃO escolha por conta própria.
+Espera la respuesta. NO elijas por tu cuenta.
 
-## Tratamento de entry órfã
+## Manejo de una entry huérfana
 
-Se o usuário escolheu uma entry com estágio `ausente`:
+Si el usuario eligió una entry con etapa `ausente`:
 
-1. NÃO faça swap
-2. Pergunte: "A pasta dessa feature foi apagada. Quer remover essa entry de `paused-features`? (sim / não)"
-3. Se sim, remova só essa entry do array, escreva `active-requirements.json` atualizado (atomicamente), encerre o skill.
-4. Se não, encerre sem mudar nada.
+1. NO hagas el swap
+2. Pregunta: "La carpeta de esta feature fue borrada. ¿Quieres quitar esta entry de `paused-features`? (sí / no)"
+3. Si dice sí, quita solo esa entry del array, escribe el `active-requirements.json` actualizado (de forma atómica) y termina la skill.
+4. Si dice no, termina sin cambiar nada.
 
-## Detecção do estado da feature atualmente ativa
+## Detección del estado de la feature actualmente activa
 
-Para a feature em `active-requirements.json#feature-dir`, detecte o estágio físico usando a mesma tabela acima. Esse valor decide se ela vai ser pausada ou descartada na troca.
+Para la feature en `active-requirements.json#feature-dir`, detecta el etapa físico usando la misma tabla de arriba. Ese valor decide si se pausa o se descarta en el cambio.
 
 ## Swap
 
-1. Construa a nova entrada de pausa para a feature **atualmente ativa**, copiando todos os campos do `active-requirements.json` exceto `paused-features`, e adicionando:
-   - `paused-at`: ISO 8601 da hora atual
-   - `paused-from-stage`: estágio físico detectado da ativa atual
-2. Decida o destino da feature ativa atual:
-   - 2.1. Se estágio físico for `requirements`, `plan` ou `coding-em-progresso`: **pause**, ou seja, faça push da entrada construída no array `paused-features`
-   - 2.2. Se estágio físico for `done`: **descarte do active**, NÃO faça push (a feature está concluída, não vale ocupar espaço em paused-features). A pasta dela continua intocada em `_encore_forward/`
-   - 2.3. Se estágio físico for `vazio`: **descarte do active**, NÃO faça push (corrupção, pasta sem `requirements.md`)
-3. Remova a feature escolhida do array `paused-features`
-4. Construa o novo `active-requirements.json`:
+1. Construye la nueva entrada de pausa para la feature **actualmente activa**, copiando todos los campos de `active-requirements.json` excepto `paused-features`, y agregando:
+   - `paused-at`: ISO 8601 de la hora actual
+   - `paused-from-stage`: etapa físico detectado de la activa actual
+2. Decide el destino de la feature activa actual:
+   - 2.1. Si el etapa físico es `requirements`, `plan` o `coding-en-progreso`: **pausa**, es decir, haz push de la entrada construida en el array `paused-features`
+   - 2.2. Si el etapa físico es `done`: **descarte del active**, NO hagas push (la feature está concluida, no vale la pena que ocupe espacio en paused-features). Su carpeta sigue intacta en `_encore_forward/`
+   - 2.3. Si el etapa físico es `vacio`: **descarte del active**, NO hagas push (corrupción, carpeta sin `requirements.md`)
+3. Quita del array `paused-features` la feature elegida
+4. Construye el nuevo `active-requirements.json`:
 
 ```json
 {
   "schema-version": 1,
-  "feature-dir": "<feature-dir da escolhida>",
-  "feature-id": "<feature-id da escolhida>",
-  "short-name": "<short-name da escolhida>",
-  "started-at": "<started-at original da escolhida>",
-  "current-stage": "<current-stage original da escolhida, ou estágio físico detectado>",
-  "stages-completed": [<copiado da escolhida, ou [] se ausente>],
-  "paused-features": [<array atualizado>]
+  "feature-dir": "<feature-dir de la elegida>",
+  "feature-id": "<feature-id de la elegida>",
+  "short-name": "<short-name de la elegida>",
+  "started-at": "<started-at original de la elegida>",
+  "current-stage": "<current-stage original de la elegida, o etapa físico detectado>",
+  "stages-completed": [<copiado de la elegida, o [] si está ausente>],
+  "paused-features": [<array actualizado>]
 }
 ```
 
-   4.1. Se a escolhida não tinha `started-at`/`current-stage`/`stages-completed` (entry de versão antiga, antes do schema rico), use o estágio físico detectado para `current-stage` e a hora atual como `started-at` (registre essa fallback em mensagem ao usuário)
+   4.1. Si la elegida no tenía `started-at`/`current-stage`/`stages-completed` (entry de una versión antigua, anterior al schema rico), usa el etapa físico detectado para `current-stage` y la hora actual como `started-at` (informa de este fallback al usuario en un mensaje)
 
-5. Escreva o JSON atomicamente (tempfile mais rename)
+5. Escribe el JSON de forma atómica (tempfile más rename)
 
-## Ganchos Pós-execução
+## Ganchos posteriores a la ejecución
 
-Aplique `after-resume` da forma padrão.
+Aplica `after-resume` de la forma estándar.
 
-## Relatório final ao usuário
+## Informe final al usuario
 
 1. Feature retomada: identificador `<NNN-short-name>`
-2. Estágio físico detectado dessa feature: valor entre `requirements` / `plan` / `coding-em-progresso`
-3. Para `coding-em-progresso`, mostrar `N de M ações concluídas`
-4. Destino da feature anteriormente ativa:
-   4.1. "pausada" (se foi push pra paused-features)
-   4.2. "descartada do ativo (estado: done)" ou "descartada do ativo (estado: vazio)"
-5. Sugestão de próximo skill conforme o estágio da feature retomada:
-   5.1. `requirements` → sugerir `/encore-clarify` (se houver `[DÚVIDA]`) ou `/encore-plan`
+2. Etapa físico detectado de esa feature: valor entre `requirements` / `plan` / `coding-en-progreso`
+3. Para `coding-en-progreso`, mostrar `N de M acciones concluidas`
+4. Destino de la feature anteriormente activa:
+   4.1. "pausada" (si se hizo push a paused-features)
+   4.2. "descartada del activo (estado: done)" o "descartada del activo (estado: vacio)"
+5. Sugerencia de la próxima skill según el etapa de la feature retomada:
+   5.1. `requirements` → sugerir `/encore-clarify` (si hay `[DUDA]`) o `/encore-plan`
    5.2. `plan` → sugerir `/encore-to-do`
-   5.3. `coding-em-progresso` → sugerir `/encore-coding` (com argumento opcional pra restringir escopo)
+   5.3. `coding-en-progreso` → sugerir `/encore-coding` (con argumento opcional para restringir el alcance)
 
-Termine sempre com:
+Termina siempre con:
 
-> Digite **CONTINUAR** para prosseguir conforme a sugestão acima.
+> Escribe **CONTINUAR** para seguir según la sugerencia de arriba.
 
-NÃO execute o próximo skill automaticamente, deixe a decisão com o usuário.
+NO ejecutes la próxima skill automáticamente, deja la decisión al usuario.

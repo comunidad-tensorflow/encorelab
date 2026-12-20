@@ -1,54 +1,56 @@
-Report and repair drift between this project's Impeccable artifacts and what the installed version reads: PRODUCT.md, DESIGN.md and its `.impeccable/design.json` sidecar, `.impeccable/config.json`, persisted surface briefs, and the design hook.
+<!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
 
-This is maintenance, not design. Do not redesign anything, do not open files outside the ones the report names, and do not run any other command as a side effect.
+Informa y repara el desfase entre los artefactos de Impeccable de este proyecto y lo que lee la versión instalada: PRODUCT.md, DESIGN.md y su sidecar `.impeccable/design.json`, `.impeccable/config.json`, los surface briefs persistidos y el design hook.
 
-## What this owns, and what it does not
+Esto es mantenimiento, no diseño. No rediseñes nada, no abras archivos fuera de los que nombra el informe y no ejecutes ningún otro comando como efecto secundario.
 
-Three kinds of drift travel under "out of date". Keep them apart:
+## Qué le corresponde y qué no
 
-- **Tool version.** The installed skill is older than the published one. `impeccable context` reports that at boot as `UPDATE_AVAILABLE` and `npx impeccable update` fixes it. Not this command's job.
-- **Schema drift.** An artifact was written by an older Impeccable: fields nothing reads, fields now expected, files in retired locations. Mechanical, and this command repairs most of it.
-- **Truth drift.** The code moved on and the document no longer describes it. No file comparison settles this. `document` owns DESIGN.md, `init` owns PRODUCT.md, and this command's job is to hand them a specific gap rather than a vague suspicion.
+Tres tipos de desfase viajan bajo el rótulo "desactualizado". Mantenlos separados:
 
-## Step 1: Run the pass
+- **Versión de la herramienta.** La skill instalada es más antigua que la publicada. `impeccable context` lo informa al arrancar como `UPDATE_AVAILABLE` y `npx impeccable update` lo corrige. No es trabajo de este comando.
+- **Desfase de schema.** Un artefacto fue escrito por una versión anterior de Impeccable: campos que nada lee, campos que ahora se esperan, archivos en ubicaciones retiradas. Es mecánico, y este comando repara la mayor parte.
+- **Desfase de verdad.** El código avanzó y el documento ya no lo describe. Ninguna comparación de archivos lo resuelve. `document` es dueño de DESIGN.md, `init` es dueño de PRODUCT.md, y el trabajo de este comando es entregarles una brecha concreta en lugar de una sospecha vaga.
+
+## Paso 1: Ejecuta la pasada
 
 ```
 .claude/skills/impeccable/scripts/impeccable doctor --json
 ```
 
-Add `--target <path>` when the user named a workspace, file, or route in a monorepo. Without it the report describes the repo root, and in a monorepo that is often the wrong project.
+Agrega `--target <path>` cuando el usuario haya nombrado un workspace, archivo o ruta en un monorepo. Sin él, el informe describe la raíz del repo, y en un monorepo ese suele ser el proyecto equivocado.
 
-The output carries `findings` (each with `id`, `artifact`, `path`, `severity`, `summary`, `fix`) and, in a monorepo, `workspaces` with each app's product and design resolution. `ruleRegistryAvailable: false` means ignored rule ids could not be validated; say so rather than implying that list is clean.
+La salida trae `findings` (cada uno con `id`, `artifact`, `path`, `severity`, `summary`, `fix`) y, en un monorepo, `workspaces` con la resolución de producto y de diseño de cada app. `ruleRegistryAvailable: false` significa que los ids de reglas ignoradas no se pudieron validar; dilo en lugar de insinuar que esa lista está limpia.
 
-An empty `findings` array is the good outcome. Say so in one line and stop.
+Un array `findings` vacío es el buen resultado. Dilo en una línea y detente.
 
-## Step 2: Act by severity
+## Paso 2: Actúa según la severidad
 
-The severity says what should happen, not how bad it is.
+La severidad dice qué debe ocurrir, no qué tan grave es.
 
-- **`auto`** carries no decision. Run `.claude/skills/impeccable/scripts/impeccable doctor --fix` once to apply these, then report what it moved in one line. Do not ask permission first, and do not ask about them afterward.
-- **`mention`** needs the user to know but not to decide anything now. State each one in a sentence with its offered fix.
-- **`route`** needs a specific command. Name the command and the gap it would close. Run it only if the user asks in this turn; `init` and `document` are conversations, not repairs you perform unattended.
+- **`auto`** no conlleva ninguna decisión. Ejecuta `.claude/skills/impeccable/scripts/impeccable doctor --fix` una vez para aplicarlos, y luego informa en una línea qué movió. No pidas permiso antes ni preguntes por ellos después.
+- **`mention`** requiere que el usuario lo sepa, pero que no decida nada ahora. Enuncia cada uno en una frase con su corrección ofrecida.
+- **`route`** requiere un comando específico. Nombra el comando y la brecha que cerraría. Ejecútalo solo si el usuario lo pide en este turno; `init` y `document` son conversaciones, no reparaciones que se hacen sin supervisión.
 
-Report all three groups in one pass. Findings are not errors and the command does not fail on them.
+Informa los tres grupos en una sola pasada. Los hallazgos no son errores y el comando no falla por ellos.
 
-## Step 3: Deprecated fields are binding
+## Paso 3: Los campos deprecados son vinculantes
 
-A finding that reports a deprecated field (`## Register` is the current one) is not a style note. Treat that field as absent for every decision from here on, whatever value it holds, and offer to delete the section. Preserving it "just in case" is how a retired axis keeps steering current output.
+Un hallazgo que informa un campo deprecado (`## Register` es el actual) no es una nota de estilo. Trata ese campo como ausente para toda decisión a partir de ahora, sea cual sea su valor, y ofrece eliminar la sección. Conservarlo "por si acaso" es la forma en que un eje retirado sigue dirigiendo la salida actual.
 
-## Step 4: Do not overclaim on truth drift
+## Paso 4: No exageres con el desfase de verdad
 
-`design-md-drift` counts commits to the visual source directories since DESIGN.md was last edited. A commit count is not a contradiction. Report the number, say what it measures, and if the user wants to know whether the document is actually wrong, read DESIGN.md against the current tokens and components and answer from that. Never assert that DESIGN.md is stale because the number is large.
+`design-md-drift` cuenta los commits a los directorios de código visual desde la última edición de DESIGN.md. Un conteo de commits no es una contradicción. Informa el número, di qué mide y, si el usuario quiere saber si el documento realmente está equivocado, lee DESIGN.md contra los tokens y componentes actuales y responde a partir de eso. Nunca afirmes que DESIGN.md está obsoleto porque el número sea grande.
 
-The same restraint applies to `workspace-context-inherited`. Inheritance is a designed behavior. Whether one product record truthfully describes several apps is a question for the user, not a defect to fix.
+La misma contención aplica a `workspace-context-inherited`. La herencia es un comportamiento diseñado. Si un único registro de producto describe con veracidad varias apps es una pregunta para el usuario, no un defecto por corregir.
 
-## Monorepo notes
+## Notas sobre monorepos
 
-- `workspace-platform-native-evidence` is the finding that matters most here: a workspace carrying native build files while inheriting a root record that resolves to web gets web guidance for its whole life and never loads [ios.md](ios.md) or [android.md](android.md). The repair is a child PRODUCT.md in that workspace, because one inherited record cannot hold two platforms.
-- `config-project-roots-match-nothing` means every `projectRoots` glob missed, so the repo root is silently standing in as the active project. A renamed workspace directory is the usual cause. Report the patterns and ask which directories they should name.
-- `config-invalid-build-path` and `config-build-path-unset` both concern one key, `buildPath` in `.impeccable/config.json` (or the gitignored `.impeccable/config.local.json`, which wins for that developer). It holds `comp` or `code` and sets whether new Persuade and Experience surfaces are built from a generated comp or straight in code; Operate and Read surfaces are code-led whatever it holds. An unread value does not fall back to the opposite path, so a project meaning `code` has been building comp-led; report the exact value. The unset finding fires only where a project has done direction work and never recorded a preference, and the offer belongs in it only when image generation exists in your tool surface. Without image generation there is nothing to choose and nothing to say.
-- Use the `workspaces` table to show the user which apps carry their own context, which inherit, and which have none, before proposing any change.
+- `workspace-platform-native-evidence` es el hallazgo que más importa aquí: un workspace que tiene archivos de build nativos pero hereda un registro raíz que resuelve a web recibe guía web durante toda su vida y nunca carga [ios.md](ios.md) ni [android.md](android.md). La reparación es un PRODUCT.md hijo en ese workspace, porque un registro heredado no puede contener dos plataformas.
+- `config-project-roots-match-nothing` significa que todos los globs de `projectRoots` fallaron, así que la raíz del repo está sustituyendo silenciosamente al proyecto activo. La causa habitual es un directorio de workspace renombrado. Informa los patrones y pregunta a qué directorios deberían apuntar.
+- `config-invalid-build-path` y `config-build-path-unset` conciernen a una misma clave, `buildPath` en `.impeccable/config.json` (o en el `.impeccable/config.local.json` ignorado por git, que prevalece para ese desarrollador). Contiene `comp` o `code` y define si las nuevas superficies Persuade y Experience se construyen a partir de un comp generado o directamente en código; las superficies Operate y Read se guían por código sea cual sea su valor. Un valor no leído no recurre al camino opuesto, así que un proyecto que quería `code` ha estado construyendo guiado por comp; informa el valor exacto. El hallazgo de "sin definir" se dispara solo cuando un proyecto ha hecho trabajo de dirección y nunca registró una preferencia, y la oferta corresponde ahí solo cuando existe generación de imágenes en tu conjunto de herramientas. Sin generación de imágenes no hay nada que elegir ni nada que decir.
+- Usa la tabla `workspaces` para mostrar al usuario qué apps tienen su propio contexto, cuáles heredan y cuáles no tienen ninguno, antes de proponer cualquier cambio.
 
-## Opting out of the boot check
+## Desactivar la verificación de arranque
 
-`impeccable context` reports the cheap subset of these findings at session start, throttled to once a week per project. Set `"stalenessCheck": false` in `.impeccable/config.json` to silence that, or `IMPECCABLE_NO_STALENESS_CHECK=1` for one session. This command still works with the check disabled, and that is the combination to suggest for a user who wants the report only when they ask for it.
+`impeccable context` informa el subconjunto barato de estos hallazgos al iniciar la sesión, limitado a una vez por semana por proyecto. Define `"stalenessCheck": false` en `.impeccable/config.json` para silenciarlo, o `IMPECCABLE_NO_STALENESS_CHECK=1` para una sola sesión. Este comando sigue funcionando con la verificación desactivada, y esa es la combinación que conviene sugerir a un usuario que quiere el informe solo cuando lo pide.

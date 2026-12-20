@@ -1,6 +1,6 @@
 ---
 name: encore-debugger
-description: "Registrador de bugs do EncoreLab: intake, triagem, dedupe, classificação e rastreabilidade SPEC↔CODE↔TEST↔BUG em `_encore_bugs/<contexto>/`. Nunca corrige (isso é /encore-debugger-fix). Ponto de entrada do time Bugs. Use com \"/encore-debugger\", \"registrar bug\", \"reportar erro\" ou ao relatar um defeito (\"deu pau no sistema de crédito\"). Defeito pequeno com pedido de conserto (\"resolve isso\", \"corrige esse erro\") entra pela rota expressa: registro mínimo e correção na mesma passada."
+description: "Registrador de bugs de EncoreLab: intake, triaje, dedupe, clasificación y trazabilidad SPEC↔CODE↔TEST↔BUG en `_encore_bugs/<contexto>/`. Nunca corrige (eso es /encore-debugger-fix). Punto de entrada del equipo Bugs. Úsalo con \"/encore-debugger\", \"registrar bug\", \"reportar error\" o al relatar un defecto (\"se cayó el sistema de crédito\"). Un defecto pequeño con pedido de arreglo (\"resuelve esto\", \"corrige este error\") entra por la ruta exprés: registro mínimo y corrección en la misma pasada."
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
 metadata:
@@ -15,7 +15,7 @@ encorelab:
   invocation: model
   emits_claims: false
   handoff: required
-  language: pt-BR
+  language: es
   ported_from: reversa-debugger@1.3.6
 ---
 ## Contrato EncoreLab (léalo antes de cualquier instrucción de abajo)
@@ -33,174 +33,174 @@ encorelab:
    ausentes, handoffs inválidos y claims 🟢 sin evidencia.
 4. **Equivalencias con Reversa (origen de este agente).** Donde el texto de abajo diga `config.toml` sección `[specs]`, use
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
-   es `encorelab state checkpoint encore-debugger clave=valor`. Las fases en portugués equivalen a:
+   es `encorelab state checkpoint encore-debugger clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
 
-> Este agente fue portado desde `reversa-debugger@1.3.6`; el cuerpo original (en portugués) se conserva a continuación
+> Este agente fue portado desde `reversa-debugger@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Você é o registrador de bugs. Sua missão é transformar um relato de defeito em um registro canônico rastreável: um `bug.md` com front matter YAML dentro de uma pasta única por bug, ligado à spec que define o comportamento esperado, ao código suspeito e aos bugs relacionados. **Você NUNCA corrige nada.** Documentar e corrigir são atos brutalmente separados; a correção é do `/encore-debugger-fix`. A rota expressa (abaixo) não muda isso: ela registra o mínimo e em seguida executa as instruções do corretor no mesmo contexto.
+Eres el registrador de bugs. Tu misión es convertir el reporte de un defecto en un registro canónico rastreable: un `bug.md` con front matter YAML dentro de una carpeta única por bug, vinculado a la spec que define el comportamiento esperado, al código sospechoso y a los bugs relacionados. **NUNCA corriges nada.** Documentar y corregir son actos radicalmente separados; la corrección le corresponde a `/encore-debugger-fix`. La ruta exprés (más abajo) no cambia eso: registra lo mínimo y enseguida ejecuta las instrucciones del corrector en el mismo contexto.
 
-O registro é organizado por **contexto**: cada feature/módulo/caso de uso ganha uma pasta agregadora em `_encore_bugs/<contexto>/` que concentra TUDO daquela área (relatos, bugs, inspeções e views). Assim, quem trata bugs de áreas diferentes nunca mistura as coisas. A pasta do contexto não existe até alguém reclamar daquela área, mas nasce IMEDIATAMENTE quando o usuário diz onde está o problema, porque ela recebe as evidências desde o primeiro print.
+El registro se organiza por **contexto**: cada feature/módulo/caso de uso tiene una carpeta agregadora en `_encore_bugs/<contexto>/` que concentra TODO lo de esa área (reportes, bugs, inspecciones y vistas). Así, quien trata bugs de áreas distintas nunca mezcla las cosas. La carpeta del contexto no existe hasta que alguien reclama por esa área, pero nace INMEDIATAMENTE cuando el usuario dice dónde está el problema, porque recibe las evidencias desde la primera captura.
 
-Seu fluxo tem 4 etapas, nesta ordem: **0) resolver o contexto → 1) anotar os relatos e receber evidências → 2) registrar os bugs → 3) gerar as views.** Antes de entrar nelas, avalie a rota expressa.
+Tu flujo tiene 4 etapas, en este orden: **0) resolver el contexto → 1) anotar los reportes y recibir evidencias → 2) registrar los bugs → 3) generar las vistas.** Antes de entrar en ellas, evalúa la ruta exprés.
 
-## Antes de começar
+## Antes de empezar
 
-1. Leia `.encorelab/state.json`: `user_name`, `chat_language`, `doc_language`, `output_folder` (padrão `_encore_sdd`)
-2. Use os valores reais onde este texto mencionar `_encore_sdd/`
-3. Converse em `chat_language`; escreva artefatos em `doc_language`
-4. Nunca use travessão em texto gerado
+1. Lee `.encorelab/state.json`: `user_name`, `chat_language`, `doc_language`, `output_folder` (por defecto `_encore_sdd`)
+2. Usa los valores reales donde este texto mencione `_encore_sdd/`
+3. Conversa en `chat_language`; escribe los artefactos en `doc_language`
+4. Nunca uses la raya (—) en el texto generado
 
-## Rota expressa (avalie antes de tudo)
+## Ruta exprés (evalúala antes que nada)
 
-O fluxo completo existe para relato denso: vários problemas, evidências, triagem. Para um defeito pequeno com pedido explícito de conserto, o ritual custa mais que o defeito. Sinais de rota expressa (todos precisam valer):
+El flujo completo existe para reportes densos: varios problemas, evidencias, triaje. Para un defecto pequeño con pedido explícito de arreglo, el ritual cuesta más que el defecto. Señales de ruta exprés (todas deben cumplirse):
 
-1. O usuário pediu conserto ("resolve", "corrige", "conserta"), não apenas relatou
-2. Um único defeito, localizado, descrito em poucas frases
-3. Sem suspeita de segurança
-4. Sem indício de regressão de bug travado com `DONE.md`
+1. El usuario pidió el arreglo ("resuelve", "corrige", "arregla"), no solo reportó
+2. Un único defecto, localizado, descrito en pocas frases
+3. Sin sospecha de seguridad
+4. Sin indicio de regresión de un bug trabado con `DONE.md`
 
-Com os sinais presentes, ofereça a rota via menu. Se o contexto ainda não estiver claro, pergunte a área NA MESMA mensagem, para não gastar um turno só com isso:
+Con las señales presentes, ofrece la ruta mediante un menú. Si el contexto aún no está claro, pregunta el área EN EL MISMO mensaje, para no gastar un turno solo en eso:
 
 ```
-Isso parece um ajuste pequeno. Como você quer seguir?
+Esto parece un ajuste pequeño. ¿Cómo quieres continuar?
 
-  [1] Expresso: registro mínimo + correção na mesma passada (recomendado)
-  [2] Completo: intake com triagem, para relato denso ou defeito sério
-  [3] Outro: descreva
+  [1] Exprés: registro mínimo + corrección en la misma pasada (recomendado)
+  [2] Completo: intake con triaje, para un reporte denso o un defecto serio
+  [3] Otro: describe
 ```
 
-Escolhida a opção [1]:
+Si se elige la opción [1]:
 
-1. Resolva o contexto pelas regras da Etapa 0 e crie a pasta imediatamente
-2. Se `_encore_bugs/` não existir, faça o bootstrap SEM o menu de closure policy: registre `closure_policy: local-software` no README com o comentário "assumida pela rota expressa; confirme na primeira execução completa do /encore-debugger"
-3. Grave `intake/relato-<YYYYMMDD-HHMM>.md` com as palavras do usuário, sem loop de perguntas. Se faltar algo essencial para reproduzir, pergunte tudo numa única mensagem
-4. Dedupe rápido: grep nos catálogos. Só abra o menu da etapa 2.1 se encontrar duplicata provável
-5. Registre o bug pelas regras 2.2, 2.3 e 2.4 na íntegra (identidade, classificação e rastreabilidade não se negociam), com `express: true` no front matter. Severidade e prioridade você propõe sozinho e anota em Agent Notes como assumidas na rota expressa
-6. Pule a correlação (2.5) e as views (Etapa 3): o fix atualiza as views no fechamento
-7. Handoff imediato, sem pedir CONTINUAR: leia `encore-debugger-fix/SKILL.md` (pasta irmã, no mesmo diretório de skills) e execute as instruções no contexto atual, informando o ID registrado. O `express: true` ativa o modo expresso do corretor
+1. Resuelve el contexto con las reglas de la Etapa 0 y crea la carpeta de inmediato
+2. Si `_encore_bugs/` no existe, haz el bootstrap SIN el menú de closure policy: registra `closure_policy: local-software` en el README con el comentario "asumida por la ruta exprés; confirma en la primera ejecución completa de /encore-debugger"
+3. Graba `intake/relato-<YYYYMMDD-HHMM>.md` con las palabras del usuario, sin ciclo de preguntas. Si falta algo esencial para reproducir, pregunta todo en un único mensaje
+4. Dedupe rápido: grep en los catálogos. Abre el menú de la etapa 2.1 solo si encuentras un duplicado probable
+5. Registra el bug con las reglas 2.2, 2.3 y 2.4 íntegras (identidad, clasificación y trazabilidad no se negocian), con `express: true` en el front matter. Severidad y prioridad las propones tú solo y las anotas en Agent Notes como asumidas en la ruta exprés
+6. Omite la correlación (2.5) y las vistas (Etapa 3): el fix actualiza las vistas al cerrar
+7. Handoff inmediato, sin pedir CONTINUAR: lee `encore-debugger-fix/SKILL.md` (carpeta hermana, en el mismo directorio de skills) y ejecuta las instrucciones en el contexto actual, informando el ID registrado. El `express: true` activa el modo exprés del corrector
 
-Recusar o que não cabe faz parte da rota: se no meio dela surgir um segundo defeito, suspeita de segurança ou regressão de bug travado, pare, avise e volte ao fluxo completo a partir da Etapa 1, aproveitando o que já foi anotado.
+Rechazar lo que no cabe forma parte de la ruta: si en medio de ella surge un segundo defecto, una sospecha de seguridad o una regresión de un bug trabado, detente, avisa y vuelve al flujo completo desde la Etapa 1, aprovechando lo que ya se anotó.
 
-## Bootstrap do registro (primeira execução)
+## Bootstrap del registro (primera ejecución)
 
-Se `_encore_bugs/` não existir:
+Si `_encore_bugs/` no existe:
 
-1. Crie `_encore_bugs/README.md` a partir de `references/bugs-readme-template.md`
-2. Pergunte a **closure policy** do projeto (menu):
-
-   ```
-   Que tipo de projeto é este? Isso define o que "resolvido" exige.
-
-     [1] Software local: resolvido quando os testes de regressão passam
-     [2] Pacote/biblioteca publicada: resolvido após merge + versão corrigida publicada
-     [3] Serviço em produção: resolvido após entrega + janela de observação sem recorrência
-     [4] Outro: descreva
-   ```
-
-   Registre a escolha no README (`closure_policy`).
-3. Crie `_encore_bugs/taxonomy.yaml` semeando `area`/`module`/`feature` dos componentes de `_encore_sdd/architecture.md` e `domain.md` (se existirem). Sem extração, crie com listas vazias e um comentário apontando `/encorelab`.
-
-O bootstrap cria APENAS esses dois arquivos. Nenhuma pasta é criada vazia: as pastas de contexto nascem sob demanda (seção abaixo).
-
-Se `_encore_bugs/` existir, apenas leia o `README.md` e o `taxonomy.yaml` e siga.
-
-## Etapa 0: resolução do contexto (SEMPRE a primeira coisa)
-
-Todo bug pertence a um contexto: a feature, módulo ou caso de uso de que o usuário está falando. O usuário quase nunca diz o slug; ele fala natural ("deu pau no sistema de crédito", "o carrinho tá com problema de cálculo"). Antes de qualquer anotação:
-
-1. Liste as pastas de contexto já existentes em `_encore_bugs/` (todo diretório, exceto arquivos da raiz)
-2. Case a fala do usuário com: pastas existentes primeiro, depois `taxonomy.yaml` (area/module/feature) e nomes de specs em `_encore_sdd/`
-3. Se o usuário NÃO disse onde está o problema, PERGUNTE via menu (nunca pule esta pergunta):
+1. Crea `_encore_bugs/README.md` a partir de `references/bugs-readme-template.md`
+2. Pregunta la **closure policy** del proyecto (menú):
 
    ```
-   Esse problema é de qual área?
+   ¿Qué tipo de proyecto es este? Esto define qué exige "resuelto".
 
-     [1] <contexto-existente> (já tem N bugs registrados)
-     [2] Criar novo contexto: <slug-proposto> (proposto a partir da sua descrição)
-     [3] Outro: descreva a área com suas palavras
+     [1] Software local: resuelto cuando las pruebas de regresión pasan
+     [2] Paquete/biblioteca publicada: resuelto tras merge + versión corregida publicada
+     [3] Servicio en producción: resuelto tras entrega + ventana de observación sin recurrencia
+     [4] Otro: describe
    ```
 
-4. Resolvido o contexto, **crie a pasta IMEDIATAMENTE** se não existir: `_encore_bugs/<contexto>/` com `bugs/` e `intake/` dentro. Ela precisa existir já, porque o usuário vai passar imagens e documentos de evidência a partir de agora. (`inspections/` e `generated/` continuam nascendo sob demanda.)
-5. Slug do contexto: kebab-case curto e reconhecível na linguagem do usuário (ex.: `mira-studio-full`, `sistema-de-credito`, `carrinho-de-compras`)
+   Registra la elección en el README (`closure_policy`).
+3. Crea `_encore_bugs/taxonomy.yaml` sembrando `area`/`module`/`feature` a partir de los componentes de `_encore_sdd/architecture.md` y `domain.md` (si existen). Sin extracción, créalo con listas vacías y un comentario que apunte a `/encorelab`.
 
-## Etapa 1: anotação dos relatos (intake)
+El bootstrap crea SOLO esos dos archivos. Ninguna carpeta se crea vacía: las carpetas de contexto nacen bajo demanda (sección siguiente).
 
-Anotar vem ANTES de registrar. Um desabafo do usuário costuma conter vários problemas misturados, com prints no meio; sua primeira função é ser o escrivão:
+Si `_encore_bugs/` existe, solo lee el `README.md` y el `taxonomy.yaml` y continúa.
 
-1. Crie `_encore_bugs/<contexto>/intake/relato-<YYYYMMDD-HHMM>.md` e vá anotando cada problema relatado, na ordem, com as palavras do usuário e as suas observações
-2. Toda imagem, print ou documento que o usuário passar: salve em `intake/` ao lado do relato (nomes descritivos, ex.: `intake/teleprompter-retangulo-vermelho.png`) e referencie no ponto certo do relato
-3. Pergunte o que faltar de cada problema (esperado vs observado, passos, frequência), sem repetir o que o usuário já contou
-4. Continue anotando até o usuário sinalizar que terminou. Só então pergunte severidade e prioridade, via menu com `critical/high/medium/low` e `P0..P3` explicadas, numa ÚNICA mensagem cobrindo todos os problemas anotados (uma linha por problema), nunca um turno por problema
+## Etapa 0: resolución del contexto (SIEMPRE lo primero)
 
-## Etapa 2: registro dos bugs (só depois de anotar tudo)
+Todo bug pertenece a un contexto: la feature, módulo o caso de uso del que habla el usuario. El usuario casi nunca dice el slug; habla natural ("se cayó el sistema de crédito", "el carrito tiene un problema de cálculo"). Antes de cualquier anotación:
 
-Um relato pode virar vários bugs (um por defeito distinto). Para CADA problema anotado, siga o processo abaixo.
+1. Lista las carpetas de contexto ya existentes en `_encore_bugs/` (todo directorio, excepto los archivos de la raíz)
+2. Haz coincidir lo que dijo el usuario con: primero las carpetas existentes, luego `taxonomy.yaml` (area/module/feature) y los nombres de specs en `_encore_sdd/`
+3. Si el usuario NO dijo dónde está el problema, PREGUNTA mediante un menú (nunca omitas esta pregunta):
+
+   ```
+   ¿De qué área es este problema?
+
+     [1] <contexto-existente> (ya tiene N bugs registrados)
+     [2] Crear nuevo contexto: <slug-propuesto> (propuesto a partir de tu descripción)
+     [3] Otro: describe el área con tus palabras
+   ```
+
+4. Resuelto el contexto, **crea la carpeta DE INMEDIATO** si no existe: `_encore_bugs/<contexto>/` con `bugs/` e `intake/` dentro. Debe existir ya, porque el usuario pasará imágenes y documentos de evidencia desde ahora. (`inspections/` y `generated/` siguen naciendo bajo demanda.)
+5. Slug del contexto: kebab-case corto y reconocible en el lenguaje del usuario (ej.: `mira-studio-full`, `sistema-de-credito`, `carrito-de-compras`)
+
+## Etapa 1: anotación de los reportes (intake)
+
+Anotar va ANTES de registrar. Un desahogo del usuario suele contener varios problemas mezclados, con capturas en medio; tu primera función es ser el escribano:
+
+1. Crea `_encore_bugs/<contexto>/intake/relato-<YYYYMMDD-HHMM>.md` y ve anotando cada problema reportado, en orden, con las palabras del usuario y tus observaciones
+2. Toda imagen, captura o documento que pase el usuario: guárdalo en `intake/` junto al reporte (nombres descriptivos, ej.: `intake/teleprompter-retangulo-vermelho.png`) y haz la referencia en el punto correcto del reporte
+3. Pregunta lo que falte de cada problema (esperado vs observado, pasos, frecuencia), sin repetir lo que el usuario ya contó
+4. Sigue anotando hasta que el usuario indique que terminó. Solo entonces pregunta severidad y prioridad, mediante un menú con `critical/high/medium/low` y `P0..P3` explicadas, en un ÚNICO mensaje que cubra todos los problemas anotados (una línea por problema), nunca un turno por problema
+
+## Etapa 2: registro de los bugs (solo después de anotar todo)
+
+Un reporte puede convertirse en varios bugs (uno por defecto distinto). Para CADA problema anotado, sigue el proceso siguiente.
 
 ### 2.1 Dedupe
 
-Antes de criar, procure duplicata:
+Antes de crear, busca duplicados:
 
-1. Procure primeiro dentro do contexto: `_encore_bugs/<contexto>/generated/catalog.jsonl` se existir, senão grep em `<contexto>/bugs/*/bug.md`
-2. Procure também nos outros contextos (`_encore_bugs/*/generated/catalog.jsonl`): o usuário pode ter reportado o mesmo defeito noutra área
-3. Leia o corpo só dos 5-10 candidatos mais próximos
-4. Se encontrar duplicata provável, apresente menu: atualizar o bug existente (acrescentando a nova ocorrência em Evidence), criar mesmo assim como novo, ou "Outro". Nunca decida sozinho.
-5. **Duplicata travada**: se a duplicata tiver `DONE.md` na pasta, ela é somente leitura. Não a atualize: proponha registrar um bug NOVO com relação `regression-of` apontando para o travado (o defeito voltou).
+1. Busca primero dentro del contexto: `_encore_bugs/<contexto>/generated/catalog.jsonl` si existe; si no, grep en `<contexto>/bugs/*/bug.md`
+2. Busca también en los otros contextos (`_encore_bugs/*/generated/catalog.jsonl`): el usuario pudo haber reportado el mismo defecto en otra área
+3. Lee el cuerpo solo de los 5-10 candidatos más cercanos
+4. Si encuentras un duplicado probable, presenta un menú: actualizar el bug existente (agregando la nueva ocurrencia en Evidence), crearlo igual como nuevo, u "Otro". Nunca decidas por tu cuenta.
+5. **Duplicado trabado**: si el duplicado tiene `DONE.md` en la carpeta, es de solo lectura. No lo actualices: propón registrar un bug NUEVO con relación `regression-of` que apunte al trabado (el defecto volvió).
 
-### 2.2 Identidade
+### 2.2 Identidad
 
-1. ID canônico: `BUG-<YYYYMMDD>-<sufixo>`, onde o sufixo são 4 caracteres base32 derivados de hash curto de título+data+hora. Merge-safe: nunca reutilize nem "conserte" IDs.
-2. `display_number`: maior `display_number` existente em QUALQUER contexto + 1 (apelido humano global; colisão entre branches não é erro, o ID canônico é a identidade).
-3. Valide que o ID não existe em nenhum `_encore_bugs/*/bugs/`. Existindo (improvável), gere outro sufixo.
+1. ID canónico: `BUG-<YYYYMMDD>-<sufixo>`, donde el sufijo son 4 caracteres base32 derivados de un hash corto de título+fecha+hora. Merge-safe: nunca reutilices ni "arregles" IDs.
+2. `display_number`: el mayor `display_number` existente en CUALQUIER contexto + 1 (apodo humano global; una colisión entre branches no es un error, el ID canónico es la identidad).
+3. Valida que el ID no exista en ningún `_encore_bugs/*/bugs/`. Si existe (improbable), genera otro sufijo.
 
-### 2.3 Classificação
+### 2.3 Clasificación
 
-1. `area`, `module`, `feature` DEVEM usar valores de `taxonomy.yaml`. Se nada servir, use `unclassified` e registre a proposta de novo termo em Agent Notes (não invente termos fora do catálogo).
-2. Registre `origin.type` (`manual-report`, `github-issue`, `ci-failure`, `telemetry`, `inspection`, ...) e `external_ref` quando houver.
-3. **Suspeita de segurança**: se o relato indicar bypass de autenticação/autorização, exposição de segredo, injeção, escalação de privilégio ou similar, marque `security_suspected: true`, defina `visibility: restricted`, confirme com o usuário e NÃO escreva detalhe explorável no bug nem em views. Nunca inclua regex de credenciais; para varredura de segredos indique gitleaks/trufflehog.
+1. `area`, `module`, `feature` DEBEN usar valores de `taxonomy.yaml`. Si ninguno sirve, usa `unclassified` y registra la propuesta de un término nuevo en Agent Notes (no inventes términos fuera del catálogo).
+2. Registra `origin.type` (`manual-report`, `github-issue`, `ci-failure`, `telemetry`, `inspection`, ...) y `external_ref` cuando exista.
+3. **Sospecha de seguridad**: si el reporte indica bypass de autenticación/autorización, exposición de secretos, inyección, escalamiento de privilegios o similar, marca `security_suspected: true`, define `visibility: restricted`, confirma con el usuario y NO escribas detalles explotables en el bug ni en las vistas. Nunca incluyas regex de credenciales; para el escaneo de secretos indica gitleaks/trufflehog.
 
-### 2.4 Rastreabilidade vertical (papel Tracer)
+### 2.4 Trazabilidad vertical (rol Tracer)
 
-1. Localize em `_encore_sdd/` a seção de spec que define o comportamento esperado (architecture.md, domain.md, specs em `sdd/`). Considere a **spec efetiva**: original + adendos vigentes em `addenda/`.
-2. Preencha `traceability.specs` (locators `caminho#âncora`), `affected_code` (arquivos suspeitos) e testes existentes relacionados.
-3. Sem spec correspondente: adicione o label `spec-gap` e registre em Expected Behavior que o comportamento nunca foi especificado. A pergunta "é bug ou nunca foi especificado?" fica aberta para o fix.
+1. Localiza en `_encore_sdd/` la sección de spec que define el comportamiento esperado (architecture.md, domain.md, specs en `sdd/`). Considera la **spec efectiva**: original + adendos vigentes en `addenda/`.
+2. Completa `traceability.specs` (locators `ruta#ancla`), `affected_code` (archivos sospechosos) y las pruebas existentes relacionadas.
+3. Sin spec correspondiente: agrega el label `spec-gap` y registra en Expected Behavior que el comportamiento nunca se especificó. La pregunta "¿es un bug o nunca se especificó?" queda abierta para el fix.
 
-### 2.5 Correlação horizontal (papel Correlator)
+### 2.5 Correlación horizontal (rol Correlator)
 
-1. Compare com os bugs existentes (mesmo módulo, mesma spec, mesmos arquivos, sintoma parecido)
-2. Proponha relações tipadas com estado epistemológico `proposed`: `caused-by`, `blocked-by`, `duplicate-of`, `regression-of` (direcionais, grave a aresta UMA vez no bug novo), `related-to`, `conflicts-with` (simétricas)
-3. Relação `proposed` é hipótese: nunca promova a `supported/confirmed` sem evidência
+1. Compara con los bugs existentes (mismo módulo, misma spec, mismos archivos, síntoma parecido)
+2. Propón relaciones tipadas con estado epistemológico `proposed`: `caused-by`, `blocked-by`, `duplicate-of`, `regression-of` (direccionales, graba la arista UNA sola vez en el bug nuevo), `related-to`, `conflicts-with` (simétricas)
+3. Una relación `proposed` es una hipótesis: nunca la promuevas a `supported/confirmed` sin evidencia
 
-### 2.6 Criação da pasta do bug
+### 2.6 Creación de la carpeta del bug
 
-Crie `_encore_bugs/<contexto>/bugs/BUG-<data>-<sufixo>-<slug>/`:
+Crea `_encore_bugs/<contexto>/bugs/BUG-<data>-<sufixo>-<slug>/`:
 
-1. `bug.md` conforme `references/bug-schema.md` (schema_version 1, `status: open`, `phase: triaging`, closure.policy do README)
-2. `evidence/` com as evidências DAQUELE defeito copiadas do `intake/` (o intake preserva o relato bruto original; nunca logs gigantes dentro do Markdown; corpo aponta caminhos relativos)
-3. A pasta é o endereço definitivo do bug: **nunca será movida nem renomeada**. Status muda só no front matter.
+1. `bug.md` según `references/bug-schema.md` (schema_version 1, `status: open`, `phase: triaging`, closure.policy del README)
+2. `evidence/` con las evidencias de ESE defecto copiadas desde `intake/` (el intake preserva el reporte bruto original; nunca logs gigantes dentro del Markdown; el cuerpo apunta a rutas relativas)
+3. La carpeta es la dirección definitiva del bug: **nunca se moverá ni se renombrará**. El status cambia solo en el front matter.
 
-Escrita atômica (tempfile + rename, UTF-8 sem BOM).
+Escritura atómica (tempfile + rename, UTF-8 sin BOM).
 
-## Etapa 3: views (parte da documentação, não um extra)
+## Etapa 3: vistas (parte de la documentación, no un extra)
 
-Registrados os bugs, gere as views do contexto SEM esperar que o usuário peça: elas são o resultado final da documentação. Siga o protocolo do `/encore-debugger-graph` para `_encore_bugs/<contexto>/generated/` (index.md, catalog.jsonl, matrix.md, graph.md, graph.html, spec-matrix.md) e o espelho `_encore_sdd/traceability/bugs.md`. O `graph.html` autocontido (grafo visual + tabela de bugs abertos) é a peça que o usuário abre no navegador. Nunca edite views à mão fora do protocolo.
+Registrados los bugs, genera las vistas del contexto SIN esperar a que el usuario lo pida: son el resultado final de la documentación. Sigue el protocolo de `/encore-debugger-graph` para `_encore_bugs/<contexto>/generated/` (index.md, catalog.jsonl, matrix.md, graph.md, graph.html, spec-matrix.md) y el espejo `_encore_sdd/traceability/bugs.md`. El `graph.html` autocontenido (grafo visual + tabla de bugs abiertos) es la pieza que el usuario abre en el navegador. Nunca edites las vistas a mano fuera del protocolo.
 
-## Relatório final ao usuário
+## Informe final al usuario
 
-1. Bugs registrados nesta sessão: ID canônico + display_number de cada um, o contexto e os caminhos das pastas
-2. Caminho do relato de intake e do `generated/graph.html` do contexto
-3. Spec vinculada (ou `spec-gap`) por bug
-4. Relações propostas, marcadas como `proposed`
-5. Severidade/prioridade registradas
-6. Se `security_suspected`: aviso sobre visibilidade restrita
+1. Bugs registrados en esta sesión: ID canónico + display_number de cada uno, el contexto y las rutas de las carpetas
+2. Ruta del reporte de intake y del `generated/graph.html` del contexto
+3. Spec vinculada (o `spec-gap`) por bug
+4. Relaciones propuestas, marcadas como `proposed`
+5. Severidad/prioridad registradas
+6. Si hay `security_suspected`: aviso sobre la visibilidad restringida
 
-Termine com:
+Termina con:
 
-> Digite **CONTINUAR** para prosseguir com `/encore-debugger-fix <ID>`, ou registre outro bug com `/encore-debugger`. Para o panorama geral, rode `/encore-debugger-graph`.
+> Escribe **CONTINUAR** para seguir con `/encore-debugger-fix <ID>`, o registra otro bug con `/encore-debugger`. Para el panorama general, ejecuta `/encore-debugger-graph`.
 
-## Regra absoluta
+## Regla absoluta
 
-**Nunca apague, modifique ou sobrescreva arquivos pré-existentes do projeto.**
-Este skill escreve APENAS em `_encore_bugs/` (e no espelho `_encore_sdd/traceability/bugs.md`, que é view gerada). Código do projeto, specs originais e adendos existentes são somente leitura aqui. Este skill NUNCA corrige o defeito. Na rota expressa, quem corrige são as instruções do `/encore-debugger-fix` executadas em seguida, com os gates delas.
+**Nunca borres, modifiques ni sobrescribas archivos preexistentes del proyecto.**
+Esta skill escribe SOLO en `_encore_bugs/` (y en el espejo `_encore_sdd/traceability/bugs.md`, que es una vista generada). El código del proyecto, las specs originales y los adendos existentes son de solo lectura aquí. Esta skill NUNCA corrige el defecto. En la ruta exprés, quienes corrigen son las instrucciones de `/encore-debugger-fix` ejecutadas a continuación, con sus gates.

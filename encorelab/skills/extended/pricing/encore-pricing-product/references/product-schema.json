@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "encore-pricing-product-v1.0",
   "title": "EncoreLab Pricing Product",
-  "description": "Ponto de equilíbrio por modelo de venda de produto (licença perpétua, aluguel, assinatura, loja de apps) gerado pelo agente encore-pricing-product.",
+  "description": "Punto de equilibrio por modelo de venta de producto (licencia perpetua, alquiler, suscripción, tienda de apps) generado por el agente encore-pricing-product.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -15,8 +15,8 @@
     "currency",
     "inputs",
     "models",
-    "summary_pt_br",
-    "guidance_pt_br"
+    "summary_es",
+    "guidance_es"
   ],
   "properties": {
     "schema_version": {
@@ -26,26 +26,26 @@
     "formula_version": {
       "type": "string",
       "const": "1.0",
-      "description": "Versão de references/breakeven-formula.md aplicada."
+      "description": "Versión de references/breakeven-formula.md aplicada."
     },
     "created_at": {
       "type": "string",
       "format": "date-time",
-      "description": "Timestamp ISO 8601 UTC da criação ou da última regeneração."
+      "description": "Timestamp ISO 8601 UTC de la creación o de la última regeneración."
     },
     "advisor_ref": {
       "type": "string",
       "minLength": 1,
-      "description": "Caminho do advisor.json consumido."
+      "description": "Ruta del advisor.json consumido."
     },
     "profile_ref": {
       "type": "string",
       "minLength": 1,
-      "description": "Caminho do profile.json consumido."
+      "description": "Ruta del profile.json consumido."
     },
     "research_ref": {
       "type": ["string", "null"],
-      "description": "Caminho do research/comparables.json quando a escada de preços foi pesquisada; null quando digitada."
+      "description": "Ruta del research/comparables.json cuando la escalera de precios fue investigada; null cuando fue digitada."
     },
     "currency": {
       "type": "string",
@@ -61,57 +61,57 @@
         "development_cost_to_recover",
         "recovery_horizon_months",
         "tax_factor",
-        "custo_mensal_total",
-        "custo_horizonte",
+        "costo_mensual_total",
+        "costo_horizonte",
         "price_ladders"
       ],
       "properties": {
         "monthly_recurring_cost": {
           "type": "number",
           "minimum": 0,
-          "description": "Custo mensal para manter o software rodando, na moeda do profile."
+          "description": "Costo mensual para mantener el software funcionando, en la moneda del profile."
         },
         "monthly_target_income": {
           "type": "number",
           "exclusiveMinimum": 0,
-          "description": "Renda mensal desejada com o produto."
+          "description": "Ingreso mensual deseado con el producto."
         },
         "development_cost_to_recover": {
           "type": "number",
           "minimum": 0,
-          "description": "Investimento no desenvolvimento a recuperar. 0 quando não considerado."
+          "description": "Inversión en el desarrollo a recuperar. 0 cuando no se considera."
         },
         "recovery_horizon_months": {
           "type": "integer",
           "minimum": 1,
           "maximum": 60,
-          "description": "Meses para recuperar o investimento e avaliar a venda única."
+          "description": "Meses para recuperar la inversión y evaluar la venta única."
         },
         "tax_factor": {
           "type": "number",
           "minimum": 0,
           "maximum": 1,
-          "description": "Reserva aproximada de imposto, copiada de profile.tax_factor."
+          "description": "Reserva aproximada de impuesto, copiada de profile.tax_factor."
         },
-        "custo_mensal_total": {
+        "costo_mensual_total": {
           "type": "number",
           "minimum": 0,
-          "description": "monthly_recurring_cost + development_cost_to_recover / recovery_horizon_months, sem arredondar. Usado nos modelos recorrentes."
+          "description": "monthly_recurring_cost + development_cost_to_recover / recovery_horizon_months, sin redondear. Usado en los modelos recurrentes."
         },
-        "custo_horizonte": {
+        "costo_horizonte": {
           "type": "number",
           "minimum": 0,
-          "description": "monthly_recurring_cost * recovery_horizon_months + development_cost_to_recover, sem arredondar. Usado na venda única."
+          "description": "monthly_recurring_cost * recovery_horizon_months + development_cost_to_recover, sin redondear. Usado en la venta única."
         },
         "price_ladders": {
           "type": "object",
           "additionalProperties": false,
           "minProperties": 1,
-          "description": "Uma escada de preços por unidade presente entre os modelos calculados. mensal = preço por mês (assinatura, aluguel mensal, loja com assinatura); anual = preço por ano (aluguel anual); licenca = preço por licença (licença perpétua, loja com venda única).",
+          "description": "Una escalera de precios por unidad presente entre los modelos calculados. mensual = precio por mes (suscripcion, alquiler mensual, loja con suscripción); anual = precio por año (alquiler anual); licencia = precio por licencia (licencia perpetua, loja con venta única).",
           "properties": {
-            "mensal": { "$ref": "#/$defs/price_ladder" },
+            "mensual": { "$ref": "#/$defs/price_ladder" },
             "anual": { "$ref": "#/$defs/price_ladder" },
-            "licenca": { "$ref": "#/$defs/price_ladder" }
+            "licencia": { "$ref": "#/$defs/price_ladder" }
           }
         }
       }
@@ -132,17 +132,17 @@
           "commission_source",
           "ladder_unit",
           "rows",
-          "reading_pt_br"
+          "reading_es"
         ],
         "properties": {
           "model": {
             "type": "string",
-            "enum": ["licenca_perpetua", "aluguel", "assinatura", "loja_de_apps"]
+            "enum": ["licencia_perpetua", "alquiler", "suscripcion", "tienda_de_apps"]
           },
           "ladder_unit": {
             "type": "string",
-            "enum": ["mensal", "anual", "licenca"],
-            "description": "Chave de inputs.price_ladders usada por este modelo: mensal (period_months = 1), anual (period_months = 12) ou licenca (venda única)."
+            "enum": ["mensual", "anual", "licencia"],
+            "description": "Clave de inputs.price_ladders usada por este modelo: mensual (period_months = 1), anual (period_months = 12) o licencia (venta única)."
           },
           "recurrence": {
             "type": "string",
@@ -151,25 +151,25 @@
           "period_months": {
             "type": ["integer", "null"],
             "enum": [1, 12, null],
-            "description": "1 = mensal, 12 = anual; null em venda única."
+            "description": "1 = mensual, 12 = anual; null en venta única."
           },
           "channel": {
             "type": "string",
-            "enum": ["direto", "loja"]
+            "enum": ["directo", "loja"]
           },
           "store": {
             "type": ["string", "null"],
-            "description": "Chave da loja (google_play, app_store, microsoft_store, steam, outra) quando channel = loja; null no canal direto."
+            "description": "Clave de la tienda (google_play, app_store, microsoft_store, steam, otra) cuando channel = loja; null en el canal directo."
           },
           "commission_percent": {
             "type": "number",
             "minimum": 0,
             "maximum": 100,
-            "description": "Comissão da loja em percentual. 0 no canal direto."
+            "description": "Comisión de la tienda en porcentaje. 0 en el canal directo."
           },
           "commission_source": {
             "type": ["string", "null"],
-            "description": "Fonte da comissão: linha de store-commissions.md com data, caminho do research ou 'informado pelo usuario'. null no canal direto."
+            "description": "Fuente de la comisión: fila de store-commissions.md con fecha, ruta del research o 'informado por el usuario'. null en el canal directo."
           },
           "rows": {
             "type": "array",
@@ -179,85 +179,85 @@
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "preco",
-                "preco_mensal_equivalente",
-                "liquido",
-                "pagantes_para_cobrir_custo",
-                "pagantes_para_meta",
-                "unidades_para_cobrir_custo",
+                "precio",
+                "precio_mensual_equivalente",
+                "neto",
+                "pagadores_para_cubrir_costo",
+                "pagadores_para_meta",
+                "unidades_para_cubrir_costo",
                 "unidades_para_meta",
                 "unidades_por_mes_para_meta",
                 "available",
                 "reason"
               ],
               "properties": {
-                "preco": {
+                "precio": {
                   "type": "number",
                   "exclusiveMinimum": 0,
-                  "description": "Preço da escada, por período (recorrente) ou por licença (venda única)."
+                  "description": "Precio de la escalera, por período (recurrente) o por licencia (venta única)."
                 },
-                "preco_mensal_equivalente": {
+                "precio_mensual_equivalente": {
                   "type": ["number", "null"],
                   "minimum": 0,
-                  "description": "preco / period_months nos modelos recorrentes; null em venda única."
+                  "description": "precio / period_months en los modelos recurrentes; null en venta única."
                 },
-                "liquido": {
+                "neto": {
                   "type": "number",
-                  "description": "Líquido por pagante/mês (recorrente) ou por licença (venda única), após comissão e reserva de imposto, 2 casas."
+                  "description": "Neto por pagante/mes (recurrente) o por licencia (venta única), tras comisión y reserva de impuesto, 2 decimales."
                 },
-                "pagantes_para_cobrir_custo": {
+                "pagadores_para_cubrir_costo": {
                   "type": ["integer", "null"],
                   "minimum": 0,
-                  "description": "Recorrente: pagantes ativos por mês para cobrir o custo mensal total. null em venda única."
+                  "description": "Recurrente: pagantes activos por mes para cubrir el costo mensual total. null en venta única."
                 },
-                "pagantes_para_meta": {
+                "pagadores_para_meta": {
                   "type": ["integer", "null"],
                   "minimum": 0,
-                  "description": "Recorrente: pagantes ativos por mês para cobrir custo mais meta. null em venda única."
+                  "description": "Recurrente: pagantes activos por mes para cubrir costo más meta. null en venta única."
                 },
-                "unidades_para_cobrir_custo": {
+                "unidades_para_cubrir_costo": {
                   "type": ["integer", "null"],
                   "minimum": 0,
-                  "description": "Venda única: licenças no horizonte para cobrir o custo. null em recorrente."
+                  "description": "Venta única: licencias en el horizonte para cubrir el costo. null en recurrente."
                 },
                 "unidades_para_meta": {
                   "type": ["integer", "null"],
                   "minimum": 0,
-                  "description": "Venda única: licenças no horizonte para cobrir custo mais meta. null em recorrente."
+                  "description": "Venta única: licencias en el horizonte para cubrir costo más meta. null en recurrente."
                 },
                 "unidades_por_mes_para_meta": {
                   "type": ["integer", "null"],
                   "minimum": 0,
-                  "description": "Venda única: unidades_para_meta / recovery_horizon_months, arredondado para cima. null em recorrente."
+                  "description": "Venta única: unidades_para_meta / recovery_horizon_months, redondeado hacia arriba. null en recurrente."
                 },
                 "available": {
                   "type": "boolean",
-                  "description": "false quando o líquido não cobre comissão e imposto."
+                  "description": "false cuando el neto no cubre comisión e impuesto."
                 },
                 "reason": {
                   "type": ["string", "null"],
-                  "description": "Motivo quando available = false; null caso contrário."
+                  "description": "Motivo cuando available = false; null en caso contrario."
                 }
               }
             }
           },
-          "reading_pt_br": {
+          "reading_es": {
             "type": "string",
             "minLength": 1,
-            "description": "Leitura em uma frase do modelo, em linguagem leiga."
+            "description": "Lectura en una frase del modelo, en lenguaje llano."
           }
         }
       }
     },
-    "summary_pt_br": {
+    "summary_es": {
       "type": "string",
       "minLength": 1,
-      "description": "Resumo por modelo: menor exigência (preço mais alto) e maior exigência (preço mais baixo)."
+      "description": "Resumen por modelo: menor exigencia (precio más alto) y mayor exigencia (precio más bajo)."
     },
-    "guidance_pt_br": {
+    "guidance_es": {
       "type": "string",
       "minLength": 1,
-      "description": "Orientação de escolha e limites da calculadora."
+      "description": "Orientación de elección y límites de la calculadora."
     }
   },
   "$defs": {
@@ -275,12 +275,12 @@
             "type": "number",
             "exclusiveMinimum": 0
           },
-          "description": "Preços em ordem crescente, na unidade da chave."
+          "description": "Precios en orden creciente, en la unidad de la clave."
         },
         "origem": {
           "type": "string",
-          "enum": ["digitado", "pesquisado"],
-          "description": "digitado = usuário listou os preços; pesquisado = montada a partir de research/comparables.json."
+          "enum": ["ingresado", "investigado"],
+          "description": "ingresado = el usuario listó los precios; investigado = armada a partir de research/comparables.json."
         }
       }
     }

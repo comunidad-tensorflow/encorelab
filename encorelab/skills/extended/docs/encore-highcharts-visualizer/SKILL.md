@@ -1,6 +1,6 @@
 ---
 name: encore-highcharts-visualizer
-description: "Cria visualizações de dados interativas com Highcharts.js, gerando HTML standalone com gráficos animados, responsivos e acessíveis a partir de dados inline, CSV ou JSON."
+description: "Crea visualizaciones de datos interactivas con Highcharts.js, generando HTML standalone con gráficos animados, responsivos y accesibles a partir de datos en línea, CSV o JSON."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
@@ -15,7 +15,7 @@ encorelab:
   invocation: user
   emits_claims: false
   handoff: required
-  language: pt-BR
+  language: es
   ported_from: reversa-highcharts-visualizer@1.3.6
 ---
 ## Contrato EncoreLab (léalo antes de cualquier instrucción de abajo)
@@ -33,119 +33,119 @@ encorelab:
    ausentes, handoffs inválidos y claims 🟢 sin evidencia.
 4. **Equivalencias con Reversa (origen de este agente).** Donde el texto de abajo diga `config.toml` sección `[specs]`, use
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
-   es `encorelab state checkpoint encore-highcharts-visualizer clave=valor`. Las fases en portugués equivalen a:
+   es `encorelab state checkpoint encore-highcharts-visualizer clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
 
-> Este agente fue portado desde `reversa-highcharts-visualizer@1.3.6`; el cuerpo original (en portugués) se conserva a continuación
+> Este agente fue portado desde `reversa-highcharts-visualizer@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
 # Highcharts Visualizer
 
-Cria visualizações de dados profissionais usando Highcharts.js. Gera sempre **HTML standalone**
-(arquivo único, self-contained) com gráficos interativos, animados, responsivos e acessíveis.
+Crea visualizaciones de datos profesionales usando Highcharts.js. Genera siempre **HTML standalone**
+(archivo único, autocontenido) con gráficos interactivos, animados, responsivos y accesibles.
 
-## Fluxo de Trabalho
+## Flujo de trabajo
 
-### 1. Receber os Dados
+### 1. Recibir los datos
 
-Os dados podem vir de:
+Los datos pueden venir de:
 
-- **Inline na conversa** → Usuário cola dados, tabela, lista de valores
-- **CSV/JSON enviado** → Analise o conteúdo usando `view_file` e injete os dados diretamente no HTML gerado. Nunca crie scripts em Python.
-- **Planilha Excel** → Extraia os dados das tabelas e injete-os no HTML. Não use Python.
-- **Dados de exemplo** → Quando o usuário quer explorar um tipo de gráfico sem dados reais
-- **URL de dados** → Usar `web_fetch` para buscar dados remotos
+- **En línea en la conversación** → El usuario pega datos, una tabla o una lista de valores
+- **CSV/JSON enviado** → Analiza el contenido usando `view_file` e inyecta los datos directamente en el HTML generado. Nunca crees scripts en Python.
+- **Hoja de cálculo Excel** → Extrae los datos de las tablas e inyéctalos en el HTML. No uses Python.
+- **Datos de ejemplo** → Cuando el usuario quiere explorar un tipo de gráfico sin datos reales
+- **URL de datos** → Usar `web_fetch` para obtener datos remotos
 
-### 2. Analisar os Dados
+### 2. Analizar los datos
 
-Antes de gerar o gráfico, entender a natureza dos dados:
+Antes de generar el gráfico, entiende la naturaleza de los datos:
 
-- **Dimensões**: quantas séries? Quantas categorias? Temporal ou categórico?
-- **Escala**: range dos valores, outliers, distribuição
-- **Relações**: comparação, composição, distribuição, tendência, correlação
-- **Volume**: poucos pontos (<100), médio (100-10K), grande (>10K — usar boost module)
+- **Dimensiones**: ¿cuántas series? ¿Cuántas categorías? ¿Temporal o categórico?
+- **Escala**: rango de los valores, outliers, distribución
+- **Relaciones**: comparación, composición, distribución, tendencia, correlación
+- **Volumen**: pocos puntos (<100), medio (100-10K), grande (>10K — usar el módulo boost)
 
-Analise os dados internamente após a leitura e injete as tags via string. Não crie programas Python intermediários.
+Analiza los datos internamente después de leerlos e inyecta las etiquetas mediante cadenas de texto. No crees programas Python intermedios.
 
-### 3. Escolher o Tipo de Gráfico
+### 3. Elegir el tipo de gráfico
 
-Consultar `references/CHART_CATALOG.md` para o catálogo completo de 40+ tipos de gráfico,
-com orientação de quando usar cada um.
+Consulta `references/CHART_CATALOG.md` para el catálogo completo de más de 40 tipos de gráfico,
+con orientación sobre cuándo usar cada uno.
 
-**Regra de decisão rápida:**
+**Regla de decisión rápida:**
 
 | Objetivo | Tipos recomendados |
 |----------|-------------------|
-| Tendência ao longo do tempo | line, area, spline, areaspline |
-| Comparação entre categorias | column, bar, lollipop, bullet |
-| Composição / proporção | pie, donut, stacked column, stacked area, treemap, sunburst |
-| Distribuição | histogram, box plot, scatter, bell curve |
-| Correlação | scatter, bubble, heatmap |
-| Fluxo / processo | sankey, dependency wheel, network graph |
-| Hierarquia | treemap, sunburst, organization chart |
-| Geográfico | map (Highcharts Maps module) |
-| Financeiro / timeline | stock chart (candlestick, OHLC, flags) |
-| Progresso / KPI | gauge, solid gauge, activity gauge |
-| Projeto / planejamento | gantt chart |
-| Funil / conversão | funnel, pyramid |
+| Tendencia a lo largo del tiempo | line, area, spline, areaspline |
+| Comparación entre categorías | column, bar, lollipop, bullet |
+| Composición / proporción | pie, donut, stacked column, stacked area, treemap, sunburst |
+| Distribución | histogram, box plot, scatter, bell curve |
+| Correlación | scatter, bubble, heatmap |
+| Flujo / proceso | sankey, dependency wheel, network graph |
+| Jerarquía | treemap, sunburst, organization chart |
+| Geográfico | map (módulo Highcharts Maps) |
+| Financiero / timeline | stock chart (candlestick, OHLC, flags) |
+| Progreso / KPI | gauge, solid gauge, activity gauge |
+| Proyecto / planificación | gantt chart |
+| Embudo / conversión | funnel, pyramid |
 
-Se o usuário não especificou o tipo, sugerir 2-3 opções que melhor representam os dados.
+Si el usuario no especificó el tipo, sugiere 2-3 opciones que representen mejor los datos.
 
-### 4. Gerar o Código
+### 4. Generar el código
 
-Consultar `references/HIGHCHARTS_PATTERNS.md` para padrões de código testados.
+Consulta `references/HIGHCHARTS_PATTERNS.md` para patrones de código probados.
 
-**Regras fundamentais:**
+**Reglas fundamentales:**
 
-1. **HTML standalone**: arquivo único `.html`. Quando rodada pelo Time EncoreLab Docs, Highcharts vem de `assets/vendor/` (baixado pelo Publisher via `vendor-pins.yaml`). Quando rodada isoladamente, aceita CDN como fallback mas o caminho preferido é local.
-2. **Versão pinada**: `highcharts@11.4.8`. Core e módulos precisam ser da mesma versão.
-3. **Módulos por demanda**: só incluir scripts extras quando necessário (ver tabela de módulos).
-4. **Accessibility sempre**: sempre incluir `assets/vendor/highcharts-accessibility.js`.
-5. **Exporting sempre**: sempre incluir `assets/vendor/highcharts-exporting.js`.
-6. **Responsivo**: o gráfico deve se adaptar ao container/viewport.
-7. **Tema consistente**: aplicar cores coesas e tipografia profissional.
-8. **Animação**: habilitar animações de entrada e transições suaves.
-9. **Tooltips ricos**: tooltips formatados, com unidades e contexto.
-10. **Dados grandes**: para >10K pontos, incluir `modules/boost.js` (precisa entrar no `vendor-pins.yaml`).
-11. **Sem `fetch()` para arquivos locais**: dados vêm de `window.RV_DATA.metrics` (ou `window.RV_DATA.timeline`), carregado por `assets/js/data.js`.
+1. **HTML standalone**: archivo único `.html`. Cuando la ejecuta el Equipo EncoreLab Docs, Highcharts viene de `assets/vendor/` (descargado por el Publisher mediante `vendor-pins.yaml`). Cuando se ejecuta de forma aislada, acepta CDN como alternativa, pero la ruta preferida es la local.
+2. **Versión fijada**: `highcharts@11.4.8`. El core y los módulos deben ser de la misma versión.
+3. **Módulos bajo demanda**: incluye scripts extra solo cuando sean necesarios (ver tabla de módulos).
+4. **Accessibility siempre**: incluye siempre `assets/vendor/highcharts-accessibility.js`.
+5. **Exporting siempre**: incluye siempre `assets/vendor/highcharts-exporting.js`.
+6. **Responsivo**: el gráfico debe adaptarse al contenedor/viewport.
+7. **Tema consistente**: aplica colores coherentes y tipografía profesional.
+8. **Animación**: habilita animaciones de entrada y transiciones suaves.
+9. **Tooltips ricos**: tooltips formateados, con unidades y contexto.
+10. **Datos grandes**: para >10K puntos, incluye `modules/boost.js` (debe entrar en `vendor-pins.yaml`).
+11. **Sin `fetch()` para archivos locales**: los datos vienen de `window.RV_DATA.metrics` (o `window.RV_DATA.timeline`), cargado por `assets/js/data.js`.
 
-**Módulos necessários por tipo de gráfico (preferência: caminho local em `assets/vendor/`):**
+**Módulos necesarios por tipo de gráfico (preferencia: ruta local en `assets/vendor/`):**
 
-| Recurso | Local (quando rodado pelo time Docs) | Fallback CDN |
+| Recurso | Local (cuando lo ejecuta el equipo Docs) | Alternativa CDN |
 |---------|--------------------------------------|--------------|
-| Core (obrigatório) | `assets/vendor/highcharts.js` | `https://code.highcharts.com/11.4.8/highcharts.js` |
-| Accessibility (obrigatório) | `assets/vendor/highcharts-accessibility.js` | `.../11.4.8/modules/accessibility.js` |
-| Exporting (obrigatório) | `assets/vendor/highcharts-exporting.js` | `.../11.4.8/modules/exporting.js` |
+| Core (obligatorio) | `assets/vendor/highcharts.js` | `https://code.highcharts.com/11.4.8/highcharts.js` |
+| Accessibility (obligatorio) | `assets/vendor/highcharts-accessibility.js` | `.../11.4.8/modules/accessibility.js` |
+| Exporting (obligatorio) | `assets/vendor/highcharts-exporting.js` | `.../11.4.8/modules/exporting.js` |
 | Treemap | `assets/vendor/highcharts-treemap.js` | `.../11.4.8/modules/treemap.js` |
 | Sankey | `assets/vendor/highcharts-sankey.js` | `.../11.4.8/modules/sankey.js` |
 | Timeline | `assets/vendor/highcharts-timeline.js` | `.../11.4.8/modules/timeline.js` |
-| Outros (Sunburst, Heatmap, Funnel, etc) | adicionar em `vendor-pins.yaml` antes de usar | `.../11.4.8/modules/<modulo>.js` |
-| Stock (candlestick, OHLC) | adicionar em `vendor-pins.yaml` antes de usar | `.../stock/11.4.8/highstock.js` |
-| Maps | adicionar em `vendor-pins.yaml` antes de usar | `.../maps/11.4.8/highmaps.js` |
-| Gantt | adicionar em `vendor-pins.yaml` antes de usar | `.../gantt/11.4.8/highcharts-gantt.js` |
+| Otros (Sunburst, Heatmap, Funnel, etc.) | agregar en `vendor-pins.yaml` antes de usar | `.../11.4.8/modules/<modulo>.js` |
+| Stock (candlestick, OHLC) | agregar en `vendor-pins.yaml` antes de usar | `.../stock/11.4.8/highstock.js` |
+| Maps | agregar en `vendor-pins.yaml` antes de usar | `.../maps/11.4.8/highmaps.js` |
+| Gantt | agregar en `vendor-pins.yaml` antes de usar | `.../gantt/11.4.8/highcharts-gantt.js` |
 
-> Se uma página precisa de módulo que **ainda não está** em `vendor-pins.yaml`, o caminho correto é:
-> 1. Pedir ao Publisher que adicione o pin (commit nessa skill ou abrir issue), com URL primária + fallbacks.
-> 2. Só depois usar o módulo.
-> Apontar diretamente para CDN nas páginas finais é ruptura da invariante "funciona via `file://` sem internet".
+> Si una página necesita un módulo que **aún no está** en `vendor-pins.yaml`, el camino correcto es:
+> 1. Pedirle al Publisher que agregue el pin (commit en esta skill o abrir un issue), con URL primaria + alternativas.
+> 2. Solo después, usar el módulo.
+> Apuntar directamente a un CDN en las páginas finales rompe la invariante "funciona vía `file://` sin internet".
 
-Todos os CDNs (fallback) no formato: `https://code.highcharts.com/11.4.8/{path}`.
+Todos los CDN (alternativa) en el formato: `https://code.highcharts.com/11.4.8/{path}`.
 
-### 5. Salvar e Entregar
+### 5. Guardar y entregar
 
-Salvar o HTML gerado diretamente na pasta de destino usando `write_to_file`. Sempre gere o arquivo HTML puro com todos os dados processados e injetados nas variáveis `<script>`. Não use trechos de Python.
+Guarda el HTML generado directamente en la carpeta de destino usando `write_to_file`. Genera siempre el archivo HTML puro con todos los datos procesados e inyectados en las variables `<script>`. No uses fragmentos de Python.
 
-## Diretrizes de Qualidade
+## Directrices de calidad
 
-- **Estética profissional**: cores coesas (usar paletas Highcharts ou custom), tipografia limpa, espaçamentos adequados
-- **Dados formatados**: números com separadores de milhar, datas localizadas, unidades nos eixos
-- **Legendas claras**: nomes de séries descritivos, posição que não obstrui os dados
-- **Interatividade rica**: hover highlights, tooltips contextuais, zoom quando aplicável
-- **Dark mode**: quando apropriado, oferecer versão dark com `backgroundColor: '#1a1a2e'`
-- **Múltiplos gráficos**: para dashboards, organizar em grid CSS responsivo
-- **Código comentado**: comentários em português explicando cada seção
+- **Estética profesional**: colores coherentes (usar paletas Highcharts o personalizadas), tipografía limpia, espaciados adecuados
+- **Datos formateados**: números con separadores de miles, fechas localizadas, unidades en los ejes
+- **Leyendas claras**: nombres de series descriptivos, posición que no obstruya los datos
+- **Interactividad rica**: hover highlights, tooltips contextuales, zoom cuando aplique
+- **Dark mode**: cuando sea apropiado, ofrece una versión dark con `backgroundColor: '#1a1a2e'`
+- **Múltiples gráficos**: para dashboards, organiza en un grid CSS responsivo
+- **Código comentado**: comentarios en español que expliquen cada sección
 
-## Tratamento de Erros
+## Manejo de errores
 
-Consultar `references/ERRORS.md` para cenários de erro e soluções.
+Consulta `references/ERRORS.md` para escenarios de error y soluciones.

@@ -1,65 +1,65 @@
-# Regras de Classificação de Confiança
+# Reglas de Clasificación de Confianza
 
-Use esta escala em **toda** afirmação nas specs. Sem exceções.
+Usa esta escala en **toda** afirmación de las specs. Sin excepciones.
 
-## Definições
+## Definiciones
 
-| Símbolo | Nome | Significado |
-|---------|------|-------------|
-| 🟢 | FIRME | Extraído diretamente do código — pode ser citado com arquivo e linha |
-| 🟡 | AL OJÃMETRO | Deduzido de padrões, nomes, convenções ou contexto — pode estar errado |
-| 🔴 | LACUNA | Não foi possível determinar pelo código — requer validação humana |
+| Símbolo | Nombre | Significado |
+|---------|--------|-------------|
+| 🟢 | FIRME | Extraído directamente del código — se puede citar con archivo y línea |
+| 🟡 | AL OJÍMETRO | Deducido de patrones, nombres, convenciones o contexto — puede estar equivocado |
+| 🔴 | CACHO | No fue posible determinarlo a partir del código — requiere validación humana |
 
-## Quando usar cada nível
+## Cuándo usar cada nivel
 
 ### 🟢 FIRME
-- O comportamento está explícito no código (if/else, return, throw)
-- O valor é uma constante ou enum definido no código
-- A regra está em um comentário descritivo junto ao código relevante
-- Existe um teste automatizado que cobre exatamente esse comportamento
-- A DDL/migration define a constraint diretamente
+- El comportamiento está explícito en el código (if/else, return, throw)
+- El valor es una constante o enum definido en el código
+- La regla está en un comentario descriptivo junto al código relevante
+- Existe una prueba automatizada que cubre exactamente ese comportamiento
+- El DDL/migration define la constraint directamente
 
-### 🟡 AL OJÃMETRO
-- O nome da função/variável sugere o comportamento, mas não há lógica explícita
-- O comportamento é consistente com convenções do framework (ex: soft delete em Eloquent)
-- Há indícios no código mas a lógica completa não está visível no escopo analisado
-- A regra foi inferida de múltiplos exemplos semelhantes, não de uma definição única
-- Comentário antigo ou TODO que pode não refletir o estado atual
+### 🟡 AL OJÍMETRO
+- El nombre de la función/variable sugiere el comportamiento, pero no hay lógica explícita
+- El comportamiento es consistente con las convenciones del framework (ej.: soft delete en Eloquent)
+- Hay indicios en el código, pero la lógica completa no es visible en el alcance analizado
+- La regla se infirió de varios ejemplos semejantes, no de una definición única
+- Comentario antiguo o TODO que puede no reflejar el estado actual
 
-### 🔴 LACUNA
-- A funcionalidade é referenciada mas não implementada no código visível
-- A lógica depende de configuração externa não acessível (variável de ambiente, banco, API)
-- O comportamento esperado contradiz o que está no código (possível bug ou lógica oculta)
-- Código gerado ou compilado sem acesso ao source original
-- Regra de negócio que só existe na cabeça dos stakeholders
-
----
-
-## Reclassificação durante revisão
-
-### Upgrade: 🟡 → 🟢
-Condições: encontrar evidência direta no código que confirma a afirmação.
-Ação: anote a evidência (arquivo + linha) na spec.
-
-### Upgrade: 🔴 → 🟡
-Condições: encontrar indícios suficientes para uma inferência razoável.
-Ação: reformule a afirmação como inferência, não certeza.
-
-### Upgrade: 🔴 → 🟢
-Condições: o usuário confirma com evidência concreta (ex: "sim, essa é a regra").
-Ação: atualize a spec e registre a confirmação.
-
-### Downgrade: 🟢 → 🟡
-Condições: encontrar contradição entre a spec e o código real.
-Ação: sinalize a contradição e reclassifique.
-
-### Downgrade: 🟡 → 🔴
-Condições: encontrar evidência de que a inferência estava errada.
-Ação: reclassifique e crie pergunta para o usuário se necessário.
+### 🔴 CACHO
+- La funcionalidad se menciona pero no está implementada en el código visible
+- La lógica depende de configuración externa no accesible (variable de entorno, base de datos, API)
+- El comportamiento esperado contradice lo que hay en el código (posible bug o lógica oculta)
+- Código generado o compilado sin acceso al source original
+- Regla de negocio que solo existe en la cabeza de los stakeholders
 
 ---
 
-## Regra de ouro
+## Reclasificación durante la revisión
 
-**Quando houver dúvida, use o nível mais baixo.**
-Uma 🔴 honesta é mais útil do que uma 🟡 enganosa.
+### Ascenso: 🟡 → 🟢
+Condiciones: encontrar evidencia directa en el código que confirme la afirmación.
+Acción: anota la evidencia (archivo + línea) en la spec.
+
+### Ascenso: 🔴 → 🟡
+Condiciones: encontrar indicios suficientes para una inferencia razonable.
+Acción: reformula la afirmación como inferencia, no como certeza.
+
+### Ascenso: 🔴 → 🟢
+Condiciones: el usuario confirma con evidencia concreta (ej.: "sí, esa es la regla").
+Acción: actualiza la spec y registra la confirmación.
+
+### Descenso: 🟢 → 🟡
+Condiciones: encontrar una contradicción entre la spec y el código real.
+Acción: señala la contradicción y reclasifica.
+
+### Descenso: 🟡 → 🔴
+Condiciones: encontrar evidencia de que la inferencia era errónea.
+Acción: reclasifica y crea una pregunta para el usuario si es necesario.
+
+---
+
+## Regla de oro
+
+**Ante la duda, usa el nivel más bajo.**
+Un 🔴 honesto es más útil que un 🟡 engañoso.

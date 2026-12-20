@@ -6,33 +6,33 @@ reversa:
 kind: screen_deviation_log
 producedBy: screen-translator
 mode: append-only
-hash: "sha256:<hash do corpo abaixo do front-matter>"
+hash: "sha256:<hash del cuerpo debajo del front-matter>"
 ---
 
 # Screen Deviation Log
 
-> Registro de toda divergência entre o legado e a spec gerada em `target_screens.md`. Append-only. Deviations pendentes bloqueiam o handoff ao Inspector.
-> Deviations aprovadas são propagadas para `parity_specs.md § Exceções` quando o Inspector rodar.
+> Registro de toda divergencia entre el legado y la spec generada en `target_screens.md`. Append-only. Las deviations pendientes bloquean el handoff al Inspector.
+> Las deviations aprobadas se propagan a `parity_specs.md § Excepciones` cuando el Inspector se ejecute.
 
-## Convenções
+## Convenciones
 
-- **ID**: `DEV-NNN` (sequencial, três dígitos).
+- **ID**: `DEV-NNN` (secuencial, tres dígitos).
 - **Tipo**:
-  - `tecnica`: limitação técnica do alvo (ex: terminal Windows sem UTF-8 sem `chcp 65201`).
-  - `modernizacao`: divergência intencional decorrente do modo modernizado.
-  - `plataforma`: divergência forçada por incompatibilidade de plataforma (ex: Win16 → web).
-  - `correcao`: bug visual do legado que o alvo corrige (ex: typo em label).
-- **Aprovação**: `pendente` | `aprovado` | `rejeitado`.
-- Deviation `aprovado` → também listada em `parity_specs.md § Exceções`.
-- Deviation `pendente` → bloqueia handoff ao Inspector.
-- Deviation `rejeitado` → arquivada com nota explícita; agente regenera a tela em modo conformante.
+  - `tecnica`: limitación técnica del destino (ej.: terminal Windows sin UTF-8 sin `chcp 65201`).
+  - `modernizacion`: divergencia intencional derivada del modo modernizado.
+  - `plataforma`: divergencia forzada por incompatibilidad de plataforma (ej.: Win16 → web).
+  - `correccion`: bug visual del legado que el destino corrige (ej.: typo en un label).
+- **Aprobación**: `pendiente` | `aprobado` | `rechazado`.
+- Deviation `aprobado` → también listada en `parity_specs.md § Excepciones`.
+- Deviation `pendiente` → bloquea el handoff al Inspector.
+- Deviation `rechazado` → archivada con una nota explícita; el agente regenera la pantalla en modo conforme.
 
-## Resumo
+## Resumen
 
 - **Total**: <N>
-- **Pendentes**: <N>
-- **Aprovadas**: <N>
-- **Rejeitadas**: <N>
+- **Pendientes**: <N>
+- **Aprobadas**: <N>
+- **Rechazadas**: <N>
 
 ## Entradas
 
@@ -40,27 +40,27 @@ hash: "sha256:<hash do corpo abaixo do front-matter>"
 
 | Campo | Valor |
 |---|---|
-| Tela afetada | <nome-canonical> |
-| Tipo | `tecnica` \| `modernizacao` \| `plataforma` \| `correcao` |
-| Descrição | <o que diverge entre legado e novo> |
-| Motivo | <por que a divergência é necessária ou aceitável> |
-| Origem no legado | <arquivo:linha> |
-| Implicação para parity tests | <ex: comparação byte-a-byte falsa, usar comparação semântica> |
-| Aprovação | `pendente` \| `aprovado` \| `rejeitado` |
-| Aprovado por | <nome ou identificador, quando aprovado> |
-| Aprovado em | <ISO-8601, quando aprovado> |
-| Propaga para `parity_specs.md § Exceções` | sim \| não |
+| Pantalla afectada | <nombre-canonico> |
+| Tipo | `tecnica` \| `modernizacion` \| `plataforma` \| `correccion` |
+| Descripción | <qué diverge entre el legado y el nuevo> |
+| Motivo | <por qué la divergencia es necesaria o aceptable> |
+| Origen en el legado | <archivo:línea> |
+| Implicación para parity tests | <ej.: comparación byte a byte falsa, usar comparación semántica> |
+| Aprobación | `pendiente` \| `aprobado` \| `rechazado` |
+| Aprobado por | <nombre o identificador, cuando está aprobado> |
+| Aprobado el | <ISO-8601, cuando está aprobado> |
+| Se propaga a `parity_specs.md § Excepciones` | sí \| no |
 
 ### DEV-002
 
-(repetir o bloco acima para cada deviation)
+(repetir el bloque anterior para cada deviation)
 
-## Telas com mais de uma deviation
+## Pantallas con más de una deviation
 
-| Tela | IDs |
+| Pantalla | IDs |
 |---|---|
-| <tela X> | DEV-001, DEV-007 |
+| <pantalla X> | DEV-001, DEV-007 |
 
 ## Notas
 
-<Observações gerais sobre o conjunto de deviations: padrões, aprendizados que valem para futuras migrações no mesmo par origem→alvo, sugestões de adapter melhorado para v2.>
+<Observaciones generales sobre el conjunto de deviations: patrones, aprendizajes válidos para futuras migraciones en el mismo par origen→destino, sugerencias de un adapter mejorado para v2.>

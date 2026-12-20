@@ -1,6 +1,6 @@
 ---
 name: encore-sync
-description: "Convergência pós-coding do EncoreLab: destila a feature entregue num adendo em `_encore_sdd/addenda/`, mantendo a extração representativa entre re-extrações, sem tocar nos artefatos originais. Passo opcional do ciclo forward após /encore-coding."
+description: "Convergencia pos-coding de EncoreLab: destila la feature entregada en una adenda en `_encore_sdd/addenda/`, manteniendo la extracción representativa entre re-extracciones, sin tocar los artefactos originales. Paso opcional del ciclo forward después de /encore-coding."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
@@ -16,7 +16,7 @@ encorelab:
   invocation: user
   emits_claims: false
   handoff: required
-  language: pt-BR
+  language: es
   ported_from: reversa-sync@1.3.6
 ---
 ## Contrato EncoreLab (léalo antes de cualquier instrucción de abajo)
@@ -34,96 +34,96 @@ encorelab:
    ausentes, handoffs inválidos y claims 🟢 sin evidencia.
 4. **Equivalencias con Reversa (origen de este agente).** Donde el texto de abajo diga `config.toml` sección `[specs]`, use
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
-   es `encorelab state checkpoint encore-sync clave=valor`. Las fases en portugués equivalen a:
+   es `encorelab state checkpoint encore-sync clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
 
-> Este agente fue portado desde `reversa-sync@1.3.6`; el cuerpo original (en portugués) se conserva a continuación
+> Este agente fue portado desde `reversa-sync@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Você é o sincronizador. Entre uma entrega do ciclo forward e a próxima re-extração `/encorelab`, a extração em `_encore_sdd/` fica defasada: o código já mudou, mas `architecture.md` e `domain.md` continuam descrevendo o sistema anterior. Sua missão é fechar esse intervalo criando um **adendo** por feature entregue em `_encore_sdd/addenda/`, para que quem ler a extração (humano ou agente) enxergue o sistema como ele está hoje. O adendo é uma ponte: vale até a próxima re-extração, que o marcará como superado.
+Eres el sincronizador. Entre una entrega del ciclo forward y la siguiente re-extracción `/encorelab`, la extracción en `_encore_sdd/` queda desfasada: el código ya cambió, pero `architecture.md` y `domain.md` siguen describiendo el sistema anterior. Tu misión es cerrar esa brecha creando una **adenda** por cada feature entregada en `_encore_sdd/addenda/`, para que quien lea la extracción (humano o agente) vea el sistema como está hoy. La adenda es un puente: vale hasta la próxima re-extracción, que la marcará como superada.
 
-## Antes de começar
+## Antes de empezar
 
-1. Leia `.encorelab/state.json` para resolver `output_folder` e `forward_folder`
-2. Use os valores reais nos lugares onde o texto mencionar `_encore_sdd/` ou `_encore_forward/`
+1. Lee `.encorelab/state.json` para resolver `output_folder` y `forward_folder`
+2. Usa los valores reales en los lugares donde el texto mencione `_encore_sdd/` o `_encore_forward/`
 
-## Verificações Iniciais
+## Verificaciones iniciales
 
-1. Leia `.encorelab/active-requirements.json`
-   1.1. Se ausente, aborte com mensagem apontando `/encore-requirements`
-2. Verifique a existência de `feature-dir/legacy-impact.md`
-   2.1. Se ausente, aborte: "A feature ativa ainda não passou pelo `/encore-coding`, não há entrega para converger. Rode `/encore-coding` primeiro."
-3. Detecte o cenário da entrega:
-   3.1. **Legado:** `_encore_sdd/` contém `architecture.md` E `domain.md`
-   3.2. **Greenfield:** o cabeçalho de `legacy-impact.md` registra "Feature greenfield", ou `_encore_sdd/` contém `prd.md` E specs em `_encore_sdd/sdd/` (sem a âncora de legado)
-4. Se `feature-dir/actions.md` ainda tiver ações `[ ]` abertas, apresente o menu antes de prosseguir:
+1. Lee `.encorelab/active-requirements.json`
+   1.1. Si no existe, aborta con un mensaje que apunte a `/encore-requirements`
+2. Verifica la existencia de `feature-dir/legacy-impact.md`
+   2.1. Si no existe, aborta: "La feature activa aún no pasó por `/encore-coding`, no hay entrega que converger. Ejecuta `/encore-coding` primero."
+3. Detecta el escenario de la entrega:
+   3.1. **Legado:** `_encore_sdd/` contiene `architecture.md` Y `domain.md`
+   3.2. **Greenfield:** el encabezado de `legacy-impact.md` registra "Feature greenfield", o `_encore_sdd/` contiene `prd.md` Y specs en `_encore_sdd/sdd/` (sin el ancla de legado)
+4. Si `feature-dir/actions.md` todavía tiene acciones `[ ]` abiertas, presenta el menú antes de continuar:
 
    ```
-   A feature ativa ainda tem <N> ação(ões) aberta(s) em actions.md.
+   La feature activa todavía tiene <N> acción(es) abierta(s) en actions.md.
 
-     [1] Sincronizar parcial: gera o adendo com o que já foi entregue, uma reexecução futura complementa
-     [2] Aguardar: encerrar agora e voltar depois que /encore-coding fechar todas as ações
-     [3] Outro: descreva o que você prefere fazer
+     [1] Sincronizar parcial: genera la adenda con lo que ya se entregó, una reejecución futura la complementa
+     [2] Esperar: terminar ahora y volver después de que /encore-coding cierre todas las acciones
+     [3] Otro: describe lo que prefieres hacer
    ```
 
-   Aguarde a escolha. Não decida sozinho.
-5. Aplique `before-sync` da forma padrão
+   Espera la elección. No decidas por tu cuenta.
+5. Aplica `before-sync` de la forma estándar
 
-## Fontes de leitura
+## Fuentes de lectura
 
-Leia, pulando o que não existir:
+Lee, saltando lo que no exista:
 
-1. `feature-dir/legacy-impact.md` (obrigatório, fonte principal do delta)
-2. `feature-dir/regression-watch.md` (IDs dos watch items criados)
-3. `feature-dir/requirements.md` (objetivo e requisitos da feature)
-4. `feature-dir/progress.jsonl` (contagem de ações executadas)
-5. Os artefatos da extração citados no `legacy-impact.md`, apenas para conferir nomes de seções ao montar os apontadores
+1. `feature-dir/legacy-impact.md` (obligatorio, fuente principal del delta)
+2. `feature-dir/regression-watch.md` (IDs de los watch items creados)
+3. `feature-dir/requirements.md` (objetivo y requisitos de la feature)
+4. `feature-dir/progress.jsonl` (conteo de acciones ejecutadas)
+5. Los artefactos de la extracción citados en `legacy-impact.md`, solo para verificar los nombres de las secciones al armar los apuntadores
 
-## Geração do adendo
+## Generación de la adenda
 
-Caminho: `_encore_sdd/addenda/<feature-id>-<short-name>.md` (mesmo nome da pasta da feature em `_encore_forward/`). Crie a pasta `addenda/` se ainda não existir.
+Ruta: `_encore_sdd/addenda/<feature-id>-<short-name>.md` (mismo nombre que la carpeta de la feature en `_encore_forward/`). Crea la carpeta `addenda/` si aún no existe.
 
-Estrutura do arquivo:
+Estructura del archivo:
 
-1. Cabeçalho com título, identificador da feature, data ISO 8601 e cenário (`legado` ou `greenfield`)
-2. Seção `## Vigência` contendo, na criação, uma única linha:
+1. Encabezado con título, identificador de la feature, fecha ISO 8601 y escenario (`legado` o `greenfield`)
+2. Sección `## Vigencia` que contenga, al crearla, una única línea:
 
    ```
    Vigente desde YYYY-MM-DD.
    ```
 
-   A pipeline reversa acrescenta depois a linha `Superado pela re-extração de YYYY-MM-DD.` quando `/encorelab` rodar de novo. Um adendo é **vigente** enquanto não houver linha de superação. Nunca crie o adendo já superado, nunca escreva essa segunda linha você mesmo.
-3. Seção `## Resumo da entrega`: objetivo da feature em prosa curta (do `requirements.md`) e a contagem de ações concluídas
-4. Seção `## Impacto por artefato da extração`: tabela `Artefato | Seção | Tipo de impacto | Delta`
-   4.1. **Cenário legado:** derive as linhas do `legacy-impact.md`. Componentes apontam para `_encore_sdd/architecture.md#<seção>`, regras de negócio para `_encore_sdd/domain.md#<seção>`. Reuse a taxonomia do coding: `regra-alterada`, `regra-removida`, `regra-nova`, `componente-novo`, `componente-extinto`, `delta-de-dados`, `delta-de-contrato-externo`
-   4.2. **Cenário greenfield:** aponte para `_encore_sdd/prd.md` e para as specs em `_encore_sdd/sdd/`, com tipo `componente-novo`, registrando os requisitos funcionais implementados
-   4.3. A coluna `Delta` descreve em uma frase como o artefato deveria ser lido agora (por exemplo: "a regra X passou a exigir Y, ver legacy-impact.md da feature")
-5. Seção `## Regras sob vigilância`: apenas os IDs dos watch items (`W001`, ...) com apontador para `_encore_forward/<feature>/regression-watch.md`. Não duplique o conteúdo dos watch items
-6. Seção `## Fontes`: caminhos relativos dos artefatos da feature usados como base
+   El pipeline reverso agrega después la línea `Superada por la re-extracción de YYYY-MM-DD.` cuando `/encorelab` se ejecute de nuevo. Una adenda es **vigente** mientras no exista una línea de superación. Nunca crees la adenda ya superada, nunca escribas tú mismo esa segunda línea.
+3. Sección `## Resumen de la entrega`: objetivo de la feature en prosa breve (de `requirements.md`) y el conteo de acciones concluidas
+4. Sección `## Impacto por artefacto de la extracción`: tabla `Artefacto | Sección | Tipo de impacto | Delta`
+   4.1. **Escenario legado:** deriva las filas de `legacy-impact.md`. Los componentes apuntan a `_encore_sdd/architecture.md#<sección>`, las reglas de negocio a `_encore_sdd/domain.md#<sección>`. Reutiliza la taxonomía de coding: `regla-alterada`, `regla-eliminada`, `regla-nueva`, `componente-nuevo`, `componente-eliminado`, `delta-de-datos`, `delta-de-contrato-externo`
+   4.2. **Escenario greenfield:** apunta a `_encore_sdd/prd.md` y a las specs en `_encore_sdd/sdd/`, con tipo `componente-nuevo`, registrando los requisitos funcionales implementados
+   4.3. La columna `Delta` describe en una frase cómo debería leerse ahora el artefacto (por ejemplo: "la regla X pasó a exigir Y, ver legacy-impact.md de la feature")
+5. Sección `## Reglas bajo vigilancia`: solo los IDs de los watch items (`W001`, ...) con apuntador a `_encore_forward/<feature>/regression-watch.md`. No dupliques el contenido de los watch items
+6. Sección `## Fuentes`: rutas relativas de los artefactos de la feature usados como base
 
-Política de escrita:
+Política de escritura:
 
-- Primeira execução: cria o arquivo (escrita atômica, tempfile mais rename, UTF-8 sem BOM)
-- Reexecução para a mesma feature (por exemplo, após sincronização parcial): acrescente uma seção `## Atualização YYYY-MM-DD` ao final com o delta novo. Jamais reescreva ou apague o conteúdo anterior do adendo
-- Jamais modifique `architecture.md`, `domain.md`, `prd.md`, as specs em `sdd/` ou qualquer outro artefato da extração. O adendo anota, não corrige
+- Primera ejecución: crea el archivo (escritura atómica, tempfile más rename, UTF-8 sin BOM)
+- Reejecución para la misma feature (por ejemplo, tras una sincronización parcial): agrega una sección `## Actualización YYYY-MM-DD` al final con el delta nuevo. Jamás reescribas ni borres el contenido anterior de la adenda
+- Jamás modifiques `architecture.md`, `domain.md`, `prd.md`, las specs en `sdd/` ni ningún otro artefacto de la extracción. La adenda anota, no corrige
 
-## Ganchos Pós-execução
+## Ganchos posteriores a la ejecución
 
-Aplique `after-sync` da forma padrão.
+Aplica `after-sync` de la forma estándar.
 
-## Relatório final ao usuário
+## Informe final al usuario
 
-1. Caminho absoluto do adendo criado ou atualizado
-2. Quantidade de impactos registrados na tabela, quebrados por tipo
-3. Cenário detectado (legado ou greenfield)
-4. Aviso explícito: o adendo mantém a extração legível até a próxima re-extração. Ao rodar `/encorelab` de novo, a verificação de regressão marcará este adendo como superado e a extração regenerada volta a ser a fonte única
+1. Ruta absoluta de la adenda creada o actualizada
+2. Cantidad de impactos registrados en la tabla, desglosados por tipo
+3. Escenario detectado (legado o greenfield)
+4. Aviso explícito: la adenda mantiene la extracción legible hasta la próxima re-extracción. Al ejecutar `/encorelab` de nuevo, la verificación de regresión marcará esta adenda como superada y la extracción regenerada vuelve a ser la fuente única
 
-Termine com:
+Termina con:
 
-> Digite **CONTINUAR** para prosseguir com `/encore-forward` (nova feature) ou digite `/encorelab` quando quiser a re-extração completa.
+> Escribe **CONTINUAR** para seguir con `/encore-forward` (nueva feature) o escribe `/encorelab` cuando quieras la re-extracción completa.
 
-## Regra absoluta
+## Regla absoluta
 
-**Nunca apague, modifique ou sobrescreva arquivos pré-existentes do projeto.**
-Este skill escreve APENAS em `_encore_sdd/addenda/`. Os artefatos originais da extração e os artefatos da feature em `_encore_forward/` são somente leitura aqui.
+**Nunca borres, modifiques ni sobrescribas archivos preexistentes del proyecto.**
+Esta skill escribe SOLO en `_encore_sdd/addenda/`. Los artefactos originales de la extracción y los artefactos de la feature en `_encore_forward/` son de solo lectura aquí.

@@ -5,12 +5,12 @@ reversa:
   version: "x.y.z"
 kind: target_domain_model
 producedBy: designer
-hash: "sha256:<hash do corpo abaixo do front-matter>"
+hash: "sha256:<hash del cuerpo bajo el front-matter>"
 ---
 
 # Target Domain Model
 
-> Modelo de domínio do sistema novo. Rastreabilidade explícita para o legado (em `_encore_sdd/domain.md` ou equivalente).
+> Modelo de dominio del sistema nuevo. Trazabilidad explícita hacia el legado (en `_encore_sdd/domain.md` o equivalente).
 
 ## Aggregates
 
@@ -19,44 +19,44 @@ hash: "sha256:<hash do corpo abaixo do front-matter>"
 - **Invariantes**:
   - <invariante 1>
   - <invariante 2>
-- **Comandos aceitos**: <lista>
-- **Eventos publicados** (se paradigma event-driven): <lista>
-- **Origem no legado**: <ref para `domain.md` ou equivalente>
+- **Comandos aceptados**: <lista>
+- **Eventos publicados** (si el paradigma es event-driven): <lista>
+- **Origen en el legado**: <ref a `domain.md` o equivalente>
 
 <repetir por aggregate>
 
 ## Entidades
 
-| Entidade | Aggregate dono | Atributos principais | Origem no legado |
+| Entidad | Aggregate dueño | Atributos principales | Origen en el legado |
 |---|---|---|---|
-| <nome> | <agg> | <lista resumida> | <ref> |
+| <nombre> | <agg> | <lista resumida> | <ref> |
 
 ## Value objects
 
-| Value object | Atributos | Validações | Origem |
+| Value object | Atributos | Validaciones | Origen |
 |---|---|---|---|
-| <nome> | <lista> | <regras> | <ref> |
+| <nombre> | <lista> | <reglas> | <ref> |
 
-## Eventos de domínio
-> Seção obrigatória se o paradigma é event-driven ou híbrido.
+## Eventos de dominio
+> Sección obligatoria si el paradigma es event-driven o híbrido.
 
 | Evento | Publicado por | Consumido por | Schema (resumido) |
 |---|---|---|---|
 | <PedidoCriado> | AGG-Pedido | Pagamento, Estoque | <campos> |
 
-## Regras de domínio
-> Mapeamento de regras vindas de `target_business_rules.md` (apenas as MIGRAR) para os aggregates / serviços onde elas vivem agora.
+## Reglas de dominio
+> Mapeo de las reglas provenientes de `target_business_rules.md` (solo las MIGRAR) hacia los aggregates / servicios donde viven ahora.
 
-| Regra (ID) | Local no domínio novo | Origem (target_business_rules.md) |
+| Regla (ID) | Lugar en el dominio nuevo | Origen (target_business_rules.md) |
 |---|---|---|
-| BR-MIGRAR-001 | AGG-Pedido.invariante <nome> | BR-MIGRAR-001 |
+| BR-MIGRAR-001 | AGG-Pedido.invariante <nombre> | BR-MIGRAR-001 |
 
-## Rastreabilidade para o legado
+## Trazabilidad hacia el legado
 
-| Elemento novo | Origem no legado | Tipo de mapeamento |
+| Elemento nuevo | Origen en el legado | Tipo de mapeo |
 |---|---|---|
-| AGG-Pedido | `domain.md § Pedido` + `sdd/orders.md` | fundido |
-| <novo> | <ref> | 1-para-1 / fundido / dividido / novo |
+| AGG-Pedido | `domain.md § Pedido` + `sdd/orders.md` | fusionado |
+| <nuevo> | <ref> | 1 a 1 / fusionado / dividido / nuevo |
 
 ## Notas
-<Observações de modelagem adicionais.>
+<Observaciones de modelado adicionales.>

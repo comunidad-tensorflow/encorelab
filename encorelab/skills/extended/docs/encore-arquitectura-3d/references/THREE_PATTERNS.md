@@ -1,10 +1,10 @@
-# Padrões Three.js para Visualização de Arquitetura
+# Patrones Three.js para Visualización de Arquitectura
 
-Referência rápida de setup, materiais e técnicas comuns a todos os modos da skill. Three.js v0.158+, ESM via CDN.
+Referencia rápida de setup, materiales y técnicas comunes a todos los modos de la skill. Three.js v0.158+, ESM vía CDN.
 
 ---
 
-## Setup base da cena
+## Setup base de la escena
 
 ```javascript
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.js";
@@ -14,12 +14,12 @@ const container = document.getElementById("scene-container");
 const width = container.clientWidth;
 const height = container.clientHeight;
 
-// Cena
+// Escena
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a0a14);
 scene.fog = new THREE.Fog(0x0a0a14, 100, 800);
 
-// Câmera
+// Cámara
 const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 2000);
 camera.position.set(150, 200, 300);
 camera.lookAt(0, 0, 0);
@@ -40,19 +40,19 @@ controls.minDistance = 20;
 controls.maxDistance = 1500;
 ```
 
-## Iluminação padrão
+## Iluminación estándar
 
 ```javascript
-// Luz ambiente leve para não ter sombras totalmente pretas
+// Luz ambiente leve para no tener sombras totalmente negras
 const ambient = new THREE.AmbientLight(0xffffff, 0.35);
 scene.add(ambient);
 
-// Hemisfério: céu vs chão, dá profundidade natural
+// Hemisferio: cielo vs suelo, da profundidad natural
 const hemi = new THREE.HemisphereLight(0xddeeff, 0x202028, 0.5);
 hemi.position.set(0, 200, 0);
 scene.add(hemi);
 
-// Direcional: simula sol, projeta sombras
+// Direccional: simula el sol, proyecta sombras
 const dir = new THREE.DirectionalLight(0xffffff, 0.85);
 dir.position.set(80, 200, 100);
 dir.castShadow = true;
@@ -64,7 +64,7 @@ dir.shadow.camera.bottom = -400;
 scene.add(dir);
 ```
 
-## Loop de renderização
+## Loop de renderizado
 
 ```javascript
 function tick() {
@@ -87,9 +87,9 @@ window.addEventListener("resize", () => {
 });
 ```
 
-## InstancedMesh para grandes volumes
+## InstancedMesh para grandes volúmenes
 
-Quando há mais de 200 elementos do mesmo tipo (prédios do Code City, nós do dep graph), usar `InstancedMesh` em vez de loop com `add()`.
+Cuando hay más de 200 elementos del mismo tipo (edificios de Code City, nodos del dep graph), usa `InstancedMesh` en lugar de un bucle con `add()`.
 
 ```javascript
 const boxGeo = new THREE.BoxGeometry(1, 1, 1);
@@ -112,7 +112,7 @@ if (instanced.instanceColor) instanced.instanceColor.needsUpdate = true;
 scene.add(instanced);
 ```
 
-## Labels em CSS2D (legíveis sempre)
+## Labels en CSS2D (siempre legibles)
 
 ```javascript
 import { CSS2DRenderer, CSS2DObject } from "https://cdn.jsdelivr.net/npm/three@0.158.0/examples/jsm/renderers/CSS2DRenderer.js";
@@ -134,11 +134,11 @@ function addLabel(text, position) {
 }
 ```
 
-No `tick()`, chamar `labelRenderer.render(scene, camera)` junto com o renderer principal.
+En `tick()`, llama a `labelRenderer.render(scene, camera)` junto con el renderer principal.
 
-**Regra**: mostrar labels apenas quando o nó está próximo da câmera (distância < threshold) ou em hover, para evitar poluição.
+**Regla**: muestra los labels solo cuando el nodo está cerca de la cámara (distancia < threshold) o en hover, para evitar saturar la escena.
 
-## Raycaster para hover e clique
+## Raycaster para hover y clic
 
 ```javascript
 const raycaster = new THREE.Raycaster();
@@ -159,7 +159,7 @@ renderer.domElement.addEventListener("pointermove", (e) => {
 });
 ```
 
-## Sidebar reativa
+## Sidebar reactiva
 
 ```javascript
 const sliders = document.querySelectorAll("aside input[type=range]");
@@ -167,10 +167,10 @@ sliders.forEach((slider) => {
     slider.addEventListener("input", (e) => {
         const param = e.target.dataset.param;
         const value = parseFloat(e.target.value);
-        applyParam(param, value); // função específica do modo
+        applyParam(param, value); // función específica del modo
         localStorage.setItem(`arq3d.${param}`, value);
     });
-    // restore
+    // restaurar
     const saved = localStorage.getItem(`arq3d.${slider.dataset.param}`);
     if (saved !== null) {
         slider.value = saved;
@@ -183,19 +183,19 @@ sliders.forEach((slider) => {
 
 ```javascript
 document.getElementById("export-png").addEventListener("click", () => {
-    renderer.render(scene, camera); // garantir frame atual
+    renderer.render(scene, camera); // asegurar el frame actual
     renderer.domElement.toBlob((blob) => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = "arquitetura-3d.png";
+        a.download = "arquitectura-3d.png";
         a.click();
         URL.revokeObjectURL(url);
     });
 });
 ```
 
-## Dispose ao trocar de modo
+## Dispose al cambiar de modo
 
 ```javascript
 function clearScene() {
@@ -210,12 +210,12 @@ function clearScene() {
 }
 ```
 
-## Performance: limites práticos
+## Rendimiento: límites prácticos
 
-| Cenário | Limite seguro | Acima disso |
+| Escenario | Límite seguro | Por encima de eso |
 |---|---|---|
-| BoxGeometry independentes | 200 | Migrar para InstancedMesh |
-| InstancedMesh de cubos | 5.000 | Aplicar agrupamento por pasta |
-| Linhas (LineSegments) | 10.000 segmentos | Usar Line2 (fat lines) ou agrupar |
-| Sprites/labels CSS2D | 100 visíveis | Mostrar só sob hover ou proximidade |
-| Polígonos texturizados | 50.000 tris | Reduzir LOD ou desativar sombras |
+| BoxGeometry independientes | 200 | Migrar a InstancedMesh |
+| InstancedMesh de cubos | 5.000 | Aplicar agrupamiento por carpeta |
+| Líneas (LineSegments) | 10.000 segmentos | Usar Line2 (fat lines) o agrupar |
+| Sprites/labels CSS2D | 100 visibles | Mostrar solo en hover o por proximidad |
+| Polígonos texturizados | 50.000 tris | Reducir el LOD o desactivar sombras |

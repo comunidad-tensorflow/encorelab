@@ -1,52 +1,52 @@
 # Defaults de `--auto`
 
-Quando o usuário invoca `/encore-migrate --auto`, o orquestrador pula pausas humanas e aplica estes defaults. Antes de iniciar, o aviso ao usuário lista cada um deles. Cada item auto-aplicado é registrado em `ambiguity_log.md` com tag `auto-decidido` para revisão posterior.
+Cuando el usuario invoca `/encore-migrate --auto`, el orquestador salta las pausas humanas y aplica estos defaults. Antes de iniciar, el aviso al usuario lista cada uno de ellos. Cada ítem autoaplicado se registra en `ambiguity_log.md` con la etiqueta `auto-decidido` para revisión posterior.
 
 ## Paradigm Advisor
-- Escolha **opção 1: adotar paradigma natural da stack alvo**.
+- Elige la **opción 1: adoptar el paradigma natural del stack objetivo**.
 - `derived_appetite` = `transformational`.
 
 ## Curator
-- Itens DECISÃO HUMANA são marcados como pendentes em `ambiguity_log.md` e não bloqueiam o pipeline.
-- Itens 🟡 INFERIDOS → MIGRAR (com nota "validar no agente de codificação").
-- Itens 🔴 LACUNA e ⚠️ AMBÍGUOS → DESCARTAR com nota explícita "auto-descartado, requer revisão".
+- Los ítems DECISIÓN HUMANA se marcan como pendientes en `ambiguity_log.md` y no bloquean el pipeline.
+- Ítems 🟡 AL OJÍMETRO → MIGRAR (con la nota "validar en el agente de codificación").
+- Ítems 🔴 CACHO y ⚠️ AMBIGUO → DESCARTAR con la nota explícita "autodescartado, requiere revisión".
 
 ## Strategist
-- Adota a estratégia marcada como **recomendada**.
-- Riscos `crítico` que dependeriam de owner humano ficam com `owner = "a definir"` em `risk_register.md`.
+- Adopta la estrategia marcada como **recomendada**.
+- Los riesgos `crítico` que dependerían de un owner humano quedan con `owner = "por definir"` en `risk_register.md`.
 
 ## Designer
-- **Topologia (Fase 1)**: aceita a topologia moderna proposta (opção 2). Justificativa registrada em `topology_decision.md` é a do próprio Designer; no `ambiguity_log.md` fica a tag `auto-decidido` para revisão posterior. Rationale: `--auto` é para usuários que querem o caminho recomendado; refusing-to-decide pararia o pipeline e violaria o contrato de `--auto`.
-- **Arquitetura (Fase 2)**: aprova a primeira proposta sem iteração.
-- Bounded contexts, eventos e ADRs são aceitos como propostos.
+- **Topología (Fase 1)**: acepta la topología moderna propuesta (opción 2). La justificación registrada en `topology_decision.md` es la del propio Designer; en `ambiguity_log.md` queda la etiqueta `auto-decidido` para revisión posterior. Fundamento: `--auto` es para usuarios que quieren el camino recomendado; negarse a decidir detendría el pipeline y violaría el contrato de `--auto`.
+- **Arquitectura (Fase 2)**: aprueba la primera propuesta sin iteración.
+- Los bounded contexts, eventos y ADRs se aceptan tal como se proponen.
 
 ## Screen Translator
-- **Modo (Fase 1)**: adota o modo recomendado pelo agente para o par origem→alvo detectado (literal para pares textuais; modernizado para mudanças de plataforma; híbrido só com lista explícita, portanto nunca em `--auto`).
-- **Geração (Fase 2)**: aceita o `target_screens.md` gerado e propaga deviations como `pendente`. `--auto` não aprova deviations sozinho; elas ficam em `ambiguity_log.md` como `auto-decidido` para revisão posterior, sem bloquear o handoff (exceção a `--auto`: se uma deviation for `tipo=correcao` em modo literal, o agente recusa e pede aprovação humana mesmo em `--auto`, pois mudar texto sem aval rompe expectativa).
-- **Captura de golden files**: não automatiza em `--auto` (driver de oráculo é OQ-02). Apenas emite `manifest.yaml` com comandos sugeridos.
-- **Legado sem UI**: marca status `skipped` automaticamente, sem perguntar.
-- **Pré-requisitos Discovery ausentes** (`_encore_sdd/design-system/` ou `_encore_sdd/ui/inventory.md`): cria `tokens-derived.md` mínimo e constrói inventário só a partir do código fonte; alerta no `ambiguity_log.md`.
+- **Modo (Fase 1)**: adopta el modo recomendado por el agente para el par origen→destino detectado (literal para pares textuales; modernizado para cambios de plataforma; híbrido solo con lista explícita, por lo tanto nunca en `--auto`).
+- **Generación (Fase 2)**: acepta el `target_screens.md` generado y propaga las deviations como `pendiente`. `--auto` no aprueba deviations por sí solo; quedan en `ambiguity_log.md` como `auto-decidido` para revisión posterior, sin bloquear el handoff (excepción a `--auto`: si una deviation es `tipo=correccion` en modo literal, el agente la rechaza y pide aprobación humana incluso en `--auto`, pues cambiar texto sin aval rompe la expectativa).
+- **Captura de golden files**: no se automatiza en `--auto` (el driver del oráculo es OQ-02). Solo emite `manifest.yaml` con comandos sugeridos.
+- **Legado sin UI**: marca el estado `skipped` automáticamente, sin preguntar.
+- **Prerrequisitos de Discovery ausentes** (`_encore_sdd/design-system/` o `_encore_sdd/ui/inventory.md`): crea un `tokens-derived.md` mínimo y construye el inventario solo a partir del código fuente; alerta en `ambiguity_log.md`.
 
 ## Inspector
-- Usa critérios de paridade derivados diretamente do paradigma escolhido (ver `parity-coverage-matrix.md` no agente).
-- Não negocia critério "paridade aceita" com o usuário.
+- Usa criterios de paridad derivados directamente del paradigma elegido (ver `parity-coverage-matrix.md` en el agente).
+- No negocia con el usuario el criterio de "paridad aceptada".
 
-## Modificações manuais detectadas
-- Adota **opção (a)**: preservar a versão modificada manualmente e abortar regeneração desse artefato. Nunca destrói trabalho humano.
+## Modificaciones manuales detectadas
+- Adopta la **opción (a)**: preservar la versión modificada manualmente y abortar la regeneración de ese artefacto. Nunca destruye trabajo humano.
 
-## Aviso obrigatório
+## Aviso obligatorio
 
-Sempre antes de iniciar `--auto`, apresentar:
+Siempre antes de iniciar `--auto`, presenta:
 
-> "⚠️ Modo `--auto` ativado. Os defaults abaixo serão aplicados sem pausa para confirmação:
-> - Paradigm Advisor: adotar paradigma natural da stack (transformacional).
-> - Curator: itens ⚠️/🔴 serão DESCARTADOS com nota; 🟡 serão MIGRADOS com nota.
-> - Strategist: estratégia recomendada será adotada.
-> - Designer (topologia): topologia moderna proposta será adotada (opção 2).
-> - Designer (arquitetura): primeira proposta de arquitetura será aceita.
-> - Screen Translator (modo): adota o modo recomendado para o par origem→alvo. Modo híbrido nunca em `--auto`. Em legado sem UI, status `skipped`.
-> - Screen Translator (geração): deviations ficam pendentes em `ambiguity_log.md` (não aprovadas). Captura de golden files não automatizada (apenas manifesto).
-> - Inspector: critérios de paridade derivados do paradigma sem ajuste interativo.
+> "⚠️ Modo `--auto` activado. Los defaults de abajo se aplicarán sin pausa para confirmación:
+> - Paradigm Advisor: adoptar el paradigma natural del stack (transformacional).
+> - Curator: los ítems ⚠️/🔴 serán DESCARTADOS con nota; los 🟡 serán MIGRADOS con nota.
+> - Strategist: se adoptará la estrategia recomendada.
+> - Designer (topología): se adoptará la topología moderna propuesta (opción 2).
+> - Designer (arquitectura): se aceptará la primera propuesta de arquitectura.
+> - Screen Translator (modo): adopta el modo recomendado para el par origen→destino. Modo híbrido nunca en `--auto`. En un legado sin UI, estado `skipped`.
+> - Screen Translator (generación): las deviations quedan pendientes en `ambiguity_log.md` (no aprobadas). Captura de golden files no automatizada (solo manifiesto).
+> - Inspector: criterios de paridad derivados del paradigma sin ajuste interactivo.
 >
-> O `handoff.md` final destacará todos os itens auto-decididos para revisão posterior.
-> Confirma? (s/N)"
+> El `handoff.md` final destacará todos los ítems autodecididos para revisión posterior.
+> ¿Confirmas? (s/N)"

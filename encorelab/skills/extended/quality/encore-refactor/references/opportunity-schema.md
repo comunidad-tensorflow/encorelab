@@ -1,33 +1,33 @@
-# Schema da oportunidade e da transformação
+# Schema de la oportunidad y de la transformación
 
-Contrato mínimo dos artefatos que o time Code Quality escreve. Front matter YAML + corpo em Markdown. Escrita atômica (tempfile + rename, UTF-8 sem BOM).
+Contrato mínimo de los artefactos que escribe el equipo Code Quality. Front matter YAML + cuerpo en Markdown. Escritura atómica (tempfile + rename, UTF-8 sin BOM).
 
 ## opportunities/<id>.md
 
 ```yaml
 ---
 schema_version: 1
-id: OPP-<YYYYMMDD>-<sufixo>          # sufixo: 4 chars base32 de hash de título+data
-display_number: <n>                  # apelido humano global, maior existente + 1
-context: <slug-do-contexto>
+id: OPP-<YYYYMMDD>-<sufijo>          # sufijo: 4 chars base32 del hash de título+fecha
+display_number: <n>                  # apodo humano global, el mayor existente + 1
+context: <slug-del-contexto>
 verb: restructure | modularize | decouple | optimize | simplify | standardize | prune
-title: <frase curta>
+title: <frase corta>
 target:
-  files: [<caminho>, ...]
-  symbol: <opcional: função/classe/módulo>
-smell: <code smell ou motivo objetivo>
+  files: [<ruta>, ...]
+  symbol: <opcional: función/clase/módulo>
+smell: <code smell o motivo objetivo>
 roi:
-  confidence: green | yellow | red    # 🟢 coberto e entendido | 🟡 parcial | 🔴 sem prova
-  impact: <por que vale: hotpath, acoplamento, risco, clareza>
+  confidence: green | yellow | red    # 🟢 cubierto y comprendido | 🟡 parcial | 🔴 sin prueba
+  impact: <por qué vale la pena: hotpath, acoplamiento, riesgo, claridad>
   cost: low | medium | high
-  est_return: <retorno esperado em uma frase>
+  est_return: <retorno esperado en una frase>
 state: proposed | approved | applied | reverted | declined
 traceability:
-  soul: [<locator em soul.md>, ...]   # regras/decisões da alma que tocam o alvo
-  specs: [<caminho#âncora>, ...]      # seções de spec confirmadas relacionadas
+  soul: [<locator en soul.md>, ...]   # reglas/decisiones del alma que tocan el objetivo
+  specs: [<ruta#ancla>, ...]          # secciones de spec confirmadas relacionadas
 ---
 
-<descrição da oportunidade, com o antes observado e a transformação proposta>
+<descripción de la oportunidad, con el antes observado y la transformación propuesta>
 ```
 
 ## transformations/OPP-.../transformation.md
@@ -36,7 +36,7 @@ traceability:
 ---
 schema_version: 1
 id: OPP-<...>
-verb: <o mesmo da oportunidade>
+verb: <el mismo de la oportunidad>
 state: applied | reverted
 safety_net:
   kind: existing | characterization | none
@@ -44,25 +44,25 @@ safety_net:
   green_after: true | false
 preservation:
   method: tests | equivalence-proof | death-proof | pattern-only
-  evidence: [<caminho relativo>, ...]
-measurement:                          # obrigatório para optimize/decouple/simplify
-  before: <complexidade/acoplamento/tempo antes>
-  after: <depois>
+  evidence: [<ruta relativa>, ...]
+measurement:                          # obligatorio para optimize/decouple/simplify
+  before: <complejidad/acoplamiento/tiempo antes>
+  after: <después>
 change_set:
   - chg: CHG-001
-    file: <caminho>
-    purpose: <o que muda>
+    file: <ruta>
+    purpose: <qué cambia>
 approval:
   by: user
   at: <ISO 8601>
 reversible_via: [CHG-001.diff, ...]
 ---
 
-<o que foi feito, por etapa, com links relativos para as evidências>
+<qué se hizo, por etapa, con enlaces relativos a las evidencias>
 ```
 
-## Regras
+## Reglas
 
-- `soul` e `specs` confirmados que tocam o alvo são consultados sempre. Regra de negócio confirmada nunca é ferida nem tratada como código morto.
-- Estados são monotônicos no sentido de auditoria: `declined` e `reverted` preservam o histórico, nunca apagam o registro.
-- `prune` só marca `state: applied` com `preservation.method: death-proof` e a prova anexada. Órfão suspeito fica `proposed` com `promoted_to: null`.
+- El `soul` y las `specs` confirmadas que tocan el objetivo se consultan siempre. Una regla de negocio confirmada nunca se hiere ni se trata como código muerto.
+- Los estados son monotónicos en el sentido de auditoría: `declined` y `reverted` preservan el historial, nunca borran el registro.
+- `prune` solo marca `state: applied` con `preservation.method: death-proof` y la prueba adjunta. Un huérfano sospechoso queda `proposed` con `promoted_to: null`.

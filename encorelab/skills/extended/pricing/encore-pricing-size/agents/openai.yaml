@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Pricing Size"
-  short_description: "Mede o tamanho estrutural da feature ativa lendo requirements, duvidas…"
+  short_description: "Mide el tamaño estructural de la feature activa leyendo requirements, dudas…"
 policy:
   allow_implicit_invocation: false

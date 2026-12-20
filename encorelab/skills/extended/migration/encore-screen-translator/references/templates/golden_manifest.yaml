@@ -1,13 +1,13 @@
 # golden/manifest.yaml
 #
-# Manifesto dos golden files emitidos pelo Screen Translator. O Inspector consome
-# este arquivo para construir parity tests construtivos quando o oráculo legado
-# está disponível e a captura foi possível.
+# Manifiesto de los golden files emitidos por el Screen Translator. El Inspector consume
+# este archivo para construir parity tests constructivos cuando el oráculo legado
+# está disponible y la captura fue posible.
 #
-# Em v1, captura automatizada via Docker/Wine/emulador é OQ-02 (não implementada).
-# Este manifesto descreve o comando sugerido por tela; usuário roda manualmente.
-# Em projetos sem oráculo executável, este arquivo pode existir vazio (lista de
-# golden files com `present: false`) ou não existir, e o Inspector ignora.
+# En v1, la captura automatizada vía Docker/Wine/emulador es OQ-02 (no implementada).
+# Este manifiesto describe el comando sugerido por pantalla; el usuario lo ejecuta manualmente.
+# En proyectos sin oráculo ejecutable, este archivo puede existir vacío (lista de
+# golden files con `present: false`) o no existir, y el Inspector lo ignora.
 
 schemaVersion: 1
 generatedAt: <ISO-8601>
@@ -17,46 +17,46 @@ producedBy: screen-translator
 sourcePlatform: <slug>
 targetPlatform: <slug>
 oracleAvailable: true | false
-oracleHash: "sha256:<hash do binário ou container do oráculo, quando aplicável>"
-oracleCommand: "<comando base para invocar o oráculo, ex: 'docker run --rm -i legacy-atm:1.0'>"
+oracleHash: "sha256:<hash del binario o contenedor del oráculo, cuando aplique>"
+oracleCommand: "<comando base para invocar el oráculo, ej.: 'docker run --rm -i legacy-atm:1.0'>"
 
 normalizationRules:
-  # Regras aceitas na comparação byte-a-byte. Tudo fora daqui é divergência real.
-  - lineEndings: "\n"           # converter CRLF → LF antes de comparar
-  - trimTrailingSpaces: false   # padrão: nunca trimmar
-  - stripAnsiColors: false      # padrão: nunca strippar; ANSI faz parte do contrato
-  - normalizeUtf8: true         # converter encoding heterogêneo para UTF-8
-  - injectClock: "2026-01-01T00:00:00Z"  # clock fake para captura determinística
-  - seedRandom: 42              # seed fixo
+  # Reglas aceptadas en la comparación byte a byte. Todo lo que quede fuera de aquí es una divergencia real.
+  - lineEndings: "\n"           # convertir CRLF → LF antes de comparar
+  - trimTrailingSpaces: false   # por defecto: nunca hacer trim
+  - stripAnsiColors: false      # por defecto: nunca eliminar; ANSI forma parte del contrato
+  - normalizeUtf8: true         # convertir encoding heterogéneo a UTF-8
+  - injectClock: "2026-01-01T00:00:00Z"  # clock falso para captura determinista
+  - seedRandom: 42              # seed fijo
 
 screens:
-  - name: <nome-canonical-da-tela>
-    legacyOrigin: "<arquivo:linha>"
+  - name: <nombre-canonico-de-la-pantalla>
+    legacyOrigin: "<archivo:línea>"
     capture:
-      command: "<comando completo de captura, ex: 'echo -e \"1\\n123456\\n0\\n\" | docker run --rm -i legacy-atm:1.0 > tela_login.txt'>"
+      command: "<comando completo de captura, ej.: 'echo -e \"1\\n123456\\n0\\n\" | docker run --rm -i legacy-atm:1.0 > tela_login.txt'>"
       expectedExitCode: 0
       determinismStrategy: "fake-clock + fixed-seed"
-    file: "tela-login.txt"          # caminho relativo a _encore_sdd/screens/golden/
+    file: "tela-login.txt"          # ruta relativa a _encore_sdd/screens/golden/
     format: "ansi-byte-stream"      # ansi-byte-stream | png | html-css-snapshot | raw
-    present: true                   # false quando o usuário ainda não rodou a captura
-    captureBy: "<nome-do-usuario-ou-CI>"
+    present: true                   # false cuando el usuario aún no ejecutó la captura
+    captureBy: "<nombre-del-usuario-o-CI>"
     capturedAt: "<ISO-8601>"
-    sha256: "<hash do arquivo capturado, ou null quando present=false>"
-    deviations: [DEV-XXX, DEV-YYY]  # lista de deviations conhecidas para esta tela
-    notes: "<observações específicas, ex: 'oráculo emite trailing space que ignoramos via trimTrailingSpaces na comparação'>"
+    sha256: "<hash del archivo capturado, o null cuando present=false>"
+    deviations: [DEV-XXX, DEV-YYY]  # lista de deviations conocidas para esta pantalla
+    notes: "<observaciones específicas, ej.: 'el oráculo emite un espacio al final que ignoramos con trimTrailingSpaces en la comparación'>"
 
-  - name: <segunda-tela>
+  - name: <segunda-pantalla>
     # ...
 
-# Telas para as quais a captura determinística não foi possível.
+# Pantallas para las que no fue posible la captura determinista.
 nonDeterministic:
-  - name: <tela-com-relogio-externo>
-    reason: "<descrição da fonte de não-determinismo>"
-    fallback: "amostragem por N execuções; golden file = comum a todas"
+  - name: <pantalla-con-reloj-externo>
+    reason: "<descripción de la fuente de no determinismo>"
+    fallback: "muestreo de N ejecuciones; golden file = lo común a todas"
     samples: 5
     deviations: [DEV-021]
 
-# Telas em projetos sem UI ou em modo skipped.
+# Pantallas en proyectos sin UI o en modo skipped.
 skipped:
-  reason: "<ex: legado é batch puro, agente Screen Translator pulado>"
+  reason: "<ej.: el legado es batch puro, agente Screen Translator omitido>"
   emittedAt: <ISO-8601>

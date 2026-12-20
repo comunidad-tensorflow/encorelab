@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Arbiter"
-  short_description: "Agente Arbiter do Ideation Team"
+  short_description: "Agente Arbiter del Ideation Team"
 policy:
   allow_implicit_invocation: false

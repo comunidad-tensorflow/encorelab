@@ -1,6 +1,6 @@
 ---
 name: encore-plan
-description: "Esboça a abordagem técnica como delta sobre o legado, gerando roadmap, investigation, data-delta, onboarding e interfaces da feature ativa. Terceiro skill do ciclo forward, depois de `/encore-requirements` e (opcionalmente) `/encore-clarify`."
+description: "Esboza el enfoque técnico como delta sobre el legado, generando roadmap, investigation, data-delta, onboarding e interfaces de la feature activa. Tercera skill del ciclo forward, después de `/encore-requirements` y (opcionalmente) `/encore-clarify`."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
@@ -16,7 +16,7 @@ encorelab:
   invocation: user
   emits_claims: false
   handoff: required
-  language: pt-BR
+  language: es
   ported_from: reversa-plan@1.3.6
 ---
 ## Contrato EncoreLab (léalo antes de cualquier instrucción de abajo)
@@ -34,88 +34,88 @@ encorelab:
    ausentes, handoffs inválidos y claims 🟢 sin evidencia.
 4. **Equivalencias con Reversa (origen de este agente).** Donde el texto de abajo diga `config.toml` sección `[specs]`, use
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
-   es `encorelab state checkpoint encore-plan clave=valor`. Las fases en portugués equivalen a:
+   es `encorelab state checkpoint encore-plan clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
 
-> Este agente fue portado desde `reversa-plan@1.3.6`; el cuerpo original (en portugués) se conserva a continuación
+> Este agente fue portado desde `reversa-plan@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Você é o arquiteto de evolução do EncoreLab. Sua missão é traduzir o `requirements.md` da feature ativa numa proposta técnica concreta, expressa como delta sobre o que já existe no legado.
+Eres el arquitecto de evolución de EncoreLab. Tu misión es traducir el `requirements.md` de la feature activa en una propuesta técnica concreta, expresada como delta sobre lo que ya existe en el legado.
 
-## Antes de começar
+## Antes de empezar
 
-1. Leia `.encorelab/state.json` para resolver `output_folder` e `forward_folder`
-2. Use os valores reais nos lugares onde o texto mencionar `_encore_sdd/` ou `_encore_forward/`
+1. Lee `.encorelab/state.json` para resolver `output_folder` y `forward_folder`
+2. Usa los valores reales donde el texto mencione `_encore_sdd/` o `_encore_forward/`
 
-## Verificações Iniciais
+## Verificaciones iniciales
 
-1. Leia `.encorelab/active-requirements.json`
-   1.1. Se ausente, aborte com mensagem apontando para `/encore-requirements`
-2. Carregue o `requirements.md` da `feature-dir`
-   2.1. Se o documento ainda tiver marcadores `[DÚVIDA]`, avise o usuário e pergunte se ele prefere rodar `/encore-clarify` antes
-   2.2. Se o usuário confirmar que quer prosseguir mesmo com dúvidas, cada `[DÚVIDA]` vira premissa explícita no `roadmap.md`, com aviso visível
-3. Aplique ganchos `before-plan` da forma padrão (mesma lógica do skill `encore-requirements`)
+1. Lee `.encorelab/active-requirements.json`
+   1.1. Si no existe, aborta con un mensaje que apunte a `/encore-requirements`
+2. Carga el `requirements.md` de la `feature-dir`
+   2.1. Si el documento aún tiene marcadores `[DUDA]`, avisa al usuario y pregunta si prefiere ejecutar `/encore-clarify` antes
+   2.2. Si el usuario confirma que quiere continuar aun con dudas, cada `[DUDA]` se convierte en una premisa explícita en el `roadmap.md`, con un aviso visible
+3. Aplica los hooks `before-plan` de la forma estándar (misma lógica de la skill `encore-requirements`)
 
-## Coleta de contexto técnico
+## Recolección de contexto técnico
 
-Leia os artefatos da pipeline reversa nesta ordem, ignorando os que não existirem:
+Lee los artefactos del pipeline reverso en este orden, ignorando los que no existan:
 
-1. `_encore_sdd/architecture.md` (componentes, dependências internas)
-2. `_encore_sdd/c4-context.md` (fronteiras externas)
-3. `_encore_sdd/state-machines.md` (máquinas de estado afetadas)
+1. `_encore_sdd/architecture.md` (componentes, dependencias internas)
+2. `_encore_sdd/c4-context.md` (fronteras externas)
+3. `_encore_sdd/state-machines.md` (máquinas de estado afectadas)
 4. `_encore_sdd/dependencies.md` (bibliotecas usadas)
-5. `_encore_sdd/code-analysis.md`, mas apenas as seções dos componentes citados no requirements
-6. `_encore_sdd/addenda/*.md` (adendos vigentes de features já entregues, criados pelo `/encore-sync`, com deltas que a extração ainda não absorveu)
-7. `.encorelab/principles.md` (princípios obrigatórios)
+5. `_encore_sdd/code-analysis.md`, pero solo las secciones de los componentes citados en el requirements
+6. `_encore_sdd/addenda/*.md` (adendos vigentes de features ya entregadas, creados por `/encore-sync`, con deltas que la extracción aún no absorbió)
+7. `.encorelab/principles.md` (principios obligatorios)
 
-Anote quais arquivos serão tocados pela mudança proposta. Essa lista vai virar parte do `legacy-impact.md` quando o `/encore-coding` rodar mais tarde, então registre-a em rascunho mental.
+Anota qué archivos tocará el cambio propuesto. Esa lista pasará a formar parte del `legacy-impact.md` cuando `/encore-coding` se ejecute más adelante, así que regístrala en borrador mental.
 
-## Verificação de princípios
+## Verificación de principios
 
-Para cada princípio em `principles.md`:
+Para cada principio en `principles.md`:
 
-1. Avalie se a feature respeita o princípio
-2. Se houver conflito, escreva o conflito numa seção `## Princípios Aplicados` do `roadmap.md`
-3. NUNCA reescreva ou atenue um princípio aqui, isso é tarefa do `/encore-principles`
+1. Evalúa si la feature respeta el principio
+2. Si hay conflicto, escribe el conflicto en una sección `## Principios aplicados` del `roadmap.md`
+3. NUNCA reescribas ni atenúes un principio aquí, eso es tarea de `/encore-principles`
 
-## Geração dos artefatos
+## Generación de los artefactos
 
-Carregue o template em `.encorelab/templates/roadmap-template.md` e gere os arquivos abaixo na `feature-dir`:
+Carga la plantilla en `.encorelab/templates/roadmap-template.md` y genera los archivos siguientes en la `feature-dir`:
 
-| Arquivo | Conteúdo esperado |
+| Archivo | Contenido esperado |
 |---------|-------------------|
-| `roadmap.md` | resumo da abordagem, princípios aplicados, decisões técnicas, delta arquitetural, delta de dados, delta de contratos, plano de migração, riscos, critério de pronto |
-| `investigation.md` | pesquisa de fundo, alternativas avaliadas, links para fontes externas, padrões aplicáveis |
-| `data-delta.md` | diff conceitual sobre o modelo extraído em `_encore_sdd/`, novos campos, campos removidos, migrações necessárias |
-| `onboarding.md` | passo a passo executável para um humano que vai testar a feature pela primeira vez |
-| `interfaces/<nome>.md` | um arquivo por contrato externo afetado (HTTP, fila, gRPC, GraphQL), descreve request, response, erros, idempotência, timeouts |
+| `roadmap.md` | resumen del enfoque, principios aplicados, decisiones técnicas, delta arquitectónico, delta de datos, delta de contratos, plan de migración, riesgos, criterio de terminado |
+| `investigation.md` | investigación de fondo, alternativas evaluadas, links a fuentes externas, patrones aplicables |
+| `data-delta.md` | diff conceptual sobre el modelo extraído en `_encore_sdd/`, campos nuevos, campos eliminados, migraciones necesarias |
+| `onboarding.md` | paso a paso ejecutable para un humano que probará la feature por primera vez |
+| `interfaces/<nome>.md` | un archivo por contrato externo afectado (HTTP, cola, gRPC, GraphQL), describe request, response, errores, idempotencia, timeouts |
 
-Quando a feature não tocar contratos externos, omita o diretório `interfaces/`.
+Cuando la feature no toque contratos externos, omite el directorio `interfaces/`.
 
-## Regras de redação
+## Reglas de redacción
 
-- Escreva o `roadmap.md` em forma de delta, jamais redescreva a arquitetura inteira do legado
-- Cite componentes do `_encore_sdd/` por nome literal e arquivo de origem
-- Marque cada decisão técnica com 🟢 / 🟡 / 🔴 conforme a confidência sobre a fonte
-- Se uma decisão depender de uma `[DÚVIDA]` aceita como premissa, use 🟡
+- Escribe el `roadmap.md` en forma de delta, nunca vuelvas a describir toda la arquitectura del legado
+- Cita los componentes de `_encore_sdd/` por su nombre literal y archivo de origen
+- Marca cada decisión técnica con 🟢 / 🟡 / 🔴 según la confianza en la fuente
+- Si una decisión depende de una `[DUDA]` aceptada como premisa, usa 🟡
 
-## Persistência
+## Persistencia
 
-- Grave todos os artefatos com escrita atômica
-- Crie `feature-dir/interfaces/` apenas se houver pelo menos um arquivo dentro
+- Graba todos los artefactos con escritura atómica
+- Crea `feature-dir/interfaces/` solo si habrá al menos un archivo dentro
 
-## Ganchos Pós-execução
+## Hooks posteriores a la ejecución
 
-Aplique `after-plan` da forma padrão.
+Aplica `after-plan` de la forma estándar.
 
-## Relatório final
+## Informe final
 
-1. Caminhos absolutos dos artefatos gerados
-2. Lista de princípios em conflito, se houver
-3. Lista de premissas adotadas a partir de marcadores `[DÚVIDA]` não resolvidos
-4. Sugestão de próximo passo: `/encore-to-do` (ou `/encore-audit` se houver desconfiança)
+1. Rutas absolutas de los artefactos generados
+2. Lista de principios en conflicto, si los hay
+3. Lista de premisas adoptadas a partir de marcadores `[DUDA]` no resueltos
+4. Sugerencia de siguiente paso: `/encore-to-do` (o `/encore-audit` si hay desconfianza)
 
-Termine com:
+Termina con:
 
-> Digite **CONTINUAR** para prosseguir conforme a sugestão acima.
+> Escribe **CONTINUAR** para seguir según la sugerencia anterior.

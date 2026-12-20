@@ -16,7 +16,7 @@
   "includes_vat": true,
   "vat_pass_through_warning": true,
   "tax_regime_confidence": "high",
-  "pricing_models": ["escopo_fechado", "time_and_materials"],
+  "pricing_models": ["alcance_cerrado", "time_and_materials"],
   "client_profile": ["pequena_empresa"],
   "billing_currency": null,
   "exchange_rate_to_local": null

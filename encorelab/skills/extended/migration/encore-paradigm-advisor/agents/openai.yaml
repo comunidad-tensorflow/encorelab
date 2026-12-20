@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Paradigm Advisor"
-  short_description: "Primeiro agente do Time de Migração"
+  short_description: "Primer agente del Equipo de Migración"
 policy:
   allow_implicit_invocation: false

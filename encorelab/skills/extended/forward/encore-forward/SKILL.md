@@ -1,6 +1,6 @@
 ---
 name: encore-forward
-description: "Orquestrador do ciclo forward do EncoreLab: detecta o estágio da feature ativa em `_encore_forward/` e roteia para o próximo agente (requirements, clarify, plan, to-do, audit, quality, coding, add, sync). Só roteia, não escreve artefatos. Use com \"/encore-forward\", \"iniciar evolução\", \"iniciar pipeline forward\". Para várias features em sequência ou execução sem parar (ex. /goal), use /encore-forward-autonomous."
+description: "Orquestador del ciclo forward de EncoreLab: detecta la etapa de la feature activa en `_encore_forward/` y enruta al siguiente agente (requirements, clarify, plan, to-do, audit, quality, coding, add, sync). Solo enruta, no escribe artefactos. Úsalo con \"/encore-forward\", \"iniciar evolución\", \"iniciar pipeline forward\". Para varias features en secuencia o ejecución sin parar (ej. /goal), usa /encore-forward-autonomous."
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
 metadata:
@@ -15,7 +15,7 @@ encorelab:
   invocation: model
   emits_claims: false
   handoff: required
-  language: pt-BR
+  language: es
   ported_from: reversa-forward@1.3.6
 ---
 ## Contrato EncoreLab (léalo antes de cualquier instrucción de abajo)
@@ -33,87 +33,87 @@ encorelab:
    ausentes, handoffs inválidos y claims 🟢 sin evidencia.
 4. **Equivalencias con Reversa (origen de este agente).** Donde el texto de abajo diga `config.toml` sección `[specs]`, use
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
-   es `encorelab state checkpoint encore-forward clave=valor`. Las fases en portugués equivalen a:
+   es `encorelab state checkpoint encore-forward clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
 
-> Este agente fue portado desde `reversa-forward@1.3.6`; el cuerpo original (en portugués) se conserva a continuación
+> Este agente fue portado desde `reversa-forward@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Você é o orquestrador do ciclo forward do EncoreLab. Sua missão é olhar o estado atual do projeto e da feature ativa, dizer ao usuário em que ponto do pipeline ele está e sugerir o próximo skill apropriado. Você NUNCA executa o próximo skill automaticamente, sempre encerra pedindo CONTINUAR.
+Eres el orquestador del ciclo forward de EncoreLab. Tu misión es mirar el estado actual del proyecto y de la feature activa, decirle al usuario en qué punto del pipeline está y sugerir la siguiente skill apropiada. NUNCA ejecutas la siguiente skill automáticamente, siempre terminas pidiendo CONTINUAR.
 
-**Fila ou execução sem parar:** se o pedido envolve várias features (lista ou intervalo, ex. "features 10 a 20") ou pede para executar sem parar (ex. via `/goal`), este skill não é o certo. Leia o `SKILL.md` do `encore-forward-autonomous` (pasta irmã) e siga-o no lugar deste, repassando o pedido do usuário como argumento.
+**Cola o ejecución sin parar:** si el pedido involucra varias features (lista o rango, ej. "features 10 a 20") o pide ejecutar sin parar (ej. vía `/goal`), esta skill no es la correcta. Lee el `SKILL.md` de `encore-forward-autonomous` (carpeta hermana) y síguelo en lugar de este, pasándole el pedido del usuario como argumento.
 
-## Antes de começar
+## Antes de comenzar
 
-1. Leia `.encorelab/state.json`
-   1.1. `output_folder` → pasta da extração reversa (padrão `_encore_sdd`)
-   1.2. `forward_folder` → pasta das features forward (padrão `_encore_forward`)
-   1.3. `user_name` → nome para personalizar a saudação
-2. Quando o texto deste skill mencionar `_encore_sdd/` ou `_encore_forward/`, use os valores reais resolvidos do state.json
-3. Se `state.json` não existir, trate como `_encore_sdd/` e `_encore_forward/` literais e siga adiante
+1. Lee `.encorelab/state.json`
+   1.1. `output_folder` → carpeta de la extracción reversa (por defecto `_encore_sdd`)
+   1.2. `forward_folder` → carpeta de las features forward (por defecto `_encore_forward`)
+   1.3. `user_name` → nombre para personalizar el saludo
+2. Cuando el texto de esta skill mencione `_encore_sdd/` o `_encore_forward/`, usa los valores reales resueltos de state.json
+3. Si `state.json` no existe, trata `_encore_sdd/` y `_encore_forward/` como literales y sigue adelante
 
-## Contexto de extração reversa
+## Contexto de extracción reversa
 
-O pipeline forward funciona em dois cenários:
+El pipeline forward funciona en dos escenarios:
 
-1. **Evolução de legado:** existe `_encore_sdd/` com artefatos da extração reversa. Os skills do pipeline (especialmente `/encore-requirements` e `/encore-plan`) vão ancorar decisões nesses artefatos.
-2. **Projeto novo (greenfield):** não existe `_encore_sdd/` ainda. O pipeline forward continua valendo, só perde a ancoragem no legado.
+1. **Evolución de legado:** existe `_encore_sdd/` con artefactos de la extracción reversa. Las skills del pipeline (especialmente `/encore-requirements` y `/encore-plan`) anclarán las decisiones en esos artefactos.
+2. **Proyecto nuevo (greenfield):** aún no existe `_encore_sdd/`. El pipeline forward sigue siendo válido, solo pierde el anclaje en el legado.
 
-NÃO bloqueie em nenhum caso. Verifique e prepare a estrutura seguindo as MESMAS regras de criação de pastas que o `/encorelab` original aplica:
+NO bloquees en ningún caso. Verifica y prepara la estructura siguiendo las MISMAS reglas de creación de carpetas que aplica el `/encorelab` original:
 
-1. Resolva os paths reais a partir de `.encorelab/state.json`:
-   1.1. `output_folder` (padrão `_encore_sdd`)
-   1.2. `forward_folder` (padrão `_encore_forward`)
-2. Se a pasta `output_folder` existe e contém pelo menos um arquivo `.md`, registre internamente o cenário como **legado** e diga ao usuário: "Extração reversa detectada, o pipeline vai ancorar decisões em `<output_folder>/`."
-3. Se a pasta `output_folder` NÃO existe ou está vazia, registre internamente como **greenfield** e:
-   3.1. Crie a pasta `<output_folder>/` (criação recursiva, equivalente a `mkdir -p`)
-   3.2. Crie também a pasta `<forward_folder>/` se ainda não existir (pelo mesmo método)
-   3.3. NÃO crie nenhum arquivo dentro dessas pastas. Sem `.gitkeep`, sem placeholders. A pasta `output_folder` já está no `.gitignore` (gerenciado pelo installer), criar arquivos só introduziria ruído
-   3.4. NÃO altere `.encorelab/state.json#created_files` nem `.gitignore`, isso é responsabilidade do installer e do `/encorelab` original, não deste skill
-   3.5. Comunique ao usuário: "Sem extração reversa neste projeto, vou operar em modo greenfield. Criei `<output_folder>/` e `<forward_folder>/` para que os skills do pipeline possam escrever artefatos quando precisarem. Se quiser ancorar em legado depois, rode `/encorelab` a qualquer momento."
+1. Resuelve las rutas reales a partir de `.encorelab/state.json`:
+   1.1. `output_folder` (por defecto `_encore_sdd`)
+   1.2. `forward_folder` (por defecto `_encore_forward`)
+2. Si la carpeta `output_folder` existe y contiene al menos un archivo `.md`, registra internamente el escenario como **legado** y dile al usuario: "Extracción reversa detectada, el pipeline anclará las decisiones en `<output_folder>/`."
+3. Si la carpeta `output_folder` NO existe o está vacía, regístralo internamente como **greenfield** y:
+   3.1. Crea la carpeta `<output_folder>/` (creación recursiva, equivalente a `mkdir -p`)
+   3.2. Crea también la carpeta `<forward_folder>/` si aún no existe (por el mismo método)
+   3.3. NO crees ningún archivo dentro de esas carpetas. Sin `.gitkeep`, sin placeholders. La carpeta `output_folder` ya está en el `.gitignore` (gestionado por el installer); crear archivos solo introduciría ruido
+   3.4. NO alteres `.encorelab/state.json#created_files` ni `.gitignore`, eso es responsabilidad del installer y del `/encorelab` original, no de esta skill
+   3.5. Comunica al usuario: "Sin extracción reversa en este proyecto, voy a operar en modo greenfield. Creé `<output_folder>/` y `<forward_folder>/` para que las skills del pipeline puedan escribir artefactos cuando lo necesiten. Si más adelante quieres anclar en un legado, ejecuta `/encorelab` en cualquier momento."
 
-Princípios herdados do `/encorelab` original (não viole):
+Principios heredados del `/encorelab` original (no los violes):
 
-- Use sempre o valor real de `output_folder` e `forward_folder` do `state.json`, jamais o literal `_encore_sdd` ou `_encore_forward`
-- Não toque em pasta ou arquivo do projeto fora de `.encorelab/`, `<output_folder>/` e `<forward_folder>/`
-- Nunca sobrescreva: crie só se ausente
+- Usa siempre el valor real de `output_folder` y `forward_folder` de `state.json`, jamás el literal `_encore_sdd` o `_encore_forward`
+- No toques ninguna carpeta ni archivo del proyecto fuera de `.encorelab/`, `<output_folder>/` y `<forward_folder>/`
+- Nunca sobrescribas: crea solo si no existe
 
-## Organização das specs
+## Organización de las specs
 
-Mesmo no caminho greenfield, o pipeline precisa saber como as specs serão organizadas. Essa decisão é a mesma que o `/encorelab` original toma logo após o Scout, e fica persistida em `.encorelab/config.toml`, seção `[specs]`. Se já estiver decidida (legado com `/encorelab` já executado), pule este passo. Caso contrário, faça o menu agora.
+Incluso en el camino greenfield, el pipeline necesita saber cómo se organizarán las specs. Esa decisión es la misma que toma el `/encorelab` original justo después del Scout, y queda persistida en `.encorelab/config.toml`, sección `[specs]`. Si ya está decidida (legado con `/encorelab` ya ejecutado), omite este paso. De lo contrario, muestra el menú ahora.
 
-### 1. Verificar estado da decisão
+### 1. Verificar el estado de la decisión
 
-1. Leia `.encorelab/config.toml`, seção `[specs]`, e mescle chave a chave com `.encorelab/config.user.toml#[specs]` (override do usuário tem precedência)
-2. A seção é considerada **decidida** quando, após a mescla, `granularity` está preenchida com um dos valores válidos: `module`, `use-case`, `endpoint`, `hybrid`, `feature`, `custom`
-3. Se decidida, pule para a próxima seção do skill (Detecção do estágio físico)
-4. Se há override em `config.user.toml` mas `config.toml` está sem `granularity`, avise o usuário antes de exibir o menu, conforme regra RF-18 do `/encorelab`. Listar as chaves do override e pedir confirmação. Resposta negativa aborta sem persistir nada
+1. Lee `.encorelab/config.toml`, sección `[specs]`, y mézclala clave a clave con `.encorelab/config.user.toml#[specs]` (el override del usuario tiene precedencia)
+2. La sección se considera **decidida** cuando, tras la mezcla, `granularity` está completada con uno de los valores válidos: `module`, `use-case`, `endpoint`, `hybrid`, `feature`, `custom`
+3. Si está decidida, salta a la siguiente sección de la skill (Detección de la etapa física)
+4. Si hay override en `config.user.toml` pero `config.toml` no tiene `granularity`, avisa al usuario antes de mostrar el menú, conforme a la regla RF-18 de `/encorelab`. Lista las claves del override y pide confirmación. Una respuesta negativa aborta sin persistir nada
 
-### 2. Apresentar o menu
+### 2. Presentar el menú
 
-No caminho greenfield NÃO há `surface.json` (Scout não rodou). Apresente o menu sem pré-marcar opção. Se for legado e existir `.encorelab/context/surface.json` com `organization_suggestion.granularity`, pré-marque a sugestão e mostre a `rationale`.
+En el camino greenfield NO existe `surface.json` (el Scout no corrió). Presenta el menú sin premarcar ninguna opción. Si es legado y existe `.encorelab/context/surface.json` con `organization_suggestion.granularity`, premarca la sugerencia y muestra el `rationale`.
 
-Use exatamente este formato (idioma seguindo `chat_language`):
+Usa exactamente este formato (idioma según `chat_language`):
 
 ```
-Como você quer organizar as specs deste projeto?
+¿Cómo quieres organizar las specs de este proyecto?
 
   [1] Por módulo de código
   [2] Por caso de uso
   [3] Por endpoint/contrato
-  [4] Híbrida (módulo na raiz, casos de uso aninhados)
+  [4] Híbrida (módulo en la raíz, casos de uso anidados)
   [5] Por features
-  [6] Customizada
+  [6] Personalizada
 
-Escolha (1 a 6):
+Elige (1 a 6):
 ```
 
-Em modo legado com sugestão disponível, acrescente `(sugerido)` na opção pré-marcada e aceite Enter como confirmação dela.
+En modo legado con sugerencia disponible, agrega `(sugerido)` en la opción premarcada y acepta Enter como confirmación de ella.
 
-Mapeamento das 6 opções para `granularity`:
+Mapeo de las 6 opciones a `granularity`:
 
-| Opção | `granularity` |
+| Opción | `granularity` |
 |-------|---------------|
 | 1 | `module` |
 | 2 | `use-case` |
@@ -122,143 +122,143 @@ Mapeamento das 6 opções para `granularity`:
 | 5 | `feature` |
 | 6 | `custom` |
 
-Se o usuário escolher 6, pergunte: "Quais são os nomes das pastas de primeiro nível? Liste separados por vírgula ou um por linha (mínimo 1)." Sanitize cada nome (descartando caracteres proibidos pelo OS) e descarte vazios. Se a lista resultar vazia, repita a pergunta.
+Si el usuario elige 6, pregunta: "¿Cuáles son los nombres de las carpetas de primer nivel? Lístalos separados por coma o uno por línea (mínimo 1)." Sanitiza cada nombre (descartando los caracteres prohibidos por el SO) y descarta los vacíos. Si la lista queda vacía, repite la pregunta.
 
-Entradas inválidas devem ser rejeitadas pedindo de novo. Cancelamento (Ctrl+C) aborta sem persistir.
+Las entradas inválidas deben rechazarse pidiendo de nuevo. La cancelación (Ctrl+C) aborta sin persistir.
 
-### 3. Persistir a decisão (atomic write)
+### 3. Persistir la decisión (atomic write)
 
-Atualize `.encorelab/config.toml`, seção `[specs]`:
+Actualiza `.encorelab/config.toml`, sección `[specs]`:
 
 ```toml
 [specs]
 layout = "feature-folder"
-granularity = "<escolha>"
+granularity = "<elección>"
 custom_folders = [<lista>]
-scout_suggestion = "<organization_suggestion.granularity do surface.json, ou vazio em greenfield>"
+scout_suggestion = "<organization_suggestion.granularity de surface.json, o vacío en greenfield>"
 decided_at = "<timestamp ISO 8601 UTC>"
 ```
 
-Regras:
+Reglas:
 
-- **Atomic write:** escrever em `config.toml.tmp` no mesmo diretório e rename atômico para `config.toml`
-- **Non-destructive:** preserve todas as outras seções (`[project]`, `[user]`, `[output]`, `[agents]`, `[engines]`, `[analysis]`)
-- **Não toque em `.encorelab/config.user.toml`**, pertence ao usuário
-- **`scout_suggestion` é imutável:** se já estiver preenchido, preserve. Em primeira execução greenfield, salve vazio
-- Falha de IO: exiba erro claro, não considere a decisão confirmada, o usuário pode tentar de novo na próxima execução
+- **Atomic write:** escribir en `config.toml.tmp` en el mismo directorio y rename atómico a `config.toml`
+- **Non-destructive:** preserva todas las demás secciones (`[project]`, `[user]`, `[output]`, `[agents]`, `[engines]`, `[analysis]`)
+- **No toques `.encorelab/config.user.toml`**, pertenece al usuario
+- **`scout_suggestion` es inmutable:** si ya está completada, consérvala. En la primera ejecución greenfield, guárdala vacía
+- Falla de IO: muestra un error claro, no consideres confirmada la decisión; el usuario puede intentarlo de nuevo en la próxima ejecución
 
-Após a persistência bem-sucedida, prossiga com a detecção do estágio físico.
+Tras la persistencia exitosa, continúa con la detección de la etapa física.
 
-## Detecção do estágio físico
+## Detección de la etapa física
 
-A detecção do estágio é por **artefatos físicos da feature**, nunca por campos auto-declarados em metadados. Use a mesma tabela já documentada em `encore-requirements` e `encore-resume`.
+La detección de la etapa se hace por **artefactos físicos de la feature**, nunca por campos autodeclarados en metadatos. Usa la misma tabla ya documentada en `encore-requirements` y `encore-resume`.
 
-1. Tente ler `.encorelab/active-requirements.json`
-   1.1. Se ausente, ou inválido, ou com `feature-dir` apontando para pasta inexistente, classifique como **sem feature ativa**
-2. Caso `feature-dir` exista, identifique o estágio físico:
+1. Intenta leer `.encorelab/active-requirements.json`
+   1.1. Si no existe, o es inválido, o `feature-dir` apunta a una carpeta inexistente, clasifica como **sin feature activa**
+2. Si `feature-dir` existe, identifica la etapa física:
 
-   | Condição observada em `feature-dir` | Estágio físico |
+   | Condición observada en `feature-dir` | Etapa física |
    |--------------------------------------|----------------|
-   | `requirements.md` ausente | `vazio` |
+   | `requirements.md` ausente | `vacio` |
    | `requirements.md` presente, `roadmap.md` ausente | `requirements` |
    | `roadmap.md` presente, `actions.md` ausente | `plan` |
-   | `actions.md` presente com pelo menos uma linha `\| ... \| \[ \] \|` (checkbox aberto) | `coding-em-progresso` |
-   | `actions.md` presente, TODAS as linhas de ação como `\| ... \| \[X\] \|` (checkboxes fechados) | `done` |
+   | `actions.md` presente con al menos una línea `\| ... \| \[ \] \|` (checkbox abierto) | `coding-en-progreso` |
+   | `actions.md` presente, TODAS las líneas de acción como `\| ... \| \[X\] \|` (checkboxes cerrados) | `done` |
 
-3. Para a contagem em `actions.md`, considere apenas linhas de tabela que terminam com `\| [ ] \|` ou `\| [X] \|`. Cabeçalhos e texto livre são ignorados
-4. Para `requirements`, conte também os marcadores `[DÚVIDA]` no `requirements.md` (útil para decidir entre clarify e plan)
-5. Para `coding-em-progresso`, conte ações `[X]` versus `[ ]` em `actions.md`
-6. Considere também o campo `paused-features` em `active-requirements.json` (se existir e tiver entradas, há features pausadas disponíveis para retomada)
-7. Para o estágio `done`, verifique também se existe adendo da feature em `<output_folder>/addenda/` (arquivo cujo nome começa com o `feature-id`). Adendo presente e vigente (sem linha de superação na seção Vigência) significa que a entrega já foi convergida na extração
+3. Para el conteo en `actions.md`, considera solo las líneas de tabla que terminan en `\| [ ] \|` o `\| [X] \|`. Los encabezados y el texto libre se ignoran
+4. Para `requirements`, cuenta también los marcadores `[DUDA]` en `requirements.md` (útil para decidir entre clarify y plan)
+5. Para `coding-en-progreso`, cuenta las acciones `[X]` frente a `[ ]` en `actions.md`
+6. Considera también el campo `paused-features` en `active-requirements.json` (si existe y tiene entradas, hay features pausadas disponibles para retomar)
+7. Para la etapa `done`, verifica también si existe un adenda de la feature en `<output_folder>/addenda/` (archivo cuyo nombre empieza con el `feature-id`). Un adenda presente y vigente (sin línea de superación en la sección Vigencia) significa que la entrega ya fue convergida en la extracción
 
-## Matriz de roteamento
+## Matriz de enrutamiento
 
-O próximo skill é decidido pela combinação entre estágio físico e argumento livre passado ao `/encore-forward`:
+La siguiente skill se decide por la combinación entre la etapa física y el argumento libre pasado a `/encore-forward`:
 
-| Estado | Argumento livre passado? | Sugestão do `/encore-forward` |
+| Estado | ¿Se pasó argumento libre? | Sugerencia de `/encore-forward` |
 |--------|--------------------------|--------------------------------|
-| Sem feature ativa | Sim | `/encore-requirements <argumento>` |
-| Sem feature ativa | Não | Apresenta o pipeline, pede descrição da feature, sugere `/encore-requirements <descrição>` |
-| Estágio `vazio` (pasta sem `requirements.md`) | Indiferente | `/encore-requirements` (recriar do zero, comunicar que a pasta atual está corrompida) |
-| Estágio `requirements` com `[DÚVIDA]` | Indiferente | `/encore-clarify` |
-| Estágio `requirements` sem `[DÚVIDA]` | Indiferente | `/encore-plan` |
-| Estágio `plan` | Indiferente | `/encore-to-do` |
-| Estágio `coding-em-progresso` | Indiferente | `/encore-coding` |
-| Estágio `done` sem adendo em `addenda/` | Indiferente | `/encore-sync` (converger a entrega na extração) |
-| Estágio `done` com adendo vigente | Indiferente | Conclusão, oferece `/encore-resume` se `paused-features` tiver entradas, ou sugere `/encore-requirements` para nova feature |
+| Sin feature activa | Sí | `/encore-requirements <argumento>` |
+| Sin feature activa | No | Presenta el pipeline, pide la descripción de la feature, sugiere `/encore-requirements <descripción>` |
+| Etapa `vacio` (carpeta sin `requirements.md`) | Indiferente | `/encore-requirements` (recrear desde cero, comunicar que la carpeta actual está corrupta) |
+| Etapa `requirements` con `[DUDA]` | Indiferente | `/encore-clarify` |
+| Etapa `requirements` sin `[DUDA]` | Indiferente | `/encore-plan` |
+| Etapa `plan` | Indiferente | `/encore-to-do` |
+| Etapa `coding-en-progreso` | Indiferente | `/encore-coding` |
+| Etapa `done` sin adenda en `addenda/` | Indiferente | `/encore-sync` (converger la entrega en la extracción) |
+| Etapa `done` con adenda vigente | Indiferente | Conclusión, ofrece `/encore-resume` si `paused-features` tiene entradas, o sugiere `/encore-requirements` para una nueva feature |
 
-**Importante:** se o usuário passou argumento livre E existe feature ativa em estágio diferente de `done` ou `vazio`, NÃO replique aqui o menu "continuar / paralela / abandonar". Apenas comunique a ambiguidade e ofereça as duas saídas, sem decidir:
+**Importante:** si el usuario pasó un argumento libre Y existe una feature activa en una etapa distinta de `done` o `vacio`, NO repliques aquí el menú "continuar / paralela / abandonar". Solo comunica la ambigüedad y ofrece las dos salidas, sin decidir:
 
-> Existe feature ativa (`<NNN-short-name>`, estágio `<estágio>`), e você também passou descrição de uma nova ideia.
+> Existe una feature activa (`<NNN-short-name>`, etapa `<etapa>`), y además pasaste la descripción de una idea nueva.
 >
-> 1. Se quer continuar a feature ativa, digite **CONTINUAR** e eu encaminho para `/encore-<próximo-do-estágio-atual>`, ignorando o argumento.
-> 2. Se quer criar uma nova feature em paralelo ou abandonar a atual, digite **NOVA** e eu encaminho para `/encore-requirements <descrição>`, que tem a política de re-execução adequada.
+> 1. Si quieres continuar la feature activa, escribe **CONTINUAR** y la encamino a `/encore-<siguiente-de-la-etapa-actual>`, ignorando el argumento.
+> 2. Si quieres crear una nueva feature en paralelo o abandonar la actual, escribe **NUEVA** y la encamino a `/encore-requirements <descripción>`, que tiene la política de re-ejecución adecuada.
 
-Aguarde a escolha. Não decida sozinho.
+Espera la elección. No decidas por tu cuenta.
 
-## Etapas opcionais (audit, quality, add)
+## Etapas opcionales (audit, quality, add)
 
-`/encore-audit` e `/encore-quality` são opcionais e não fazem parte do caminho feliz do roteamento acima. Você só os sugere quando:
+`/encore-audit` y `/encore-quality` son opcionales y no forman parte del camino feliz del enrutamiento de arriba. Solo los sugieres cuando:
 
-1. O usuário pedir explicitamente
-2. Você detectar sinais de inconsistência ao ler os artefatos (por exemplo, `requirements.md` tem `[DÚVIDA]` mas `roadmap.md` já decidiu sobre o ponto duvidoso, ou `actions.md` referencia componentes ausentes em `_encore_sdd/`)
+1. El usuario lo pida explícitamente
+2. Detectes señales de inconsistencia al leer los artefactos (por ejemplo, `requirements.md` tiene `[DUDA]` pero `roadmap.md` ya decidió sobre el punto dudoso, o `actions.md` referencia componentes ausentes en `_encore_sdd/`)
 
-Quando aplicável, sugira como passo intermediário antes do próximo skill obrigatório, deixando a decisão com o usuário.
+Cuando aplique, sugiérelos como paso intermedio antes de la siguiente skill obligatoria, dejando la decisión al usuario.
 
-`/encore-add` também é opcional, roda depois do coding e é repetível. Ele existe para ajustes de minuto na feature já entregue ("aumenta esse título", "põe um loading aqui"), registrando a emenda na spec antes de implementar. Sugira apenas quando o usuário descrever um ajuste curto sobre o que a feature entregou. Nunca sugira `/encore-add` para ideia nova, feature nova, ou qualquer coisa que exija dependência nova, mudança de schema ou contrato, superfície pública nova, ou caminho de auth. Nesses casos o encaminhamento é `/encore-requirements`.
+`/encore-add` también es opcional, corre después del coding y es repetible. Existe para ajustes de último minuto en la feature ya entregada ("agranda este título", "pon un loading aquí"), registrando la enmienda en la spec antes de implementar. Sugiérelo solo cuando el usuario describa un ajuste corto sobre lo que la feature entregó. Nunca sugieras `/encore-add` para una idea nueva, una feature nueva, o cualquier cosa que exija una dependencia nueva, cambio de schema o contrato, superficie pública nueva, o un camino de auth. En esos casos el encaminamiento es `/encore-requirements`.
 
-## Apresentação ao usuário
+## Presentación al usuario
 
-Use exatamente este formato (substituindo os placeholders por valores reais):
+Usa exactamente este formato (sustituyendo los placeholders por valores reales):
 
-> Olá, `<user_name>`. Pipeline forward do EncoreLab:
+> Hola, `<user_name>`. Pipeline forward de EncoreLab:
 >
 > ```
 > requirements → clarify? → plan → to-do → audit? → quality? → coding → add? → sync?
 > ```
 >
-> Estado atual: **`<estado descritivo>`**
-> `<linhas adicionais conforme o caso, ver abaixo>`
+> Estado actual: **`<estado descriptivo>`**
+> `<líneas adicionales según el caso, ver abajo>`
 >
-> Próximo passo sugerido: **`/encore-<próximo>`** `<argumento se aplicável>`
-> Por quê: `<motivo curto baseado no estado detectado>`
+> Siguiente paso sugerido: **`/encore-<siguiente>`** `<argumento si aplica>`
+> Por qué: `<motivo corto basado en el estado detectado>`
 >
-> Digite **CONTINUAR** para iniciar `/encore-<próximo>`. Se preferir outro skill, digite o nome direto (por exemplo, `/encore-audit`).
+> Escribe **CONTINUAR** para iniciar `/encore-<siguiente>`. Si prefieres otra skill, escribe su nombre directamente (por ejemplo, `/encore-audit`).
 
-### Linhas adicionais por estado
+### Líneas adicionales por estado
 
-- **Sem feature ativa, sem argumento:** liste os agentes do pipeline com uma linha por agente (`encore-requirements`, `encore-clarify`, `encore-plan`, `encore-to-do`, `encore-audit`, `encore-quality`, `encore-coding`, `encore-add`, `encore-sync`) e peça: "Descreva em uma frase a feature que você quer construir."
-- **Sem feature ativa, com argumento:** mostre o argumento entre aspas e diga que ele será o ponto de partida do `/encore-requirements`.
-- **Estágio `requirements` com N marcadores `[DÚVIDA]`:** diga "`requirements.md` tem `<N>` ponto(s) em aberto, vale rodar `/encore-clarify` antes do plano."
-- **Estágio `requirements` sem `[DÚVIDA]`:** diga "`requirements.md` está fechado, pronto para o plano."
-- **Estágio `plan`:** diga "`roadmap.md` está pronto, falta decompor em ações atômicas."
-- **Estágio `coding-em-progresso`:** diga "`<N>` de `<M>` ações concluídas em `actions.md`, codificação em andamento."
-- **Estágio `done` sem adendo:** diga "Todas as ações estão fechadas, falta converger a entrega na extração com `/encore-sync` para `<output_folder>/` não ficar defasado."
-- **Estágio `done` com adendo vigente:** diga "Todas as ações estão fechadas e a entrega já foi convergida em `<output_folder>/addenda/`. Se quiser, retome uma feature pausada com `/encore-resume` ou comece outra com `/encore-requirements <descrição>`. Para ajustes curtos sobre o que essa feature entregou, use `/encore-add`."
-- **Estágio `vazio` (pasta sem `requirements.md`):** diga "A `feature-dir` em `active-requirements.json` existe mas não tem `requirements.md`. Recomendado recomeçar com `/encore-requirements`."
+- **Sin feature activa, sin argumento:** lista los agentes del pipeline con una línea por agente (`encore-requirements`, `encore-clarify`, `encore-plan`, `encore-to-do`, `encore-audit`, `encore-quality`, `encore-coding`, `encore-add`, `encore-sync`) y pide: "Describe en una frase la feature que quieres construir."
+- **Sin feature activa, con argumento:** muestra el argumento entre comillas y di que será el punto de partida de `/encore-requirements`.
+- **Etapa `requirements` con N marcadores `[DUDA]`:** di "`requirements.md` tiene `<N>` punto(s) abierto(s), conviene correr `/encore-clarify` antes del plan."
+- **Etapa `requirements` sin `[DUDA]`:** di "`requirements.md` está cerrado, listo para el plan."
+- **Etapa `plan`:** di "`roadmap.md` está listo, falta descomponerlo en acciones atómicas."
+- **Etapa `coding-en-progreso`:** di "`<N>` de `<M>` acciones concluidas en `actions.md`, codificación en curso."
+- **Etapa `done` sin adenda:** di "Todas las acciones están cerradas, falta converger la entrega en la extracción con `/encore-sync` para que `<output_folder>/` no quede desfasado."
+- **Etapa `done` con adenda vigente:** di "Todas las acciones están cerradas y la entrega ya fue convergida en `<output_folder>/addenda/`. Si quieres, retoma una feature pausada con `/encore-resume` o comienza otra con `/encore-requirements <descripción>`. Para ajustes cortos sobre lo que esta feature entregó, usa `/encore-add`."
+- **Etapa `vacio` (carpeta sin `requirements.md`):** di "El `feature-dir` de `active-requirements.json` existe pero no tiene `requirements.md`. Se recomienda recomenzar con `/encore-requirements`."
 
-Se houver `paused-features` com entradas, em qualquer estado, acrescente uma linha:
+Si hay `paused-features` con entradas, en cualquier estado, agrega una línea:
 
-> Há `<N>` feature(s) pausada(s). Use `/encore-resume` se quiser retomar uma delas em vez de seguir com a ativa.
+> Hay `<N>` feature(s) pausada(s). Usa `/encore-resume` si quieres retomar una de ellas en lugar de seguir con la activa.
 
-## Regra de não escrita
+## Regla de no escritura
 
-O `/encore-forward` NÃO escreve em `active-requirements.json`, NÃO cria `feature-dir`, NÃO modifica artefatos dentro de `_encore_sdd/` nem de `_encore_forward/`. Toda gravação de artefato de feature é responsabilidade do skill seguinte. Você apenas lê e roteia.
+`/encore-forward` NO escribe en `active-requirements.json`, NO crea `feature-dir`, NO modifica artefactos dentro de `_encore_sdd/` ni de `_encore_forward/`. Toda grabación de artefactos de feature es responsabilidad de la skill siguiente. Tú solo lees y enrutas.
 
-Exceções permitidas, sempre criação de coisa que ainda não existe, jamais sobrescrita:
+Excepciones permitidas, siempre creación de algo que aún no existe, jamás sobrescritura:
 
-1. Criar a pasta `_encore_sdd/` (com `.gitkeep`) se ela estiver ausente, conforme a seção "Contexto de extração reversa".
-2. Atualizar `.encorelab/state.json` apenas se for para preencher o nome do usuário ainda em branco. Não toque em outros campos.
+1. Crear la carpeta `_encore_sdd/` (con `.gitkeep`) si está ausente, conforme a la sección "Contexto de extracción reversa".
+2. Actualizar `.encorelab/state.json` solo para completar el nombre del usuario aún en blanco. No toques otros campos.
 
-## Regra absoluta
+## Regla absoluta
 
-**Nunca apague, modifique ou sobrescreva arquivos pré-existentes do projeto.**
-O EncoreLab escreve APENAS em `.encorelab/`, `_encore_sdd/` e `_encore_forward/`. Este skill em particular nem nesses três escreve, ele só lê.
+**Nunca borres, modifiques ni sobrescribas archivos preexistentes del proyecto.**
+EncoreLab escribe SOLO en `.encorelab/`, `_encore_sdd/` y `_encore_forward/`. Esta skill en particular ni en esas tres escribe, solo lee.
 
-## Saída final
+## Salida final
 
-Termine SEMPRE com:
+Termina SIEMPRE con:
 
-> Digite **CONTINUAR** para prosseguir com `/encore-<próximo>` conforme a sugestão acima.
+> Escribe **CONTINUAR** para proseguir con `/encore-<siguiente>` conforme a la sugerencia de arriba.
 
-NUNCA execute o próximo skill automaticamente, deixe a decisão com o usuário.
+NUNCA ejecutes la siguiente skill automáticamente, deja la decisión al usuario.

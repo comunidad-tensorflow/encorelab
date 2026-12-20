@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Ideator"
-  short_description: "Agente Ideator do time Code New Project Agents"
+  short_description: "Agente Ideator del equipo Code New Project Agents"
 policy:
   allow_implicit_invocation: false

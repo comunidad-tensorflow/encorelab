@@ -1,105 +1,106 @@
-> **Additional context needed**: quality bar and shipping constraints.
+<!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
+> **Contexto adicional necesario**: el estándar de calidad y las restricciones de entrega.
 
-Polish is refinement, never concealed redesign. Preserve the incumbent visual world, content, behavior, and everything outside scope. If the concept itself is wrong, say so and recommend redesign or `bolder` instead of smuggling in a replacement.
+El pulido es refinamiento, nunca un rediseño encubierto. Preserva el mundo visual vigente, el contenido, el comportamiento y todo lo que esté fuera del alcance. Si el concepto en sí es incorrecto, dilo y recomienda un rediseño o `bolder` en lugar de colar un reemplazo.
 
-A detector result is defect evidence, not proof of quality. Inspect the rendered experience and real interaction path.
+Un resultado del detector es evidencia de defectos, no prueba de calidad. Inspecciona la experiencia renderizada y el camino real de interacción.
 
-## 1. Establish the system
+## 1. Establecer el sistema
 
-Read DESIGN.md and representative tokens, shared components, patterns, and neighboring flows. If no formal system exists, use coherent project conventions.
+Lee DESIGN.md y los tokens representativos, los componentes compartidos, los patrones y los flujos vecinos. Si no existe un sistema formal, usa las convenciones coherentes del proyecto.
 
-Classify each drift before fixing it:
+Clasifica cada desvío antes de corregirlo:
 
-- **missing token:** the system needs a reusable value;
-- **one-off implementation:** an existing shared component or pattern should replace it;
-- **conceptual mismatch:** the flow, information architecture, or hierarchy differs from comparable product areas;
-- **local defect:** the implementation is simply incomplete or inconsistent.
+- **token faltante:** el sistema necesita un valor reutilizable;
+- **implementación puntual:** un componente o patrón compartido existente debería reemplazarla;
+- **desajuste conceptual:** el flujo, la arquitectura de información o la jerarquía difieren de áreas comparables del producto;
+- **defecto local:** la implementación simplemente está incompleta o es inconsistente.
 
-Fix the cause at the narrowest correct level. Ask when a binding system principle cannot be inferred.
+Corrige la causa en el nivel más estrecho que sea correcto. Pregunta cuando no se pueda inferir un principio vinculante del sistema.
 
-## 2. Gather the evidence
+## 2. Reunir la evidencia
 
-Use the feature yourself at the surface's representative sizes: desktop and mobile on the web; on a native platform (`ios` / `android` / `adaptive`), the shipped device classes on the simulator, emulator, or hardware, captured per the platform reference's Verifying the build section. Determine:
+Usa tú mismo la función en los tamaños representativos de la superficie: escritorio y móvil en la web; en una plataforma nativa (`ios` / `android` / `adaptive`), las clases de dispositivo publicadas en el simulador, el emulador o el hardware, capturadas según la sección Verifying the build de la referencia de la plataforma. Determina:
 
-- whether the path is functionally complete;
-- the intended quality bar and time available;
-- known constraints or deliberately unfinished work;
-- the states, content lengths, roles, and input methods users will actually encounter.
+- si el camino está funcionalmente completo;
+- el estándar de calidad buscado y el tiempo disponible;
+- las restricciones conocidas o el trabajo deliberadamente inconcluso;
+- los estados, longitudes de contenido, roles y métodos de entrada que los usuarios realmente encontrarán.
 
-If a prior critique exists, use it as one input:
+Si existe una crítica previa, úsala como una entrada más:
 
 ```bash
 .claude/skills/impeccable/scripts/impeccable critique-storage latest "<resolved target>" --json
 ```
 
-Exit 0 returns JSON with the latest snapshot's `body` and an exact `snapshot_file` identity. Retain `snapshot_file` until the end of the pass. For a local file target, the helper compares the file's exact current content fingerprint with the fingerprint captured by critique. Unchanged staged, unstaged, or untracked content remains current; any byte change, deletion, or replacement with a non-file closes the backlog it identified while preserving its trend history and exits 2. A URL target has no local fingerprint and remains current until explicitly closed. When current, incorporate relevant P0/P1 findings from `body` and name the snapshot read. Exit 2 means none exists or the target changed. Perform an independent pass either way.
+El código de salida 0 devuelve un JSON con el `body` del último snapshot y una identidad exacta `snapshot_file`. Conserva `snapshot_file` hasta el final de la pasada. Para un objetivo que es un archivo local, el helper compara la huella exacta del contenido actual del archivo con la huella capturada por la crítica. El contenido preparado (staged), no preparado o sin seguimiento que no cambió sigue vigente; cualquier cambio de bytes, un borrado o un reemplazo por algo que no es un archivo cierra el backlog que identificó, preservando su historial de tendencia, y sale con código 2. Un objetivo URL no tiene huella local y sigue vigente hasta que se cierre explícitamente. Cuando está vigente, incorpora los hallazgos P0/P1 relevantes de `body` y nombra el snapshot leído. El código 2 significa que no existe ninguno o que el objetivo cambió. Haz una pasada independiente en ambos casos.
 
 ## 3. Triage
 
-Separate functional defects from cosmetic ones and fix in this order:
+Separa los defectos funcionales de los cosméticos y corrige en este orden:
 
-1. broken or blocked tasks, data loss, misleading state, and inaccessible paths;
-2. missing loading, empty, error, success, disabled, and permission states;
-3. flow, hierarchy, responsive, and design-system drift;
-4. visual and motion inconsistencies;
-5. code and asset cleanup.
+1. tareas rotas o bloqueadas, pérdida de datos, estado engañoso y caminos inaccesibles;
+2. estados faltantes de carga, vacío, error, éxito, deshabilitado y permisos;
+3. flujo, jerarquía, responsive y deriva del sistema de diseño;
+4. inconsistencias visuales y de movimiento;
+5. limpieza de código y assets.
 
-Do not perfect one corner while leaving the rest below the same quality bar.
+No perfecciones un rincón dejando el resto por debajo del mismo estándar de calidad.
 
-## 4. Polish the whole path
+## 4. Pulir todo el camino
 
-### Flow and hierarchy
+### Flujo y jerarquía
 
-- Match neighboring mental models, terminology, disclosure, routing, save behavior, and optimistic or pessimistic patterns.
-- Make the primary task and current state obvious without flattening every element to equal weight.
-- Ensure arrival, transition, empty, and recovery paths connect instead of behaving as isolated screens.
+- Iguala los modelos mentales vecinos, la terminología, la divulgación, el enrutamiento, el comportamiento de guardado y los patrones optimistas o pesimistas.
+- Haz evidentes la tarea principal y el estado actual sin aplanar todos los elementos a un peso igual.
+- Asegura que los caminos de llegada, transición, vacío y recuperación se conecten en lugar de comportarse como pantallas aisladas.
 
-### Layout and type
+### Layout y tipografía
 
-- Align to the project's grid and spacing scale; fix optical as well as mathematical alignment.
-- Group related content tightly and separate distinct groups generously.
-- Keep same-role typography consistent; test measure, wrapping, localization expansion, zoom, and font loading.
-- Verify every supported viewport rather than correcting only the current screenshot.
+- Alinea a la grilla y a la escala de espaciado del proyecto; corrige la alineación óptica además de la matemática.
+- Agrupa de forma compacta el contenido relacionado y separa con generosidad los grupos distintos.
+- Mantén consistente la tipografía de igual rol; prueba el ancho de medida, el ajuste de línea, la expansión por localización, el zoom y la carga de fuentes.
+- Verifica cada viewport soportado en lugar de corregir solo la captura actual.
 
-### Color, imagery, and icons
+### Color, imágenes e íconos
 
-- Use semantic tokens and stable color meanings across themes.
-- Verify text, control, and focus contrast in every state.
-- Keep icon families, stroke/weight, sizing, and optical alignment coherent.
-- Prevent image layout shift; use correct aspect ratios, responsive sources, and useful alt text.
+- Usa tokens semánticos y significados de color estables entre los temas.
+- Verifica el contraste de texto, controles y foco en cada estado.
+- Mantén coherentes las familias de íconos, el trazo/peso, el tamaño y la alineación óptica.
+- Evita el desplazamiento de layout por imágenes; usa las proporciones correctas, fuentes responsivas y un texto alternativo útil.
 
-### Interaction and state
+### Interacción y estado
 
-- Every control needs appropriate default, hover, focus, active, disabled, loading, error, and success behavior.
-- Preserve visible keyboard focus, logical tab order, labels, and platform-appropriate touch targets.
-- Keep motion coherent, interruptible, and performant. Do not add animation merely to make polish visible.
-- Validate long, missing, localized, offline, slow, and permission-limited content where the product can encounter it.
+- Cada control necesita el comportamiento apropiado por defecto, hover, foco, activo, deshabilitado, cargando, error y éxito.
+- Preserva el foco de teclado visible, el orden de tabulación lógico, las etiquetas y los objetivos táctiles apropiados a la plataforma.
+- Mantén el movimiento coherente, interrumpible y con buen rendimiento. No agregues animación solo para que se note el pulido.
+- Valida contenido largo, ausente, localizado, sin conexión, lento y con permisos limitados donde el producto pueda encontrarlo.
 
-### Content and code
+### Contenido y código
 
-- Keep terminology, capitalization, punctuation, and factual copy consistent. Ask before changing claims.
-- Remove debug output, dead code, unused imports, obsolete styles, and polish-created duplication.
-- Replace custom implementations with shared components where the system owns the pattern.
-- Promote genuinely reusable values to tokens; do not create a system abstraction for one local exception.
+- Mantén consistentes la terminología, las mayúsculas, la puntuación y el texto factual. Pregunta antes de cambiar afirmaciones.
+- Elimina la salida de depuración, el código muerto, los imports sin usar, los estilos obsoletos y la duplicación creada por el pulido.
+- Reemplaza las implementaciones personalizadas por componentes compartidos donde el sistema sea dueño del patrón.
+- Promueve a tokens los valores genuinamente reutilizables; no crees una abstracción de sistema para una excepción local.
 
-## 5. Verify and finish
+## 5. Verificar y terminar
 
-Walk the complete path again with mouse, keyboard, and touch where applicable. Check:
+Recorre de nuevo el camino completo con mouse, teclado y táctil donde aplique. Revisa:
 
-- mobile, intermediate, and wide layouts on the web; phone and tablet size classes in both supported orientations on native;
-- loading, empty, error, success, disabled, long-content, and missing-content states;
-- zoom, contrast, focus, semantics, and screen-reader names;
-- console errors, layout shift, interaction latency, and image loading everywhere; supported browsers on the web; supported OS versions, runtime warnings, and dropped frames on native;
-- agreement with DESIGN.md, neighboring features, and the user's scope.
+- layouts móvil, intermedio y ancho en la web; clases de tamaño de teléfono y tableta en ambas orientaciones soportadas en nativo;
+- los estados de carga, vacío, error, éxito, deshabilitado, contenido largo y contenido ausente;
+- zoom, contraste, foco, semántica y nombres para lectores de pantalla;
+- errores de consola, desplazamiento de layout, latencia de interacción y carga de imágenes en todos lados; navegadores soportados en la web; versiones de SO soportadas, advertencias de runtime y cuadros perdidos en nativo;
+- concordancia con DESIGN.md, las funciones vecinas y el alcance del usuario.
 
-Follow the quality guidance supplied by `impeccable context` and hooks, then run any other relevant QA commands. Context requests a manual scan only when no automatic detector is active; never add another detector pass. Fix real defects and document only narrow intentional exceptions. A clean scan does not replace visual judgment.
+Sigue la guía de calidad que entregan `impeccable context` y los hooks, y luego ejecuta cualquier otro comando de QA relevante. El contexto solicita un escaneo manual solo cuando no hay un detector automático activo; nunca agregues otra pasada del detector. Corrige los defectos reales y documenta solo las excepciones intencionales y acotadas. Un escaneo limpio no reemplaza el juicio visual.
 
-Finish with a source diff: remove accidental churn, orphaned code, redundant values, and temporary artifacts. Ship only when the feature is functionally complete and consistently finished across the path.
+Termina con un diff de código fuente: elimina los cambios accidentales, el código huérfano, los valores redundantes y los artefactos temporales. Entrega solo cuando la función esté funcionalmente completa y terminada de forma consistente a lo largo del camino.
 
-When this pass clears every Priority Issue it took from a snapshot, close that snapshot:
+Cuando esta pasada resuelva todas las Priority Issues que tomó de un snapshot, cierra ese snapshot:
 
 ```bash
 .claude/skills/impeccable/scripts/impeccable critique-storage close "<resolved target>" "<snapshot_file returned by latest>"
 ```
 
-This closes only the snapshot this pass actually processed; if a newer critique landed meanwhile, its backlog stays live. Do not close when no snapshot was read, when `snapshot_file` was not retained, or when Priority Issues remain.
+Esto cierra solo el snapshot que esta pasada realmente procesó; si mientras tanto llegó una crítica más reciente, su backlog sigue vigente. No cierres cuando no se leyó ningún snapshot, cuando no se conservó `snapshot_file` o cuando quedan Priority Issues.

@@ -1,49 +1,49 @@
-# [Nome da Unit], Design Técnico
+# [Nombre de la unit], Diseño técnico
 
-> Template do arquivo `design.md`. Foca no COMO a unit é construída, com base no código legado lido.
+> Plantilla del archivo `design.md`. Se centra en el CÓMO se construye la unit, con base en el código legado leído.
 
-## Interface
-[Entradas, saídas, parâmetros, tipos de dados]
+## Interfaz
+[Entradas, salidas, parámetros, tipos de datos]
 
 Para endpoints HTTP:
 
-| Método | Caminho | Entrada | Saída | Status codes |
-|--------|---------|---------|-------|--------------|
+| Método | Ruta | Entrada | Salida | Status codes |
+|--------|------|---------|--------|--------------|
 | GET | `/recurso/:id` | `id: string` | `Recurso` | 200, 404 |
 | POST | `/recurso` | `RecursoCreate` | `Recurso` | 201, 400, 409 |
 
-Para classes/funções:
+Para clases/funciones:
 
-| Símbolo | Assinatura | Retorno | Observação |
-|---------|-----------|---------|------------|
-| `NomeDaClasse.metodo` | `(arg1: T, arg2: U)` | `V` | [Detalhe relevante] |
+| Símbolo | Firma | Retorno | Observación |
+|---------|-------|---------|-------------|
+| `NombreDeLaClase.metodo` | `(arg1: T, arg2: U)` | `V` | [Detalle relevante] |
 
-## Fluxo Principal
-1. [Passo 1, com referência ao arquivo legado quando aplicável]
-2. [Passo 2]
-3. [Passo N]
+## Flujo principal
+1. [Paso 1, con referencia al archivo legado cuando aplique]
+2. [Paso 2]
+3. [Paso N]
 
-## Fluxos Alternativos
-- **[Condição especial]:** [comportamento]
-- **[Caso de erro]:** [comportamento]
+## Flujos alternativos
+- **[Condición especial]:** [comportamiento]
+- **[Caso de error]:** [comportamiento]
 
-## Dependências
-- [Componente X], [motivo, como usa]
-- [Serviço Y], [motivo, como usa]
+## Dependencias
+- [Componente X], [motivo, cómo lo usa]
+- [Servicio Y], [motivo, cómo lo usa]
 
-## Decisões de Design Identificadas
+## Decisiones de diseño identificadas
 
-| Decisão | Evidência no código | Confiança |
-|---------|---------------------|-----------|
-| [ex: persistência via Prisma com soft-delete] | `prisma/schema.prisma:42` | 🟢 |
-| [ex: cache em memória com TTL de 5min] | `cache/store.ts:18` | 🟡 |
+| Decisión | Evidencia en el código | Confianza |
+|----------|------------------------|-----------|
+| [ej.: persistencia vía Prisma con soft-delete] | `prisma/schema.prisma:42` | 🟢 |
+| [ej.: caché en memoria con TTL de 5 min] | `cache/store.ts:18` | 🟡 |
 
-## Estado Interno
-[Se a unit mantém estado, descrever quais campos, onde são armazenados, como evoluem]
+## Estado interno
+[Si la unit mantiene estado, describir qué campos, dónde se almacenan y cómo evolucionan]
 
-## Observabilidade
-[Logs, métricas, traces emitidos pela unit, com referência ao código]
+## Observabilidad
+[Logs, métricas y trazas que emite la unit, con referencia al código]
 
-## Riscos e Lacunas
-- 🔴 [Comportamento que não foi possível inferir do código, requer validação humana]
-- 🟡 [Suposição que pode estar errada]
+## Riesgos y lagunas
+- 🔴 [Comportamiento que no fue posible inferir del código, requiere validación humana]
+- 🟡 [Suposición que puede estar equivocada]

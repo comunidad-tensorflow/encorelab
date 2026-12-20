@@ -5,60 +5,60 @@ reversa:
   version: "x.y.z"
 kind: parity_specs
 producedBy: inspector
-hash: "sha256:<hash do corpo abaixo do front-matter>"
+hash: "sha256:<hash del cuerpo bajo el front-matter>"
 ---
 
 # Parity Specs
 
-> Estratégia de validação de equivalência comportamental entre legado e sistema novo, adaptada ao paradigma escolhido em `paradigm_decision.md`.
+> Estrategia de validación de equivalencia de comportamiento entre el legado y el sistema nuevo, adaptada al paradigma elegido en `paradigm_decision.md`.
 
-## Estratégia geral
-- **Modos de validação aplicáveis** (marcar os usados):
-  - [ ] Shadow mode (espelhamento de tráfego com comparação assíncrona)
-  - [ ] Characterization tests (suíte derivada do comportamento atual do legado)
+## Estrategia general
+- **Modos de validación aplicables** (marcar los usados):
+  - [ ] Shadow mode (espejado de tráfico con comparación asíncrona)
+  - [ ] Characterization tests (suite derivada del comportamiento actual del legado)
   - [ ] Contract tests (interfaces externas)
-  - [ ] Data parity (snapshots e checksums)
-  - [ ] Outro: <especificar>
+  - [ ] Data parity (snapshots y checksums)
+  - [ ] Otro: <especificar>
 
-## Critérios de "paridade aceita"
-- **Métrica primária**: <ex: índice de divergência funcional < 0,01% em N dias consecutivos>
-- **Janela de observação**: <período de avaliação>
-- **Critério de bloqueio**: <quando paridade insuficiente bloqueia o cutover>
+## Criterios de "paridad aceptada"
+- **Métrica primaria**: <ej: índice de divergencia funcional < 0,01% en N días consecutivos>
+- **Ventana de observación**: <período de evaluación>
+- **Criterio de bloqueo**: <cuándo una paridad insuficiente bloquea el cutover>
 
-## Cobertura adaptada ao paradigma
+## Cobertura adaptada al paradigma
 
-> Esta seção muda conforme o paradigma alvo confirmado em `paradigm_decision.md`.
+> Esta sección cambia según el paradigma destino confirmado en `paradigm_decision.md`.
 
-### Sem mudança de paradigma
-- Equivalência funcional padrão: mesma entrada → mesma saída → mesmo efeito colateral observável.
+### Sin cambio de paradigma
+- Equivalencia funcional estándar: misma entrada → misma salida → mismo efecto colateral observable.
 
-### Mudança síncrono → event-driven
-- **Ordem de mensagens**: <critério de aceitação por canal / partição>
-- **Idempotência**: <prova de que reprocessamento não duplica efeito>
-- **Consistência eventual**: <janela máxima de propagação aceita>
-- **Comportamento sob falha de fila**: <retry, DLQ, replay>
+### Cambio síncrono → event-driven
+- **Orden de mensajes**: <criterio de aceptación por canal / partición>
+- **Idempotencia**: <prueba de que el reprocesamiento no duplica el efecto>
+- **Consistencia eventual**: <ventana máxima de propagación aceptada>
+- **Comportamiento ante falla de cola**: <retry, DLQ, replay>
 
-### Mudança procedural → OO
-- **Invariantes em aggregates**: <conjunto a validar>
-- **Validação em factories / construtores**: <casos críticos>
+### Cambio procedural → OO
+- **Invariantes en aggregates**: <conjunto a validar>
+- **Validación en factories / constructores**: <casos críticos>
 
-### Mudança OO → funcional
-- **Imutabilidade**: <pontos críticos a observar>
-- **Ausência de side effects esperados**: <onde o legado tinha efeito colateral implícito>
-- **Equivalência sob composição**: <funções compostas equivalem ao fluxo legado>
+### Cambio OO → funcional
+- **Inmutabilidad**: <puntos críticos a observar>
+- **Ausencia de side effects esperados**: <dónde el legado tenía efecto colateral implícito>
+- **Equivalencia bajo composición**: <las funciones compuestas equivalen al flujo legado>
 
-## Tipos de teste a aplicar
-- **Funcionais**: <descrição, ferramenta>
-- **Contrato**: <descrição, ferramenta>
-- **Carga / performance**: <descrição, alvos>
-- **Resiliência** (se aplicável): <falha de fila, dependência externa indisponível>
+## Tipos de prueba a aplicar
+- **Funcionales**: <descripción, herramienta>
+- **Contrato**: <descripción, herramienta>
+- **Carga / performance**: <descripción, objetivos>
+- **Resiliencia** (si aplica): <falla de cola, dependencia externa no disponible>
 
-## Reuso de characterization_specs do time de descoberta
-- **Origem**: `_encore_sdd/characterization_specs/` ou equivalente disponível.
-- **Adaptações necessárias para o sistema novo**: <texto>
+## Reuso de characterization_specs del equipo de descubrimiento
+- **Origen**: `_encore_sdd/characterization_specs/` o equivalente disponible.
+- **Adaptaciones necesarias para el sistema nuevo**: <texto>
 
-## Saídas
-- `parity_tests/*.feature`: cenários em Gherkin para os fluxos críticos.
+## Salidas
+- `parity_tests/*.feature`: escenarios en Gherkin para los flujos críticos.
 
 ## Notas
-<Observações adicionais.>
+<Observaciones adicionales.>

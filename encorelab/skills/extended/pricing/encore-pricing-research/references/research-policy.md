@@ -1,213 +1,213 @@
-# Politica de pesquisa (research-policy.md)
+# Política de investigación (research-policy.md)
 
-**Versao da politica:** 1.0
-**Data de referencia:** 2026-05
+**Versión de la política:** 1.0
+**Fecha de referencia:** 2026-05
 
-Documenta as regras que o agente `encore-pricing-research` segue para buscar referencias de preco na web. E o unico agente do time de precificacao com acesso a internet; todos os outros leem o resultado gravado em `_pricing/research/<kind>.json`.
+Documenta las reglas que el agente `encore-pricing-research` sigue para buscar referencias de precio en la web. Es el único agente del equipo de fijación de precios con acceso a internet; todos los demás leen el resultado guardado en `_pricing/research/<kind>.json`.
 
-## Disclaimer obrigatorio
+## Disclaimer obligatorio
 
-O resultado da pesquisa e referencia de mercado, nao recomendacao de preco. Fontes publicas trazem com frequencia salario mensal ou anual, nao taxa freelance direta; quando a linha deriva uma taxa hora a partir de salario, o campo `derived` deve ser `true` e a `note` deve mostrar a conta. Nenhum markup, imposto ou comissao e somado aqui. O valor so entra no profile ou no product depois que o usuario confirma no agente chamador.
+El resultado de la investigación es referencia de mercado, no recomendación de precio. Las fuentes públicas traen con frecuencia salario mensual o anual, no tarifa freelance directa; cuando la línea deriva una tarifa por hora a partir de un salario, el campo `derived` debe ser `true` y la `note` debe mostrar la cuenta. Aquí no se suma ningún markup, impuesto ni comisión. El valor solo entra en el profile o en el product después de que el usuario lo confirma en el agente llamador.
 
-## 1. Ferramenta de busca por engine
+## 1. Herramienta de búsqueda por engine
 
-| Engine | Ferramenta de busca | Ferramenta de leitura de pagina | Como detectar |
+| Engine | Herramienta de búsqueda | Herramienta de lectura de página | Cómo detectar |
 |---|---|---|---|
-| Claude Code | `WebSearch` | `WebFetch` | aparece na lista de ferramentas da sessao; pode estar adiada (deferred) e precisar ser carregada antes do uso |
-| Codex | busca web nativa do Codex | leitura de URL do Codex | a sessao expoe uma ferramenta de busca na web; se o ambiente estiver sem rede, ela nao aparece ou falha |
-| Gemini CLI | `google_web_search` | `web_fetch` | aparece na lista de ferramentas da sessao |
-| Cursor | `@web` | abrir URL pelo proprio `@web` | o contexto aceita a mencao `@web` |
-| Outro engine | qualquer ferramenta cuja funcao seja buscar na web | qualquer ferramenta que abra URL | verificar a lista de ferramentas; nome diferente nao importa, a funcao importa |
+| Claude Code | `WebSearch` | `WebFetch` | aparece en la lista de herramientas de la sesión; puede estar diferida (deferred) y necesitar cargarse antes del uso |
+| Codex | búsqueda web nativa de Codex | lectura de URL de Codex | la sesión expone una herramienta de búsqueda en la web; si el entorno no tiene red, no aparece o falla |
+| Gemini CLI | `google_web_search` | `web_fetch` | aparece en la lista de herramientas de la sesión |
+| Cursor | `@web` | abrir la URL con el propio `@web` | el contexto acepta la mención `@web` |
+| Otro engine | cualquier herramienta cuya función sea buscar en la web | cualquier herramienta que abra una URL | verificar la lista de herramientas; el nombre distinto no importa, importa la función |
 
-Regras:
+Reglas:
 
-1. Leitura de pagina sem busca nao conta como busca. Serve apenas para abrir a URL encontrada e confirmar o numero
-2. Sem ferramenta de busca na sessao: gravar `available = false`, `reason = "engine_sem_busca"`, avisar "Este engine nao tem busca na web. Informe o valor manualmente no agente chamador." e encerrar
-3. Ferramenta presente mas todas as buscas com erro: gravar `available = false`, `reason = "busca_falhou"`, manter `queries_run` com as consultas tentadas
-4. Nunca inventar fonte, URL, numero ou data. Numero de memoria nao substitui busca
+1. La lectura de página sin búsqueda no cuenta como búsqueda. Sirve solo para abrir la URL encontrada y confirmar el número
+2. Sin herramienta de búsqueda en la sesión: guardar `available = false`, `reason = "engine_sin_busqueda"`, avisar "Este engine no tiene búsqueda en la web. Informa el valor manualmente en el agente llamador." y terminar
+3. Herramienta presente pero todas las búsquedas con error: guardar `available = false`, `reason = "busca_falhou"`, mantener `queries_run` con las consultas intentadas
+4. Nunca inventar fuente, URL, número ni fecha. Un número de memoria no sustituye una búsqueda
 
-## 2. Limite de buscas
+## 2. Límite de búsquedas
 
-| Regra | Valor |
+| Regla | Valor |
 |---|---|
-| Buscas por execucao | ate 6 |
-| Buscas por nivel geografico (`hourly_rate`) | ate 2 |
-| Registro | toda consulta executada vai em `queries_run`, com ou sem resultado util |
+| Búsquedas por ejecución | hasta 6 |
+| Búsquedas por nivel geográfico (`hourly_rate`) | hasta 2 |
+| Registro | toda consulta ejecutada va en `queries_run`, con o sin resultado útil |
 
-Leitura de pagina (abrir URL encontrada) nao conta no limite de 6, mas abra apenas paginas que apareceram em uma busca registrada.
+La lectura de página (abrir una URL encontrada) no cuenta en el límite de 6, pero abre solo páginas que aparecieron en una búsqueda registrada.
 
-## 3. Cadeia geografica (so `hourly_rate`)
+## 3. Cadena geográfica (solo `hourly_rate`)
 
-| Ordem | Nivel | Quando tentar | Aceitar quando |
+| Orden | Nivel | Cuándo intentar | Aceptar cuando |
 |---|---|---|---|
-| 1 | `cidade` | `region.city` informado | pelo menos 2 fontes aceitas com numero |
-| 2 | `estado` | `region.state` informado | pelo menos 2 fontes aceitas com numero |
-| 3 | `pais` | sempre | pelo menos 2 fontes aceitas com numero |
+| 1 | `cidade` | `region.city` informado | al menos 2 fuentes aceptadas con número |
+| 2 | `estado` | `region.state` informado | al menos 2 fuentes aceptadas con número |
+| 3 | `pais` | siempre | al menos 2 fuentes aceptadas con número |
 
-Regras:
+Reglas:
 
-1. Em cada nivel, ate 2 buscas. Ao atingir 2 fontes aceitas, parar e gravar `level_used` com esse nivel
-2. Nivel que nao atingiu 2 fontes entra em `levels_tried` e as fontes aceitas que ele produziu ficam guardadas, com `note` indicando o nivel ("nivel cidade")
-3. Se nenhum nivel atingiu 2 fontes, `level_used` e o nivel mais especifico que produziu pelo menos 1 fonte aceita, e `weak = true`
-4. Se nenhum nivel produziu fonte aceita, `available = false`, `reason = "sem_fontes_aceitas"`
-5. Avisar o usuario antes de comecar que dado por cidade e escasso e que o pais costuma ser o nivel que funciona
-6. `comparables` e `store_commission` nao usam a cadeia: `level_used = null`, `levels_tried = []`
+1. En cada nivel, hasta 2 búsquedas. Al alcanzar 2 fuentes aceptadas, detenerse y guardar `level_used` con ese nivel
+2. El nivel que no alcanzó 2 fuentes entra en `levels_tried` y las fuentes aceptadas que produjo quedan guardadas, con `note` indicando el nivel ("nivel ciudad")
+3. Si ningún nivel alcanzó 2 fuentes, `level_used` es el nivel más específico que produjo al menos 1 fuente aceptada, y `weak = true`
+4. Si ningún nivel produjo fuente aceptada, `available = false`, `reason = "sin_fuentes_aceptadas"`
+5. Avisar al usuario antes de comenzar que el dato por ciudad es escaso y que el país suele ser el nivel que funciona
+6. `comparables` y `store_commission` no usan la cadena: `level_used = null`, `levels_tried = []`
 
-## 4. Fontes aceitas e rejeitadas
+## 4. Fuentes aceptadas y rechazadas
 
-### Aceitas
+### Aceptadas
 
-| Categoria | Exemplos | Serve para | Unidade tipica |
+| Categoría | Ejemplos | Sirve para | Unidad típica |
 |---|---|---|---|
-| Portal de salario | Glassdoor, salario.com.br, Indeed, Payscale | `hourly_rate` | `mes` ou ano, normalizar para `hora` |
+| Portal de salarios | Glassdoor, salario.com.br, Indeed, Payscale | `hourly_rate` | `mes` o año, normalizar a `hora` |
 | Plataforma freelance | Upwork, Workana, 99freelas | `hourly_rate` | `hora` |
-| Estatistica oficial | CAGED (BR), BLS (US), INE (PT, ES) e equivalentes do pais | `hourly_rate` | `mes`, ano ou `hora` |
-| Documentacao oficial da loja | Google Play Console Help, Apple Developer, Microsoft Learn, Steamworks Documentation | `store_commission` | `percentual` |
-| Pagina de preco de produto | pagina "precos" ou "planos" do proprio produto, loja do produto | `comparables` | `mes` ou `licenca` |
+| Estadística oficial | CAGED (BR), BLS (US), INE (PT, ES) y equivalentes del país | `hourly_rate` | `mes`, año u `hora` |
+| Documentación oficial de la tienda | Google Play Console Help, Apple Developer, Microsoft Learn, Steamworks Documentation | `store_commission` | `percentual` |
+| Página de precios de producto | página de "precios" o "planes" del propio producto, tienda del producto | `comparables` | `mes` o `licencia` |
 
-Toda fonte aceita precisa de nome, URL, numero, unidade, data de acesso e, quando houver, data de publicacao ou atualizacao em `note`.
+Toda fuente aceptada necesita nombre, URL, número, unidad, fecha de acceso y, cuando exista, fecha de publicación o actualización en `note`.
 
-### Rejeitadas
+### Rechazadas
 
-| Situacao | `reason` em `skipped_sources` | Regra |
+| Situación | `reason` en `skipped_sources` | Regla |
 |---|---|---|
-| Forum, comentario ou pergunta sem numero | `sem_numero` | registrar e seguir |
-| Texto gerado por IA sem fonte identificavel | `texto_gerado_sem_fonte` | registrar e seguir |
-| Pagina sem data identificavel (sem data de publicacao, atualizacao nem referencia de ano) | `sem_data` | registrar e seguir |
-| Fonte em moeda diferente de `currency` | `moeda_diferente` | registrar, nunca converter |
-| Unidade incompativel com o modelo pedido em `comparables` | `unidade_diferente` | manter a unidade da maioria das fontes |
-| Fora do escopo (outra senioridade, outro pais, outra categoria de produto, outra loja) | `fora_do_escopo` | registrar e seguir |
-| Noticia, blog ou forum com percentual de comissao | `fora_do_escopo` | em `store_commission` so pagina oficial conta |
+| Foro, comentario o pregunta sin número | `sin_numero` | registrar y seguir |
+| Texto generado por IA sin fuente identificable | `texto_generado_sin_fuente` | registrar y seguir |
+| Página sin fecha identificable (sin fecha de publicación, actualización ni referencia de año) | `sin_data` | registrar y seguir |
+| Fuente en moneda distinta de `currency` | `moeda_diferente` | registrar, nunca convertir |
+| Unidad incompatible con el modelo pedido en `comparables` | `unidade_diferente` | mantener la unidad de la mayoría de las fuentes |
+| Fuera del alcance (otra seniority, otro país, otra categoría de producto, otra tienda) | `fora_do_alcance` | registrar y seguir |
+| Noticia, blog o foro con porcentaje de comisión | `fora_do_alcance` | en `store_commission` solo cuenta la página oficial |
 
-## 5. Normalizacao
+## 5. Normalización
 
-| Entrada da fonte | Conta | `derived` | Onde vale |
+| Entrada de la fuente | Cuenta | `derived` | Dónde vale |
 |---|---|---|---|
-| taxa hora direta | nenhuma | `false` | `hourly_rate` |
-| salario mensal | dividir por 160 (160 h/mes) | `true` | `hourly_rate` |
-| salario anual | dividir por 1920 (1920 h/ano) | `true` | `hourly_rate` |
-| plano anual | dividir por 12 | `true` | `comparables` |
-| preco mensal, por licenca ou percentual | nenhuma | `false` | `comparables`, `store_commission` |
+| tarifa por hora directa | ninguna | `false` | `hourly_rate` |
+| salario mensual | dividir entre 160 (160 h/mes) | `true` | `hourly_rate` |
+| salario anual | dividir entre 1920 (1920 h/año) | `true` | `hourly_rate` |
+| plan anual | dividir entre 12 | `true` | `comparables` |
+| precio mensual, por licencia o porcentaje | ninguna | `false` | `comparables`, `store_commission` |
 
-Regras:
+Reglas:
 
-1. Arredondar para 2 casas
-2. Escrever a conta em `note` ("salario mensal 8000 / 160")
-3. Nunca somar markup, imposto, encargos ou comissao. Isso e papel do profile, do estimate e do product
-4. Nunca converter moeda. Fonte em outra moeda e rejeitada
-5. Fonte com um unico numero grava `value_min = value_max`
-6. Fonte cujo valor seja 0 (plano gratuito, "a combinar") nao e aceita: vai para `skipped_sources` com `reason = "sem_numero"`. Assim o ratio da confianca nunca divide por zero
+1. Redondear a 2 decimales
+2. Escribir la cuenta en `note` ("salario mensual 8000 / 160")
+3. Nunca sumar markup, impuesto, cargas ni comisión. Eso es papel del profile, del estimate y del product
+4. Nunca convertir moneda. Una fuente en otra moneda se rechaza
+5. Una fuente con un único número guarda `value_min = value_max`
+6. Una fuente cuyo valor sea 0 (plan gratuito, "a convenir") no se acepta: va a `skipped_sources` con `reason = "sin_numero"`. Así el ratio de la confianza nunca divide por cero
 
-## 6. Confianca
+## 6. Confianza
 
 ```
-ponto_medio(fonte) = (value_min + value_max) / 2
-ratio              = maior ponto_medio / menor ponto_medio   (entre as fontes aceitas)
+punto_medio(fuente) = (value_min + value_max) / 2
+ratio               = mayor punto_medio / menor punto_medio   (entre las fuentes aceptadas)
 ```
 
-| Condicao | `confidence` | `weak` |
+| Condición | `confidence` | `weak` |
 |---|---|---|
-| 2 ou mais fontes e ratio menor que 2 | `high` | `false` |
-| 2 ou mais fontes e ratio de 2 a 3 | `medium` | `false` |
-| 2 ou mais fontes e ratio maior que 3 | `low` | `false` |
-| 1 fonte aceita | `low` | `true` |
-| 0 fontes aceitas | `null` (com `available = false`) | `true` |
+| 2 o más fuentes y ratio menor que 2 | `high` | `false` |
+| 2 o más fuentes y ratio de 2 a 3 | `medium` | `false` |
+| 2 o más fuentes y ratio mayor que 3 | `low` | `false` |
+| 1 fuente aceptada | `low` | `true` |
+| 0 fuentes aceptadas | `null` (con `available = false`) | `true` |
 
-Faixa:
-
-```
-faixa_min     = menor value_min entre as fontes aceitas
-faixa_max     = maior value_max entre as fontes aceitas
-faixa_mediana = mediana dos pontos medios
-```
-
-## 7. Data de acesso
-
-`accessed_at` e a data de hoje conhecida pela sessao, no formato `AAAA-MM-DD`, igual em todas as fontes da execucao. Se a sessao nao souber a data, perguntar ao usuario: "Qual a data de hoje? Formato AAAA-MM-DD." A data de publicacao da fonte, quando houver, vai em `note`, nunca em `accessed_at`.
-
-## 8. Apresentacao
-
-Tabela das fontes aceitas:
+Rango:
 
 ```
-| Fonte | Valor | Unidade | Derivado | URL |
+rango_min     = menor value_min entre las fuentes aceptadas
+rango_max     = mayor value_max entre las fuentes aceptadas
+rango_mediana = mediana de los puntos medios
 ```
 
-Depois a linha:
+## 7. Fecha de acceso
+
+`accessed_at` es la fecha de hoy conocida por la sesión, en el formato `AAAA-MM-DD`, igual en todas las fuentes de la ejecución. Si la sesión no sabe la fecha, preguntar al usuario: "¿Cuál es la fecha de hoy? Formato AAAA-MM-DD." La fecha de publicación de la fuente, cuando exista, va en `note`, nunca en `accessed_at`.
+
+## 8. Presentación
+
+Tabla de las fuentes aceptadas:
 
 ```
-Faixa: <faixa_min> a <faixa_max> <currency>, mediana <faixa_mediana>, nivel <level_used>, confianca <confidence>
+| Fuente | Valor | Unidad | Derivado | URL |
 ```
 
-Em `store_commission`, `<currency>` vira `%`. `level_used` nulo vira `nao se aplica`. Com `weak = true`, acrescentar `(fraca: menos de 2 fontes)`. Fechar lembrando que e referencia, nao recomendacao.
+Después la línea:
 
-## 9. Gravacao
+```
+Rango: <rango_min> a <rango_max> <currency>, mediana <rango_mediana>, nivel <level_used>, confianza <confidence>
+```
 
-| Regra | Valor |
+En `store_commission`, `<currency>` pasa a ser `%`. `level_used` nulo pasa a ser `no aplica`. Con `weak = true`, agregar `(débil: menos de 2 fuentes)`. Cerrar recordando que es referencia, no recomendación.
+
+## 9. Escritura
+
+| Regla | Valor |
 |---|---|
-| Pasta unica de escrita | `<output_folder>/_pricing/research/` |
-| Arquivos | `<kind>.json` e `<kind>.md` |
-| Recalculo | perguntar "Ja existe research/<kind>.json. Deseja recalcular? S/N"; "N" encerra sem mudancas; "S" renomeia para `<arquivo>.bak.<YYYYMMDD-HHMMSS>` antes de gravar |
-| Escrita | atomica (tempfile mais rename), UTF-8 sem BOM |
-| Proibido | escrever em `profile.json`, `product.json`, `advisor.json`, codigo legado, Discovery, Forward ou `.encorelab/` |
+| Carpeta única de escritura | `<output_folder>/_pricing/research/` |
+| Archivos | `<kind>.json` y `<kind>.md` |
+| Recálculo | preguntar "Ya existe research/<kind>.json. ¿Deseas recalcular? S/N"; "N" termina sin cambios; "S" renombra a `<archivo>.bak.<YYYYMMDD-HHMMSS>` antes de guardar |
+| Escritura | atómica (tempfile más rename), UTF-8 sin BOM |
+| Prohibido | escribir en `profile.json`, `product.json`, `advisor.json`, código legado, Discovery, Forward ni `.encorelab/` |
 
-## 10. Exemplos de consultas por kind
+## 10. Ejemplos de consultas por kind
 
-Substituir os campos entre `<>` pelos inputs. Usar pt-br para paises de lingua portuguesa e ingles para os demais ou quando a fonte for internacional (Upwork, Payscale, BLS, documentacao de loja). Rotulo leigo de senioridade em pt-br: junior -> "junior", mid -> "pleno", senior -> "senior", staff_lead -> "lider tecnico", principal -> "principal". Em ingles: junior -> "junior", mid -> "mid-level", senior -> "senior", staff_lead -> "staff" ou "lead", principal -> "principal".
+Sustituir los campos entre `<>` por los inputs. Usar español para países de habla hispana y portuguesa y inglés para los demás o cuando la fuente sea internacional (Upwork, Payscale, BLS, documentación de tienda). Etiqueta coloquial de seniority en español: junior -> "junior", mid -> "semi senior", senior -> "senior", staff_lead -> "líder técnico", principal -> "principal". En inglés: junior -> "junior", mid -> "mid-level", senior -> "senior", staff_lead -> "staff" o "lead", principal -> "principal".
 
 ### `hourly_rate`
 
-pt-br:
+español:
 
-1. `valor hora desenvolvedor <senioridade leiga> <cidade> <estado> <ano>`
-2. `salario desenvolvedor <senioridade leiga> <estado> glassdoor OR salario.com.br`
-3. `freelancer desenvolvedor <senioridade leiga> valor hora <pais> workana OR 99freelas`
+1. `valor hora desarrollador <seniority coloquial> <ciudad> <estado> <año>`
+2. `salario desarrollador <seniority coloquial> <estado> glassdoor OR salario.com.br`
+3. `freelancer desarrollador <seniority coloquial> valor hora <país> workana OR 99freelas`
 
-ingles:
+inglés:
 
-1. `software developer hourly rate <city> <country> <seniority> <ano>`
+1. `software developer hourly rate <city> <country> <seniority> <año>`
 2. `<seniority> software developer salary <state> glassdoor OR payscale OR indeed`
 3. `upwork software developer hourly rate <country> <seniority>`
 
-Ordem sugerida na cadeia: consulta 1 no nivel cidade, consulta 2 no nivel estado, consulta 3 no nivel pais, completando cada nivel com a segunda busca quando a primeira trouxer menos de 2 fontes.
+Orden sugerido en la cadena: consulta 1 en el nivel ciudad, consulta 2 en el nivel estado, consulta 3 en el nivel país, completando cada nivel con la segunda búsqueda cuando la primera traiga menos de 2 fuentes.
 
 ### `comparables`
 
-pt-br:
+español:
 
-1. `<descricao> precos planos assinatura mensal`
-2. `software <descricao> quanto custa licenca`
-3. `alternativas a <descricao> preco <pais>`
+1. `<descripción> precios planes suscripción mensual`
+2. `software <descripción> cuánto cuesta licencia`
+3. `alternativas a <descripción> precio <país>`
 
-ingles:
+inglés:
 
 1. `<description> pricing plans per month`
 2. `<description> software one-time license price`
 3. `<description> alternatives pricing <country>`
 
-Para `loja_de_apps`, acrescentar o nome da loja a consulta (`google play`, `app store`, `microsoft store`, `steam`) e preferir a pagina do produto dentro da loja.
+Para `tienda_de_apps`, agregar el nombre de la tienda a la consulta (`google play`, `app store`, `microsoft store`, `steam`) y preferir la página del producto dentro de la tienda.
 
 ### `store_commission`
 
-pt-br:
+español:
 
-1. `comissao google play desenvolvedor percentual taxa de servico`
-2. `taxa app store small business program percentual`
-3. `comissao microsoft store apps percentual`
+1. `comisión google play desarrollador porcentaje tarifa de servicio`
+2. `tarifa app store small business program porcentaje`
+3. `comisión microsoft store apps porcentaje`
 
-ingles:
+inglés:
 
 1. `google play service fee percentage developer`
 2. `app store commission small business program`
 3. `steam revenue share distribution agreement`
 
-Para `outra`, usar `<nome da loja> developer commission percentage` e `<nome da loja> comissao desenvolvedor`. So a pagina oficial da loja conta.
+Para `otra`, usar `<nombre de la tienda> developer commission percentage` y `<nombre de la tienda> comisión desarrollador`. Solo cuenta la página oficial de la tienda.
 
-## 11. Como estender
+## 11. Cómo extender
 
-Para adicionar engine, fonte ou kind:
+Para agregar un engine, una fuente o un kind:
 
-1. Engine novo: acrescentar linha na tabela da secao 1 com ferramenta de busca, ferramenta de leitura e como detectar
-2. Fonte nova: acrescentar na tabela de aceitas com categoria, kind que atende e unidade tipica; fonte sem numero ou sem data continua rejeitada
-3. Kind novo: definir inputs, unidade de saida, se usa cadeia geografica, exemplos de consulta (3 em pt-br e 3 em ingles) e acrescentar o valor ao enum `kind` em `research-schema.json`
-4. Mudanca de regra de confianca, normalizacao ou limite de buscas: bump na versao da politica e no `schema_version` quando o JSON mudar
+1. Engine nuevo: agregar una línea a la tabla de la sección 1 con herramienta de búsqueda, herramienta de lectura y cómo detectar
+2. Fuente nueva: agregar a la tabla de aceptadas con categoría, kind que atiende y unidad típica; una fuente sin número o sin fecha sigue siendo rechazada
+3. Kind nuevo: definir inputs, unidad de salida, si usa cadena geográfica, ejemplos de consulta (3 en español y 3 en inglés) y agregar el valor al enum `kind` en `research-schema.json`
+4. Cambio de regla de confianza, normalización o límite de búsquedas: subir la versión de la política y el `schema_version` cuando el JSON cambie

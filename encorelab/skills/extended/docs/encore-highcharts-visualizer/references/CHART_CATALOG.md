@@ -1,20 +1,20 @@
-# Catálogo de Gráficos Highcharts
+# Catálogo de gráficos Highcharts
 
-Referência completa dos 40+ tipos de gráfico com orientação de uso e exemplos de opções.
+Referencia completa de los más de 40 tipos de gráfico con orientación de uso y ejemplos de opciones.
 
 ---
 
 ## 1. Line & Spline
 
-**Quando usar:** Tendências ao longo do tempo, séries temporais, evolução de métricas.
+**Cuándo usar:** Tendencias a lo largo del tiempo, series temporales, evolución de métricas.
 
-**Variantes:** `line`, `spline` (curvas suaves), `step` (degraus)
+**Variantes:** `line`, `spline` (curvas suaves), `step` (escalones)
 
 ```javascript
 {
     chart: { type: 'line' },
-    title: { text: 'Título do Gráfico' },
-    xAxis: { categories: ['Jan','Fev','Mar','Abr','Mai','Jun'] },
+    title: { text: 'Título del gráfico' },
+    xAxis: { categories: ['Ene','Feb','Mar','Abr','May','Jun'] },
     yAxis: { title: { text: 'Valores' } },
     plotOptions: {
         line: {
@@ -23,7 +23,7 @@ Referência completa dos 40+ tipos de gráfico com orientação de uso e exemplo
         }
     },
     series: [{
-        name: 'Série A',
+        name: 'Serie A',
         data: [7, 6.9, 9.5, 14.5, 18.2, 21.5]
     }]
 }
@@ -33,7 +33,7 @@ Referência completa dos 40+ tipos de gráfico com orientação de uso e exemplo
 
 ## 2. Area & Areaspline
 
-**Quando usar:** Tendências com volume/magnitude, composição ao longo do tempo (stacked).
+**Cuándo usar:** Tendencias con volumen/magnitud, composición a lo largo del tiempo (stacked).
 
 **Variantes:** `area`, `areaspline`, `arearange`, `areasplinerange`
 
@@ -46,15 +46,15 @@ Referência completa dos 40+ tipos de gráfico com orientação de uso e exemplo
             marker: { enabled: false }
         }
     },
-    series: [{ name: 'Série', data: [...] }]
+    series: [{ name: 'Serie', data: [...] }]
 }
 ```
 
-**Stacked area** para composição:
+**Stacked area** para composición:
 ```javascript
 plotOptions: {
     area: {
-        stacking: 'normal', // ou 'percent' para 100%
+        stacking: 'normal', // o 'percent' para 100%
         lineWidth: 1,
         marker: { enabled: false }
     }
@@ -65,7 +65,7 @@ plotOptions: {
 
 ## 3. Column & Bar
 
-**Quando usar:** Comparação entre categorias discretas. Column = vertical, Bar = horizontal.
+**Cuándo usar:** Comparación entre categorías discretas. Column = vertical, Bar = horizontal.
 
 **Variantes:** `column`, `bar`, `columnrange`, `columnpyramid`
 
@@ -80,8 +80,8 @@ plotOptions: {
         }
     },
     series: [
-        { name: 'Série 1', data: [49, 71, 106, 129] },
-        { name: 'Série 2', data: [83, 78, 98, 93] }
+        { name: 'Serie 1', data: [49, 71, 106, 129] },
+        { name: 'Serie 2', data: [83, 78, 98, 93] }
     ]
 }
 ```
@@ -101,7 +101,7 @@ plotOptions: {
 
 ## 4. Pie & Donut
 
-**Quando usar:** Composição de um todo, proporções, participação de mercado. Máximo 7-8 fatias.
+**Cuándo usar:** Composición de un todo, proporciones, participación de mercado. Máximo 7-8 porciones.
 
 ```javascript
 {
@@ -118,19 +118,19 @@ plotOptions: {
         }
     },
     series: [{
-        name: 'Participação',
+        name: 'Participación',
         colorByPoint: true,
         data: [
-            { name: 'Item A', y: 45 },
-            { name: 'Item B', y: 26.8 },
-            { name: 'Item C', y: 12.8, sliced: true, selected: true },
-            { name: 'Outros', y: 15.4 }
+            { name: 'Ítem A', y: 45 },
+            { name: 'Ítem B', y: 26.8 },
+            { name: 'Ítem C', y: 12.8, sliced: true, selected: true },
+            { name: 'Otros', y: 15.4 }
         ]
     }]
 }
 ```
 
-**Donut** (pie com innerSize):
+**Donut** (pie con innerSize):
 ```javascript
 plotOptions: { pie: { innerSize: '60%' } }
 ```
@@ -151,15 +151,15 @@ plotOptions: {
 
 ## 5. Scatter & Bubble
 
-**Quando usar:** Correlação entre duas variáveis (scatter), três variáveis (bubble).
+**Cuándo usar:** Correlación entre dos variables (scatter), tres variables (bubble).
 
-**Requer:** `highcharts-more.js` para bubble.
+**Requiere:** `highcharts-more.js` para bubble.
 
 ```javascript
 // Scatter
 { chart: { type: 'scatter' },
-  xAxis: { title: { text: 'Variável X' } },
-  yAxis: { title: { text: 'Variável Y' } },
+  xAxis: { title: { text: 'Variable X' } },
+  yAxis: { title: { text: 'Variable Y' } },
   series: [{ data: [[1,2],[3,4],[5,1],[7,8]] }]
 }
 
@@ -173,9 +173,9 @@ plotOptions: {
 
 ## 6. Heatmap
 
-**Quando usar:** Matriz de valores, padrões em duas dimensões, calendários de atividade.
+**Cuándo usar:** Matriz de valores, patrones en dos dimensiones, calendarios de actividad.
 
-**Requer:** `modules/heatmap.js`
+**Requiere:** `modules/heatmap.js`
 
 ```javascript
 {
@@ -197,9 +197,9 @@ plotOptions: {
 
 ## 7. Treemap & Sunburst
 
-**Quando usar:** Hierarquias, proporção dentro de categorias, orçamentos.
+**Cuándo usar:** Jerarquías, proporción dentro de categorías, presupuestos.
 
-**Requer:** `modules/treemap.js`, `modules/sunburst.js`
+**Requiere:** `modules/treemap.js`, `modules/sunburst.js`
 
 ```javascript
 // Treemap
@@ -215,14 +215,14 @@ plotOptions: {
     }]
 }
 
-// Sunburst (hierárquico com parent/id)
+// Sunburst (jerárquico con parent/id)
 {
     chart: { type: 'sunburst' },
     series: [{
         data: [
-            { id: '0', name: 'Root' },
-            { id: '1', parent: '0', name: 'Filho A', value: 5 },
-            { id: '2', parent: '0', name: 'Filho B', value: 3 }
+            { id: '0', name: 'Raíz' },
+            { id: '1', parent: '0', name: 'Hijo A', value: 5 },
+            { id: '2', parent: '0', name: 'Hijo B', value: 3 }
         ]
     }]
 }
@@ -232,9 +232,9 @@ plotOptions: {
 
 ## 8. Gauge & Solid Gauge
 
-**Quando usar:** KPIs, progresso, indicadores de status, velocímetros.
+**Cuándo usar:** KPIs, progreso, indicadores de estado, velocímetros.
 
-**Requer:** `highcharts-more.js`, `modules/solid-gauge.js`
+**Requiere:** `highcharts-more.js`, `modules/solid-gauge.js`
 
 ```javascript
 // Solid Gauge (estilo moderno)
@@ -251,7 +251,7 @@ plotOptions: {
     yAxis: { min: 0, max: 100, stops: [
         [0.1, '#55BF3B'], [0.5, '#DDDF0D'], [0.9, '#DF5353']
     ]},
-    series: [{ name: 'Progresso', data: [73], innerRadius: '60%' }]
+    series: [{ name: 'Progreso', data: [73], innerRadius: '60%' }]
 }
 ```
 
@@ -259,9 +259,9 @@ plotOptions: {
 
 ## 9. Sankey & Dependency Wheel
 
-**Quando usar:** Fluxos, transferências, relações entre entidades.
+**Cuándo usar:** Flujos, transferencias, relaciones entre entidades.
 
-**Requer:** `modules/sankey.js`, `modules/dependency-wheel.js`
+**Requiere:** `modules/sankey.js`, `modules/dependency-wheel.js`
 
 ```javascript
 // Sankey
@@ -270,8 +270,8 @@ plotOptions: {
     series: [{
         keys: ['from', 'to', 'weight'],
         data: [
-            ['Brasil', 'EUA', 5], ['Brasil', 'Europa', 3],
-            ['EUA', 'Ásia', 2], ['Europa', 'Ásia', 1]
+            ['Brasil', 'EE. UU.', 5], ['Brasil', 'Europa', 3],
+            ['EE. UU.', 'Asia', 2], ['Europa', 'Asia', 1]
         ]
     }]
 }
@@ -281,9 +281,9 @@ plotOptions: {
 
 ## 10. Funnel & Pyramid
 
-**Quando usar:** Funis de conversão, processos sequenciais com perda.
+**Cuándo usar:** Embudos de conversión, procesos secuenciales con pérdida.
 
-**Requer:** `modules/funnel.js`
+**Requiere:** `modules/funnel.js`
 
 ```javascript
 {
@@ -291,8 +291,8 @@ plotOptions: {
     plotOptions: { funnel: { neckWidth: '30%', neckHeight: '25%' } },
     series: [{
         data: [
-            ['Visitantes', 15654], ['Downloads', 4064],
-            ['Signup', 1987], ['Compra', 976], ['Renovação', 846]
+            ['Visitantes', 15654], ['Descargas', 4064],
+            ['Registro', 1987], ['Compra', 976], ['Renovación', 846]
         ]
     }]
 }
@@ -302,9 +302,9 @@ plotOptions: {
 
 ## 11. Wordcloud
 
-**Quando usar:** Frequência de palavras, tags, termos populares.
+**Cuándo usar:** Frecuencia de palabras, etiquetas, términos populares.
 
-**Requer:** `modules/wordcloud.js`
+**Requiere:** `modules/wordcloud.js`
 
 ```javascript
 {
@@ -323,9 +323,9 @@ plotOptions: {
 
 ## 12. Network Graph
 
-**Quando usar:** Relações entre entidades, grafos, redes sociais.
+**Cuándo usar:** Relaciones entre entidades, grafos, redes sociales.
 
-**Requer:** `modules/networkgraph.js`
+**Requiere:** `modules/networkgraph.js`
 
 ```javascript
 {
@@ -346,9 +346,9 @@ plotOptions: {
 
 ## 13. Box Plot & Histogram
 
-**Quando usar:** Distribuição estatística, quartis, outliers.
+**Cuándo usar:** Distribución estadística, cuartiles, outliers.
 
-**Requer:** `highcharts-more.js`, `modules/histogram-bellcurve.js`
+**Requiere:** `highcharts-more.js`, `modules/histogram-bellcurve.js`
 
 ```javascript
 // Box Plot
@@ -367,9 +367,9 @@ plotOptions: {
 
 ## 14. Stock Charts (Highstock)
 
-**Quando usar:** Dados financeiros, séries temporais com range selector, navigator.
+**Cuándo usar:** Datos financieros, series temporales con range selector, navigator.
 
-**Requer:** `stock/highstock.js` (substitui highcharts.js)
+**Requiere:** `stock/highstock.js` (reemplaza a highcharts.js)
 
 ```javascript
 Highcharts.stockChart('container', {
@@ -386,64 +386,64 @@ Highcharts.stockChart('container', {
 
 ## 15. Maps (Highmaps)
 
-**Quando usar:** Dados geográficos, mapas coropléticos.
+**Cuándo usar:** Datos geográficos, mapas coropléticos.
 
-**Requer:** `maps/highmaps.js` (substitui highcharts.js) + mapa GeoJSON
+**Requiere:** `maps/highmaps.js` (reemplaza a highcharts.js) + mapa GeoJSON
 
 ---
 
 ## 16. Gantt Chart
 
-**Quando usar:** Planejamento, cronogramas, gestão de projetos.
+**Cuándo usar:** Planificación, cronogramas, gestión de proyectos.
 
-**Requer:** `gantt/highcharts-gantt.js` (substitui highcharts.js)
+**Requiere:** `gantt/highcharts-gantt.js` (reemplaza a highcharts.js)
 
 ---
 
-## 17. Outros Tipos
+## 17. Otros tipos
 
-- **Lollipop**: `modules/lollipop.js` — barras com dot no final
-- **Dumbbell**: `modules/dumbbell.js` — antes/depois, range entre dois pontos
-- **Timeline**: `modules/timeline.js` — eventos ao longo do tempo
+- **Lollipop**: `modules/lollipop.js` — barras con un punto al final
+- **Dumbbell**: `modules/dumbbell.js` — antes/después, rango entre dos puntos
+- **Timeline**: `modules/timeline.js` — eventos a lo largo del tiempo
 - **Venn**: `modules/venn.js` — diagramas de Venn
-- **Waterfall**: tipo `waterfall` — decomposição de valores
-- **Polar / Spider**: usando `chart: { polar: true }` — comparação multidimensional
-- **3D Charts**: usando `highcharts-3d.js` — versões 3D de column, pie, scatter
+- **Waterfall**: tipo `waterfall` — descomposición de valores
+- **Polar / Spider**: usando `chart: { polar: true }` — comparación multidimensional
+- **3D Charts**: usando `highcharts-3d.js` — versiones 3D de column, pie, scatter
 
 ---
 
-## Combinando Gráficos (Dual Axis / Mixed)
+## Combinando gráficos (Dual Axis / Mixed)
 
 ```javascript
 {
     yAxis: [
-        { title: { text: 'Receita (R$)' } },
+        { title: { text: 'Ingresos (R$)' } },
         { title: { text: 'Unidades' }, opposite: true }
     ],
     series: [
         { type: 'column', name: 'Unidades', data: [...], yAxis: 1 },
-        { type: 'spline', name: 'Receita', data: [...], yAxis: 0 }
+        { type: 'spline', name: 'Ingresos', data: [...], yAxis: 0 }
     ]
 }
 ```
 
 ## Drilldown
 
-**Requer:** `modules/drilldown.js`
+**Requiere:** `modules/drilldown.js`
 
 ```javascript
 {
     series: [{
-        name: 'Categorias',
+        name: 'Categorías',
         data: [
             { name: 'Frutas', y: 55, drilldown: 'frutas' },
-            { name: 'Vegetais', y: 25, drilldown: 'vegetais' }
+            { name: 'Verduras', y: 25, drilldown: 'vegetais' }
         ]
     }],
     drilldown: {
         series: [
-            { id: 'frutas', data: [['Maçã',30],['Banana',15],['Laranja',10]] },
-            { id: 'vegetais', data: [['Cenoura',10],['Tomate',8],['Alface',7]] }
+            { id: 'frutas', data: [['Manzana',30],['Banana',15],['Naranja',10]] },
+            { id: 'vegetais', data: [['Zanahoria',10],['Tomate',8],['Lechuga',7]] }
         ]
     }
 }

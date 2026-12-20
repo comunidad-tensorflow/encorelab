@@ -26,6 +26,7 @@ import sys
 from pathlib import Path
 
 CONFIG_REL = ".encorelab/config.json"
+HYPOTHESES_REL = ".encorelab/hypotheses.json"
 FIXED = (".encorelab", "_encore_next", "_encore_docs", "_encore_bugs", "_encore_refactor")
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 
@@ -78,6 +79,9 @@ def decide(payload: dict, root: Path) -> str | None:
         return None  # fuera del proyecto: fuera de la jurisdicción de esta política
     if rel == CONFIG_REL:
         return f"La política de EncoreLab prohíbe al agente crear o editar `{CONFIG_REL}`: solo el usuario lo modifica."
+    if rel == HYPOTHESES_REL:
+        return (f"`{HYPOTHESES_REL}` solo se escribe con `encorelab hypothesis add|check|close`: "
+                "el agente declara la hipótesis, el kernel mide el resultado.")
     for f in encore_folders(root):
         if rel == f or rel.startswith(f + "/"):
             return None

@@ -5,56 +5,56 @@ reversa:
   version: "x.y.z"
 kind: cutover_plan
 producedBy: strategist
-hash: "sha256:<hash do corpo abaixo do front-matter>"
+hash: "sha256:<hash del cuerpo bajo el front-matter>"
 ---
 
 # Cutover Plan
 
-> Plano de corte do legado para o sistema novo, alinhado à estratégia escolhida em `migration_strategy.md`.
+> Plan de corte del legado al sistema nuevo, alineado con la estrategia elegida en `migration_strategy.md`.
 
-## Estratégia base
-- **Estratégia confirmada**: <referência ao migration_strategy.md>
+## Estrategia base
+- **Estrategia confirmada**: <referencia a migration_strategy.md>
 
-## Pré-requisitos
-- [ ] <pré-requisito 1: ex. paridade comportamental ≥ X% por N dias>
-- [ ] <pré-requisito 2>
-- [ ] <pré-requisito 3>
+## Prerrequisitos
+- [ ] <prerrequisito 1: ej. paridad de comportamiento ≥ X% durante N días>
+- [ ] <prerrequisito 2>
+- [ ] <prerrequisito 3>
 
-## Janela de cutover
-- **Data alvo**: <ISO-8601 ou janela>
-- **Duração estimada**: <horas>
-- **Ambiente afetado**: <produção / staging / outro>
-- **Comunicação prévia**: <stakeholders avisados, prazo>
+## Ventana de cutover
+- **Fecha objetivo**: <ISO-8601 o ventana>
+- **Duración estimada**: <horas>
+- **Ambiente afectado**: <producción / staging / otro>
+- **Comunicación previa**: <stakeholders avisados, plazo>
 
-## Passos do cutover
+## Pasos del cutover
 
-| # | Passo | Owner | Duração | Reversível? |
+| # | Paso | Owner | Duración | ¿Reversible? |
 |---|---|---|---|---|
-| 1 | <ex: congelar escritas no legado> | | | |
-| 2 | <ex: ETL final dos dados> | | | |
-| 3 | <ex: roteamento DNS> | | | |
-| 4 | <ex: smoke tests no novo> | | | |
+| 1 | <ej: congelar escrituras en el legado> | | | |
+| 2 | <ej: ETL final de los datos> | | | |
+| 3 | <ej: enrutamiento DNS> | | | |
+| 4 | <ej: smoke tests en el nuevo> | | | |
 
-## Plano de rollback
-- **Critérios de acionamento**: <quando rollback é decidido>
-- **Passos**:
-  1. <passo>
-  2. <passo>
-- **Tempo máximo aceitável até rollback**: <minutos / horas>
-- **Owner do rollback**: <nome / papel>
+## Plan de rollback
+- **Criterios de activación**: <cuándo se decide el rollback>
+- **Pasos**:
+  1. <paso>
+  2. <paso>
+- **Tiempo máximo aceptable hasta el rollback**: <minutos / horas>
+- **Owner del rollback**: <nombre / rol>
 
-## Critérios de go / no-go
+## Criterios de go / no-go
 - **Go**:
-  - <critério 1>
-  - <critério 2>
+  - <criterio 1>
+  - <criterio 2>
 - **No-go**:
-  - <critério 1>
-  - <critério 2>
+  - <criterio 1>
+  - <criterio 2>
 
-## Pós-cutover
-- [ ] Monitoramento estendido por <período>
-- [ ] Validação de paridade conforme `parity_specs.md`
-- [ ] Decommission do legado em <data>
+## Post-cutover
+- [ ] Monitoreo extendido por <período>
+- [ ] Validación de paridad según `parity_specs.md`
+- [ ] Decommission del legado en <fecha>
 
 ## Notas
-<Observações adicionais.>
+<Observaciones adicionales.>

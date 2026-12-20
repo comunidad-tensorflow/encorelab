@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Resume"
-  short_description: "Retoma uma feature pausada (listada em paused-features de active-requi…"
+  short_description: "Retoma una feature pausada (listada en paused-features de active-requi…"
 policy:
   allow_implicit_invocation: false

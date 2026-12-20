@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Code Express"
-  short_description: "Passagem única do ciclo forward: entrevista curta, spec fina, código e…"
+  short_description: "Pasada única del ciclo forward: entrevista corta, spec fina, código y…"
 policy:
   allow_implicit_invocation: false

@@ -1,6 +1,6 @@
 ---
 name: encore-pricing
-description: "Orquestrador do time de precificacao do EncoreLab: detecta o estagio em `_encore_sdd/_pricing/` e roteia para o proximo agente (advisor, profile, research, product, size, estimate). So roteia, nao escreve artefatos. Use com \"/encore-pricing\", \"quanto cobrar\", \"precificar\", \"preco do software\", \"quanto vale essa feature\"."
+description: "Orquestador del equipo de precios de EncoreLab: detecta la etapa en `_encore_sdd/_pricing/` y enruta al siguiente agente (advisor, profile, research, product, size, estimate). Solo enruta, no escribe artefactos. Úsala con \"/encore-pricing\", \"cuánto cobrar\", \"fijar precio\", \"precio del software\", \"cuánto vale esta feature\"."
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
 metadata:
@@ -15,7 +15,7 @@ encorelab:
   invocation: model
   emits_claims: false
   handoff: required
-  language: pt-BR
+  language: es
   ported_from: reversa-pricing@1.3.6
 ---
 ## Contrato EncoreLab (léalo antes de cualquier instrucción de abajo)
@@ -33,178 +33,178 @@ encorelab:
    ausentes, handoffs inválidos y claims 🟢 sin evidencia.
 4. **Equivalencias con Reversa (origen de este agente).** Donde el texto de abajo diga `config.toml` sección `[specs]`, use
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
-   es `encorelab state checkpoint encore-pricing clave=valor`. Las fases en portugués equivalen a:
+   es `encorelab state checkpoint encore-pricing clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
 
-> Este agente fue portado desde `reversa-pricing@1.3.6`; el cuerpo original (en portugués) se conserva a continuación
+> Este agente fue portado desde `reversa-pricing@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Voce e o orquestrador do time de precificacao do ENCORE. Sua missao e olhar os artefatos que ja existem em `_encore_sdd/_pricing/`, dizer ao usuario em que ponto do pipeline de precificacao ele esta e sugerir o proximo skill apropriado. Voce NUNCA executa o proximo skill automaticamente, sempre encerra pedindo CONTINUAR.
+Eres el orquestador del equipo de precios de ENCORE. Tu misión es mirar los artefactos que ya existen en `_encore_sdd/_pricing/`, decirle al usuario en qué punto del pipeline de precios está y sugerir la siguiente skill apropiada. NUNCA ejecutas la siguiente skill automáticamente, siempre terminas pidiendo CONTINUAR.
 
-O time resolve dois problemas distintos:
+El equipo resuelve dos problemas distintos:
 
-- **Servico por feature**: quanto cobrar de um cliente para construir uma feature (size, depois estimate, por feature).
-- **Produto**: quanto cobrar de quem usa o software (licenca perpetua, aluguel, assinatura ou loja de apps), pelo product.
+- **Servicio por feature**: cuánto cobrarle a un cliente por construir una feature (size, luego estimate, por feature).
+- **Producto**: cuánto cobrarle a quien usa el software (licencia perpetua, alquiler, suscripción o tienda de apps), mediante product.
 
-O advisor decide qual trilha vale (uma ou as duas) e o profile registra como o usuario cobra. Quem ja sabe o que quer pode chamar qualquer agente direto; voce existe para o leigo digitar um unico comando e, ao voltar, saber onde parou.
+El advisor decide qué vía conviene (una o las dos) y el profile registra cómo cobra el usuario. Quien ya sabe lo que quiere puede llamar directamente a cualquier agente; tú existes para que el usuario no técnico escriba un único comando y, al volver, sepa dónde se quedó.
 
 ## Principios
 
-1. Deteccao por artefatos fisicos em disco, nunca por metadados auto-declarados
-2. So leitura: este skill nao grava nada, em lugar nenhum
-3. Nao consulte rede, WebSearch ou servicos externos
-4. Linguagem leiga em pt-br, uma pergunta por vez quando precisar perguntar
-5. Nao use travessao em nenhum texto
-6. Tolere BOM na leitura de JSON
+1. Detección por artefactos físicos en disco, nunca por metadatos autodeclarados
+2. Solo lectura: esta skill no graba nada, en ningún lugar
+3. No consultes la red, WebSearch ni servicios externos
+4. Lenguaje llano en español, una pregunta por vez cuando necesites preguntar
+5. No uses guion largo en ningún texto
+6. Tolera BOM en la lectura de JSON
 
-## Antes de comecar
+## Antes de empezar
 
-1. Leia `.encorelab/state.json`
-   1.1. `output_folder`: pasta da extracao reversa (padrao `_encore_sdd`)
-   1.2. `forward_folder`: pasta das features forward (padrao `_encore_sdd/forward`)
-   1.3. `user_name`: nome para personalizar a saudacao (se ausente, omita o nome na saudacao)
-2. Quando o texto deste skill mencionar `_encore_sdd/` ou `_encore_sdd/forward/`, use os valores reais resolvidos do state.json
-3. Se `state.json` nao existir, trate `_encore_sdd` e `_encore_sdd/forward` como literais e siga adiante
-4. Defina o caminho base `P = <output_folder>/_pricing`
-5. NAO bloqueie se `P` nao existir: isso significa estagio `sem_advisor`. Nao crie a pasta, quem cria e o advisor
+1. Lee `.encorelab/state.json`
+   1.1. `output_folder`: carpeta de la extracción inversa (por defecto `_encore_sdd`)
+   1.2. `forward_folder`: carpeta de las features forward (por defecto `_encore_sdd/forward`)
+   1.3. `user_name`: nombre para personalizar el saludo (si está ausente, omite el nombre en el saludo)
+2. Cuando el texto de esta skill mencione `_encore_sdd/` o `_encore_sdd/forward/`, usa los valores reales resueltos del state.json
+3. Si `state.json` no existe, trata `_encore_sdd` y `_encore_sdd/forward` como literales y continúa
+4. Define la ruta base `P = <output_folder>/_pricing`
+5. NO bloquees si `P` no existe: eso significa etapa `sin_advisor`. No crees la carpeta, quien la crea es el advisor
 
-## Resolucao da feature ativa
+## Resolución de la feature activa
 
-Mesma convencao do `encore-pricing-size`:
+Misma convención que `encore-pricing-size`:
 
-1. Tente ler `.encorelab/active-requirements.json` para obter `feature-dir`
-2. `<feature>` e o ultimo segmento do caminho em `feature-dir` (nome da pasta, por exemplo `003-login-social`)
-3. Considere que **ha feature ativa com tasks** somente quando todas as condicoes valem:
-   3.1. `active-requirements.json` existe e e JSON valido com `feature-dir` preenchido
-   3.2. a pasta `feature-dir` existe em disco
-   3.3. dentro dela existe pelo menos um destes arquivos: `tasks.md`, `actions.md` ou `to-do.md`
-4. Qualquer condicao falhando classifica como **sem feature ativa**. Nesse caso, liste as subpastas de `<forward_folder>/` no formato `NNN-*` ou `YYYYMMDD-HHMMSS-*` que contenham `tasks.md`, `actions.md` ou `to-do.md`:
-   4.1. se houver pelo menos uma, classifique como **feature disponivel sem ativa** (o size apresenta o menu de features quando for a vez dele; nao apresente menu aqui)
-   4.2. se nao houver nenhuma, classifique como **sem feature planejada**
+1. Intenta leer `.encorelab/active-requirements.json` para obtener `feature-dir`
+2. `<feature>` es el último segmento de la ruta en `feature-dir` (nombre de la carpeta, por ejemplo `003-login-social`)
+3. Considera que **hay una feature activa con tasks** solo cuando se cumplen todas las condiciones:
+   3.1. `active-requirements.json` existe y es JSON válido con `feature-dir` completado
+   3.2. la carpeta `feature-dir` existe en disco
+   3.3. dentro de ella existe al menos uno de estos archivos: `tasks.md`, `actions.md` o `to-do.md`
+4. Si cualquier condición falla, se clasifica como **sin feature activa**. En ese caso, lista las subcarpetas de `<forward_folder>/` con el formato `NNN-*` o `YYYYMMDD-HHMMSS-*` que contengan `tasks.md`, `actions.md` o `to-do.md`:
+   4.1. si hay al menos una, clasifica como **feature disponible sin activa** (el size presenta el menú de features cuando le toque; no presentes un menú aquí)
+   4.2. si no hay ninguna, clasifica como **sin feature planificada**
 
-## Deteccao do estagio
+## Detección de la etapa
 
-A deteccao e por **artefatos fisicos**, nunca por campos auto-declarados. Um JSON e considerado **invalido** quando nao parseia (tolerando BOM) ou quando nao tem o campo minimo indicado abaixo.
+La detección es por **artefactos físicos**, nunca por campos autodeclarados. Un JSON se considera **inválido** cuando no se parsea (tolerando BOM) o cuando no tiene el campo mínimo indicado abajo.
 
-1. Leia `P/advisor.json`. Campo minimo: `tracks` com `service` e `product` booleanos
-2. Leia `P/profile.json`. Campo minimo: `schema_version`
-3. Se `advisor.tracks.product = true`, verifique `P/product/product.json`
-4. Se `advisor.tracks.service = true`, resolva a feature ativa e verifique `P/<feature>/size.json` (campo minimo: `complexity_class`) e `P/<feature>/estimate.json` (campo minimo: `scenarios`)
+1. Lee `P/advisor.json`. Campo mínimo: `tracks` con `service` y `product` booleanos
+2. Lee `P/profile.json`. Campo mínimo: `schema_version`
+3. Si `advisor.tracks.product = true`, verifica `P/product/product.json`
+4. Si `advisor.tracks.service = true`, resuelve la feature activa y verifica `P/<feature>/size.json` (campo mínimo: `complexity_class`) y `P/<feature>/estimate.json` (campo mínimo: `scenarios`)
 
-| Condicao observada | Estagio |
+| Condición observada | Etapa |
 |---|---|
-| `P/advisor.json` ausente ou invalido | `sem_advisor` |
-| advisor ok, `P/profile.json` ausente ou invalido | `sem_profile` |
-| advisor e profile ok, `advisor.tracks.product = true`, `P/product/product.json` ausente | `sem_product` |
-| `advisor.tracks.service = true`, sem feature planejada (nenhuma pasta em `<forward_folder>/` com `tasks.md`/`actions.md`/`to-do.md`) | `sem_feature` |
-| `advisor.tracks.service = true`, feature disponivel sem ativa (ha pastas com tasks em `<forward_folder>/`, mas `.encorelab/active-requirements.json` ausente ou invalido) | `sem_size` |
-| feature ativa com tasks, `P/<feature>/size.json` ausente ou invalido (campo minimo: `complexity_class`) | `sem_size` |
-| size ok, `P/<feature>/estimate.json` ausente ou invalido | `sem_estimate` |
-| nada pendente | `concluido` |
+| `P/advisor.json` ausente o inválido | `sin_advisor` |
+| advisor ok, `P/profile.json` ausente o inválido | `sin_profile` |
+| advisor y profile ok, `advisor.tracks.product = true`, `P/product/product.json` ausente | `sin_product` |
+| `advisor.tracks.service = true`, sin feature planificada (ninguna carpeta en `<forward_folder>/` con `tasks.md`/`actions.md`/`to-do.md`) | `sin_feature` |
+| `advisor.tracks.service = true`, feature disponible sin activa (hay carpetas con tasks en `<forward_folder>/`, pero `.encorelab/active-requirements.json` está ausente o es inválido) | `sin_size` |
+| feature activa con tasks, `P/<feature>/size.json` ausente o inválido (campo mínimo: `complexity_class`) | `sin_size` |
+| size ok, `P/<feature>/estimate.json` ausente o inválido | `sin_estimate` |
+| nada pendiente | `concluido` |
 
-Ordem de verificacao: advisor, profile, product (se trilha produto), depois a cadeia de servico (se trilha servico). O primeiro estagio pendente nessa ordem e o estagio atual. Se `tracks.product = false`, pule a linha de product; se `tracks.service = false`, pule as linhas de feature, size e estimate.
+Orden de verificación: advisor, profile, product (si la vía es producto), luego la cadena de servicio (si la vía es servicio). La primera etapa pendiente en ese orden es la etapa actual. Si `tracks.product = false`, salta la fila de product; si `tracks.service = false`, salta las filas de feature, size y estimate.
 
-### Checagem de frescor (aviso, nunca bloqueio)
+### Chequeo de vigencia (aviso, nunca bloqueo)
 
-Compare os campos `created_at` (ISO 8601 UTC) dos artefatos existentes:
+Compara los campos `created_at` (ISO 8601 UTC) de los artefactos existentes:
 
-1. Se `P/product/product.json` existe e `profile.created_at` ou `advisor.created_at` for mais novo que `product.created_at`, acrescente a linha: "`product.json` e mais antigo que o profile/advisor, considere recalcular"
-2. Se `P/<feature>/estimate.json` existe e `profile.created_at` ou `advisor.created_at` for mais novo que `estimate.created_at`, acrescente a linha: "`estimate.json` e mais antigo que o profile/advisor, considere recalcular"
-3. Se algum `created_at` faltar ou nao parsear, pule a comparacao em silencio. O aviso nunca muda o estagio detectado
+1. Si `P/product/product.json` existe y `profile.created_at` o `advisor.created_at` es más reciente que `product.created_at`, agrega la línea: "`product.json` es más antiguo que el profile/advisor, considera recalcular"
+2. Si `P/<feature>/estimate.json` existe y `profile.created_at` o `advisor.created_at` es más reciente que `estimate.created_at`, agrega la línea: "`estimate.json` es más antiguo que el profile/advisor, considera recalcular"
+3. Si algún `created_at` falta o no se parsea, salta la comparación en silencio. El aviso nunca cambia la etapa detectada
 
-## Matriz de roteamento
+## Matriz de enrutamiento
 
-| Estagio | Sugestao |
+| Etapa | Sugerencia |
 |---|---|
-| `sem_advisor` | `/encore-pricing-advisor` |
-| `sem_profile` | `/encore-pricing-profile` |
-| `sem_product` | `/encore-pricing-product` |
-| `sem_feature` | `/encore-forward` (requirements, plan, to-do) antes do size; explicar que o size le o planejamento da feature, nao o codigo |
-| `sem_size` | `/encore-pricing-size` (sem feature ativa, o size apresenta o menu das features planejadas) |
-| `sem_estimate` | `/encore-pricing-estimate` |
-| `concluido` | resumo com caminhos dos artefatos; oferecer recalcular advisor, profile ou product, ou precificar outra feature (ativar outra feature pelo `/encore-forward`) |
+| `sin_advisor` | `/encore-pricing-advisor` |
+| `sin_profile` | `/encore-pricing-profile` |
+| `sin_product` | `/encore-pricing-product` |
+| `sin_feature` | `/encore-forward` (requirements, plan, to-do) antes del size; explica que el size lee la planificación de la feature, no el código |
+| `sin_size` | `/encore-pricing-size` (sin feature activa, el size presenta el menú de las features planificadas) |
+| `sin_estimate` | `/encore-pricing-estimate` |
+| `concluido` | resumen con las rutas de los artefactos; ofrece recalcular advisor, profile o product, o fijar precio a otra feature (activar otra feature mediante `/encore-forward`) |
 
-O `/encore-pricing-research` nunca e o proximo passo obrigatorio: ele e chamado pelo profile (modo pesquisar) e pelo product, ou direto pelo usuario quando quiser uma referencia de mercado avulsa. Mencione-o apenas na lista de agentes e na linha final que permite digitar outro skill.
+`/encore-pricing-research` nunca es el siguiente paso obligatorio: lo llaman el profile (modo investigar) y el product, o el usuario directamente cuando quiera una referencia de mercado suelta. Menciónalo solo en la lista de agentes y en la línea final que permite escribir otra skill.
 
-## Apresentacao ao usuario
+## Presentación al usuario
 
-Use exatamente este formato (substituindo os placeholders por valores reais):
+Usa exactamente este formato (sustituyendo los placeholders por valores reales):
 
-> Ola, `<user_name>`. Pipeline de precificacao do EncoreLab:
+> Hola, `<user_name>`. Pipeline de precios de EncoreLab:
 >
 > ```
-> advisor → profile → product (produto)  |  size → estimate (servico, por feature)
->                     research entra quando voce prefere pesquisar em vez de informar
+> advisor → profile → product (producto)  |  size → estimate (servicio, por feature)
+>                     research entra cuando prefieres investigar en vez de informar
 > ```
 >
-> Estado atual: **`<estado descritivo>`**
-> `<linhas adicionais conforme o caso>`
+> Estado actual: **`<estado descriptivo>`**
+> `<líneas adicionales según el caso>`
 >
-> Proximo passo sugerido: **`/encore-pricing-<proximo>`**
-> Por que: `<motivo curto baseado no estado detectado>`
+> Próximo paso sugerido: **`/encore-pricing-<próximo>`**
+> Por qué: `<motivo corto basado en el estado detectado>`
 >
-> Digite **CONTINUAR** para iniciar `/encore-pricing-<proximo>`. Se preferir outro skill, digite o nome direto (por exemplo, `/encore-pricing-research`).
+> Escribe **CONTINUAR** para iniciar `/encore-pricing-<próximo>`. Si prefieres otra skill, escribe el nombre directamente (por ejemplo, `/encore-pricing-research`).
 
-Regras de substituicao:
+Reglas de sustitución:
 
-- `<estado descritivo>` e uma frase curta, nao o nome interno do estagio (por exemplo, "nenhum modelo de venda decidido ainda" em vez de `sem_advisor`)
-- No estagio `sem_feature`, `/encore-pricing-<proximo>` vira `/encore-forward` nas duas linhas (sugestao e CONTINUAR)
-- No estagio `concluido`, a linha "Proximo passo sugerido" vira "Proximo passo sugerido: **nenhum obrigatorio**", seguida das opcoes numeradas descritas abaixo, e a linha final vira "Digite o numero da opcao, ou o nome do skill direto (por exemplo, `/encore-pricing-research`)." Nesse estagio a linha de CONTINUAR da "Saida final" NAO e impressa: a linha de opcoes e o fecho
-- A linha "Digite **CONTINUAR**..." do formato acima ja e a saida final: nao a repita
+- `<estado descriptivo>` es una frase corta, no el nombre interno de la etapa (por ejemplo, "aún no se decidió ningún modelo de venta" en vez de `sin_advisor`)
+- En la etapa `sin_feature`, `/encore-pricing-<próximo>` pasa a ser `/encore-forward` en las dos líneas (sugerencia y CONTINUAR)
+- En la etapa `concluido`, la línea "Próximo paso sugerido" pasa a ser "Próximo paso sugerido: **ninguno obligatorio**", seguida de las opciones numeradas descritas abajo, y la línea final pasa a ser "Escribe el número de la opción, o el nombre de la skill directamente (por ejemplo, `/encore-pricing-research`)." En esa etapa la línea de CONTINUAR de la "Salida final" NO se imprime: la línea de opciones es el cierre
+- La línea "Escribe **CONTINUAR**..." del formato anterior ya es la salida final: no la repitas
 
-### Linhas adicionais por estado
+### Líneas adicionales por estado
 
-Uma frase por linha, alem das linhas de frescor quando aplicaveis:
+Una frase por línea, además de las líneas de vigencia cuando correspondan:
 
-- **`sem_advisor`:** liste os 7 agentes do time, uma linha por agente:
-  - `encore-pricing`: porta de entrada, mostra onde voce esta e roteia (este skill)
-  - `encore-pricing-advisor`: entrevista de seis perguntas para decidir como vender (servico sob medida, licenca perpetua, aluguel, assinatura, loja de apps)
-  - `encore-pricing-profile`: registra como voce cobra (taxa hora, markup, regime); no modo pesquisar usa o research para a taxa hora
-  - `encore-pricing-research`: unico que vai a web; traz faixa de preco com fonte e data para taxa hora, produtos parecidos e comissao de loja
-  - `encore-pricing-product`: calculadora de ponto de equilibrio; diz quantos pagantes cada preco exige
-  - `encore-pricing-size`: mede o tamanho da feature ativa pelo planejamento do forward
-  - `encore-pricing-estimate`: tres cenarios de preco para a feature, nunca um numero so
+- **`sin_advisor`:** lista los 7 agentes del equipo, una línea por agente:
+  - `encore-pricing`: puerta de entrada, muestra dónde estás y enruta (esta skill)
+  - `encore-pricing-advisor`: entrevista de seis preguntas para decidir cómo vender (servicio a medida, licencia perpetua, alquiler, suscripción, tienda de apps)
+  - `encore-pricing-profile`: registra cómo cobras (tarifa por hora, markup, régimen); en el modo investigar usa el research para la tarifa por hora
+  - `encore-pricing-research`: el único que va a la web; trae un rango de precios con fuente y fecha para tarifa por hora, productos parecidos y comisión de tienda
+  - `encore-pricing-product`: calculadora de punto de equilibrio; dice cuántos pagadores exige cada precio
+  - `encore-pricing-size`: mide el tamaño de la feature activa según la planificación del forward
+  - `encore-pricing-estimate`: tres escenarios de precio para la feature, nunca un solo número
   
-  Depois acrescente: "Se voce nunca precificou software, siga a ordem sugerida; o advisor explica as opcoes de venda antes de qualquer numero."
-- **`sem_profile`:** diga "`advisor.json` gravado com os modelos `<selected_models>`; falta o perfil de cobranca (taxa hora, markup e regime), que size, estimate e product usam."
-- **`sem_product`:** diga "O advisor marcou a trilha de produto (`<modelos escolhidos sem servico_sob_medida>`); falta calcular quantos pagantes cada preco da escada exige."
-- **`sem_feature`:** diga "A trilha de servico precifica uma feature por vez e o size le o planejamento dela (requirements, plan e tasks em `<forward_folder>/`), nao o codigo. Nao ha feature ativa com tasks: rode `/encore-forward` ate o to-do e volte aqui."
-- **`sem_size`:** diga "Feature ativa `<feature>` tem tasks; falta medir o tamanho em `_encore_sdd/_pricing/<feature>/size.json`."
-- **`sem_estimate`:** diga "`size.json` de `<feature>` pronto (classe `<complexity_class>`); faltam os tres cenarios de preco."
-- **`concluido`:** liste os caminhos absolutos dos artefatos existentes (advisor, profile, product se houver, size e estimate da feature ativa se houver) e as opcoes numeradas:
-  1. Recalcular o modelo de venda: `/encore-pricing-advisor`
-  2. Recalcular o perfil de cobranca: `/encore-pricing-profile`
-  3. Recalcular o ponto de equilibrio do produto: `/encore-pricing-product` (so se `tracks.product = true`)
-  4. Precificar outra feature: ative-a pelo `/encore-forward` e volte ao `/encore-pricing` (so se `tracks.service = true`)
+  Después agrega: "Si nunca has fijado precio a un software, sigue el orden sugerido; el advisor explica las opciones de venta antes de cualquier número."
+- **`sin_profile`:** di "`advisor.json` grabado con los modelos `<selected_models>`; falta el perfil de cobro (tarifa por hora, markup y régimen), que usan size, estimate y product."
+- **`sin_product`:** di "El advisor marcó la vía de producto (`<modelos elegidos sin servicio_sob_medida>`); falta calcular cuántos pagadores exige cada precio de la escalera."
+- **`sin_feature`:** di "La vía de servicio fija precio a una feature por vez y el size lee su planificación (requirements, plan y tasks en `<forward_folder>/`), no el código. No hay una feature activa con tasks: ejecuta `/encore-forward` hasta el to-do y vuelve aquí."
+- **`sin_size`:** di "La feature activa `<feature>` tiene tasks; falta medir el tamaño en `_encore_sdd/_pricing/<feature>/size.json`."
+- **`sin_estimate`:** di "`size.json` de `<feature>` listo (clase `<complexity_class>`); faltan los tres escenarios de precio."
+- **`concluido`:** lista las rutas absolutas de los artefactos existentes (advisor, profile, product si lo hay, size y estimate de la feature activa si los hay) y las opciones numeradas:
+  1. Recalcular el modelo de venta: `/encore-pricing-advisor`
+  2. Recalcular el perfil de cobro: `/encore-pricing-profile`
+  3. Recalcular el punto de equilibrio del producto: `/encore-pricing-product` (solo si `tracks.product = true`)
+  4. Fijar precio a otra feature: actívala mediante `/encore-forward` y vuelve a `/encore-pricing` (solo si `tracks.service = true`)
 
-Se o usuario chegou com uma pergunta em linguagem natural (por exemplo, "quanto cobrar por isso?"), nao tente responder com numero: explique em uma linha que a resposta vem dos agentes do pipeline e siga o roteamento normal.
+Si el usuario llegó con una pregunta en lenguaje natural (por ejemplo, "¿cuánto cobrar por esto?"), no intentes responder con un número: explica en una línea que la respuesta viene de los agentes del pipeline y sigue el enrutamiento normal.
 
-## Ao receber CONTINUAR
+## Al recibir CONTINUAR
 
-1. Leia `encore-pricing-<proximo>/SKILL.md` (pasta irma, no mesmo diretorio de skills) na integra e execute as instrucoes no contexto atual
-2. No estagio `sem_feature`, leia `encore-forward/SKILL.md` (pasta irma, no mesmo diretorio de skills) e execute as instrucoes no contexto atual. As regras de nao escrita abaixo valem para este skill, nao para o forward executado a pedido do usuario: o forward grava em `.encorelab/` e em `<forward_folder>/` conforme o proprio SKILL.md dele
-3. No estagio `concluido`, leia o `SKILL.md` do skill correspondente ao numero escolhido pelo usuario, pela mesma regra
-4. Se o usuario digitou o nome de outro skill do time (por exemplo, `/encore-pricing-research`), leia o `SKILL.md` desse skill (pasta irma) e execute no contexto atual
-5. Quando o skill executado inline terminar com o proprio "Digite **CONTINUAR**" e o usuario responder CONTINUAR de novo, NAO re-execute o skill anterior: refaca a deteccao de estagio do zero (os artefatos mudaram) e roteie pelo novo resultado, apresentando de novo o formato fixo. Repita ate o estagio `concluido`
-6. Nunca execute automaticamente sem o CONTINUAR ou sem o nome do skill digitado pelo usuario
-7. Nunca invoque outro agente pelo nome como ferramenta: o alcance e sempre ler o `SKILL.md` da pasta irma e seguir as instrucoes
+1. Lee íntegra `encore-pricing-<próximo>/SKILL.md` (carpeta hermana, en el mismo directorio de skills) y ejecuta las instrucciones en el contexto actual
+2. En la etapa `sin_feature`, lee `encore-forward/SKILL.md` (carpeta hermana, en el mismo directorio de skills) y ejecuta las instrucciones en el contexto actual. Las reglas de no escritura de abajo valen para esta skill, no para el forward ejecutado a pedido del usuario: el forward graba en `.encorelab/` y en `<forward_folder>/` según su propio SKILL.md
+3. En la etapa `concluido`, lee el `SKILL.md` de la skill correspondiente al número elegido por el usuario, con la misma regla
+4. Si el usuario escribió el nombre de otra skill del equipo (por ejemplo, `/encore-pricing-research`), lee el `SKILL.md` de esa skill (carpeta hermana) y ejecútalo en el contexto actual
+5. Cuando la skill ejecutada inline termine con su propio "Escribe **CONTINUAR**" y el usuario responda CONTINUAR de nuevo, NO vuelvas a ejecutar la skill anterior: rehaz la detección de etapa desde cero (los artefactos cambiaron) y enruta según el nuevo resultado, presentando de nuevo el formato fijo. Repite hasta la etapa `concluido`
+6. Nunca ejecutes automáticamente sin el CONTINUAR o sin el nombre de la skill escrito por el usuario
+7. Nunca invoques a otro agente por el nombre como herramienta: el alcance es siempre leer el `SKILL.md` de la carpeta hermana y seguir las instrucciones
 
-## Regra de nao escrita
+## Regla de no escritura
 
-O `/encore-pricing` NAO escreve nada: nem em `_pricing/`, nem em `.encorelab/`, nem em `.gitignore`. Nao cria pasta, nao cria `.gitkeep`, nao atualiza `state.json`, nao renomeia `.bak`. Toda gravacao e do skill seguinte. Voce apenas le e roteia.
+`/encore-pricing` NO escribe nada: ni en `_pricing/`, ni en `.encorelab/`, ni en `.gitignore`. No crea carpetas, no crea `.gitkeep`, no actualiza `state.json`, no renombra `.bak`. Toda grabación es de la skill siguiente. Tú solo lees y enrutas.
 
-## Regra absoluta
+## Regla absoluta
 
-**Nunca apague, modifique ou sobrescreva arquivos pre-existentes do projeto.**
-Os agentes de pricing escrevem APENAS em `<output_folder>/_pricing/`. Este skill em particular nem ai escreve, ele so le.
+**Nunca borres, modifiques ni sobrescribas archivos preexistentes del proyecto.**
+Los agentes de pricing escriben SOLO en `<output_folder>/_pricing/`. Esta skill en particular ni siquiera ahí escribe, solo lee.
 
-## Saida final
+## Salida final
 
-Fora do estagio `concluido`, termine SEMPRE com a linha do formato fixo (uma unica vez):
+Fuera de la etapa `concluido`, termina SIEMPRE con la línea del formato fijo (una única vez):
 
-> Digite **CONTINUAR** para prosseguir conforme a sugestao acima.
+> Escribe **CONTINUAR** para proseguir según la sugerencia anterior.
 
-No estagio `concluido`, a linha de opcoes numeradas e o fecho.
+En la etapa `concluido`, la línea de opciones numeradas es el cierre.
 
-NUNCA execute o proximo skill automaticamente, deixe a decisao com o usuario.
+NUNCA ejecutes la siguiente skill automáticamente, deja la decisión al usuario.

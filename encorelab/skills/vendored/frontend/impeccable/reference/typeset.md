@@ -1,90 +1,92 @@
-Typography carries information, hierarchy, and voice. Improve it inside the established visual world; do not replace the identity unless the user asked to.
+<!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
+
+La tipografía lleva información, jerarquía y voz. Mejórala dentro del mundo visual establecido; no reemplaces la identidad a menos que el usuario lo haya pedido.
 
 ---
 
-## Visitor mode
+## Modo del visitante
 
-- **Persuade + Experience:** display type may carry the voice. Use decisive contrast and responsive scale when the composition benefits.
-- **Operate + Read:** stability, scanability, and measure come first. A single well-tuned family and fixed role scale are often right.
-- **Native:** follow [ios.md](ios.md) or [android.md](android.md), including platform scaling and accessibility behavior.
+- **Persuade + Experience:** la tipografía de display puede llevar la voz. Usa contraste decidido y escala responsiva cuando la composición se beneficie.
+- **Operate + Read:** primero la estabilidad, la escaneabilidad y la medida (measure). Una sola familia bien afinada y una escala de roles fija suelen ser lo correcto.
+- **Native:** sigue [ios.md](ios.md) o [android.md](android.md), incluido el escalado de la plataforma y el comportamiento de accesibilidad.
 
-If typography replacement would create a new identity, route through [new-work.md](new-work.md) and update DESIGN.md. Otherwise preserve confirmed families and improve their use.
+Si reemplazar la tipografía crearía una identidad nueva, pasa por [new-work.md](new-work.md) y actualiza DESIGN.md. De lo contrario, preserva las familias confirmadas y mejora su uso.
 
-## Two isolated assessments
+## Dos evaluaciones aisladas
 
-When a sub-agent tool is available and permitted, run these independently; otherwise run them yourself in this order. Do not let detector findings anchor the design assessment.
+Cuando una herramienta de sub-agentes esté disponible y permitida, corre estas evaluaciones de forma independiente; en caso contrario, córrelas tú mismo en este orden. No dejes que los hallazgos del detector anclen la evaluación de diseño.
 
-1. **Typographic assessment:** inspect representative pages and styles. Answer every question below with a file, selector, or computed value:
-   - **Authority and fit:** Which faces, weights, and roles are established? Do they fit the product and selected world, or are they unexamined defaults? Is every family necessary?
-   - **Hierarchy:** Can heading, body, label, metadata, and data roles be distinguished at a glance? Are adjacent sizes or weights too close to carry different jobs?
-   - **Scale and consistency:** Is there a deliberate role scale, or a collection of arbitrary values? Do repeated roles stay identical across screens and states?
-   - **Reading:** Does body copy stay within a comfortable 45–75 character measure? Are line height, paragraph rhythm, contrast, and tracking tuned to the actual face, width, language, and surface?
-   - **Stress:** What happens with long headings, localization expansion, zoom, narrow containers, missing weights, and font fallback?
-   - **Delivery:** Are only used assets loaded? Do fallback metrics, loading strategy, and variable-font settings avoid invisible text and disruptive reflow?
-2. **Mechanical scan:** run:
+1. **Evaluación tipográfica:** inspecciona páginas y estilos representativos. Responde cada pregunta de abajo con un archivo, un selector o un valor calculado:
+   - **Autoridad y ajuste:** ¿Qué tipografías, pesos y roles están establecidos? ¿Encajan con el producto y el mundo elegido, o son valores por defecto sin examinar? ¿Es necesaria cada familia?
+   - **Jerarquía:** ¿Se pueden distinguir de un vistazo los roles de encabezado, cuerpo, etiqueta, metadatos y datos? ¿Hay tamaños o pesos adyacentes demasiado cercanos para cumplir funciones distintas?
+   - **Escala y consistencia:** ¿Existe una escala de roles deliberada, o una colección de valores arbitrarios? ¿Los roles repetidos se mantienen idénticos entre pantallas y estados?
+   - **Lectura:** ¿El texto del cuerpo se mantiene dentro de una medida cómoda de 45–75 caracteres? ¿La altura de línea, el ritmo de párrafo, el contraste y el tracking están afinados a la tipografía, el ancho, el idioma y la superficie reales?
+   - **Estrés:** ¿Qué pasa con encabezados largos, expansión por localización, zoom, contenedores estrechos, pesos ausentes y fallback de fuentes?
+   - **Entrega:** ¿Se cargan solo los assets usados? ¿Las métricas de fallback, la estrategia de carga y los ajustes de variable fonts evitan el texto invisible y el reflujo molesto?
+2. **Escaneo mecánico:** ejecuta:
 
 ```bash
 .claude/skills/impeccable/scripts/impeccable detect --json --scope type [target files or dirs]
 ```
 
-Also inspect dynamic or arbitrary font values the detector cannot interpret. Synthesize both assessments before editing, noting what each caught alone. A clean scan is a floor, not proof of good typography.
+Inspecciona también los valores de fuente dinámicos o arbitrarios que el detector no puede interpretar. Sintetiza ambas evaluaciones antes de editar, anotando qué detectó cada una por separado. Un escaneo limpio es un piso, no una prueba de buena tipografía.
 
-## Set the system
+## Define el sistema
 
-Before editing, state:
+Antes de editar, enuncia:
 
-- the roles the interface needs;
-- the intended contrast between those roles;
-- the reading measure and density;
-- which existing faces and weights are authoritative;
-- any performance, localization, or accessibility constraints.
+- los roles que necesita la interfaz;
+- el contraste buscado entre esos roles;
+- la medida de lectura y la densidad;
+- qué tipografías y pesos existentes son los autoritativos;
+- cualquier restricción de rendimiento, localización o accesibilidad.
 
-Use the fewest roles and families that make the hierarchy unmistakable. Combine size, weight, space, and tone deliberately instead of asking size alone to do all the work. Role names and tokens should describe purpose rather than values.
+Usa la menor cantidad de roles y familias que haga inconfundible la jerarquía. Combina tamaño, peso, espacio y tono de forma deliberada en vez de pedirle solo al tamaño que haga todo el trabajo. Los nombres de roles y tokens deben describir el propósito y no los valores.
 
-## Apply
+## Aplica
 
-- Keep body copy comfortably readable and zoomable. Use 1rem / 16px as the ordinary web body floor unless a dense role, platform convention, or user setting justifies otherwise.
-- Keep prose in the 45–75ch range. Tune line height inversely with measure: wider lines generally need more leading.
-- Compensate light text on dark surfaces on all three perceptual axes: slightly more line height, a touch more tracking, and one step more weight when the face needs it.
-- Tune line height to the face, width, language, and contrast, not a universal ratio.
-- Keep repeated roles consistent across screens and states.
-- Use numeric, tabular, code, and label features when their content benefits.
-- Load only used font assets and weights. Provide metric-compatible fallbacks and avoid blocking text.
-- Let marketing display type respond to available space when useful; keep dense product and reading surfaces spatially predictable.
-- Preserve browser zoom, user font settings, Dynamic Type, and platform text scaling.
-- Use paragraph spacing or first-line indentation as the primary paragraph rhythm; combining both usually double-marks the boundary.
+- Mantén el texto del cuerpo cómodamente legible y ampliable con zoom. Usa 1rem / 16px como piso ordinario del cuerpo en web, salvo que un rol denso, una convención de plataforma o un ajuste del usuario justifique otra cosa.
+- Mantén la prosa en el rango de 45–75ch. Ajusta la altura de línea de forma inversa a la medida: las líneas más anchas generalmente necesitan más leading.
+- Compensa el texto claro sobre superficies oscuras en los tres ejes perceptuales: un poco más de altura de línea, un toque más de tracking y un paso más de peso cuando la tipografía lo necesite.
+- Ajusta la altura de línea a la tipografía, el ancho, el idioma y el contraste, no a una proporción universal.
+- Mantén consistentes los roles repetidos entre pantallas y estados.
+- Usa las funciones numéricas, tabulares, de código y de etiquetas cuando su contenido se beneficie.
+- Carga solo los assets y pesos de fuente usados. Provee fallbacks de métricas compatibles y evita bloquear el texto.
+- Deja que la tipografía de display de marketing responda al espacio disponible cuando sea útil; mantén espacialmente predecibles las superficies densas de producto y de lectura.
+- Preserva el zoom del navegador, los ajustes de fuente del usuario, Dynamic Type y el escalado de texto de la plataforma.
+- Usa el espaciado entre párrafos o la sangría de primera línea como ritmo de párrafo principal; combinar ambos suele marcar dos veces el límite.
 
-Do not make type decorative at the expense of comprehension, or introduce a second family without a clear role it alone can perform.
+No hagas la tipografía decorativa a costa de la comprensión, ni introduzcas una segunda familia sin un rol claro que solo ella pueda cumplir.
 
-## Line breaks
+## Saltos de línea
 
-After Matthew Butterick's *Practical Typography*, paraphrased; where his numbers differ from these, these stand.
+Siguiendo *Practical Typography* de Matthew Butterick, parafraseado; donde sus números difieran de estos, prevalecen estos.
 
-- Set `text-wrap: balance` on headings and short centered blocks, and `text-wrap: pretty` on body copy. Both are progressive: a browser that ignores them keeps its default wrap.
-- `pretty` pulls a word down beside a lone last word. It does not fill the last line, and a two-word tail is fine.
-- In a column too narrow for either to help, edit the copy or widen the column.
-- Break a heading by hand only between phrases, and check the break at every width the heading renders at. A hard break that lands mid-line on a phone is worse than the default wrap.
-- An uneven break can carry meaning: a headline that lands on one word for weight, a poster line, a pull quote. Make it deliberate with a hard break or a wrap set on that element, and keep it rare. The detector's `straggler` and `unbalanced-heading` findings are advisory for this reason; say which breaks are intended.
+- Aplica `text-wrap: balance` en encabezados y bloques cortos centrados, y `text-wrap: pretty` en el texto del cuerpo. Ambos son progresivos: un navegador que los ignora conserva su wrap por defecto.
+- `pretty` baja una palabra para acompañar a una última palabra solitaria. No llena la última línea, y una cola de dos palabras está bien.
+- En una columna demasiado estrecha para que cualquiera de los dos ayude, edita el copy o ensancha la columna.
+- Rompe un encabezado a mano solo entre frases, y comprueba el salto en cada ancho en que se renderiza el encabezado. Un salto forzado que cae a mitad de línea en un teléfono es peor que el wrap por defecto.
+- Un salto desigual puede cargar significado: un titular que cae sobre una sola palabra por peso, una línea de póster, una cita destacada. Hazlo deliberado con un salto forzado o un wrap definido en ese elemento, y mantenlo raro. Los hallazgos `straggler` y `unbalanced-heading` del detector son orientativos por este motivo; di cuáles saltos son intencionales.
 
-## Verify
+## Verifica
 
-- Primary, secondary, body, and metadata roles are recognizable without reading the copy.
-- Long text remains comfortable across relevant widths and languages.
-- The typography belongs to the product and its established world.
-- Loading does not create disruptive reflow or invisible text.
-- Zoom, text scaling, focus, contrast, and reduced viewport paths remain usable.
-- The final mechanical scan has no unexplained findings.
+- Los roles primario, secundario, de cuerpo y de metadatos son reconocibles sin leer el copy.
+- El texto largo se mantiene cómodo en los anchos y idiomas relevantes.
+- La tipografía pertenece al producto y a su mundo establecido.
+- La carga no produce reflujo molesto ni texto invisible.
+- El zoom, el escalado de texto, el foco, el contraste y las rutas con viewport reducido siguen siendo utilizables.
+- El escaneo mecánico final no tiene hallazgos sin explicar.
 
-Answer each item with rendered or source evidence, then rerun the scan. Do not substitute a bare “yes” for verification.
+Responde cada ítem con evidencia renderizada o del código fuente y luego vuelve a correr el escaneo. No sustituyas la verificación por un simple “sí”.
 
-When the hierarchy holds, hand off to `/impeccable polish`.
+Cuando la jerarquía se sostenga, pasa a `/impeccable polish`.
 
-## Live-mode signature params
+## Parámetros de firma del modo live
 
-Every variant declares a coarse `scale` parameter and authors its type ramp against `var(--p-scale, 1)`.
+Cada variante declara un parámetro grueso `scale` y redacta su escala tipográfica contra `var(--p-scale, 1)`.
 
 ```json
-{"id":"scale","kind":"range","min":0.85,"max":1.3,"step":0.05,"default":1,"label":"Scale"}
+{"id":"scale","kind":"range","min":0.85,"max":1.3,"step":0.05,"default":1,"label":"Escala"}
 ```
 
-Add at most one pairing or weight parameter when it represents a real system choice. Follow [live.md](live.md)'s parameter contract.
+Agrega como máximo un parámetro de pareja tipográfica o de peso cuando represente una elección real del sistema. Sigue el contrato de parámetros de [live.md](live.md).

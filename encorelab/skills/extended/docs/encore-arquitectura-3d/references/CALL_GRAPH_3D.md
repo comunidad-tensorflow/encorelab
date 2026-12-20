@@ -1,30 +1,30 @@
 # Call Graph 3D
 
-Árvore (ou DAG) de **chamadas de função** explorável em 3D. Cada nó é uma função, cada aresta é uma chamada. Permite navegar a profundidade de uma cadeia de invocações partindo de pontos de entrada (endpoints, handlers, main).
+Árbol (o DAG) de **llamadas de función** explorable en 3D. Cada nodo es una función, cada arista es una llamada. Permite navegar la profundidad de una cadena de invocaciones partiendo de puntos de entrada (endpoints, handlers, main).
 
-## Mapeamento
+## Mapeo
 
-| Conceito | Visual |
+| Concepto | Visual |
 |---|---|
-| Função | Cápsula ou pílula 3D com label |
-| Profundidade de chamada | Posição em Z (eixo de profundidade) |
-| Função síncrona | Cápsula sólida |
-| Função assíncrona | Cápsula translúcida com partículas |
-| Função recursiva | Cápsula com brilho (emissive) |
-| Caminho quente (frequência) | Linha mais grossa, cor saturada |
-| Função externa (lib) | Cor cinza |
-| Função do projeto | Cor por pasta/módulo |
+| Función | Cápsula o píldora 3D con label |
+| Profundidad de llamada | Posición en Z (eje de profundidad) |
+| Función síncrona | Cápsula sólida |
+| Función asíncrona | Cápsula translúcida con partículas |
+| Función recursiva | Cápsula con brillo (emissive) |
+| Camino caliente (frecuencia) | Línea más gruesa, color saturado |
+| Función externa (lib) | Color gris |
+| Función del proyecto | Color por carpeta/módulo |
 
-## Quando usar
+## Cuándo usarlo
 
-- Entender o fluxo de execução de um endpoint específico.
-- Diagnosticar profundidade excessiva de chamadas (>15 níveis, sinal de overengineering).
-- Detectar recursão indireta.
-- Apresentar como o sistema responde a uma requisição típica.
+- Entender el flujo de ejecución de un endpoint específico.
+- Diagnosticar profundidad excesiva de llamadas (>15 niveles, señal de overengineering).
+- Detectar recursión indirecta.
+- Presentar cómo responde el sistema a una solicitud típica.
 
-**Quando evitar**: análise estática sem dados de execução é incompleta (não captura polimorfismo). Para visão estrutural use Dependency Graph 3D.
+**Cuándo evitarlo**: el análisis estático sin datos de ejecución es incompleto (no captura el polimorfismo). Para una visión estructural usa Dependency Graph 3D.
 
-## Modelo de dados esperado
+## Modelo de datos esperado
 
 ```json
 {
@@ -52,11 +52,11 @@
 }
 ```
 
-`weight` é frequência relativa (quantidade de invocações observadas em um período). `type` é `sync`, `async`, `recursive` ou `external`.
+`weight` es la frecuencia relativa (cantidad de invocaciones observadas en un período). `type` es `sync`, `async`, `recursive` o `external`.
 
-## Algoritmo de layout: árvore radial 3D
+## Algoritmo de layout: árbol radial 3D
 
-Cada entrypoint vira raiz da árvore. Profundidade aumenta no eixo Z (afastando-se da câmera), funções no mesmo nível distribuem-se em um plano XY.
+Cada entrypoint se vuelve la raíz del árbol. La profundidad aumenta en el eje Z (alejándose de la cámara); las funciones del mismo nivel se distribuyen en un plano XY.
 
 ```javascript
 function layoutTree(entrypoint, calls) {
@@ -67,7 +67,7 @@ function layoutTree(entrypoint, calls) {
         const outgoing = calls.filter((c) => c.from === parentId);
         outgoing.forEach((c, i, arr) => {
             if (nodes.has(c.to)) {
-                // detectou recursão
+                // detectó recursión
                 nodes.get(c.to).recursive = true;
                 return;
             }
@@ -94,9 +94,9 @@ function layoutTree(entrypoint, calls) {
 }
 ```
 
-Para múltiplos entrypoints, cada um ocupa uma região do plano XY (translação no centro), criando árvores paralelas.
+Para múltiples entrypoints, cada uno ocupa una región del plano XY (traslación del centro), creando árboles paralelos.
 
-## Renderização das cápsulas
+## Renderizado de las cápsulas
 
 ```javascript
 const capsuleGeo = new THREE.CapsuleGeometry(2, 6, 8, 12);
@@ -120,11 +120,11 @@ capsules.instanceColor.needsUpdate = true;
 scene.add(capsules);
 ```
 
-`colorForCall(n)` retorna cinza para externas, cor da pasta para internas, com emissive se `n.recursive`.
+`colorForCall(n)` devuelve gris para las externas, el color de la carpeta para las internas, con emissive si `n.recursive`.
 
-## Renderização das chamadas (arestas)
+## Renderizado de las llamadas (aristas)
 
-Linhas curvas tipo bezier conectando pai a filho. Mais grossas para `weight` alto.
+Líneas curvas tipo bezier que conectan padre con hijo. Más gruesas para `weight` alto.
 
 ```javascript
 calls.forEach((c) => {
@@ -153,9 +153,9 @@ calls.forEach((c) => {
 });
 ```
 
-## Animação de fluxo (opcional)
+## Animación de flujo (opcional)
 
-Partículas viajando ao longo das arestas, indicando que a chamada está "viva". Útil para apresentações.
+Partículas que viajan a lo largo de las aristas, indicando que la llamada está "viva". Útil para presentaciones.
 
 ```javascript
 function animateFlow(time) {
@@ -179,7 +179,7 @@ function animateFlow(time) {
         </select>
     </label>
 
-    <label>Profundidade máxima
+    <label>Profundidad máxima
         <input type="range" min="1" max="20" value="10" data-param="maxDepth">
     </label>
 
@@ -192,26 +192,26 @@ function animateFlow(time) {
     </label>
 
     <label>
-        <input type="checkbox" data-param="animateFlow"> Animar fluxo
+        <input type="checkbox" data-param="animateFlow"> Animar flujo
     </label>
 
     <div id="depth-info"></div>
     <div id="recursive-warnings"></div>
 
-    <button id="reset">Reset</button>
+    <button id="reset">Restablecer</button>
     <button id="export-png">Exportar PNG</button>
 </aside>
 ```
 
-## Interação
+## Interacción
 
-- **Hover em cápsula**: nome da função, módulo de origem, número de chamadores e chamados, tipo.
-- **Clique em cápsula**: foca câmera, destaca cadeia desde o entrypoint até essa função.
-- **Duplo clique**: expande/colapsa subárvore.
-- **Toggle entrypoint**: muda a raiz da visualização, recalcula layout.
+- **Hover sobre una cápsula**: nombre de la función, módulo de origen, número de llamadores y llamados, tipo.
+- **Clic sobre una cápsula**: enfoca la cámara, destaca la cadena desde el entrypoint hasta esa función.
+- **Doble clic**: expande/colapsa el subárbol.
+- **Toggle entrypoint**: cambia la raíz de la visualización, recalcula el layout.
 
-## Performance
+## Rendimiento
 
-- Limite prático: ~500 funções por entrypoint.
-- Acima disso, colapsar subárvores automaticamente após profundidade 5 e exibir botão "+N funções".
-- Animação de fluxo: limitar a 50 partículas simultâneas para não derrubar fps.
+- Límite práctico: ~500 funciones por entrypoint.
+- Por encima de eso, colapsa los subárboles automáticamente después de la profundidad 5 y muestra un botón "+N funciones".
+- Animación de flujo: limita a 50 partículas simultáneas para no derrumbar los fps.

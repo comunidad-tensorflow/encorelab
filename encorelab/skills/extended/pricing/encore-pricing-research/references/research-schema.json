@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "encore-pricing-research-v1.0",
   "title": "EncoreLab Pricing Research",
-  "description": "Resultado de uma pesquisa de mercado na web gerada pelo agente encore-pricing-research, consumido pelos agentes encore-pricing-profile (hourly_rate) e encore-pricing-product (comparables, store_commission). O valor só entra no profile ou no product depois que o usuário confirma no agente chamador.",
+  "description": "Resultado de una investigación de mercado en la web generada por el agente encore-pricing-research, consumido por los agentes encore-pricing-profile (hourly_rate) y encore-pricing-product (comparables, store_commission). El valor solo entra en el profile o en el product después de que el usuario lo confirma en el agente llamador.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -17,37 +17,37 @@
     "queries_run",
     "sources",
     "skipped_sources",
-    "faixa_min",
-    "faixa_max",
-    "faixa_mediana",
+    "rango_min",
+    "rango_max",
+    "rango_mediana",
     "confidence",
     "weak",
-    "disclaimer_pt_br"
+    "disclaimer_es"
   ],
   "properties": {
     "schema_version": {
       "type": "string",
       "const": "1.0",
-      "description": "Versão do schema."
+      "description": "Versión del schema."
     },
     "kind": {
       "type": "string",
       "enum": ["hourly_rate", "comparables", "store_commission"],
-      "description": "Tipo de pesquisa. Define o nome do arquivo em _pricing/research/<kind>.json."
+      "description": "Tipo de investigación. Define el nombre del archivo en _pricing/research/<kind>.json."
     },
     "created_at": {
       "type": "string",
       "format": "date-time",
-      "description": "Timestamp ISO 8601 UTC da criação ou da última regeneração da pesquisa."
+      "description": "Timestamp ISO 8601 UTC de la creación o de la última regeneración de la investigación."
     },
     "available": {
       "type": "boolean",
-      "description": "true quando a pesquisa produziu pelo menos uma fonte aceita; false quando o engine não tem busca, a busca falhou ou nenhuma fonte foi aceita."
+      "description": "true cuando la investigación produjo al menos una fuente aceptada; false cuando el engine no tiene búsqueda, la búsqueda falló o ninguna fuente fue aceptada."
     },
     "reason": {
       "type": ["string", "null"],
-      "enum": ["engine_sem_busca", "busca_falhou", "sem_fontes_aceitas", null],
-      "description": "Motivo quando available = false. null quando available = true."
+      "enum": ["engine_sin_busqueda", "busca_falhou", "sin_fuentes_aceptadas", null],
+      "description": "Motivo cuando available = false. null cuando available = true."
     },
     "inputs": {
       "type": "object",
@@ -57,17 +57,17 @@
         "country": {
           "type": ["string", "null"],
           "pattern": "^[A-Z]{2}$",
-          "description": "Código ISO 3166-1 alpha-2. Obrigatório em hourly_rate e comparables; null permitido apenas em store_commission."
+          "description": "Código ISO 3166-1 alpha-2. Obligatorio en hourly_rate y comparables; null permitido solo en store_commission."
         },
         "currency": {
           "type": ["string", "null"],
           "pattern": "^[A-Z]{3}$",
-          "description": "Código ISO 4217 da moeda das fontes aceitas. Obrigatório em hourly_rate e comparables; null permitido apenas em store_commission."
+          "description": "Código ISO 4217 de la moneda de las fuentes aceptadas. Obligatorio en hourly_rate y comparables; null permitido solo en store_commission."
         },
         "seniority": {
           "type": ["string", "null"],
           "enum": ["junior", "mid", "senior", "staff_lead", "principal", null],
-          "description": "Senioridade canônica. Usada em hourly_rate; null nos outros kinds."
+          "description": "Seniority canónica. Usada en hourly_rate; null en los otros kinds."
         },
         "region": {
           "type": ["object", "null"],
@@ -75,40 +75,40 @@
           "properties": {
             "city": {
               "type": ["string", "null"],
-              "description": "Cidade informada pelo usuário, ou null."
+              "description": "Ciudad informada por el usuario, o null."
             },
             "state": {
               "type": ["string", "null"],
-              "description": "Estado ou província informada pelo usuário, ou null."
+              "description": "Estado o provincia informada por el usuario, o null."
             }
           },
-          "description": "Região para a cadeia geográfica de hourly_rate. null quando o usuário pulou ou nos outros kinds."
+          "description": "Región para la cadena geográfica de hourly_rate. null cuando el usuario la omitió o en los otros kinds."
         },
         "description": {
           "type": ["string", "null"],
-          "description": "Descrição de uma linha do software (comparables) ou nome da loja quando store = outra. null nos demais casos."
+          "description": "Descripción de una línea del software (comparables) o nombre de la tienda cuando store = otra. null en los demás casos."
         },
         "model": {
           "type": ["string", "null"],
-          "enum": ["assinatura", "aluguel", "licenca_perpetua", "loja_de_apps", null],
-          "description": "Modelo de venda comparado em comparables. null nos outros kinds."
+          "enum": ["suscripcion", "alquiler", "licencia_perpetua", "tienda_de_apps", null],
+          "description": "Modelo de venta comparado en comparables. null en los otros kinds."
         },
         "store": {
           "type": ["string", "null"],
-          "enum": ["google_play", "app_store", "microsoft_store", "steam", "outra", null],
-          "description": "Loja pesquisada em store_commission, ou loja do modelo em comparables quando model = loja_de_apps. null nos demais casos."
+          "enum": ["google_play", "app_store", "microsoft_store", "steam", "otra", null],
+          "description": "Tienda investigada en store_commission, o tienda del modelo en comparables cuando model = tienda_de_apps. null en los demás casos."
         },
         "store_billing": {
           "type": ["string", "null"],
-          "enum": ["unica", "assinatura", null],
-          "description": "Em comparables com model = loja_de_apps, fixa a unidade das fontes: assinatura = mes, unica = licenca. null nos demais casos."
+          "enum": ["unica", "suscripcion", null],
+          "description": "En comparables con model = tienda_de_apps, fija la unidad de las fuentes: suscripcion = mes, unica = licencia. null en los demás casos."
         }
       }
     },
     "level_used": {
       "type": ["string", "null"],
       "enum": ["cidade", "estado", "pais", null],
-      "description": "Nível geográfico aceito na cadeia de hourly_rate. null em comparables, store_commission ou quando nenhuma fonte foi aceita."
+      "description": "Nivel geográfico aceptado en la cadena de hourly_rate. null en comparables, store_commission o cuando ninguna fuente fue aceptada."
     },
     "levels_tried": {
       "type": "array",
@@ -117,7 +117,7 @@
         "enum": ["cidade", "estado", "pais"]
       },
       "uniqueItems": true,
-      "description": "Níveis efetivamente pesquisados, na ordem. Vazio fora de hourly_rate."
+      "description": "Niveles efectivamente investigados, en orden. Vacío fuera de hourly_rate."
     },
     "queries_run": {
       "type": "array",
@@ -126,7 +126,7 @@
         "type": "string",
         "minLength": 1
       },
-      "description": "Consultas de busca executadas nesta execução, com ou sem resultado útil. Limite de 6."
+      "description": "Consultas de búsqueda ejecutadas en esta ejecución, con o sin resultado útil. Límite de 6."
     },
     "sources": {
       "type": "array",
@@ -138,44 +138,44 @@
           "name": {
             "type": "string",
             "minLength": 1,
-            "description": "Nome da fonte, como Glassdoor Brasil ou Google Play Console Help."
+            "description": "Nombre de la fuente, como Glassdoor Brasil o Google Play Console Help."
           },
           "url": {
             "type": "string",
             "minLength": 1,
-            "description": "URL da página de onde o número foi lido."
+            "description": "URL de la página de donde se leyó el número."
           },
           "value_min": {
             "type": "number",
             "minimum": 0,
-            "description": "Menor valor da fonte, já normalizado para a unidade. Igual a value_max quando a fonte traz um único número."
+            "description": "Menor valor de la fuente, ya normalizado a la unidad. Igual a value_max cuando la fuente trae un único número."
           },
           "value_max": {
             "type": "number",
             "minimum": 0,
-            "description": "Maior valor da fonte, já normalizado para a unidade."
+            "description": "Mayor valor de la fuente, ya normalizado a la unidad."
           },
           "unit": {
             "type": "string",
-            "enum": ["hora", "mes", "licenca", "percentual"],
-            "description": "hora = taxa hora (hourly_rate); mes = preço por mês (comparables recorrentes); licenca = preço por licença (comparables de venda única); percentual = comissão de loja."
+            "enum": ["hora", "mes", "licencia", "percentual"],
+            "description": "hora = tarifa por hora (hourly_rate); mes = precio por mes (comparables recurrentes); licencia = precio por licencia (comparables de venta única); percentual = comisión de tienda."
           },
           "derived": {
             "type": "boolean",
-            "description": "true quando o valor foi calculado a partir de outra unidade (salário mensal / 160, salário anual / 1920, plano anual / 12)."
+            "description": "true cuando el valor se calculó a partir de otra unidad (salario mensual / 160, salario anual / 1920, plan anual / 12)."
           },
           "accessed_at": {
             "type": "string",
             "format": "date",
-            "description": "Data de acesso à fonte, AAAA-MM-DD, igual em todas as fontes da execução."
+            "description": "Fecha de acceso a la fuente, AAAA-MM-DD, igual en todas las fuentes de la ejecución."
           },
           "note": {
             "type": ["string", "null"],
-            "description": "Conta de normalização, nível geográfico de origem, nome do plano ou data de publicação da fonte. null quando não há observação."
+            "description": "Cuenta de normalización, nivel geográfico de origen, nombre del plan o fecha de publicación de la fuente. null cuando no hay observación."
           }
         }
       },
-      "description": "Fontes aceitas, na ordem em que foram encontradas."
+      "description": "Fuentes aceptadas, en el orden en que se encontraron."
     },
     "skipped_sources": {
       "type": "array",
@@ -195,47 +195,47 @@
           "reason": {
             "type": "string",
             "enum": [
-              "sem_numero",
-              "texto_gerado_sem_fonte",
-              "sem_data",
+              "sin_numero",
+              "texto_generado_sin_fuente",
+              "sin_data",
               "moeda_diferente",
               "unidade_diferente",
-              "fora_do_escopo"
+              "fora_do_alcance"
             ],
-            "description": "Motivo canônico da rejeição, conforme research-policy.md seção 4."
+            "description": "Motivo canónico del rechazo, según research-policy.md sección 4."
           }
         }
       },
-      "description": "Fontes encontradas e rejeitadas, com motivo. Nunca convertidas nem usadas na faixa."
+      "description": "Fuentes encontradas y rechazadas, con motivo. Nunca convertidas ni usadas en el rango."
     },
-    "faixa_min": {
+    "rango_min": {
       "type": ["number", "null"],
       "minimum": 0,
-      "description": "Menor value_min entre as fontes aceitas. null quando available = false."
+      "description": "Menor value_min entre las fuentes aceptadas. null cuando available = false."
     },
-    "faixa_max": {
+    "rango_max": {
       "type": ["number", "null"],
       "minimum": 0,
-      "description": "Maior value_max entre as fontes aceitas. null quando available = false."
+      "description": "Mayor value_max entre las fuentes aceptadas. null cuando available = false."
     },
-    "faixa_mediana": {
+    "rango_mediana": {
       "type": ["number", "null"],
       "minimum": 0,
-      "description": "Mediana dos pontos médios das fontes aceitas. null quando available = false."
+      "description": "Mediana de los puntos medios de las fuentes aceptadas. null cuando available = false."
     },
     "confidence": {
       "type": ["string", "null"],
       "enum": ["high", "medium", "low", null],
-      "description": "high = ratio max/min dos pontos médios menor que 2; medium = de 2 a 3; low = maior que 3 ou menos de 2 fontes. null quando available = false."
+      "description": "high = ratio max/min de los puntos medios menor que 2; medium = de 2 a 3; low = mayor que 3 o menos de 2 fuentes. null cuando available = false."
     },
     "weak": {
       "type": "boolean",
-      "description": "true quando há menos de 2 fontes aceitas. O agente chamador avisa o usuário antes de aceitar uma faixa fraca."
+      "description": "true cuando hay menos de 2 fuentes aceptadas. El agente llamador avisa al usuario antes de aceptar un rango débil."
     },
-    "disclaimer_pt_br": {
+    "disclaimer_es": {
       "type": "string",
       "minLength": 1,
-      "description": "Texto fixo: referência de mercado, não recomendação; valor só entra no profile ou product após confirmação do usuário."
+      "description": "Texto fijo: referencia de mercado, no recomendación; el valor solo entra en el profile o product tras la confirmación del usuario."
     }
   },
   "allOf": [
@@ -248,9 +248,9 @@
       "then": {
         "properties": {
           "reason": { "type": "string" },
-          "faixa_min": { "type": "null" },
-          "faixa_max": { "type": "null" },
-          "faixa_mediana": { "type": "null" },
+          "rango_min": { "type": "null" },
+          "rango_max": { "type": "null" },
+          "rango_mediana": { "type": "null" },
           "confidence": { "type": "null" },
           "weak": { "const": true }
         }
@@ -265,9 +265,9 @@
       "then": {
         "properties": {
           "reason": { "type": "null" },
-          "faixa_min": { "type": "number" },
-          "faixa_max": { "type": "number" },
-          "faixa_mediana": { "type": "number" },
+          "rango_min": { "type": "number" },
+          "rango_max": { "type": "number" },
+          "rango_mediana": { "type": "number" },
           "confidence": { "type": "string" },
           "sources": { "minItems": 1 }
         }

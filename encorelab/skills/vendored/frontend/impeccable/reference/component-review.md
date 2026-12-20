@@ -1,48 +1,50 @@
-# Plan and asset review
+<!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
 
-Use this checkpoint on comp-led builds once every raster region has its plate and the plates gate has scored them, before any page code exists. The approved comp is the reference. The user reviews two things: the plates that will ship, and the production plan for everything else, meaning which regions code draws. A painted region planned as code is the most expensive mistake a comp-led build makes, and this is where the user catches it. Text, controls and chrome are judged later, in the assembled first viewport.
+# Revisión del plan y de los assets
 
-## Plan, capture, serve
+Usa este checkpoint en las construcciones guiadas por un comp, una vez que cada región raster tiene su plate y la compuerta de plates las ha puntuado, antes de que exista cualquier código de página. El comp aprobado es la referencia. El usuario revisa dos cosas: los plates que se entregarán y el plan de producción de todo lo demás, es decir, qué regiones dibuja el código. Una región pintada que se planificó como código es el error más caro de una construcción guiada por un comp, y aquí es donde el usuario lo detecta. El texto, los controles y el chrome se juzgan después, en el primer viewport ensamblado.
 
-Run `.claude/skills/impeccable/scripts/impeccable component-review plan`. It writes `.impeccable/review/components.json` from the measured spec, the comp and the plate files, and refuses, naming each one, while any raster region lacks its plate. Never write or edit that file for this stage: the packet is derived from the spec, so every change belongs in the regions file.
+## Planificar, capturar, servir
 
-If the harness exposes `component_review`, call it with `manifest_path` set to `.impeccable/review/components.json`. The host captures, presents the review and returns the user's decisions. A suspended request is waiting for the user; it is not a failed build or an approval.
+Ejecuta `.claude/skills/impeccable/scripts/impeccable component-review plan`. Escribe `.impeccable/review/components.json` a partir de la spec medida, el comp y los archivos de plates, y se niega, nombrándolas una por una, mientras alguna región raster carezca de su plate. Nunca escribas ni edites ese archivo en esta etapa: el paquete se deriva de la spec, así que todo cambio pertenece al archivo de regiones.
 
-Otherwise run `.claude/skills/impeccable/scripts/impeccable component-review capture --manifest .impeccable/review/components.json`, then start `.claude/skills/impeccable/scripts/impeccable component-review serve --session <returned session>` in the background. Open the URL it prints in the available browser and wait for the user; `serve` exits 0 once they submit. Read the decisions with `.claude/skills/impeccable/scripts/impeccable component-review status --session <id>`; `.claude/skills/impeccable/scripts/impeccable component-review verify --manifest .impeccable/review/components.json` confirms approval and refuses pending, needs-work and stale input. Never submit the page or write a receipt on the user's behalf.
+Si el harness expone `component_review`, llámalo con `manifest_path` apuntando a `.impeccable/review/components.json`. El host captura, presenta la revisión y devuelve las decisiones del usuario. Una solicitud suspendida está esperando al usuario; no es una construcción fallida ni una aprobación.
 
-`serve` exits 2 when this session has no browser (the same signal as the decision page) and 4 when it closes after 30 idle minutes without a decision. Either way no one is reviewing: stop waiting, do not approve anything yourself, and do not build past this checkpoint. End the run and report the plan and asset review as pending with its session ID, so the user can resume it. A waiting review is pending work, not a completed build.
+De lo contrario, ejecuta `.claude/skills/impeccable/scripts/impeccable component-review capture --manifest .impeccable/review/components.json`, y luego inicia `.claude/skills/impeccable/scripts/impeccable component-review serve --session <returned session>` en segundo plano. Abre la URL que imprime en el navegador disponible y espera al usuario; `serve` termina con código 0 cuando el usuario envía su revisión. Lee las decisiones con `.claude/skills/impeccable/scripts/impeccable component-review status --session <id>`; `.claude/skills/impeccable/scripts/impeccable component-review verify --manifest .impeccable/review/components.json` confirma la aprobación y rechaza entradas pendientes, que necesitan trabajo u obsoletas. Nunca envíes la página ni escribas un recibo en nombre del usuario.
 
-## Act on the receipt
+`serve` termina con código 2 cuando esta sesión no tiene navegador (la misma señal que la página de decisión) y con 4 cuando se cierra tras 30 minutos de inactividad sin una decisión. En cualquier caso, nadie está revisando: deja de esperar, no apruebes nada por tu cuenta y no construyas más allá de este checkpoint. Termina la ejecución e informa que la revisión del plan y de los assets queda pendiente, con su ID de sesión, para que el usuario pueda retomarla. Una revisión en espera es trabajo pendiente, no una construcción terminada.
 
-Apply the user's decisions as given, never your own favorable verdict in their place.
+## Actuar según el recibo
 
-- **approve**: once every item is approved and the inventory is confirmed, advance to the hero.
-- **revise** (a plate): regenerate that plate at the same path with the user's feedback.
-- **revise with split** (an asset): replace that region in the regions file with its layers: a frame plate with a transparent opening (kind `plate`, same box), the content as its own `image` region at the opening's box, and each moving part (a shutter, a door) as its own plate. Name each layer after the original region, as `<id>-frame`, `<id>-view` or `<id>-shutter-left`, so the next round shows it as part of the user's request. Rerun `.claude/skills/impeccable/scripts/impeccable comp-spec --comp <comp.png> --regions <regions.json>` and produce the plates.
-- **revise** (a plan item): change the regions file as the feedback says (resize or extend a raster region, split material into its own plate region, or adjust the code region), rerun `.claude/skills/impeccable/scripts/impeccable comp-spec --comp <comp.png> --regions <regions.json>`, and produce any new plates.
-- **reclassify** (a code region): in the regions file, change that region's `kind` to the one the user chose and rewrite its `note` to describe the material. Rerun `.claude/skills/impeccable/scripts/impeccable comp-spec --comp <comp.png> --regions <regions.json>`, then produce the new plates, with the asset producer when subagents are available.
-- **missing**: add the region to the regions file, rerun `.claude/skills/impeccable/scripts/impeccable comp-spec --comp <comp.png> --regions <regions.json>`, and produce its plate if it is raster.
+Aplica las decisiones del usuario tal como las dio, nunca tu propio veredicto favorable en su lugar.
 
-Then run `plan`, `capture` and `serve` again. Unchanged decisions carry over, so the user sees only what changed. Any spec change, or a plate replaced after acceptance, needs a new round; the build-phase gate stays closed until the review of the current spec is accepted.
+- **approve**: cuando cada ítem esté aprobado y el inventario confirmado, avanza al hero.
+- **revise** (un plate): regenera ese plate en la misma ruta con la retroalimentación del usuario.
+- **revise with split** (un asset): reemplaza esa región en el archivo de regiones por sus capas: un plate de marco con una abertura transparente (kind `plate`, misma caja), el contenido como su propia región `image` en la caja de la abertura, y cada parte móvil (una persiana, una puerta) como su propio plate. Nombra cada capa a partir de la región original, como `<id>-frame`, `<id>-view` o `<id>-shutter-left`, para que la siguiente ronda la muestre como parte de la solicitud del usuario. Vuelve a ejecutar `.claude/skills/impeccable/scripts/impeccable comp-spec --comp <comp.png> --regions <regions.json>` y produce los plates.
+- **revise** (un ítem del plan): cambia el archivo de regiones como indique la retroalimentación (redimensiona o extiende una región raster, separa material en su propia región plate, o ajusta la región de código), vuelve a ejecutar `.claude/skills/impeccable/scripts/impeccable comp-spec --comp <comp.png> --regions <regions.json>` y produce los plates nuevos.
+- **reclassify** (una región de código): en el archivo de regiones, cambia el `kind` de esa región por el que eligió el usuario y reescribe su `note` para describir el material. Vuelve a ejecutar `.claude/skills/impeccable/scripts/impeccable comp-spec --comp <comp.png> --regions <regions.json>` y luego produce los plates nuevos, con el productor de assets cuando haya subagentes disponibles.
+- **missing**: agrega la región al archivo de regiones, vuelve a ejecutar `.claude/skills/impeccable/scripts/impeccable comp-spec --comp <comp.png> --regions <regions.json>` y produce su plate si es raster.
 
-## Assemble and review
+Después ejecuta de nuevo `plan`, `capture` y `serve`. Las decisiones sin cambios se conservan, de modo que el usuario ve solo lo que cambió. Cualquier cambio de spec, o un plate reemplazado tras su aceptación, requiere una ronda nueva; la compuerta de la fase de construcción permanece cerrada hasta que se acepte la revisión de la spec vigente.
 
-Build the first viewport from the approved plates and plan, and run the hero gate. Human review does not waive its integrity checks. After three failed hero attempts, or three failed responsive attempts before any first viewport is accepted, stop iterating and present the first-viewport review with the current build; the user's eye settles what the readings could not.
+## Ensamblar y revisar
 
-Present a second manifest at `.impeccable/review/hero.json`. You write this one, and its shape is fixed:
+Construye el primer viewport a partir de los plates y el plan aprobados, y ejecuta la compuerta del hero. La revisión humana no exime de sus verificaciones de integridad. Tras tres intentos fallidos del hero, o tres intentos responsive fallidos antes de que se acepte cualquier primer viewport, deja de iterar y presenta la revisión del primer viewport con la construcción actual; el ojo del usuario resuelve lo que las mediciones no pudieron.
+
+Presenta un segundo manifiesto en `.impeccable/review/hero.json`. Este lo escribes tú, y su forma es fija:
 
 ```json
 {
   "schemaVersion": 2,
   "stage": "hero",
   "id": "hero",
-  "title": "First viewport",
+  "title": "Primer viewport",
   "comp": {"path": ".impeccable/mocks/comp.png", "width": 1536, "height": 1024},
   "components": [{
     "id": "first-viewport",
-    "name": "First viewport",
+    "name": "Primer viewport",
     "medium": "HTML / CSS",
-    "note": "Assembled first viewport",
+    "note": "Primer viewport ensamblado",
     "box": {"x": 0, "y": 0, "w": 1, "h": 1},
     "preview": {"kind": "page", "path": "index.html"},
     "dependencies": ["styles.css", "assets/plates/sky.png", "fonts/display.woff2"]
@@ -50,14 +52,14 @@ Present a second manifest at `.impeccable/review/hero.json`. You write this one,
 }
 ```
 
-- `schemaVersion` is 2. Version 3 is the plan review packet and requires stage `components`. `codeRegions` and `specSha256` exist only in version 3 and are refused here. `reviewGroup` is refused too: version 3 rejects it, and any other version accepts it only on a page preview in a `components`-stage manifest, never in a hero manifest.
-- `comp.path` is the `comp` value in `.impeccable/build/spec.json`, and `width` and `height` are that PNG's pixel size.
-- Exactly one component, with `box` exactly `{"x": 0, "y": 0, "w": 1, "h": 1}` and `name`, `medium` and `note` as strings.
-- `preview.path` is the page entry the build gates (`artifact` in `.impeccable/build/state.json`).
-- `dependencies` lists every other file the page loads (stylesheets, scripts, plates, images, fonts) as bare strings. Every path, here and above, is project-relative and plain: no leading `./` or `/`, no `..`, no URL, no `?`, `#`, `%`, `:` or backslash. A request to a file missing from this list, or to another host, fails the capture.
+- `schemaVersion` es 2. La versión 3 es el paquete de revisión del plan y exige la etapa `components`. `codeRegions` y `specSha256` existen solo en la versión 3 y aquí se rechazan. `reviewGroup` también se rechaza: la versión 3 lo rechaza, y cualquier otra versión lo acepta solo en una vista previa de página dentro de un manifiesto de la etapa `components`, nunca en un manifiesto hero.
+- `comp.path` es el valor `comp` de `.impeccable/build/spec.json`, y `width` y `height` son el tamaño en píxeles de ese PNG.
+- Exactamente un componente, con `box` exactamente `{"x": 0, "y": 0, "w": 1, "h": 1}` y `name`, `medium` y `note` como strings.
+- `preview.path` es la entrada de página que controlan las compuertas de construcción (`artifact` en `.impeccable/build/state.json`).
+- `dependencies` lista todos los demás archivos que carga la página (hojas de estilo, scripts, plates, imágenes, fuentes) como strings simples. Toda ruta, aquí y arriba, es relativa al proyecto y simple: sin `./` ni `/` inicial, sin `..`, sin URL, sin `?`, `#`, `%`, `:` ni barra invertida. Una solicitud a un archivo ausente de esta lista, o a otro host, hace fallar la captura.
 
-The reference stays the approved comp. Call the same host review tool, or run `capture`, `serve` and `verify` with this manifest. Needs-work feedback starts another assembly round.
+La referencia sigue siendo el comp aprobado. Llama a la misma herramienta de revisión del host, o ejecuta `capture`, `serve` y `verify` con este manifiesto. La retroalimentación de needs-work inicia otra ronda de ensamblaje.
 
-Acceptance closes human review for this build: never request plan, asset or assembly approval again. While the page renders what the user accepted, the hero score, the palette check and every numeric reading are advisories; material vetoes still hold (a missing or unreferenced plate, an SVG illustration, an organic clip, a clipped plate, invented ink, failed rendered presence). A text, control or chrome region the accepted screenshot also lacks is settled by the acceptance; a plate it lacks is a question for the user that the gate's reason spells out: do not move off what they accepted on your own, but carry out their answer, including placing the plate. When the capture no longer matches the accepted screenshot, restore what the user accepted; until then the readings apply. Complete the rest of the page, responsive behavior, finish checks and documentation with the accepted first viewport as the visual direction. This is first-viewport calibration, not a claim that the user reviewed the rest of the page. Shared stylesheet edits do not reopen approval. Preserve the accepted direction; a later explicit user change is a new task.
+La aceptación cierra la revisión humana para esta construcción: nunca vuelvas a solicitar la aprobación del plan, de los assets ni del ensamblaje. Mientras la página renderice lo que el usuario aceptó, el puntaje del hero, la verificación de paleta y toda lectura numérica son meramente informativos; los vetos materiales siguen vigentes (un plate ausente o sin referencia, una ilustración SVG, un clip orgánico, un plate recortado, tinta inventada, una presencia renderizada fallida). Una región de texto, control o chrome que la captura aceptada tampoco tiene queda resuelta por la aceptación; un plate que le falta es una pregunta para el usuario que la razón de la compuerta formula: no te alejes por tu cuenta de lo que aceptó, pero ejecuta su respuesta, incluida la colocación del plate. Cuando la captura ya no coincida con la captura de pantalla aceptada, restaura lo que el usuario aceptó; mientras tanto, rigen las lecturas. Completa el resto de la página, el comportamiento responsive, las verificaciones finales y la documentación tomando el primer viewport aceptado como dirección visual. Esto es una calibración del primer viewport, no una afirmación de que el usuario revisó el resto de la página. Las ediciones a la hoja de estilo compartida no reabren la aprobación. Preserva la dirección aceptada; un cambio explícito posterior del usuario es una tarea nueva.
 
-Assembled-page capture executes inline and declared local scripts from the pinned inputs. Network APIs, frames and workers are unavailable; the initial viewport must settle before capture. Keep the real page and declare its scripts rather than removing behavior to pass review.
+La captura de la página ensamblada ejecuta los scripts en línea y los scripts locales declarados desde las entradas fijadas. Las APIs de red, los frames y los workers no están disponibles; el viewport inicial debe estabilizarse antes de la captura. Conserva la página real y declara sus scripts en lugar de quitar comportamiento para pasar la revisión.

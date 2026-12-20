@@ -1,57 +1,57 @@
-# Catalogo de comissoes de lojas de apps
+# Catálogo de comisiones de tiendas de apps
 
-**Versao da tabela:** 1.0
-**Data de referencia:** 2026-05
+**Versión de la tabla:** 1.0
+**Fecha de referencia:** 2026-05
 
-Catalogo estatico usado pelo agente `encore-pricing-product` para descontar a comissao da loja no calculo de ponto de equilibrio do modelo `loja_de_apps`. Tambem e lido pelo `encore-pricing-advisor` para citar a comissao com fonte e data em vez de citar de memoria.
+Catálogo estático usado por el agente `encore-pricing-product` para descontar la comisión de la tienda en el cálculo de punto de equilibrio del modelo `tienda_de_apps`. También lo lee `encore-pricing-advisor` para citar la comisión con fuente y fecha en vez de citarla de memoria.
 
-## Como ler este arquivo
+## Cómo leer este archivo
 
-Cada loja tem:
+Cada tienda tiene:
 
-- `store`: chave canonica gravada em `advisor.store_choice.store` e em `product.models[].store`
-- `nome`: nome amigavel usado no chat
-- `commission_percent (padrao)`: percentual que o product usa sem perguntar
-- `faixas e excecoes conhecidas`: situacoes em que o percentual real difere do padrao; aparecem no product.md como nota
-- `source`: pagina oficial da loja consultada na data de referencia
+- `store`: clave canónica grabada en `advisor.store_choice.store` y en `product.models[].store`
+- `nombre`: nombre amigable usado en el chat
+- `commission_percent (por_defecto)`: porcentaje que el product usa sin preguntar
+- `rangos y excepciones conocidas`: situaciones en que el porcentaje real difiere del estándar; aparecen en el product.md como nota
+- `source`: página oficial de la tienda consultada en la fecha de referencia
 
-## Disclaimer obrigatorio
+## Disclaimer obligatorio
 
-Os percentuais aqui registrados sao uma aproximacao com base nas paginas oficiais conhecidas na data de referencia. Percentuais mudam por regiao, regulacao e faixa de receita. Validar na pagina oficial antes de decidir.
+Los porcentajes registrados aquí son una aproximación basada en las páginas oficiales conocidas en la fecha de referencia. Los porcentajes cambian según región, regulación y rango de ingresos. Validar en la página oficial antes de decidir.
 
-O agente deve repetir o disclaimer ao mostrar a comissao durante a entrevista e no rodape do `product.md`.
+El agente debe repetir el disclaimer al mostrar la comisión durante la entrevista y en el pie del `product.md`.
 
-## Tabela
+## Tabla
 
-| store | nome | commission_percent (padrao) | faixas e excecoes conhecidas | source |
+| store | nombre | commission_percent (por_defecto) | rangos y excepciones conocidas | source |
 |---|---|---:|---|---|
-| google_play | Google Play | 15 | 15% sobre o primeiro 1 milhao USD por ano por desenvolvedor, 30% acima; assinaturas 15%; pode variar por regiao e regulacao | Google Play Console Help, "Service fees": https://support.google.com/googleplay/android-developer/answer/112622 |
-| app_store | Apple App Store | 30 | 15% no Small Business Program (ate 1 milhao USD por ano) e para assinaturas apos o primeiro ano; termos alternativos na UE | Apple Developer, App Store Small Business Program: https://developer.apple.com/app-store/small-business-program/ |
-| microsoft_store | Microsoft Store (Windows) | 15 | 15% para apps, 12% para jogos; 0% quando o app usa sistema de pagamento proprio | Microsoft Learn, publicacao na Microsoft Store: https://learn.microsoft.com/en-us/windows/apps/publish/ |
-| steam | Steam | 30 | 25% acima de 10 milhoes USD e 20% acima de 50 milhoes USD de receita acumulada do titulo | Steamworks Documentation, Steam Distribution Agreement: https://partner.steamgames.com/doc/gettingstarted/onboarding |
-| outra | Outra loja | null | o usuario informa | nao se aplica |
+| google_play | Google Play | 15 | 15% sobre el primer millón de USD por año por desarrollador, 30% por encima; suscripciones 15%; puede variar por región y regulación | Google Play Console Help, "Service fees": https://support.google.com/googleplay/android-developer/answer/112622 |
+| app_store | Apple App Store | 30 | 15% en el Small Business Program (hasta 1 millón de USD por año) y para suscripciones después del primer año; términos alternativos en la UE | Apple Developer, App Store Small Business Program: https://developer.apple.com/app-store/small-business-program/ |
+| microsoft_store | Microsoft Store (Windows) | 15 | 15% para apps, 12% para juegos; 0% cuando la app usa un sistema de pago propio | Microsoft Learn, publicación en Microsoft Store: https://learn.microsoft.com/en-us/windows/apps/publish/ |
+| steam | Steam | 30 | 25% por encima de 10 millones de USD y 20% por encima de 50 millones de USD de ingresos acumulados del título | Steamworks Documentation, Steam Distribution Agreement: https://partner.steamgames.com/doc/gettingstarted/onboarding |
+| otra | Otra tienda | null | el usuario lo informa | no aplica |
 
-## Como o product usa a tabela
+## Cómo usa el product la tabla
 
-1. Procura a linha de `advisor.store_choice.store`
-2. Usa `commission_percent (padrao)` sem perguntar e mostra ao usuario o percentual, a fonte e a data de referencia
-3. Copia as excecoes conhecidas para o product.md como nota do modelo
-4. Se `store = outra`, ou a linha nao existir, pergunta "Qual a comissao da loja em percentual?"
-5. Se a data de referencia desta tabela tiver mais de 12 meses em relacao a data de hoje conhecida pela sessao, oferece rodar o `encore-pricing-research` com kind `store_commission` (opcional, S/N). Se o usuario aceitar e a pesquisa voltar com valor, mostra a faixa pesquisada (`faixa_min` a `faixa_max`) e pergunta qual percentual usar; Enter usa `faixa_max`, que e o percentual sem programa especial. O valor escolhido substitui o padrao e `commission_source` aponta para o arquivo de research
+1. Busca la fila de `advisor.store_choice.store`
+2. Usa `commission_percent (por_defecto)` sin preguntar y muestra al usuario el porcentaje, la fuente y la fecha de referencia
+3. Copia las excepciones conocidas al product.md como nota del modelo
+4. Si `store = otra`, o la fila no existe, pregunta "¿Cuál es la comisión de la tienda en porcentaje?"
+5. Si la fecha de referencia de esta tabla tiene más de 12 meses respecto de la fecha de hoy que conoce la sesión, ofrece ejecutar `encore-pricing-research` con kind `store_commission` (opcional, S/N). Si el usuario acepta y la investigación vuelve con valor, muestra el rango investigado (`rango_min` a `rango_max`) y pregunta qué porcentaje usar; Enter usa `rango_max`, que es el porcentaje sin programa especial. El valor elegido reemplaza al estándar y `commission_source` apunta al archivo de research
 
-## Fontes oficiais
+## Fuentes oficiales
 
 - Google Play Console Help, Service fees: https://support.google.com/googleplay/android-developer/answer/112622
 - Apple Developer, App Store Small Business Program: https://developer.apple.com/app-store/small-business-program/
 - Microsoft Learn, Publish Windows apps and games (Microsoft Store): https://learn.microsoft.com/en-us/windows/apps/publish/
-- Steamworks Documentation, Onboarding e Steam Distribution Agreement: https://partner.steamgames.com/doc/gettingstarted/onboarding
+- Steamworks Documentation, Onboarding y Steam Distribution Agreement: https://partner.steamgames.com/doc/gettingstarted/onboarding
 
-## Como estender
+## Cómo extender
 
-1. Adicione uma linha na tabela com chave canonica em snake_case, sem espacos
-2. Registre o percentual padrao sem programa especial ou adesao; programas de desconto entram como excecao
-3. Liste as faixas e excecoes conhecidas em uma frase
-4. Cite a pagina oficial da loja com URL
-5. Atualize a data de referencia no topo do arquivo quando revalidar todos os percentuais
-6. Nao chame o percentual de taxa contratual exata: e aproximacao para orcamento
-7. Se a nova loja precisar virar opcao do advisor, acrescente a chave na pergunta "Em qual loja?" do `encore-pricing-advisor`, mantendo a mesma grafia da coluna `store`
+1. Agrega una fila a la tabla con clave canónica en snake_case, sin espacios
+2. Registra el porcentaje estándar sin programa especial ni adhesión; los programas de descuento entran como excepción
+3. Lista los rangos y excepciones conocidas en una frase
+4. Cita la página oficial de la tienda con URL
+5. Actualiza la fecha de referencia al inicio del archivo cuando revalides todos los porcentajes
+6. No llames al porcentaje tasa contractual exacta: es una aproximación para presupuesto
+7. Si la nueva tienda debe pasar a ser una opción del advisor, agrega la clave en la pregunta "¿En qué tienda?" de `encore-pricing-advisor`, manteniendo la misma grafía de la columna `store`

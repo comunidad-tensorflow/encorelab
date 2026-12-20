@@ -119,6 +119,11 @@ if command -v node >/dev/null 2>&1; then
 else
   nota "node no está instalado: se omite el lado legado"
 fi
+nota "Método Encore, tiempo 2: cada cambio importante es una apuesta que se puede refutar"
+R hypothesis add --si "separamos la cotización en funciones puras, una por regla" \
+  --entonces "la complejidad por función baja al menos 30 %" --metric quality.cc_per_function --op "<=" --target -30% --by encore-architect
+R hypothesis add --si "derivamos los escenarios de paridad de las claims antes de escribir código" \
+  --entonces "la versión nueva pasa todos los escenarios del legado" --metric parity.ratio --op ">=" --target 1 --by encore-architect
 cp "$AO/handoffs/007-encore-architect.json" _encore_sdd/handoffs/
 R state advance --handoff _encore_sdd/handoffs/007-encore-architect.json
 pausa
@@ -131,6 +136,7 @@ cp "$AO/build/tasks/cotizacion.md" _encore_sdd/build/tasks/
 R odd check
 R parity
 R quality
+R hypothesis check
 cp "$AO/handoffs/008-encore-developer.json" _encore_sdd/handoffs/
 R state advance --handoff _encore_sdd/handoffs/008-encore-developer.json
 pausa

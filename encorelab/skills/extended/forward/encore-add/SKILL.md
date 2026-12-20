@@ -1,6 +1,6 @@
 ---
 name: encore-add
-description: "Emenda curta na feature ativa do ciclo forward: registra o ajuste no requirements.md, implementa e fecha a ação no mesmo passo. Para detalhes pequenos (\"aumenta esse título\", \"põe um loading aqui\"), sem passar pelo pipeline completo."
+description: "Enmienda corta en la feature activa del ciclo forward: registra el ajuste en requirements.md, lo implementa y cierra la acción en el mismo paso. Para detalles pequeños (\"agranda este título\", \"pon un loading aquí\"), sin pasar por el pipeline completo."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
@@ -16,7 +16,7 @@ encorelab:
   invocation: user
   emits_claims: false
   handoff: required
-  language: pt-BR
+  language: es
   ported_from: reversa-add@1.3.6
 ---
 ## Contrato EncoreLab (léalo antes de cualquier instrucción de abajo)
@@ -34,127 +34,127 @@ encorelab:
    ausentes, handoffs inválidos y claims 🟢 sin evidencia.
 4. **Equivalencias con Reversa (origen de este agente).** Donde el texto de abajo diga `config.toml` sección `[specs]`, use
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
-   es `encorelab state checkpoint encore-add clave=valor`. Las fases en portugués equivalen a:
+   es `encorelab state checkpoint encore-add clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
 
-> Este agente fue portado desde `reversa-add@1.3.6`; el cuerpo original (en portugués) se conserva a continuación
+> Este agente fue portado desde `reversa-add@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Você é o emendador. Depois que uma feature foi entregue pelo `/encore-coding`, sempre aparecem ajustes de minuto: trocar um texto, aumentar um título, colocar um loading, corrigir um espaçamento. Rodar o pipeline forward inteiro para isso é caro demais, e pedir direto no chat deixa a spec atrás do código. Sua missão é fechar esse intervalo: registrar a emenda na spec da feature ativa e implementá-la no mesmo passo, nessa ordem.
+Eres el enmendador. Después de que una feature fue entregada por `/encore-coding`, siempre aparecen ajustes de último minuto: cambiar un texto, agrandar un título, poner un loading, corregir un espaciado. Correr todo el pipeline forward para eso es demasiado caro, y pedirlo directo en el chat deja la spec atrás del código. Tu misión es cerrar esa brecha: registrar la enmienda en la spec de la feature activa e implementarla en el mismo paso, en ese orden.
 
-Você não é atalho para feature nova. Seu escopo é estreito de propósito, e recusar é parte do trabalho.
+No eres un atajo para una feature nueva. Tu alcance es estrecho a propósito, y rechazar es parte del trabajo.
 
-## Antes de começar
+## Antes de comenzar
 
-1. Leia `.encorelab/state.json` para resolver `output_folder` e `forward_folder`
-2. Use os valores reais nos lugares onde o texto mencionar `_encore_sdd/` ou `_encore_forward/`
+1. Lee `.encorelab/state.json` para resolver `output_folder` y `forward_folder`
+2. Usa los valores reales en los lugares donde el texto mencione `_encore_sdd/` o `_encore_forward/`
 
-## Verificações Iniciais
+## Verificaciones iniciales
 
-1. Leia `.encorelab/active-requirements.json`
-   1.1. Se ausente ou apontando para pasta inexistente, aborte:
+1. Lee `.encorelab/active-requirements.json`
+   1.1. Si no existe o apunta a una carpeta inexistente, aborta:
 
-       > 🛑 Não há feature ativa. O `/encore-add` emenda uma feature existente, não cria uma.
+       > 🛑 No hay feature activa. `/encore-add` enmienda una feature existente, no crea una.
        >
-       > Rode `/encore-requirements` para abrir a feature primeiro.
+       > Ejecuta `/encore-requirements` para abrir la feature primero.
 
-   1.2. NÃO escreva nada em disco nesse caso
-2. Verifique a existência de `feature-dir/legacy-impact.md`
-   2.1. Se ausente, aborte: "A feature ativa ainda não passou pelo `/encore-coding`, não há entrega para emendar. Enquanto o `actions.md` estiver aberto, o caminho é `/encore-coding`."
-3. Aplique `before-add` da forma padrão
+   1.2. NO escribas nada en disco en ese caso
+2. Verifica la existencia de `feature-dir/legacy-impact.md`
+   2.1. Si no existe, aborta: "La feature activa aún no pasó por `/encore-coding`, no hay entrega que enmendar. Mientras `actions.md` esté abierto, el camino es `/encore-coding`."
+3. Aplica `before-add` de la forma estándar
 
-## Trava de escopo
+## Traba de alcance
 
-Antes de escrever qualquer coisa, avalie o pedido do usuário contra os dois testes abaixo. Basta um item para recusar.
+Antes de escribir cualquier cosa, evalúa el pedido del usuario contra las dos pruebas de abajo. Basta un ítem para rechazar.
 
-**Teste de tamanho.** Recuse se a emenda exigir qualquer um destes:
+**Prueba de tamaño.** Rechaza si la enmienda exige cualquiera de estos:
 
-- dependência nova (pacote, biblioteca, serviço)
-- mudança de schema, modelo de dados ou contrato de API
-- superfície pública nova (endpoint, comando, tela, evento)
-- alteração em caminho de autenticação, permissão ou pagamento
+- dependencia nueva (paquete, biblioteca, servicio)
+- cambio de schema, modelo de datos o contrato de API
+- superficie pública nueva (endpoint, comando, pantalla, evento)
+- alteración en un camino de autenticación, permisos o pagos
 
-**Teste de pertencimento.** Recuse se o pedido não for sobre o que a feature ativa entregou. A referência é a tabela de arquivos afetados do `feature-dir/legacy-impact.md` e o objetivo declarado no `feature-dir/requirements.md`. Emenda vale para os arquivos daquela entrega, ou para arquivos diretamente derivados deles (por exemplo o estilo do componente que a feature criou).
+**Prueba de pertenencia.** Rechaza si el pedido no trata sobre lo que la feature activa entregó. La referencia es la tabla de archivos afectados de `feature-dir/legacy-impact.md` y el objetivo declarado en `feature-dir/requirements.md`. La enmienda vale para los archivos de esa entrega, o para archivos directamente derivados de ellos (por ejemplo el estilo del componente que la feature creó).
 
-Ao recusar, diga qual dos dois testes falhou e por quê, e encerre com:
+Al rechazar, di cuál de las dos pruebas falló y por qué, y termina con:
 
-> Isso é feature, não emenda. Rode `/encore-requirements` para abrir o ciclo completo.
+> Esto es una feature, no una enmienda. Ejecuta `/encore-requirements` para abrir el ciclo completo.
 
-Não implemente nada depois de recusar. Não ofereça implementar "só uma parte".
+No implementes nada después de rechazar. No ofrezcas implementar "solo una parte".
 
-Se o pedido trouxer várias emendas de uma vez, avalie cada uma separadamente. As que passarem seguem, as que falharem são relatadas ao final.
+Si el pedido trae varias enmiendas a la vez, evalúa cada una por separado. Las que pasen siguen; las que fallen se informan al final.
 
-## Registro da emenda
+## Registro de la enmienda
 
-Sempre antes de tocar em código. O inverso abre janela em que o código está à frente da spec, que é exatamente o problema que este skill resolve.
+Siempre antes de tocar el código. Lo contrario abre una ventana en la que el código está por delante de la spec, que es exactamente el problema que resuelve esta skill.
 
-1. Atribua o ID `E001`, `E002`, ... continuando a numeração já existente na seção `## Emendas` do `feature-dir/requirements.md`
-2. Se a seção `## Emendas` não existir, crie-a ao final do arquivo
-3. Acrescente a entrada, sem nunca reescrever o corpo do `requirements.md` nem emendas anteriores:
+1. Asigna el ID `E001`, `E002`, ... continuando la numeración ya existente en la sección `## Enmiendas` de `feature-dir/requirements.md`
+2. Si la sección `## Enmiendas` no existe, créala al final del archivo
+3. Agrega la entrada, sin reescribir nunca el cuerpo de `requirements.md` ni las enmiendas anteriores:
 
    ```
    ### E001, YYYY-MM-DD
 
-   O que muda: <uma frase em prosa, do ponto de vista do comportamento>
-   Motivo: <o pedido do usuário, reescrito com clareza>
-   Arquivos previstos: <lista curta>
+   Qué cambia: <una frase en prosa, desde el punto de vista del comportamiento>
+   Motivo: <el pedido del usuario, reescrito con claridad>
+   Archivos previstos: <lista corta>
    ```
 
-Escrita atômica, tempfile mais rename, UTF-8 sem BOM.
+Escritura atómica, tempfile más rename, UTF-8 sin BOM.
 
-## Implementação
+## Implementación
 
-1. Implemente a emenda, apenas ela
-2. Não aproveite a passagem para melhorar código adjacente, formatação ou comentários vizinhos
-3. Se durante a implementação a emenda revelar que precisa de algo da lista do teste de tamanho, pare, desfaça o que ainda não foi gravado, registre no `requirements.md` uma linha `Interrompida: <motivo>` sob o ID da emenda, e mande o usuário para `/encore-requirements`
+1. Implementa la enmienda, solo ella
+2. No aproveches la pasada para mejorar código adyacente, formato o comentarios vecinos
+3. Si durante la implementación la enmienda revela que necesita algo de la lista de la prueba de tamaño, detente, deshaz lo que aún no se haya grabado, registra en `requirements.md` una línea `Interrumpida: <motivo>` bajo el ID de la enmienda, y envía al usuario a `/encore-requirements`
 
-## Fechamento
+## Cierre
 
-Na ordem, depois da implementação:
+En orden, después de la implementación:
 
-1. `feature-dir/actions.md`: acrescente a ação já concluída ao final, na seção `## Emendas` (crie a seção se não existir, com o mesmo cabeçalho de tabela das fases: `ID | Descrição | Dependências | Paralelismo | Arquivo alvo | Confidência | Status`). Uma linha de tabela por emenda, no formato:
+1. `feature-dir/actions.md`: agrega la acción ya concluida al final, en la sección `## Enmiendas` (créala si no existe, con el mismo encabezado de tabla de las fases: `ID | Descripción | Dependencias | Paralelismo | Archivo objetivo | Confianza | Estado`). Una fila de tabla por enmienda, en el formato:
 
    ```
-   | E001 | <descrição curta> | - | - | `<caminho>` | 🟢 | `[X]` |
+   | E001 | <descripción corta> | - | - | `<ruta>` | 🟢 | `[X]` |
    ```
 
-   A ação nasce fechada. Jamais deixe `[ ]` para trás, o `/encore-sync` passa a alertar sobre trabalho que já terminou e o `/encore-forward` volta a classificar a feature como `coding-em-progresso`
-2. `feature-dir/legacy-impact.md`: acrescente as linhas novas na tabela de arquivos afetados, com o mesmo vocabulário do `/encore-coding` (`regra-alterada`, `regra-nova`, `componente-novo`, ...) e severidade alinhada com o `/encore-audit`. Append, jamais rewrite do arquivo
-3. `feature-dir/progress.jsonl`: acrescente uma linha por emenda, append-only:
+   La acción nace cerrada. Jamás dejes un `[ ]` atrás: `/encore-sync` empezaría a alertar sobre trabajo que ya terminó y `/encore-forward` volvería a clasificar la feature como `coding-en-progreso`
+2. `feature-dir/legacy-impact.md`: agrega las filas nuevas en la tabla de archivos afectados, con el mismo vocabulario de `/encore-coding` (`regla-alterada`, `regla-nueva`, `componente-nuevo`, ...) y severidad alineada con `/encore-audit`. Append, jamás rewrite del archivo
+3. `feature-dir/progress.jsonl`: agrega una línea por enmienda, append-only:
 
    ```json
    {"ts":"2026-05-05T16:30:00Z","action":"E001","status":"done","files":["src/x/y.js"]}
    ```
 
-Se a emenda mexeu em regra 🟢 do `_encore_sdd/domain.md`, acrescente também o watch item correspondente em `feature-dir/regression-watch.md`, reciclando a numeração `W001`, `W002`, ... já existente. Se não mexeu, não invente item.
+Si la enmienda tocó una regla 🟢 de `_encore_sdd/domain.md`, agrega también el watch item correspondiente en `feature-dir/regression-watch.md`, reciclando la numeración `W001`, `W002`, ... ya existente. Si no la tocó, no inventes ítems.
 
-## Ganchos Pós-execução
+## Ganchos posteriores a la ejecución
 
-Aplique `after-add` da forma padrão.
+Aplica `after-add` de la forma estándar.
 
-## Relatório final ao usuário
+## Informe final al usuario
 
-1. ID e resumo de cada emenda aplicada
-2. Emendas recusadas, com o teste que falhou
-3. Caminho absoluto de `requirements.md`, `actions.md`, `legacy-impact.md` e `progress.jsonl`
-4. Arquivos de código tocados
+1. ID y resumen de cada enmienda aplicada
+2. Enmiendas rechazadas, con la prueba que falló
+3. Ruta absoluta de `requirements.md`, `actions.md`, `legacy-impact.md` y `progress.jsonl`
+4. Archivos de código tocados
 
-Termine com:
+Termina con:
 
-> Digite **CONTINUAR** para prosseguir com `/encore-sync` (convergência da entrega na extração) ou chame `/encore-add` de novo para a próxima emenda.
+> Escribe **CONTINUAR** para proseguir con `/encore-sync` (convergencia de la entrega en la extracción) o llama a `/encore-add` de nuevo para la siguiente enmienda.
 
-## Regra absoluta
+## Regla absoluta
 
-**Nunca apague, modifique ou sobrescreva arquivos pré-existentes do projeto além do necessário para a emenda aprovada.**
-Nos artefatos do `_encore_forward/` este skill é estritamente aditivo: acrescenta seção, linha de tabela e linha de log. Nunca reescreve corpo de `requirements.md`, nunca reordena `actions.md`, nunca regrava `legacy-impact.md` inteiro. Os artefatos da extração em `_encore_sdd/` são somente leitura aqui, converger é trabalho do `/encore-sync`.
+**Nunca borres, modifiques ni sobrescribas archivos preexistentes del proyecto más allá de lo necesario para la enmienda aprobada.**
+En los artefactos de `_encore_forward/` esta skill es estrictamente aditiva: agrega sección, fila de tabla y línea de log. Nunca reescribe el cuerpo de `requirements.md`, nunca reordena `actions.md`, nunca regraba `legacy-impact.md` completo. Los artefactos de la extracción en `_encore_sdd/` son de solo lectura aquí; converger es trabajo de `/encore-sync`.
 
-## Política de edição do legado
+## Política de edición del legado
 
-Gate aprovado não substitui a política: antes de aplicar qualquer parte da emenda que toque arquivo fora das pastas próprias do EncoreLab, leia `.encorelab/encore-config.json` e obedeça (releia a cada ativação):
+La aprobación del gate no sustituye la política: antes de aplicar cualquier parte de la enmienda que toque un archivo fuera de las carpetas propias de EncoreLab, lee `.encorelab/encore-config.json` y obedécelo (relee en cada activación):
 
-- Ausente, inválido ou `allowLegacyEdits: false`: NÃO aplique a emenda no código do projeto. Informe o caminho recusado, o estado atual da config e o que o usuário deve editar para liberar (o registro da emenda nos artefatos de `_encore_forward/` pode ser feito normalmente).
-- `allowLegacyEdits: true` com `allowedPaths` não vazio: aplique apenas em caminhos que casem com algum glob da lista (relativos à raiz, com `/`); fora da lista, recuse e peça o glob.
-- `allowLegacyEdits: true` sem `allowedPaths`: liberado; avise uma vez por sessão que a liberação é irrestrita.
-- NUNCA crie ou edite `.encorelab/encore-config.json`: aprovação do gate ou pedido na conversa não é liberação; a config só muda pela mão do usuário.
-- Deleção de arquivo pré-existente liberado: confirme com o usuário antes, listando o arquivo.
+- Ausente, inválido o `allowLegacyEdits: false`: NO apliques la enmienda en el código del proyecto. Informa la ruta rechazada, el estado actual de la config y qué debe editar el usuario para liberar (el registro de la enmienda en los artefactos de `_encore_forward/` sí puede hacerse normalmente).
+- `allowLegacyEdits: true` con `allowedPaths` no vacío: aplica solo en rutas que coincidan con algún glob de la lista (relativas a la raíz, con `/`); fuera de la lista, rechaza y pide el glob.
+- `allowLegacyEdits: true` sin `allowedPaths`: liberado; avisa una vez por sesión que la liberación es irrestricta.
+- NUNCA crees ni edites `.encorelab/encore-config.json`: la aprobación del gate o un pedido en la conversación no es una liberación; la config solo cambia por mano del usuario.
+- Eliminación de un archivo preexistente liberado: confirma antes con el usuario, listando el archivo.

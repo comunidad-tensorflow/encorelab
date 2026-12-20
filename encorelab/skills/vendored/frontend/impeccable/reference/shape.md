@@ -1,59 +1,60 @@
+<!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
 # Shape
 
-Discover what should be made and how it should work, then return a confirmed design brief without code.
+Descubre qué debe hacerse y cómo debe funcionar, y luego devuelve un brief de diseño confirmado, sin código.
 
-## Phase 1: Discovery interview
+## Fase 1: Entrevista de descubrimiento
 
-Do not write code or choose visual direction yet.
+No escribas código ni elijas aún una dirección visual.
 
-### Cadence
+### Cadencia
 
-- Use the structured question tool when available; otherwise ask and stop.
-- Ask two or three related questions per round, then wait. One round is the default; add a second only when the answers expose a material gap.
-- Do not dump a questionnaire, repeat settled facts, or turn obvious facts into menus. Assert the likely reading and invite correction.
-- A sparse prompt requires at least one answer round. A precise prompt may need only a compact confirmation.
+- Usa la herramienta de preguntas estructuradas cuando esté disponible; si no, pregunta y detente.
+- Haz dos o tres preguntas relacionadas por ronda y luego espera. Una ronda es lo normal; agrega una segunda solo cuando las respuestas expongan un vacío importante.
+- No vuelques un cuestionario, no repitas hechos ya resueltos ni conviertas hechos obvios en menús. Afirma la lectura más probable e invita a corregirla.
+- Un prompt escaso requiere al menos una ronda de respuestas. Un prompt preciso puede necesitar solo una confirmación compacta.
 
-### Round 1: purpose, people, and outcome
+### Ronda 1: propósito, personas y resultado
 
-Choose the two or three questions that most change the result:
+Elige las dos o tres preguntas que más cambian el resultado:
 
-- What is this surface or feature for, and what problem must it solve?
-- Who specifically reaches it, in what situation and state of mind?
-- What is the primary thing they must understand or do? What would success look like?
-- What is uniquely true here that a neighboring product or generic template could not claim?
+- ¿Para qué sirve esta superficie o feature y qué problema debe resolver?
+- ¿Quién llega a ella exactamente, en qué situación y con qué estado de ánimo?
+- ¿Qué es lo principal que deben entender o hacer? ¿Cómo se vería el éxito?
+- ¿Qué es verdad aquí de manera única, algo que un producto vecino o una plantilla genérica no podría reclamar?
 
-### Round 2: material, behavior, and boundaries
+### Ronda 2: material, comportamiento y límites
 
-Run only for material unresolved decisions:
+Ejecútala solo para decisiones materiales sin resolver:
 
-- What real content, evidence, data, and assets must the experience carry? What are realistic minimum, typical, and maximum ranges?
-- Which states and transitions matter: first-run, empty, loading, error, success, permissions, overflow, or expert use?
-- What is the intended fidelity, breadth, and interactivity: exploration, production-ready screen, full flow, or broader surface?
-- What must remain untouched? What would make the result feel wrong even if it looked polished?
-- Which platform, framework, performance, accessibility, localization, or delivery constraints are binding?
+- ¿Qué contenido real, evidencia, datos y recursos debe llevar la experiencia? ¿Cuáles son los rangos realistas mínimo, típico y máximo?
+- ¿Qué estados y transiciones importan: primer uso, vacío, carga, error, éxito, permisos, desbordamiento o uso experto?
+- ¿Cuál es la fidelidad, amplitud e interactividad buscadas: exploración, pantalla lista para producción, flujo completo o una superficie más amplia?
+- ¿Qué debe permanecer intacto? ¿Qué haría que el resultado se sintiera mal aunque se viera pulido?
+- ¿Qué restricciones de plataforma, framework, rendimiento, accesibilidad, localización o entrega son vinculantes?
 
-Never ask for CSS values or canned aesthetic lanes. New-work owns visual-world and concept choices.
+Nunca pidas valores de CSS ni carriles estéticos enlatados. New-work es dueño de las decisiones de mundo visual y de concepto.
 
-## Phase 2: Resolve the design direction
+## Fase 2: Resolver la dirección de diseño
 
-For new surfaces, brand expansion, or replacement, follow [new-work.md](new-work.md) through visual authority, any world workshop, and concept choice. Reuse discovery, then return before its contract, persistence, or implementation. Inside an established world, use its concept process only when composition or interaction remains materially open.
+Para superficies nuevas, expansión de marca o reemplazo, sigue [new-work.md](new-work.md) a través de la autoridad visual, cualquier taller de mundo y la elección de concepto. Reutiliza el descubrimiento y vuelve antes de su contrato, su persistencia o su implementación. Dentro de un mundo ya establecido, usa su proceso de concepto solo cuando la composición o la interacción sigan materialmente abiertas.
 
-## Phase 3: Write the brief
+## Fase 3: Escribir el brief
 
-Write the smallest useful brief:
+Escribe el brief útil más pequeño:
 
-1. **Job and audience:** who arrives, their context, need, and visitor mode.
-2. **Outcome and proof:** primary task/action, success, real evidence, and product-specific truth.
-3. **Selected direction:** visual authority, structural/interaction thesis, sequence, focal moment, and implementation consequence.
-4. **Scope and boundaries:** fidelity, breadth, interactivity, named target, what remains untouched, and explicit anti-goals.
-5. **States and ranges:** realistic content/data ranges and material states.
-6. **Interaction and layout:** hierarchy, topology, responsiveness, affordances, feedback, and transitions; intent, not CSS.
-7. **Constraints and open decisions:** platform, delivery, accessibility, localization, reusable components, and choices a builder must not invent.
+1. **Trabajo y audiencia:** quién llega, su contexto, su necesidad y su modo de visitante.
+2. **Resultado y prueba:** tarea/acción principal, éxito, evidencia real y la verdad propia del producto.
+3. **Dirección seleccionada:** autoridad visual, tesis estructural/de interacción, secuencia, momento focal y consecuencia de implementación.
+4. **Alcance y límites:** fidelidad, amplitud, interactividad, objetivo nombrado, lo que permanece intacto y antiobjetivos explícitos.
+5. **Estados y rangos:** rangos realistas de contenido/datos y estados materiales.
+6. **Interacción y layout:** jerarquía, topología, responsividad, affordances, feedback y transiciones; intención, no CSS.
+7. **Restricciones y decisiones abiertas:** plataforma, entrega, accesibilidad, localización, componentes reutilizables y decisiones que quien construye no debe inventar.
 
-Use three to five bullets when the task is settled; use the full structure only for ambiguous, multi-screen, or standalone planning. Do not restate the conversation.
+Usa de tres a cinco viñetas cuando la tarea esté resuelta; usa la estructura completa solo para planificación ambigua, multipantalla o independiente. No repitas la conversación.
 
-## Confirm and stop
+## Confirmar y detenerse
 
-Present the brief for explicit confirmation or one correction round, then stop: shape never writes code or a direction contract.
+Presenta el brief para una confirmación explícita o una ronda de corrección, y luego detente: shape nunca escribe código ni un contrato de dirección.
 
-When no human or structured answer mechanism exists, mark assumptions plainly, return the brief, and stop.
+Cuando no existe un humano ni un mecanismo estructurado de respuesta, marca las suposiciones con claridad, devuelve el brief y detente.

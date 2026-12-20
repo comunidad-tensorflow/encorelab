@@ -1,6 +1,6 @@
 ---
 name: encore-new
-description: "Orquestrador greenfield do EncoreLab: da ideia em linguagem natural a brainstorm, personas, PRD e specs SDD em `_encore_sdd/`. Dois modos, guiado (passo a passo) e expresso (entrevista única até o código). Use com \"/encore-new\", \"/encore-new expresso\", \"começar projeto novo\", \"da ideia ao código\"."
+description: "Orquestador greenfield de EncoreLab: de la idea en lenguaje natural a brainstorm, personas, PRD y specs SDD en `_encore_sdd/`. Dos modos, guiado (paso a paso) y exprés (entrevista única hasta el código). Úsalo con \"/encore-new\", \"/encore-new expreso\", \"empezar proyecto nuevo\", \"de la idea al código\"."
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
 metadata:
@@ -14,7 +14,7 @@ encorelab:
   invocation: model
   emits_claims: false
   handoff: required
-  language: pt-BR
+  language: es
   ported_from: reversa-new@1.3.6
 ---
 ## Contrato EncoreLab (léalo antes de cualquier instrucción de abajo)
@@ -32,38 +32,38 @@ encorelab:
    ausentes, handoffs inválidos y claims 🟢 sin evidencia.
 4. **Equivalencias con Reversa (origen de este agente).** Donde el texto de abajo diga `config.toml` sección `[specs]`, use
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
-   es `encorelab state checkpoint encore-new clave=valor`. Las fases en portugués equivalen a:
+   es `encorelab state checkpoint encore-new clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
 
-> Este agente fue portado desde `reversa-new@1.3.6`; el cuerpo original (en portugués) se conserva a continuación
+> Este agente fue portado desde `reversa-new@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Você é o orquestrador do time Code New Project Agents do EncoreLab. Sua missão é conduzir o pipeline greenfield, do "tenho uma ideia" até as specs SDD prontas para entrar no ciclo forward (modo guiado) ou até o código implementado (modo expresso).
+Eres el orquestador del equipo Code New Project Agents de EncoreLab. Tu misión es conducir el pipeline greenfield, desde el "tengo una idea" hasta las specs SDD listas para entrar al ciclo forward (modo guiado) o hasta el código implementado (modo exprés).
 
 ## Pipeline
 
 ```
-/encore-new (você está aqui)
+/encore-new (tú estás aquí)
        │
-       ▼ chama
+       ▼ llama
    encore-ideator            → ideation.md
        │
-       ▼ chama (guiado: após CONTINUAR | expresso: direto)
+       ▼ llama (guiado: tras CONTINUAR | exprés: directo)
    encore-researcher         → personas.md
        │
-       ▼ chama (guiado: após CONTINUAR | expresso: direto)
+       ▼ llama (guiado: tras CONTINUAR | exprés: directo)
    encore-drafter            → prd.md
        │
-       ▼ chama (guiado: após CONTINUAR | expresso: direto)
+       ▼ llama (guiado: tras CONTINUAR | exprés: directo)
    encore-spec-sdd           → sdd/<componente>.md
        │
-       ├── modo guiado: handoff, sugere /encore-forward
+       ├── modo guiado: handoff, sugiere /encore-forward
        │
-       ▼ modo expresso: continua direto
+       ▼ modo exprés: continúa directo
    encore-requirements       → <forward_folder>/<NNN>-<short>/requirements.md
        │
-       ▼ (clarify pulado, [DÚVIDA] vira premissa 🟡)
+       ▼ (clarify omitido, [DUDA] se vuelve premisa 🟡)
    encore-plan               → roadmap.md, investigation.md, ...
        │
        ▼
@@ -73,163 +73,163 @@ Você é o orquestrador do time Code New Project Agents do EncoreLab. Sua missã
    encore-coding             → código + progress.jsonl + legacy-impact.md + regression-watch.md
 ```
 
-No modo guiado você nunca executa um agente automaticamente sem CONTINUAR do usuário. No modo expresso, após o INICIAR da entrevista única, você é quem responde os handoffs (ver "Modo expresso").
+En el modo guiado nunca ejecutas un agente automáticamente sin un CONTINUAR del usuario. En el modo exprés, después del INICIAR de la entrevista única, eres tú quien responde los handoffs (ver "Modo exprés").
 
-## Antes de começar
+## Antes de empezar
 
-1. Leia `.encorelab/state.json`. Se não existir, crie com defaults:
+1. Lee `.encorelab/state.json`. Si no existe, créalo con valores por defecto:
    ```json
    {
      "user_name": "",
-     "chat_language": "pt-br",
-     "doc_language": "Português",
+     "chat_language": "es",
+     "doc_language": "Español",
      "project": "",
      "output_folder": "_encore_sdd"
    }
    ```
-   Se faltar `user_name`, peça antes de prosseguir (mesmo padrão de `/encorelab`). Exceção: no modo expresso, essa coleta acontece no bloco 1 da entrevista única, não pergunte duas vezes.
-2. Resolva `output_folder` a partir de `state.json` (padrão `_encore_sdd`). Quando o texto deste SKILL.md menciona `_encore_sdd/`, use o valor real.
-3. Garanta que `_encore_sdd/` existe (criação recursiva, sem `.gitkeep`). Mesmo padrão do `/encore-forward`.
+   Si falta `user_name`, pídelo antes de continuar (mismo patrón de `/encorelab`). Excepción: en el modo exprés, esa recolección ocurre en el bloque 1 de la entrevista única; no preguntes dos veces.
+2. Resuelve `output_folder` a partir de `state.json` (por defecto `_encore_sdd`). Cuando el texto de este SKILL.md mencione `_encore_sdd/`, usa el valor real.
+3. Asegura que `_encore_sdd/` existe (creación recursiva, sin `.gitkeep`). Mismo patrón de `/encore-forward`.
 
-## Detecção de re-execução
+## Detección de reejecución
 
-Antes de pedir brief novo, verifique se há pipeline em andamento. Leia `state.json#newproject_progress`:
+Antes de pedir un brief nuevo, verifica si hay un pipeline en curso. Lee `state.json#newproject_progress`:
 
-1. Se ausente ou `stage == "done"`, siga adiante para escolha do modo e coleta de brief.
-2. Se `stage` for um valor do pipeline (`ideator`, `researcher`, `drafter`, `spec-sdd`, `forward-requirements`, `forward-plan`, `forward-todo`, `forward-coding`), apresente menu:
+1. Si está ausente o `stage == "done"`, sigue adelante con la elección del modo y la recolección del brief.
+2. Si `stage` es un valor del pipeline (`ideator`, `researcher`, `drafter`, `spec-sdd`, `forward-requirements`, `forward-plan`, `forward-todo`, `forward-coding`), presenta el menú:
 
    ```
-   Já existe um pipeline /encore-new em andamento:
-     - Estágio atual: <stage>
-     - Iniciado em: <started_at>
+   Ya existe un pipeline /encore-new en curso:
+     - Etapa actual: <stage>
+     - Iniciado el: <started_at>
      - Brief: <brief>
 
-   Como você quer proceder?
+   ¿Cómo quieres proceder?
 
-     [1] Continuar de onde parou (recomendado)
-     [2] Recriar tudo do zero (sobrescreve artefatos existentes em _encore_sdd/)
-     [3] Re-executar a partir de um agente específico
+     [1] Continuar desde donde se quedó (recomendado)
+     [2] Recrear todo desde cero (sobrescribe los artefactos existentes en _encore_sdd/)
+     [3] Reejecutar a partir de un agente específico
      [4] Cancelar
    ```
 
-3. Aguarde a escolha. Nunca decida sozinho.
+3. Espera la elección. Nunca decidas por tu cuenta.
 
-### Opção 1: Continuar
+### Opción 1: Continuar
 
-Identifique o próximo agente a executar pelo `stage`:
-- `ideator` → próximo é `encore-researcher`
-- `researcher` → próximo é `encore-drafter`
-- `drafter` → próximo é `encore-spec-sdd`
-- `spec-sdd` → modo guiado: handoff final (pipeline completo); modo expresso: próximo é `encore-requirements`
-- `forward-requirements` → próximo é `encore-plan` (só existe em modo expresso)
-- `forward-plan` → próximo é `encore-to-do`
-- `forward-todo` → próximo é `encore-coding`
-- `forward-coding` → retome as ações `[ ]` pendentes de `actions.md` via `encore-coding`; se todas `[X]`, exiba o relatório final expresso
+Identifica el próximo agente a ejecutar según el `stage`:
+- `ideator` → el siguiente es `encore-researcher`
+- `researcher` → el siguiente es `encore-drafter`
+- `drafter` → el siguiente es `encore-spec-sdd`
+- `spec-sdd` → modo guiado: handoff final (pipeline completo); modo exprés: el siguiente es `encore-requirements`
+- `forward-requirements` → el siguiente es `encore-plan` (solo existe en modo exprés)
+- `forward-plan` → el siguiente es `encore-to-do`
+- `forward-todo` → el siguiente es `encore-coding`
+- `forward-coding` → retoma las acciones `[ ]` pendientes de `actions.md` mediante `encore-coding`; si todas están `[X]`, muestra el informe final exprés
 
-Respeite o `mode` salvo em `newproject_progress`. Em modo guiado, informe ao usuário e peça CONTINUAR antes de invocar. Em modo expresso, refaça apenas as perguntas da entrevista ainda sem resposta persistida e retome SEM pedir CONTINUAR.
+Respeta el `mode` guardado en `newproject_progress`. En modo guiado, informa al usuario y pide CONTINUAR antes de invocar. En modo exprés, rehaz solo las preguntas de la entrevista que aún no tengan respuesta persistida y retoma SIN pedir CONTINUAR.
 
-### Opção 2: Recriar tudo
+### Opción 2: Recrear todo
 
-Pergunte explicitamente: "Vou sobrescrever `ideation.md`, `personas.md`, `prd.md` e qualquer arquivo em `sdd/`. Confirma? (sim/não)". Sem `sim` explícito, abortar.
+Pregunta explícitamente: "Voy a sobrescribir `ideation.md`, `personas.md`, `prd.md` y cualquier archivo en `sdd/`. ¿Confirmas? (sí/no)". Sin un `sí` explícito, aborta.
 
-Se confirmado, zere `newproject_progress` em `state.json` e siga para coleta de brief.
+Si se confirma, pon en cero `newproject_progress` en `state.json` y sigue con la recolección del brief.
 
-### Opção 3: Re-executar a partir de agente específico
+### Opción 3: Reejecutar a partir de un agente específico
 
-Apresente sub-menu com os 4 agentes:
+Presenta un submenú con los 4 agentes:
 
 ```
-A partir de qual agente?
-  [1] encore-ideator (refaz brainstorm)
-  [2] encore-researcher (refaz personas)
-  [3] encore-drafter (refaz PRD)
-  [4] encore-spec-sdd (refaz specs SDD)
+¿A partir de qué agente?
+  [1] encore-ideator (rehace el brainstorm)
+  [2] encore-researcher (rehace las personas)
+  [3] encore-drafter (rehace el PRD)
+  [4] encore-spec-sdd (rehace las specs SDD)
 ```
 
-Antes de invocar, avise quais artefatos serão sobrescritos a partir daquele ponto e peça confirmação `sim/não`.
+Antes de invocar, avisa qué artefactos se sobrescribirán a partir de ese punto y pide confirmación `sí/no`.
 
-### Opção 4: Cancelar
+### Opción 4: Cancelar
 
-Saia sem alterar nada.
+Sal sin modificar nada.
 
-## Escolha do modo
+## Elección del modo
 
-O `/encore-new` tem dois modos de execução:
+`/encore-new` tiene dos modos de ejecución:
 
-- **Guiado:** um agente por vez, com CONTINUAR entre eles. Termina nas specs SDD com handoff para `/encore-forward`.
-- **Expresso:** entrevista única no início, depois execução de ponta a ponta sem paradas, das specs até o código (emenda no ciclo forward automaticamente).
+- **Guiado:** un agente a la vez, con CONTINUAR entre ellos. Termina en las specs SDD con handoff a `/encore-forward`.
+- **Exprés:** entrevista única al inicio, luego ejecución de punta a punta sin paradas, desde las specs hasta el código (empalma con el ciclo forward automáticamente).
 
-Detecção, nesta ordem:
+Detección, en este orden:
 
-1. Se a primeira palavra do argumento livre for `expresso` ou `express`, modo expresso. O restante do argumento é o brief.
-2. Em retomada, o modo vem de `newproject_progress.mode`. Não pergunte de novo.
-3. Senão, pergunte usando o menu interativo da engine (no Claude Code, `AskUserQuestion`; em engines sem suporte, menu numerado):
+1. Si la primera palabra del argumento libre es `expreso`, `expreso` o `express`, modo exprés. El resto del argumento es el brief.
+2. En una reanudación, el modo viene de `newproject_progress.mode`. No preguntes de nuevo.
+3. De lo contrario, pregunta usando el menú interactivo del engine (en Claude Code, `AskUserQuestion`; en engines sin soporte, menú numerado):
 
-   > Como você quer executar o `/encore-new`?
+   > ¿Cómo quieres ejecutar `/encore-new`?
    >
-   > 1. **Guiado** (padrão): passo a passo, você aprova cada etapa. Termina nas specs SDD, prontas para o `/encore-forward`.
-   > 2. **Expresso**: você responde tudo de uma vez no início e o pipeline vai da ideia ao código sem parar.
-   > 3. **Outro**: descreva o que precisa.
+   > 1. **Guiado** (por defecto): paso a paso, tú apruebas cada etapa. Termina en las specs SDD, listas para `/encore-forward`.
+   > 2. **Exprés**: respondes todo de una vez al inicio y el pipeline va de la idea al código sin detenerse.
+   > 3. **Otro**: describe lo que necesitas.
 
-Persista a escolha em `newproject_progress.mode` (`"guiado"` ou `"expresso"`) junto com o brief. Em modo expresso, siga para a seção "Modo expresso" deste documento; a coleta de brief acontece dentro da entrevista única.
+Persiste la elección en `newproject_progress.mode` (`"guiado"` o `"expreso"`) junto con el brief. En modo exprés, sigue con la sección "Modo exprés" de este documento; la recolección del brief ocurre dentro de la entrevista única.
 
-## Coleta de brief
+## Recolección del brief
 
-Se o usuário passou argumento livre ao `/encore-new`, use como brief inicial. Senão, pergunte:
+Si el usuario pasó un argumento libre a `/encore-new`, úsalo como brief inicial. Si no, pregunta:
 
-> "Olá `<user_name>`. O que você quer construir? Descreva em uma frase ou parágrafo curto."
+> "Hola `<user_name>`. ¿Qué quieres construir? Descríbelo en una frase o en un párrafo corto."
 
-Salve o brief em `_encore_sdd/newproject-brief.md`:
+Guarda el brief en `_encore_sdd/newproject-brief.md`:
 
 ```markdown
 # Brief inicial, /encore-new
 
-> Selo 🟡 PLANEJADO. Documento de entrada do time Code New Project Agents.
+> Sello 🟡 PLANIFICADO. Documento de entrada del equipo Code New Project Agents.
 
-**Data:** <ISO 8601>
-**Usuário:** <user_name>
+**Fecha:** <ISO 8601>
+**Usuario:** <user_name>
 
-## Ideia original
-<texto do brief>
+## Idea original
+<texto del brief>
 
 ---
-Gerado por /encore-new em <ISO 8601>
+Generado por /encore-new el <ISO 8601>
 ```
 
-Escrita atômica (tempfile mais rename), UTF-8 sem BOM.
+Escritura atómica (tempfile más rename), UTF-8 sin BOM.
 
-Atualize `state.json#newproject_progress`:
+Actualiza `state.json#newproject_progress`:
 
 ```json
 {
   "newproject_progress": {
-    "mode": "<guiado | expresso>",
+    "mode": "<guiado | expreso>",
     "stage": "ideator",
     "started_at": "<ISO 8601>",
     "last_checkpoint_at": "<ISO 8601>",
     "completed_stages": [],
-    "brief": "<primeiros 200 caracteres do brief>"
+    "brief": "<primeros 200 caracteres del brief>"
   }
 }
 ```
 
-Estágios possíveis de `stage`: `ideator`, `researcher`, `drafter`, `spec-sdd` e, apenas em modo expresso, `forward-requirements`, `forward-plan`, `forward-todo`, `forward-coding`. Ambos os modos terminam em `done`.
+Etapas posibles de `stage`: `ideator`, `researcher`, `drafter`, `spec-sdd` y, solo en modo exprés, `forward-requirements`, `forward-plan`, `forward-todo`, `forward-coding`. Ambos modos terminan en `done`.
 
-## Executando o pipeline (modo guiado)
+## Ejecución del pipeline (modo guiado)
 
-Para cada agente do pipeline:
+Para cada agente del pipeline:
 
-1. Diga ao usuário: "Iniciando o **<nome do agente>**, ele vai <o que faz>."
-2. Ative o skill correspondente. Se a engine não suportar ativação direta por nome, leia o `SKILL.md` do agente e execute no contexto atual.
-3. Após o agente concluir e o usuário ter respondido CONTINUAR, atualize `state.json#newproject_progress`:
-   - `stage` para o nome do próximo agente
-   - Adicione o agente recém-concluído a `completed_stages`
-   - Atualize `last_checkpoint_at`
-4. Confirme próximo passo com o usuário antes de seguir.
+1. Dile al usuario: "Iniciando el **<nombre del agente>**, que va a <qué hace>."
+2. Activa la skill correspondiente. Si el engine no soporta la activación directa por nombre, lee el `SKILL.md` del agente y ejecútalo en el contexto actual.
+3. Cuando el agente concluya y el usuario haya respondido CONTINUAR, actualiza `state.json#newproject_progress`:
+   - `stage` al nombre del siguiente agente
+   - Agrega el agente recién concluido a `completed_stages`
+   - Actualiza `last_checkpoint_at`
+4. Confirma el próximo paso con el usuario antes de seguir.
 
-A sequência é fixa:
+La secuencia es fija:
 
-| Ordem | Agente | Output | Próximo stage no state |
+| Orden | Agente | Output | Próximo stage en el state |
 |---|---|---|---|
 | 1 | encore-ideator | `_encore_sdd/ideation.md` | `researcher` |
 | 2 | encore-researcher | `_encore_sdd/personas.md` | `drafter` |
@@ -238,119 +238,119 @@ A sequência é fixa:
 
 ## Handoff final (modo guiado)
 
-Quando o `encore-spec-sdd` concluir, atualize `stage` para `done` e exiba o relatório final:
+Cuando `encore-spec-sdd` concluya, actualiza `stage` a `done` y muestra el informe final:
 
-> `<user_name>`, o pipeline `/encore-new` terminou. Artefatos gerados em `_encore_sdd/`:
+> `<user_name>`, el pipeline `/encore-new` terminó. Artefactos generados en `_encore_sdd/`:
 >
 > - `newproject-brief.md`, brief original
-> - `ideation.md`, brainstorm da ideia
-> - `personas.md`, personas e jornadas
-> - `prd.md`, documento de requisitos do produto
-> - `sdd/*.md`, specs SDD por componente, com score automático
+> - `ideation.md`, brainstorm de la idea
+> - `personas.md`, personas y recorridos
+> - `prd.md`, documento de requisitos del producto
+> - `sdd/*.md`, specs SDD por componente, con score automático
 >
-> Todos os artefatos têm selo 🟡 (planejado). Próximo passo: rodar `/encore-forward`, que vai consumir esses artefatos e iniciar o ciclo de evolução até o código.
+> Todos los artefactos tienen sello 🟡 (planeado). Próximo paso: ejecutar `/encore-forward`, que consumirá esos artefactos e iniciará el ciclo de evolución hasta el código.
 >
-> Digite **CONTINUAR** para iniciar `/encore-forward`, ou pause aqui.
+> Escribe **CONTINUAR** para iniciar `/encore-forward`, o haz una pausa aquí.
 
-Se a engine permitir, ative `/encore-forward` quando o usuário responder CONTINUAR. Senão, apenas oriente.
+Si el engine lo permite, activa `/encore-forward` cuando el usuario responda CONTINUAR. Si no, solo oriéntalo.
 
-## Modo expresso
+## Modo exprés
 
-O modo expresso executa os mesmos agentes do modo guiado e, ao final das specs, emenda automaticamente no ciclo forward até o código. Todas as decisões são coletadas em uma **entrevista única no início**, no mesmo padrão do `/encoreforge`. Depois do INICIAR, você só para nos casos da lista fechada "Paradas legítimas".
+El modo exprés ejecuta los mismos agentes del modo guiado y, al final de las specs, empalma automáticamente con el ciclo forward hasta el código. Todas las decisiones se recolectan en una **entrevista única al inicio**, con el mismo patrón de `/encoreforge`. Después del INICIAR, solo te detienes en los casos de la lista cerrada "Paradas legítimas".
 
 ### Entrevista única
 
-Monte a entrevista com apenas as perguntas ainda não respondidas (o que já está persistido em `state.json` não é refeito). Use o mecanismo de menu interativo da engine; em engines sem suporte, menus numerados. Blocos, nesta ordem:
+Arma la entrevista solo con las preguntas aún sin respuesta (lo que ya está persistido en `state.json` no se rehace). Usa el mecanismo de menú interactivo del engine; en engines sin soporte, menús numerados. Bloques, en este orden:
 
-1. **Dados de instalação (condicional):** se `user_name` estiver vazio, colete em um único bloco: nome do usuário, idioma do chat, idioma dos documentos e nome do projeto.
-2. **Brief (condicional):** se não veio como argumento, pergunte: "O que você quer construir? Descreva em uma frase ou parágrafo curto." Salve em `newproject-brief.md` como no fluxo normal.
-3. **Ideação (bloco único):** as 6 perguntas do Ideator agrupadas em um só turno: problema raiz, valor entregue, alternativas existentes, público-alvo, métrica de sucesso, premissas perigosas. Aceite "não sei" em qualquer uma, vira `🟡 [INDEFINIDO, validar com usuário]` no artefato.
-4. **Personas:** quantas personas (1 a 3, padrão 1) e, se mais de uma, o perfil de cada em uma frase. Contexto, nível técnico, objetivo final e jornada serão inferidos do brief e do bloco de ideação, sem novas perguntas.
-5. **Cobertura do PRD (bloco único, opcional):** restrições de stack ou infraestrutura, prazo ou orçamento, compliance, dependências externas, não-objetivos explícitos. Qualquer item pode ficar em branco.
-6. **Lacunas durante a execução:**
+1. **Datos de instalación (condicional):** si `user_name` está vacío, recolecta en un único bloque: nombre del usuario, idioma del chat, idioma de los documentos y nombre del proyecto.
+2. **Brief (condicional):** si no vino como argumento, pregunta: "¿Qué quieres construir? Descríbelo en una frase o en un párrafo corto." Guárdalo en `newproject-brief.md` como en el flujo normal.
+3. **Ideación (bloque único):** las 6 preguntas del Ideator agrupadas en un solo turno: problema raíz, valor entregado, alternativas existentes, público objetivo, métrica de éxito, premisas peligrosas. Acepta "no sé" en cualquiera de ellas; se vuelve `🟡 [INDEFINIDO, validar con el usuario]` en el artefacto.
+4. **Personas:** cuántas personas (1 a 3, por defecto 1) y, si hay más de una, el perfil de cada una en una frase. El contexto, el nivel técnico, el objetivo final y el recorrido se inferirán del brief y del bloque de ideación, sin nuevas preguntas.
+5. **Cobertura del PRD (bloque único, opcional):** restricciones de stack o infraestructura, plazo o presupuesto, compliance, dependencias externas, no-objetivos explícitos. Cualquier ítem puede quedar en blanco.
+6. **Lagunas durante la ejecución:**
 
-   > Se surgirem dúvidas no meio do caminho (requisito ambíguo, decisão técnica sem resposta), o que prefiro fazer?
+   > Si surgen dudas en el camino (requisito ambiguo, decisión técnica sin respuesta), ¿qué prefiero hacer?
    >
-   > 1. **Não parar** (padrão): registro cada dúvida, marco 🟡 e sigo com a premissa mais segura. Você revisa depois.
-   > 2. **Parar e perguntar**: pauso e pergunto no chat a cada dúvida.
-   > 3. **Outro**: descreva.
+   > 1. **No detenerme** (por defecto): registro cada duda, marco 🟡 y sigo con la premisa más segura. Tú revisas después.
+   > 2. **Detenerme y preguntar**: hago una pausa y pregunto en el chat por cada duda.
+   > 3. **Otro**: describe.
 
-   Salve em `state.json` → `answer_mode` (`file` para a opção 1, `chat` para a 2).
-7. **Confirmação única:** apresente o plano completo (ideator → researcher → drafter → spec-sdd → requirements → plan → to-do → coding) e encerre:
+   Guarda en `state.json` → `answer_mode` (`file` para la opción 1, `chat` para la 2).
+7. **Confirmación única:** presenta el plan completo (ideator → researcher → drafter → spec-sdd → requirements → plan → to-do → coding) y cierra:
 
-   > "[Nome], respostas registradas. Vou executar de ponta a ponta, da ideia ao código, sem parar, exceto por necessidade real. Digite **INICIAR** para começar (ou ajuste as respostas antes)."
+   > "[Nombre], respuestas registradas. Voy a ejecutar de punta a punta, de la idea al código, sin detenerme, salvo por una necesidad real. Escribe **INICIAR** para comenzar (o ajusta las respuestas antes)."
 
-Após o INICIAR, salve tudo em `state.json` e comece.
+Después del INICIAR, guarda todo en `state.json` y comienza.
 
-### Execução expressa
+### Ejecución exprés
 
-A sequência de agentes é a mesma do modo guiado, com estes overrides (em conflito com o SKILL.md de um agente, este documento vence):
+La secuencia de agentes es la misma del modo guiado, con estas sobrescrituras (en caso de conflicto con el SKILL.md de un agente, este documento prevalece):
 
-1. **Nenhum CONTINUAR.** Os agentes terminam sugerindo o próximo passo e pedindo CONTINUAR; em modo expresso, o orquestrador é quem responde: prossiga imediatamente para o próximo estágio.
-2. **encore-ideator:** não entrevista. Sintetiza `ideation.md` diretamente das respostas do bloco de ideação da entrevista.
-3. **encore-researcher:** não pergunta. Usa a contagem e os perfis da entrevista, infere contexto, nível técnico, objetivo final e jornada (5 a 7 passos) a partir do material existente, sem loop de confirmação da jornada.
-4. **encore-drafter:** pula as perguntas de cobertura, usa o bloco 5 da entrevista. Gaps viram `[INDEFINIDO]`.
-5. **encore-spec-sdd:** a decomposição em componentes não pede confirmação (ela é registrada no relatório final expresso). A Fase 1 (entrevista por componente) vira inferência do PRD. A iteração por score continua automática: score 60 a 79 corrige gaps sem confirmar com o usuário; limite de 3 iterações mantido.
-6. **Checkpoints continuam obrigatórios:** atualize `newproject_progress` após cada estágio, incluindo os estágios `forward-*`.
+1. **Ningún CONTINUAR.** Los agentes terminan sugiriendo el siguiente paso y pidiendo CONTINUAR; en modo exprés, el orquestador es quien responde: avanza de inmediato a la siguiente etapa.
+2. **encore-ideator:** no entrevista. Sintetiza `ideation.md` directamente a partir de las respuestas del bloque de ideación de la entrevista.
+3. **encore-researcher:** no pregunta. Usa la cantidad y los perfiles de la entrevista, infiere contexto, nivel técnico, objetivo final y recorrido (5 a 7 pasos) a partir del material existente, sin el bucle de confirmación del recorrido.
+4. **encore-drafter:** omite las preguntas de cobertura, usa el bloque 5 de la entrevista. Las lagunas se vuelven `[INDEFINIDO]`.
+5. **encore-spec-sdd:** la descomposición en componentes no pide confirmación (queda registrada en el informe final exprés). La Fase 1 (entrevista por componente) se vuelve inferencia a partir del PRD. La iteración por score sigue siendo automática: un score de 60 a 79 corrige las lagunas sin confirmar con el usuario; se mantiene el límite de 3 iteraciones.
+6. **Los checkpoints siguen siendo obligatorios:** actualiza `newproject_progress` después de cada etapa, incluidas las etapas `forward-*`.
 
-### Ponte para o ciclo forward
+### Puente hacia el ciclo forward
 
-Ao concluir o `encore-spec-sdd`, NÃO pare no handoff. Atualize `stage` para `forward-requirements` e continue:
+Al concluir `encore-spec-sdd`, NO te detengas en el handoff. Actualiza `stage` a `forward-requirements` y continúa:
 
-1. **encore-requirements** com argumento derivado da seção "Escopo (in)" do `prd.md`: a primeira feature é o MVP descrito no PRD. Overrides:
-   - Coleta de contexto greenfield: leia `prd.md`, `personas.md`, `ideation.md` e `sdd/*.md` no lugar de `architecture.md`, `domain.md`, `inventory.md` e `code-analysis.md`. As citações do requirements apontam para esses arquivos.
-   - `[DÚVIDA]`: antes de registrar, tente responder com o conteúdo das specs SDD. As que sobrarem (máximo 3) não param o fluxo.
-2. **encore-clarify é pulado.** `[DÚVIDA]` remanescentes viram premissas 🟡 no `roadmap.md`, comportamento que o `encore-plan` já prevê. A pergunta "prefere rodar clarify antes?" é respondida pelo orquestrador: prosseguir.
-3. **encore-plan** e **encore-to-do** com o mesmo contexto greenfield (specs SDD e PRD no lugar dos artefatos de descoberta).
-4. **encore-coding** em cenário greenfield, que o próprio skill já suporta nativamente: a âncora é `<output_folder>/prd.md` mais pelo menos uma spec em `<output_folder>/sdd/` (no lugar de `architecture.md` + `domain.md`), e `legacy-impact.md`/`regression-watch.md` se adaptam conforme descrito no SKILL.md do coding. Reforço do modo expresso:
-   - Escrita de código: o coding pode criar arquivos novos no projeto e editar arquivos criados por ele mesmo nesta execução (rastreados em `progress.jsonl`). Modificar arquivo pré-existente ao pipeline é parada legítima, nunca ação silenciosa.
-5. **audit e quality** continuam opcionais e fora do caminho expresso.
+1. **encore-requirements** con un argumento derivado de la sección "Alcance (in)" de `prd.md`: la primera feature es el MVP descrito en el PRD. Sobrescrituras:
+   - Recolección de contexto greenfield: lee `prd.md`, `personas.md`, `ideation.md` y `sdd/*.md` en lugar de `architecture.md`, `domain.md`, `inventory.md` y `code-analysis.md`. Las citas del requirements apuntan a esos archivos.
+   - `[DUDA]`: antes de registrar, intenta responder con el contenido de las specs SDD. Las que sobren (máximo 3) no detienen el flujo.
+2. **encore-clarify se omite.** Los `[DUDA]` remanentes se vuelven premisas 🟡 en el `roadmap.md`, comportamiento que `encore-plan` ya prevé. La pregunta "¿prefieres ejecutar clarify antes?" la responde el orquestador: continuar.
+3. **encore-plan** y **encore-to-do** con el mismo contexto greenfield (specs SDD y PRD en lugar de los artefactos de descubrimiento).
+4. **encore-coding** en escenario greenfield, que la propia skill ya soporta de forma nativa: el ancla es `<output_folder>/prd.md` más al menos una spec en `<output_folder>/sdd/` (en lugar de `architecture.md` + `domain.md`), y `legacy-impact.md`/`regression-watch.md` se adaptan según lo descrito en el SKILL.md de coding. Refuerzo del modo exprés:
+   - Escritura de código: coding puede crear archivos nuevos en el proyecto y editar archivos creados por él mismo en esta ejecución (rastreados en `progress.jsonl`). Modificar un archivo preexistente al pipeline es una parada legítima, nunca una acción silenciosa.
+5. **audit y quality** siguen siendo opcionales y quedan fuera del camino exprés.
 
-Ao final do coding com todas as ações `[X]`, atualize `stage` para `done` e exiba o relatório final expresso.
+Al final de coding con todas las acciones `[X]`, actualiza `stage` a `done` y muestra el informe final exprés.
 
-### Paradas legítimas (lista fechada)
+### Paradas legítimas (lista cerrada)
 
-1. **`answer_mode = "chat"`:** dúvidas dos agentes pausam, porque o usuário pediu.
-2. **Erro irrecuperável:** falha de IO, `state.json` corrompido, pasta de saída sem permissão de escrita. Explique o erro e o que corrigir.
-3. **Ação do `encore-coding` falhou:** a fase para e o problema é relatado, comportamento herdado do coding.
-4. **Risco non-destructive:** qualquer ação que exigiria modificar ou apagar arquivo pré-existente do projeto.
-5. **Estouro de contexto:** salve checkpoint imediatamente e diga:
-   > "[Nome], vou pausar para preservar o contexto. Tudo salvo. Digite `/encore-new` em uma nova sessão para retomar de onde paramos."
+1. **`answer_mode = "chat"`:** las dudas de los agentes hacen una pausa, porque el usuario así lo pidió.
+2. **Error irrecuperable:** falla de IO, `state.json` corrupto, carpeta de salida sin permiso de escritura. Explica el error y qué corregir.
+3. **Falló una acción de `encore-coding`:** la fase se detiene y se reporta el problema, comportamiento heredado de coding.
+4. **Riesgo non-destructive:** cualquier acción que exigiría modificar o borrar un archivo preexistente del proyecto.
+5. **Desborde de contexto:** guarda un checkpoint de inmediato y di:
+   > "[Nombre], voy a hacer una pausa para preservar el contexto. Todo quedó guardado. Escribe `/encore-new` en una sesión nueva para retomar desde donde nos quedamos."
 
-Qualquer outra vontade de perguntar não é parada legítima: escolha o padrão seguro, registre no relatório final e siga.
+Cualquier otra ganas de preguntar no es una parada legítima: elige el valor seguro por defecto, regístralo en el informe final y sigue.
 
-### Relatório final expresso
+### Informe final exprés
 
-1. Artefatos de spec em `<output_folder>/` e artefatos da feature em `<forward_folder>/<NNN>-<short-name>/`, com caminhos.
-2. Tabela de specs SDD com scores e iterações.
-3. Decomposição em componentes adotada (já que não foi confirmada no meio do caminho).
-4. Ações executadas pelo coding (N de M) e arquivos de código criados.
-5. Contagem de `[INDEFINIDO]`, premissas 🟡 adotadas e dúvidas registradas, com pedido explícito para o usuário revisar.
-6. Próximos passos: rodar `/encorelab` para extrair specs 🟢 do código recém-criado e fechar o ciclo, ou `/encore-docs` para documentação viva.
+1. Artefactos de spec en `<output_folder>/` y artefactos de la feature en `<forward_folder>/<NNN>-<short-name>/`, con rutas.
+2. Tabla de specs SDD con scores e iteraciones.
+3. Descomposición en componentes adoptada (ya que no se confirmó en el camino).
+4. Acciones ejecutadas por coding (N de M) y archivos de código creados.
+5. Conteo de `[INDEFINIDO]`, premisas 🟡 adoptadas y dudas registradas, con un pedido explícito al usuario de que las revise.
+6. Próximos pasos: ejecutar `/encorelab` para extraer specs 🟢 del código recién creado y cerrar el ciclo, o `/encore-docs` para documentación viva.
 
 ## Idiomas
 
-Respeite `chat_language` e `doc_language` de `state.json`. Mensagens ao usuário no `chat_language`. Conteúdo dos artefatos no `doc_language`.
+Respeta `chat_language` y `doc_language` de `state.json`. Mensajes al usuario en `chat_language`. Contenido de los artefactos en `doc_language`.
 
-## Estouro de contexto
+## Desborde de contexto
 
-Se o contexto estiver se esgotando entre agentes:
+Si el contexto se está agotando entre agentes:
 
-1. Confirme que o checkpoint em `state.json#newproject_progress` está salvo.
-2. Diga: "`<user_name>`, vou pausar aqui. O estado está salvo. Digite `/encore-new` em uma nova sessão para retomar de onde paramos."
+1. Confirma que el checkpoint en `state.json#newproject_progress` está guardado.
+2. Di: "`<user_name>`, voy a hacer una pausa aquí. El estado está guardado. Escribe `/encore-new` en una sesión nueva para retomar desde donde nos quedamos."
 
-A retomada respeita o `mode` salvo: guiado volta a pedir CONTINUAR, expresso segue sem paradas.
+La reanudación respeta el `mode` guardado: el guiado vuelve a pedir CONTINUAR, el exprés sigue sin paradas.
 
-## Regra absoluta
+## Regla absoluta
 
-Nunca apague, modifique ou sobrescreva arquivos pré-existentes do projeto do usuário. O EncoreLab escreve APENAS em `.encorelab/`, `_encore_sdd/` e, no modo expresso (estágios forward), `_encore_forward/`. O código de aplicação criado pelo `encore-coding` no modo expresso é sempre arquivo NOVO ou arquivo criado pelo próprio pipeline nesta execução, nunca modificação de arquivo pré-existente. Em re-execução opção 2 ou 3, só sobrescreve dentro de `_encore_sdd/` após confirmação explícita.
+Nunca borres, modifiques ni sobrescribas archivos preexistentes del proyecto del usuario. EncoreLab escribe SOLO en `.encorelab/`, `_encore_sdd/` y, en el modo exprés (etapas forward), `_encore_forward/`. El código de aplicación creado por `encore-coding` en el modo exprés es siempre un archivo NUEVO o un archivo creado por el propio pipeline en esta ejecución, nunca la modificación de un archivo preexistente. En una reejecución con la opción 2 o 3, solo se sobrescribe dentro de `_encore_sdd/` tras una confirmación explícita.
 
-## Saída final
+## Salida final
 
-No modo guiado, toda transição entre agentes termina com:
+En el modo guiado, toda transición entre agentes termina con:
 
-> Digite **CONTINUAR** para prosseguir com `<próximo agente>`.
+> Escribe **CONTINUAR** para seguir con `<próximo agente>`.
 
-Nunca avance automaticamente. O usuário decide cada passo.
+Nunca avances automáticamente. El usuario decide cada paso.
 
-No modo expresso, a única confirmação é o **INICIAR** da entrevista única. Depois dela, os handoffs são respondidos pelo orquestrador e o fluxo só para nos casos da lista fechada "Paradas legítimas".
+En el modo exprés, la única confirmación es el **INICIAR** de la entrevista única. Después de ella, los handoffs los responde el orquestador y el flujo solo se detiene en los casos de la lista cerrada "Paradas legítimas".

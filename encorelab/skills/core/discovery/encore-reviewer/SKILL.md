@@ -125,6 +125,10 @@ una herramienta lo compruebe.
 4. **Paridad** (ruta `shift`): `encorelab parity` en verde; la compuerta lo exige.
 5. **Calidad antes vs. después**: `encorelab quality` → `_encore_sdd/quality-report.md`. Comenta en el acta las
    regresiones (más complejidad por función, menos tests) y si son aceptables.
+5b. **Hipótesis**: `encorelab hypothesis check` mide cada hipótesis con números del kernel y escribe
+   `_encore_sdd/hipotesis.md`. Las manuales las cierra la persona (`encorelab hypothesis close H-… --result … --note …`).
+   La compuerta no deja entregar con hipótesis abiertas o inconclusas. Una **refutada sí se entrega**: anótala en el acta
+   como aprendizaje para el siguiente encore, nunca la escondas.
 6. **Trazabilidad**: muestrea 10 claims 🟢 de reglas de negocio y comprueba que cada una tiene tarea `[x]` que la cite y
    un test que la ejercite. Las que no, a la sección *Deuda* del acta.
 7. **Ronda dual** (si `reviewers.mode` es `dual`): `encorelab review run --engine <reviewers.cross> --role critic`

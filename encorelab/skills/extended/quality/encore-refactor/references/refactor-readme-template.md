@@ -1,35 +1,35 @@
-# Registro de Qualidade de Código (EncoreLab Refactor)
+# Registro de Calidad de Código (EncoreLab Refactor)
 
-> GENERATED / MANAGED pelo time Code Quality do EncoreLab. Este README guarda as políticas do registro.
-> As pastas de contexto e os artefatos de transformação nascem sob demanda.
+> GENERATED / MANAGED por el equipo Code Quality de EncoreLab. Este README guarda las políticas del registro.
+> Las carpetas de contexto y los artefactos de transformación nacen bajo demanda.
 
 ## Políticas
 
 - `control_mode`: gated
-  - `gated` (padrão): leitura, análise, medição e prova de comportamento fluem sem aprovação. TODO passo que toca o código do projeto passa por gate com diff aprovado.
-  - `supervised`: o agente pode aplicar transformações de baixo risco já provadas, avisando; alto risco continua com gate.
-  - `autonomous`: aplica automaticamente o que estiver 🟢 e provado. Mesmo aqui têm gate obrigatório: remover código, alterar spec efetiva, enviar material a harness externo, operação destrutiva.
+  - `gated` (predeterminado): la lectura, el análisis, la medición y la prueba de comportamiento fluyen sin aprobación. TODO paso que toca el código del proyecto pasa por un gate con diff aprobado.
+  - `supervised`: el agente puede aplicar transformaciones de bajo riesgo ya probadas, avisando; el alto riesgo sigue con gate.
+  - `autonomous`: aplica automáticamente lo que esté 🟢 y probado. Incluso aquí hay gate obligatorio para: eliminar código, alterar una spec vigente, enviar material a un harness externo, operaciones destructivas.
 - `safety_net_policy`: require-characterization
-  - `require-characterization` (padrão): transformação que altera estrutura ou lógica exige rede de segurança (testes existentes + caracterização) verde antes e depois.
-  - `allow-unproven`: permite transformação sem rede, sempre rebaixada para 🔴 e marcada como sem prova mecânica no registro.
+  - `require-characterization` (predeterminado): una transformación que altera la estructura o la lógica exige una red de seguridad (pruebas existentes + caracterización) en verde antes y después.
+  - `allow-unproven`: permite una transformación sin red, siempre rebajada a 🔴 y marcada en el registro como sin prueba mecánica.
 
-## Invariante do registro
+## Invariante del registro
 
-Nenhuma transformação altera comportamento observável. O que não prova preservação, para no gate. Toda transformação aplicada é revertível pelo diff guardado.
+Ninguna transformación altera el comportamiento observable. Lo que no prueba preservación se detiene en el gate. Toda transformación aplicada es reversible mediante el diff guardado.
 
-## Estrutura
+## Estructura
 
 ```
 _encore_refactor/
-  README.md                         (este arquivo)
-  <contexto>/                        (feature, módulo ou caso de uso)
-    opportunities/                   (oportunidades detectadas, uma por arquivo)
+  README.md                         (este archivo)
+  <contexto>/                        (feature, módulo o caso de uso)
+    opportunities/                   (oportunidades detectadas, una por archivo)
     transformations/
-      OPP-<data>-<sufixo>-<slug>/
-        plan.html                    (relatório visual do plano, antes de tocar arquivo)
-        safety-net/                  (testes de caracterização + resultado verde/vermelho)
-        before-after/                (evidência: medição, prova de equivalência, prova de morte)
-        CHG-NNN.diff                 (diffs aplicados, fonte de reversão)
-        transformation.md            (registro conforme opportunity-schema.md)
-    generated/                       (index e catalog regeneráveis, nunca editados à mão)
+      OPP-<fecha>-<sufijo>-<slug>/
+        plan.html                    (informe visual del plan, antes de tocar archivos)
+        safety-net/                  (pruebas de caracterización + resultado verde/rojo)
+        before-after/                (evidencia: medición, prueba de equivalencia, prueba de muerte)
+        CHG-NNN.diff                 (diffs aplicados, fuente de reversión)
+        transformation.md            (registro conforme a opportunity-schema.md)
+    generated/                       (index y catalog regenerables, nunca editados a mano)
 ```

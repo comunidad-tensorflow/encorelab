@@ -1,39 +1,39 @@
-# [Nome da Unit], Tarefas de Implementação
+# [Nombre de la unit], Tareas de implementación
 
-> Template do arquivo `tasks.md`. Foca em uma sequência de tarefas executáveis para reimplementar a unit a partir do legado, com rastreabilidade ao código original.
+> Plantilla del archivo `tasks.md`. Se centra en una secuencia de tareas ejecutables para reimplementar la unit a partir del legado, con trazabilidad al código original.
 
-## Pré-requisitos
-- [ ] Dependências da unit listadas em `design.md` estão disponíveis
-- [ ] Schema/migrations do banco compatíveis (se aplicável)
-- [ ] Variáveis de ambiente / configs necessárias documentadas
+## Prerrequisitos
+- [ ] Las dependencias de la unit listadas en `design.md` están disponibles
+- [ ] Schema/migraciones de la base de datos compatibles (si aplica)
+- [ ] Variables de entorno / configuraciones necesarias documentadas
 
-## Tarefas
+## Tareas
 
-> Cada tarefa referencia o arquivo do legado de onde o comportamento foi extraído.
+> Cada tarea referencia el archivo del legado del que se extrajo el comportamiento.
 
-- [ ] T-01, [Descrição da tarefa]
-  - Origem no legado: `caminho/arquivo.ext:linha`
-  - Critério de pronto: [como validar]
-  - Confiança: 🟢 / 🟡 / 🔴
+- [ ] T-01, [Descripción de la tarea]
+  - Origen en el legado: `ruta/archivo.ext:línea`
+  - Criterio de terminado: [cómo validar]
+  - Confianza: 🟢 / 🟡 / 🔴
 
-- [ ] T-02, [Descrição da tarefa]
-  - Origem no legado: `caminho/arquivo.ext:linha`
-  - Critério de pronto: [como validar]
-  - Confiança: 🟢 / 🟡 / 🔴
+- [ ] T-02, [Descripción de la tarea]
+  - Origen en el legado: `ruta/archivo.ext:línea`
+  - Criterio de terminado: [cómo validar]
+  - Confianza: 🟢 / 🟡 / 🔴
 
-## Tarefas de Teste
+## Tareas de prueba
 
-- [ ] TT-01, Teste do happy path do fluxo principal (ver `requirements.md`, Critérios de Aceitação)
-- [ ] TT-02, Teste do caso de erro principal
-- [ ] TT-03, [Outros cenários relevantes]
+- [ ] TT-01, Prueba del happy path del flujo principal (ver `requirements.md`, Criterios de aceptación)
+- [ ] TT-02, Prueba del caso de error principal
+- [ ] TT-03, [Otros escenarios relevantes]
 
-## Tarefas de Migração de Dados (se aplicável)
+## Tareas de migración de datos (si aplica)
 
-- [ ] TM-01, [Migração de dados X, com referência ao schema legado]
+- [ ] TM-01, [Migración de datos X, con referencia al schema legado]
 
-## Ordem Sugerida
-1. [Quais tarefas devem ser feitas primeiro e por quê]
-2. [Bloqueios entre tarefas]
+## Orden sugerido
+1. [Qué tareas deben hacerse primero y por qué]
+2. [Bloqueos entre tareas]
 
-## Lacunas Pendentes (🔴)
-[Liste aqui as decisões que dependem de validação humana antes da implementação]
+## Lagunas pendientes (🔴)
+[Lista aquí las decisiones que dependen de validación humana antes de la implementación]

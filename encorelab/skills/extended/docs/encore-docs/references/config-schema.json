@@ -1,19 +1,19 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "EncoreLab Docs Config",
-  "description": "Configuração persistida em _encore_docs/.config.json após a entrevista do /encore-docs. Reusada por execuções subsequentes e por agentes isolados.",
+  "description": "Configuración persistida en _encore_docs/.config.json después de la entrevista de /encore-docs. Se reutiliza en ejecuciones posteriores y por agentes aislados.",
   "type": "object",
   "required": ["schemaVersion", "generatedAt", "projectName", "interview", "seed", "knowledgeSources"],
   "properties": {
     "schemaVersion": {
       "type": "integer",
       "const": 1,
-      "description": "Versão do schema. Incrementar quando houver breaking change."
+      "description": "Versión del schema. Incrementar cuando haya un breaking change."
     },
     "generatedAt": {
       "type": "string",
       "format": "date-time",
-      "description": "ISO-8601 do momento em que a entrevista foi conduzida."
+      "description": "ISO-8601 del momento en que se realizó la entrevista."
     },
     "encorelab": {
       "type": "object",
@@ -23,7 +23,7 @@
     },
     "projectName": {
       "type": "string",
-      "description": "Nome do projeto. Vem do soul.md se houver, senão do nome da pasta raiz."
+      "description": "Nombre del proyecto. Viene de soul.md si existe; si no, del nombre de la carpeta raíz."
     },
     "interview": {
       "type": "object",
@@ -31,11 +31,11 @@
       "properties": {
         "readerProfile": {
           "type": "string",
-          "enum": ["novo_dev", "stakeholder", "auditor", "other"]
+          "enum": ["nuevo_dev", "stakeholder", "auditor", "other"]
         },
         "readerProfileFreeform": {
           "type": "string",
-          "description": "Texto livre quando readerProfile = other."
+          "description": "Texto libre cuando readerProfile = other."
         },
         "depth": {
           "type": "string",
@@ -47,7 +47,7 @@
         "selectedFeatures": {
           "type": "array",
           "items": { "type": "string" },
-          "description": "IDs das specs escolhidas quando depth = features_selection."
+          "description": "IDs de las specs elegidas cuando depth = features_selection."
         },
         "visualStyle": {
           "type": "string",
@@ -72,7 +72,7 @@
         },
         "explicitOverride": {
           "type": ["string", "null"],
-          "description": "Valor passado via --seed=<valor>, sobrescreve hash calculado."
+          "description": "Valor pasado mediante --seed=<valor>; sobrescribe el hash calculado."
         }
       }
     },
@@ -92,7 +92,7 @@
     "pagesPlanned": {
       "type": "array",
       "items": { "type": "string" },
-      "description": "Paths relativos das páginas que serão geradas, decidido após a entrevista."
+      "description": "Paths relativos de las páginas que se generarán, definidos después de la entrevista."
     },
     "pagesOmitted": {
       "type": "array",

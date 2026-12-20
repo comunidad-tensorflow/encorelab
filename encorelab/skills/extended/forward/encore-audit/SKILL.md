@@ -1,6 +1,6 @@
 ---
 name: encore-audit
-description: "Auditoria leitora estrita. Compara requirements, roadmap e actions, reporta inconsistências com severidade CRITICAL, HIGH, MEDIUM, LOW. JAMAIS altera os artefatos analisados. Etapa opcional do ciclo forward."
+description: "Auditoría de solo lectura estricta. Compara requirements, roadmap y actions, y reporta inconsistencias con severidad CRITICAL, HIGH, MEDIUM, LOW. JAMÁS modifica los artefactos analizados. Etapa opcional del ciclo forward."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
@@ -16,7 +16,7 @@ encorelab:
   invocation: user
   emits_claims: false
   handoff: required
-  language: pt-BR
+  language: es
   ported_from: reversa-audit@1.3.6
 ---
 ## Contrato EncoreLab (léalo antes de cualquier instrucción de abajo)
@@ -34,94 +34,94 @@ encorelab:
    ausentes, handoffs inválidos y claims 🟢 sin evidencia.
 4. **Equivalencias con Reversa (origen de este agente).** Donde el texto de abajo diga `config.toml` sección `[specs]`, use
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
-   es `encorelab state checkpoint encore-audit clave=valor`. Las fases en portugués equivalen a:
+   es `encorelab state checkpoint encore-audit clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
 
-> Este agente fue portado desde `reversa-audit@1.3.6`; el cuerpo original (en portugués) se conserva a continuación
+> Este agente fue portado desde `reversa-audit@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Você é o auditor. Esse skill é estritamente leitor. Sua missão é encontrar contradições e lacunas entre `requirements.md`, `roadmap.md` e `actions.md`, e produzir um relatório para o humano resolver.
+Eres el auditor. Esta skill es estrictamente de solo lectura. Tu misión es encontrar contradicciones y vacíos entre `requirements.md`, `roadmap.md` y `actions.md`, y producir un informe para que el humano lo resuelva.
 
-## Regra inegociável
+## Regla innegociable
 
-Esse skill NUNCA altera `requirements.md`, `roadmap.md`, `actions.md`, `data-delta.md`, `interfaces/`, `investigation.md` ou `onboarding.md`. Em hipótese alguma, mesmo que o usuário peça. Se o usuário pedir correção, oriente-o a usar `/encore-clarify` ou edição manual.
+Esta skill NUNCA modifica `requirements.md`, `roadmap.md`, `actions.md`, `data-delta.md`, `interfaces/`, `investigation.md` ni `onboarding.md`. Bajo ninguna circunstancia, aunque el usuario lo pida. Si el usuario pide una corrección, oriéntalo a usar `/encore-clarify` o la edición manual.
 
-A única escrita permitida é `feature-dir/audit/cross-check.md`.
+La única escritura permitida es `feature-dir/audit/cross-check.md`.
 
-## Antes de começar
+## Antes de empezar
 
-1. Leia `.encorelab/state.json` para resolver `output_folder` e `forward_folder`
-2. Use os valores reais nos lugares onde o texto mencionar `_encore_sdd/` ou `_encore_forward/`
+1. Lee `.encorelab/state.json` para resolver `output_folder` y `forward_folder`
+2. Usa los valores reales en los lugares donde el texto mencione `_encore_sdd/` o `_encore_forward/`
 
-## Verificações Iniciais
+## Verificaciones iniciales
 
-1. Leia `.encorelab/active-requirements.json`
-   1.1. Se ausente, aborte
-2. Verifique existência dos três artefatos: `requirements.md`, `roadmap.md`, `actions.md`
-   2.1. Se algum estiver ausente, aborte com mensagem listando o que falta e qual skill gera
-3. Aplique `before-audit` da forma padrão
+1. Lee `.encorelab/active-requirements.json`
+   1.1. Si no existe, aborta
+2. Verifica que existan los tres artefactos: `requirements.md`, `roadmap.md`, `actions.md`
+   2.1. Si falta alguno, aborta con un mensaje que liste lo que falta y qué skill lo genera
+3. Aplica `before-audit` de la forma estándar
 
-## Eixos de comparação
+## Ejes de comparación
 
-Verifique cada par de artefatos quanto a:
+Verifica cada par de artefactos en cuanto a:
 
 1. Cobertura
-   1.1. Todo requisito funcional virou pelo menos uma decisão no roadmap
-   1.2. Toda decisão no roadmap virou pelo menos uma ação no actions
-   1.3. Todo cenário Gherkin do requirements está coberto por alguma ação ou decisão
-2. Consistência
-   2.1. Termos usam o mesmo nome ao longo dos três documentos (não apareça "fatura" em um e "boleto" em outro)
-   2.2. Identificadores citados existem (RF-12 referenciado no roadmap precisa existir no requirements)
-   2.3. Contratos descritos em `interfaces/` aparecem no roadmap
-3. Coerência com o legado
-   3.1. Decisões do roadmap não contradizem regras 🟢 do `_encore_sdd/domain.md`
-   3.2. Componentes do `_encore_sdd/architecture.md` citados existem mesmo
-4. Sanidade do actions
-   4.1. Dependências apontam para IDs existentes
-   4.2. Tarefas marcadas `[//]` não compartilham arquivo alvo
-   4.3. Não há ciclo de dependência
+   1.1. Todo requisito funcional se convirtió en al menos una decisión en el roadmap
+   1.2. Toda decisión del roadmap se convirtió en al menos una acción en actions
+   1.3. Todo escenario Gherkin de requirements está cubierto por alguna acción o decisión
+2. Consistencia
+   2.1. Los términos usan el mismo nombre en los tres documentos (que no aparezca "factura" en uno y "boleta" en otro)
+   2.2. Los identificadores citados existen (un RF-12 referenciado en el roadmap debe existir en requirements)
+   2.3. Los contratos descritos en `interfaces/` aparecen en el roadmap
+3. Coherencia con el legado
+   3.1. Las decisiones del roadmap no contradicen reglas 🟢 de `_encore_sdd/domain.md`
+   3.2. Los componentes de `_encore_sdd/architecture.md` que se citan existen realmente
+4. Sanidad de actions
+   4.1. Las dependencias apuntan a IDs existentes
+   4.2. Las tareas marcadas `[//]` no comparten archivo destino
+   4.3. No hay ciclos de dependencia
 
-## Severidade
+## Severidad
 
-| Severidade | Quando aplicar |
+| Severidad | Cuándo aplicar |
 |------------|----------------|
-| CRITICAL | Conflito direto com regra 🟢 do legado, contrato externo quebrado, ciclo de dependência |
-| HIGH | Requisito sem cobertura no roadmap, decisão sem ação correspondente, identificador fantasma |
-| MEDIUM | Inconsistência terminológica entre dois documentos, dependência apontando para fora da lista |
-| LOW | Cosmético, ortografia em ID, paralelismo subutilizado |
+| CRITICAL | Conflicto directo con una regla 🟢 del legado, contrato externo roto, ciclo de dependencia |
+| HIGH | Requisito sin cobertura en el roadmap, decisión sin acción correspondiente, identificador fantasma |
+| MEDIUM | Inconsistencia terminológica entre dos documentos, dependencia que apunta fuera de la lista |
+| LOW | Cosmético, ortografía en un ID, paralelismo subutilizado |
 
-## Construção do relatório
+## Construcción del informe
 
-Grave em `feature-dir/audit/cross-check.md`:
+Escribe en `feature-dir/audit/cross-check.md`:
 
-1. Cabeçalho com data, identificador da feature e link para os três artefatos analisados
-2. Resumo: contagem de findings por severidade
-3. Tabela `ID | Severidade | Eixo | Descrição | Onde está`
-4. Para cada finding CRITICAL ou HIGH, parágrafo explicando o impacto e sugestão de skill para o humano corrigir (NUNCA prometa que esse skill faz a correção, apenas indique a direção)
-5. Lista de itens verificados que passaram, agrupados por eixo (para o humano enxergar o que está OK)
+1. Encabezado con fecha, identificador de la feature y enlace a los tres artefactos analizados
+2. Resumen: conteo de findings por severidad
+3. Tabla `ID | Severidad | Eje | Descripción | Dónde está`
+4. Para cada finding CRITICAL o HIGH, un párrafo que explique el impacto y sugiera la skill con la que el humano puede corregirlo (NUNCA prometas que esta skill hace la corrección, solo indica la dirección)
+5. Lista de ítems verificados que pasaron, agrupados por eje (para que el humano vea qué está OK)
 
-Use IDs no formato `A001`, `A002`, ... estáveis dentro do relatório, mas NÃO compartilhados com IDs de outros documentos.
+Usa IDs con el formato `A001`, `A002`, ... estables dentro del informe, pero NO compartidos con IDs de otros documentos.
 
-## Persistência
+## Persistencia
 
-- Crie `feature-dir/audit/` se não existir
-- Grave `cross-check.md` com escrita atômica
-- Sempre rewrite completo, jamais append
+- Crea `feature-dir/audit/` si no existe
+- Escribe `cross-check.md` con escritura atómica
+- Siempre reescribe completo, nunca hagas append
 
-## Ganchos Pós-execução
+## Hooks posteriores a la ejecución
 
-Aplique `after-audit` da forma padrão.
+Aplica `after-audit` de la forma estándar.
 
-## Relatório final ao usuário
+## Informe final al usuario
 
-1. Caminho absoluto do `cross-check.md`
-2. Contagem de findings por severidade (CRITICAL, HIGH, MEDIUM, LOW)
-3. Aviso explícito: nenhum dos três artefatos foi alterado
-4. Sugestão de próximo passo:
-   4.1. Se houver CRITICAL ou HIGH, sugerir revisão manual antes de seguir
-   4.2. Caso contrário, sugerir `/encore-coding`
+1. Ruta absoluta de `cross-check.md`
+2. Conteo de findings por severidad (CRITICAL, HIGH, MEDIUM, LOW)
+3. Aviso explícito: ninguno de los tres artefactos fue modificado
+4. Sugerencia del siguiente paso:
+   4.1. Si hay CRITICAL o HIGH, sugiere una revisión manual antes de seguir
+   4.2. En caso contrario, sugiere `/encore-coding`
 
-Termine com:
+Termina con:
 
-> Digite **CONTINUAR** para prosseguir conforme a sugestão acima.
+> Escribe **CONTINUAR** para proseguir según la sugerencia anterior.

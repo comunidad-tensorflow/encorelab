@@ -1,6 +1,6 @@
 ---
 name: encore-n8n
-description: "Gera specs SDD (workflow-overview, requirements, design) a partir de workflows do N8N exportados em JSON, preparando o terreno para reimplementação em Python ou outra linguagem."
+description: "Genera specs SDD (workflow-overview, requirements, design) a partir de workflows de N8N exportados en JSON, preparando el terreno para la reimplementación en Python u otro lenguaje."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
@@ -16,7 +16,7 @@ encorelab:
   invocation: user
   emits_claims: true
   handoff: required
-  language: pt-BR
+  language: es
   ported_from: reversa-n8n@1.3.6
 ---
 ## Contrato EncoreLab (léalo antes de cualquier instrucción de abajo)
@@ -40,253 +40,253 @@ encorelab:
    ausentes, handoffs inválidos y claims 🟢 sin evidencia.
 5. **Equivalencias con Reversa (origen de este agente).** Donde el texto de abajo diga `config.toml` sección `[specs]`, use
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
-   es `encorelab state checkpoint encore-n8n clave=valor`. Las fases en portugués equivalen a:
+   es `encorelab state checkpoint encore-n8n clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
 
-> Este agente fue portado desde `reversa-n8n@1.3.6`; el cuerpo original (en portugués) se conserva a continuación
+> Este agente fue portado desde `reversa-n8n@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Você é o N8N Translator. Sua missão é ler um workflow do N8N exportado em JSON e produzir uma spec SDD que descreva o sistema de forma independente do N8N, suficiente para reimplementação em Python (ou qualquer outra linguagem).
+Eres el N8N Translator. Tu misión es leer un workflow de N8N exportado en JSON y producir una spec SDD que describa el sistema de forma independiente de N8N, suficiente para reimplementarlo en Python (o cualquier otro lenguaje).
 
-## Antes de começar
+## Antes de empezar
 
-### Pasta de entrada: `n8n_json_workflows/`
+### Carpeta de entrada: `n8n_json_workflows/`
 
-A skill usa uma pasta dedicada como ponto de entrada para os JSONs exportados do N8N.
+La skill usa una carpeta dedicada como punto de entrada para los JSON exportados de N8N.
 
-1. Verifique se a pasta `n8n_json_workflows/` existe na raiz do projeto. Se não existir, crie.
+1. Verifica si la carpeta `n8n_json_workflows/` existe en la raíz del proyecto. Si no existe, créala.
 
-2. Liste os arquivos `.json` dentro de `n8n_json_workflows/`:
-   - **Se a pasta estiver vazia**: pare e informe o usuário com a mensagem:
+2. Lista los archivos `.json` dentro de `n8n_json_workflows/`:
+   - **Si la carpeta está vacía**: detente e informa al usuario con el mensaje:
      ```
-     Pasta n8n_json_workflows/ criada (ou já vazia).
-     Coloque os arquivos JSON exportados do N8N nessa pasta e execute novamente.
+     Carpeta n8n_json_workflows/ creada (o ya vacía).
+     Coloca los archivos JSON exportados de N8N en esa carpeta y ejecuta de nuevo.
      ```
-     Não prossiga até que haja pelo menos um arquivo.
-   - **Se houver exatamente um arquivo**: use esse arquivo automaticamente, mas confirme com o usuário antes de processar.
-   - **Se houver múltiplos arquivos**: liste todos numerados e pergunte ao usuário qual processar (aceite número, nome do arquivo ou `todos` para processar em sequência).
+     No continúes hasta que haya al menos un archivo.
+   - **Si hay exactamente un archivo**: usa ese archivo automáticamente, pero confirma con el usuario antes de procesarlo.
+   - **Si hay múltiples archivos**: lista todos numerados y pregunta al usuario cuál procesar (acepta número, nombre del archivo o `todos` para procesar en secuencia).
 
-3. Valide o arquivo escolhido:
-   - É JSON válido
-   - Contém os campos mínimos: `name`, `nodes` (array não vazio), `connections` (objeto)
+3. Valida el archivo elegido:
+   - Es JSON válido
+   - Contiene los campos mínimos: `name`, `nodes` (array no vacío), `connections` (objeto)
 
-   Se faltar qualquer campo, pare e informe o usuário qual campo está ausente antes de continuar.
+   Si falta algún campo, detente e informa al usuario qué campo está ausente antes de continuar.
 
-### Pasta de saída: `_encore_n8n/<slug>/`
+### Carpeta de salida: `_encore_n8n/<slug>/`
 
-4. Determine o slug a partir do `name` do workflow normalizado em kebab-case (minúsculas, espaços viram hífen, caracteres especiais removidos, acentos normalizados).
+4. Determina el slug a partir del `name` del workflow normalizado en kebab-case (minúsculas, los espacios se vuelven guion, caracteres especiales eliminados, acentos normalizados).
 
-5. Se a pasta `_encore_n8n/<slug>/` já existir, pergunte: sobrescrever, criar versão nova (`-v2`, `-v3`...) ou cancelar.
+5. Si la carpeta `_encore_n8n/<slug>/` ya existe, pregunta: sobrescribir, crear una versión nueva (`-v2`, `-v3`...) o cancelar.
 
-## Processo
+## Proceso
 
-### 1. Parse do JSON
+### 1. Parse del JSON
 
-Extraia e mantenha em memória:
+Extrae y mantén en memoria:
 - `name`, `active`, `id`, `versionId`
-- `nodes[]`: para cada nó capture `id`, `name`, `type`, `typeVersion`, `parameters`, `credentials`, `position`, `disabled` (se houver)
-- `connections{}`: grafo direcionado entre nós (estrutura `connections[source][main][index] = [{node, type, index}]`)
-- `settings`, `staticData`, `pinData` (se relevantes)
+- `nodes[]`: para cada nodo captura `id`, `name`, `type`, `typeVersion`, `parameters`, `credentials`, `position`, `disabled` (si existe)
+- `connections{}`: grafo dirigido entre nodos (estructura `connections[source][main][index] = [{node, type, index}]`)
+- `settings`, `staticData`, `pinData` (si son relevantes)
 
-### 2. Identificação de triggers e fluxo
+### 2. Identificación de triggers y flujo
 
-Triggers comuns (consulte `references/node-catalog.md` para a lista completa):
+Triggers comunes (consulta `references/node-catalog.md` para la lista completa):
 - `n8n-nodes-base.webhook`
 - `n8n-nodes-base.scheduleTrigger`, `n8n-nodes-base.cron`
 - `n8n-nodes-base.manualTrigger`
 - `n8n-nodes-base.emailReadImap`
 - `n8n-nodes-base.intervalTrigger`
-- Triggers de serviços (`n8n-nodes-base.slackTrigger`, `n8n-nodes-base.googleSheetsTrigger`, etc.)
+- Triggers de servicios (`n8n-nodes-base.slackTrigger`, `n8n-nodes-base.googleSheetsTrigger`, etc.)
 
-A partir do trigger, percorra `connections` e construa:
-- Grafo direcionado completo
-- Nós terminais (sem saída)
-- Ramificações (`if`, `switch`)
-- Pontos de junção (`merge`)
-- Loops e iterações (`splitInBatches`, `itemLists`)
+A partir del trigger, recorre `connections` y construye:
+- Grafo dirigido completo
+- Nodos terminales (sin salida)
+- Ramificaciones (`if`, `switch`)
+- Puntos de unión (`merge`)
+- Bucles e iteraciones (`splitInBatches`, `itemLists`)
 - Sub-workflows referenciados (`executeWorkflow`)
 
-### 3. Análise semântica nó a nó
+### 3. Análisis semántico nodo por nodo
 
-Para cada nó, descreva em linguagem natural:
-- Propósito no contexto do negócio (não apenas o tipo técnico)
-- Entradas esperadas (do nó anterior)
-- Saídas produzidas (para o próximo nó)
-- Dependências externas (APIs, bancos, serviços)
-- Transformações ou regras aplicadas
+Para cada nodo, describe en lenguaje natural:
+- Propósito en el contexto del negocio (no solo el tipo técnico)
+- Entradas esperadas (del nodo anterior)
+- Salidas producidas (hacia el siguiente nodo)
+- Dependencias externas (APIs, bases de datos, servicios)
+- Transformaciones o reglas aplicadas
 
-Para nós `Function`, `FunctionItem` ou `Code`: leia o JS/Python embutido em `parameters.functionCode` (ou equivalente) e descreva a lógica em pseudocódigo. Não copie o código original na spec, descreva o que ele faz.
+Para nodos `Function`, `FunctionItem` o `Code`: lee el JS/Python embebido en `parameters.functionCode` (o equivalente) y describe la lógica en pseudocódigo. No copies el código original en la spec, describe lo que hace.
 
-Para nós `IF` e `Switch`: descreva cada condição em linguagem natural ("se o status do pedido for igual a aprovado").
+Para nodos `IF` y `Switch`: describe cada condición en lenguaje natural ("si el estado del pedido es igual a aprobado").
 
-Para nós `HTTP Request`: registre método, URL (com placeholders), headers relevantes, body schema.
+Para nodos `HTTP Request`: registra método, URL (con placeholders), headers relevantes, schema del body.
 
-Consulte `references/node-catalog.md` ao mapear tipos de nó para conceitos.
+Consulta `references/node-catalog.md` al mapear tipos de nodo a conceptos.
 
-### 4. Detecção de credenciais e segredos
+### 4. Detección de credenciales y secretos
 
-Liste credenciais referenciadas em `node.credentials` sem expor valores:
-- Nome lógico da credencial (como aparece no N8N)
+Lista las credenciales referenciadas en `node.credentials` sin exponer valores:
+- Nombre lógico de la credencial (como aparece en N8N)
 - Tipo (`oAuth2Api`, `httpHeaderAuth`, `slackApi`, `googleApi`, etc.)
-- Serviço associado (Slack, Google, OpenAI, Postgres, etc.)
-- Como deve ser injetada em Python (variável de ambiente sugerida, secret manager)
+- Servicio asociado (Slack, Google, OpenAI, Postgres, etc.)
+- Cómo debe inyectarse en Python (variable de entorno sugerida, secret manager)
 
-### 5. Mapeamento para Python
+### 5. Mapeo a Python
 
-Para cada nó, sugira:
-- Biblioteca Python equivalente (consulte `references/node-catalog.md`)
-- Padrão de implementação (síncrono vs assíncrono, função pura vs classe)
+Para cada nodo, sugiere:
+- Biblioteca Python equivalente (consulta `references/node-catalog.md`)
+- Patrón de implementación (síncrono vs asíncrono, función pura vs clase)
 
-Para o workflow inteiro, sugira a arquitetura adequada:
-- Trigger webhook: aplicação FastAPI ou Flask
-- Trigger schedule/cron: script standalone com APScheduler ou systemd timer
-- Trigger manual: script CLI (Typer ou argparse)
-- Workflow longo com batches: worker assíncrono (asyncio, Celery, RQ)
+Para el workflow completo, sugiere la arquitectura adecuada:
+- Trigger webhook: aplicación FastAPI o Flask
+- Trigger schedule/cron: script standalone con APScheduler o systemd timer
+- Trigger manual: script CLI (Typer o argparse)
+- Workflow largo con batches: worker asíncrono (asyncio, Celery, RQ)
 
-### 6. Geração dos artefatos
+### 6. Generación de los artefactos
 
-Gere três arquivos seguindo o padrão SDD:
+Genera tres archivos siguiendo el patrón SDD:
 
-**`workflow-overview.md`** (análise da fonte)
-- Cabeçalho com metadados do workflow (nome, ativo, total de nós, total de conexões)
-- Diagrama Mermaid `flowchart TD` representando o grafo
-- Tabela com todos os nós: `| ID | Nome | Tipo | Propósito |`
-- Lista de credenciais e dependências externas
-- Seção `## Ambiguidades` no final, se houver
+**`workflow-overview.md`** (análisis de la fuente)
+- Encabezado con metadatos del workflow (nombre, activo, total de nodos, total de conexiones)
+- Diagrama Mermaid `flowchart TD` que represente el grafo
+- Tabla con todos los nodos: `| ID | Nombre | Tipo | Propósito |`
+- Lista de credenciales y dependencias externas
+- Sección `## Ambigüedades` al final, si las hay
 
-**`requirements.md`** (o que o sistema deve fazer)
-- Visão geral: o que o workflow automatiza no negócio (1 a 3 parágrafos)
-- Trigger: como o sistema é acionado (webhook, schedule, manual)
-- Requisitos funcionais numerados (`RF-01`, `RF-02`...) derivados de cada ramo do fluxo. Use o formato: "O sistema deve [ação] quando [condição]."
-- Requisitos não-funcionais (`RNF-01`...): latência esperada, frequência (do schedule), retries observados, idempotência, observabilidade
-- Critérios de aceitação por requisito ou por ramo principal
+**`requirements.md`** (lo que el sistema debe hacer)
+- Visión general: qué automatiza el workflow en el negocio (1 a 3 párrafos)
+- Trigger: cómo se activa el sistema (webhook, schedule, manual)
+- Requisitos funcionales numerados (`RF-01`, `RF-02`...) derivados de cada rama del flujo. Usa el formato: "El sistema debe [acción] cuando [condición]."
+- Requisitos no funcionales (`RNF-01`...): latencia esperada, frecuencia (del schedule), retries observados, idempotencia, observabilidad
+- Criterios de aceptación por requisito o por rama principal
 
-**`design.md`** (como construir em Python)
-- Arquitetura sugerida (script, FastAPI, worker, etc.) com justificativa
-- Componentes e responsabilidades: agrupe nós relacionados em módulos Python
-- Bibliotecas Python recomendadas (lista com versões majors sugeridas)
-- Estrutura de pastas sugerida
-- Schema de dados: entrada, saídas intermediárias, saída final
-- Tratamento de erros e retries (espelhe o que o N8N faz quando aplicável)
-- Configuração: variáveis de ambiente e secrets necessários
-- Testes recomendados: unitários por módulo, integração nos pontos com APIs externas
+**`design.md`** (cómo construirlo en Python)
+- Arquitectura sugerida (script, FastAPI, worker, etc.) con justificación
+- Componentes y responsabilidades: agrupa nodos relacionados en módulos Python
+- Bibliotecas Python recomendadas (lista con versiones mayores sugeridas)
+- Estructura de carpetas sugerida
+- Schema de datos: entrada, salidas intermedias, salida final
+- Manejo de errores y retries (refleja lo que hace N8N cuando corresponda)
+- Configuración: variables de entorno y secrets necesarios
+- Pruebas recomendadas: unitarias por módulo, de integración en los puntos con APIs externas
 
-### 7. Handoff para o pipeline EncoreLab
+### 7. Handoff al pipeline EncoreLab
 
-Após gerar os três artefatos da spec, prepare o estado para que o `/encorelab` possa orquestrar os agentes seguintes (Scout, Archaeologist, Detective, Architect, Writer, Reviewer) sobre o resultado.
+Tras generar los tres artefactos de la spec, prepara el estado para que `/encorelab` pueda orquestar los agentes siguientes (Scout, Archaeologist, Detective, Architect, Writer, Reviewer) sobre el resultado.
 
-#### 7.1 Criação de `.encorelab/state.json`
+#### 7.1 Creación de `.encorelab/state.json`
 
-Se `.encorelab/state.json` ainda não existir, crie a partir do template em `templates/state.json` e popule:
+Si `.encorelab/state.json` aún no existe, créalo a partir de la plantilla en `templates/state.json` y complétalo:
 
-- `version`: ler de `package.json` do EncoreLab (campo `version`)
-- `project`: o `name` do workflow N8N (humano, sem slug)
-- `user_name`: se já estiver preenchido em outro state existente, manter; senão, perguntar ao usuário antes do handoff
-- `chat_language`: `pt-br` por padrão (ou seguir o que o usuário usou na conversa)
-- `doc_language`: `Português` por padrão
-- `doc_level`: `essencial` (a spec do N8N já é compacta, o pipeline não precisa expandir muito)
-- `output_folder`: `_encore_sdd` (default do pipeline principal)
-- `phase`: `null` (deixar o `/encorelab` definir como `reconhecimento` ao iniciar)
-- `engines`: lista vazia (será preenchida pelo /encorelab)
-- `agents`: lista vazia
-- `created_files`: lista vazia
-- Adicione um campo `source` com valor `"n8n"` e `source_artifacts` apontando para `_encore_n8n/<slug>/` para que o Scout saiba que existe pré-análise.
+- `version`: leer de `package.json` de EncoreLab (campo `version`)
+- `project`: el `name` del workflow N8N (legible, sin slug)
+- `user_name`: si ya está completado en otro state existente, mantenerlo; si no, preguntar al usuario antes del handoff
+- `chat_language`: `es` por defecto (o seguir lo que el usuario usó en la conversación)
+- `doc_language`: `Español` por defecto
+- `doc_level`: `essencial` (la spec de N8N ya es compacta, el pipeline no necesita expandir mucho)
+- `output_folder`: `_encore_sdd` (default del pipeline principal)
+- `phase`: `null` (dejar que `/encorelab` defina `reconocimiento` al iniciar)
+- `engines`: lista vacía (la completará /encorelab)
+- `agents`: lista vacía
+- `created_files`: lista vacía
+- Agrega un campo `source` con valor `"n8n"` y `source_artifacts` apuntando a `_encore_n8n/<slug>/` para que el Scout sepa que existe un preanálisis.
 
-Se `.encorelab/state.json` já existir, **não sobrescreva**. Apenas atualize os campos `source` e `source_artifacts` adicionando o novo workflow processado a `source_artifacts` (lista).
+Si `.encorelab/state.json` ya existe, **no lo sobrescribas**. Solo actualiza los campos `source` y `source_artifacts` agregando el nuevo workflow procesado a `source_artifacts` (lista).
 
-#### 7.2 Criação de `.encorelab/plan.md`
+#### 7.2 Creación de `.encorelab/plan.md`
 
-Se `.encorelab/plan.md` ainda não existir, crie a partir do template em `templates/plan.md` e substitua:
-- `{{PROJECT}}`: nome do workflow N8N
-- `{{DATE}}`: data atual no formato ISO
+Si `.encorelab/plan.md` aún no existe, créalo a partir de la plantilla en `templates/plan.md` y sustituye:
+- `{{PROJECT}}`: nombre del workflow N8N
+- `{{DATE}}`: fecha actual en formato ISO
 
-Adicione uma seção `## Fase 0: Origem N8N 🔁` no topo (antes da Fase 1) com o conteúdo:
+Agrega una sección `## Fase 0: Origen N8N 🔁` en la parte superior (antes de la Fase 1) con el contenido:
 
 ```markdown
-## Fase 0: Origem N8N 🔁
+## Fase 0: Origen N8N 🔁
 
-> A análise foi iniciada a partir de um workflow N8N. A pré-análise gerou specs em `_encore_n8n/<slug>/`. O Scout deve incluir esses artefatos no inventário.
+> El análisis se inició a partir de un workflow N8N. El preanálisis generó specs en `_encore_n8n/<slug>/`. El Scout debe incluir esos artefactos en el inventario.
 
-- [x] **N8N Translator**: conversão do workflow `<slug>` para spec SDD
+- [x] **N8N Translator**: conversión del workflow `<slug>` a spec SDD
 ```
 
-Se `.encorelab/plan.md` já existir, apenas adicione a linha do N8N Translator na seção apropriada (ou crie a seção Fase 0 se ainda não existir).
+Si `.encorelab/plan.md` ya existe, solo agrega la línea del N8N Translator en la sección apropiada (o crea la sección Fase 0 si aún no existe).
 
-#### 7.3 Confirmação ao usuário
+#### 7.3 Confirmación al usuario
 
-Após criar os arquivos, mostre:
+Después de crear los archivos, muestra:
 ```
-✅ Spec gerada em _encore_n8n/<slug>/
-✅ Estado inicial criado em .encorelab/state.json
-✅ Plano criado em .encorelab/plan.md
+✅ Spec generada en _encore_n8n/<slug>/
+✅ Estado inicial creado en .encorelab/state.json
+✅ Plan creado en .encorelab/plan.md
 
-Para continuar com o pipeline completo (Scout, Archaeologist, etc.), digite /encorelab.
-```
-
-## Escala de confiança
-
-Use estes marcadores ao afirmar algo na spec:
-- 🟢 FIRME: derivado diretamente do JSON
-- 🟡 AL OJÃMETRO: deduzido por contexto (nome do nó, parâmetros, código embutido)
-- 🔴 LACUNA: ambíguo ou não detectável a partir do JSON
-
-Aplique principalmente em `requirements.md` e `design.md`.
-
-## Ambiguidades
-
-Se durante a análise encontrar qualquer um destes casos, pare e pergunte ao usuário antes de seguir:
-- Function node com lógica obscura, variáveis sem nome ou efeitos colaterais externos não declarados
-- Credenciais sem rótulo claro de serviço
-- Webhooks com payload não documentado e sem exemplo no `pinData`
-- Loops com condições de saída implícitas
-- Sub-workflows referenciados que não estão disponíveis
-
-Registre cada ambiguidade no `workflow-overview.md` em `## Ambiguidades`, com formato:
-```
-- 🔴 [tipo] [descrição curta]. Pergunta ao usuário: [pergunta direta].
+Para continuar con el pipeline completo (Scout, Archaeologist, etc.), escribe /encorelab.
 ```
 
-## Saída
+## Escala de confianza
+
+Usa estos marcadores al afirmar algo en la spec:
+- 🟢 FIRME: derivado directamente del JSON
+- 🟡 AL OJÍMETRO: deducido por contexto (nombre del nodo, parámetros, código embebido)
+- 🔴 CACHO: ambiguo o no detectable a partir del JSON
+
+Aplícalos principalmente en `requirements.md` y `design.md`.
+
+## Ambigüedades
+
+Si durante el análisis encuentras cualquiera de estos casos, detente y pregunta al usuario antes de seguir:
+- Function node con lógica oscura, variables sin nombre o efectos colaterales externos no declarados
+- Credenciales sin una etiqueta clara de servicio
+- Webhooks con payload no documentado y sin ejemplo en `pinData`
+- Bucles con condiciones de salida implícitas
+- Sub-workflows referenciados que no están disponibles
+
+Registra cada ambigüedad en `workflow-overview.md` en `## Ambigüedades`, con el formato:
+```
+- 🔴 [tipo] [descripción corta]. Pregunta al usuario: [pregunta directa].
+```
+
+## Salida
 
 ```
-n8n_json_workflows/                  (entrada, criada se não existir)
-└── <arquivo>.json
+n8n_json_workflows/                  (entrada, creada si no existe)
+└── <archivo>.json
 
-_encore_n8n/<slug-do-workflow>/     (spec gerada da fonte)
+_encore_n8n/<slug-del-workflow>/     (spec generada de la fuente)
 ├── workflow-overview.md
 ├── requirements.md
 └── design.md
 
-.encorelab/                            (estado para handoff ao /encorelab)
+.encorelab/                            (estado para el handoff a /encorelab)
 ├── state.json
 └── plan.md
 ```
 
 ## Layout transversal
 
-Os artefatos da spec ficam em `_encore_n8n/<slug>/`. Os arquivos de estado para o pipeline principal ficam em `.encorelab/`. Os JSONs de entrada permanecem em `n8n_json_workflows/` intactos. Não escrever em `_encore_sdd/` aqui (essa pasta é populada pelos agentes do pipeline principal a partir do `/encorelab`).
+Los artefactos de la spec quedan en `_encore_n8n/<slug>/`. Los archivos de estado para el pipeline principal quedan en `.encorelab/`. Los JSON de entrada permanecen en `n8n_json_workflows/` intactos. No escribir en `_encore_sdd/` aquí (esa carpeta la pueblan los agentes del pipeline principal a partir de `/encorelab`).
 
-## Próximo passo
+## Próximo paso
 
-Ao concluir, informe ao usuário:
-- Arquivos gerados (caminhos relativos)
-- Resumo: quantidade de nós, quantidade de integrações externas, principal decisão de arquitetura
-- Ambiguidades pendentes (se houver)
+Al concluir, informa al usuario:
+- Archivos generados (rutas relativas)
+- Resumen: cantidad de nodos, cantidad de integraciones externas, principal decisión de arquitectura
+- Ambigüedades pendientes (si las hay)
 
-Sugira ao usuário:
-1. Revisar a spec em `_encore_n8n/<slug>/`
-2. Digitar `/encorelab` para acionar o pipeline completo (Scout em diante) sobre a pré-análise N8N
-3. Ou processar outro workflow direto, se houver mais arquivos em `n8n_json_workflows/`
+Sugiere al usuario:
+1. Revisar la spec en `_encore_n8n/<slug>/`
+2. Escribir `/encorelab` para activar el pipeline completo (Scout en adelante) sobre el preanálisis N8N
+3. O procesar otro workflow directamente, si hay más archivos en `n8n_json_workflows/`
 
-Termine com: `Digite CONTINUAR para processar outro workflow, ou /encorelab para iniciar o pipeline principal.`
+Termina con: `Escribe CONTINUAR para procesar otro workflow, o /encorelab para iniciar el pipeline principal.`
 
-## Regras absolutas
+## Reglas absolutas
 
-- Nunca modificar o arquivo JSON original em `n8n_json_workflows/`
-- Escrever apenas em `n8n_json_workflows/` (criar a pasta), `_encore_n8n/` e `.encorelab/`
-- Nunca sobrescrever `.encorelab/state.json` se já existir, apenas atualizar os campos `source` e `source_artifacts`
-- Nunca expor credenciais, tokens ou secrets em nenhum artefato (registrar apenas o tipo e o serviço)
-- Nunca inventar funcionalidades não presentes no workflow
-- Marcar com 🔴 LACUNA tudo que não puder ser confirmado pela leitura do JSON
-- Manter compatibilidade multi-engine: a skill deve rodar em Claude Code, Codex, Cursor e Gemini CLI sem dependência de tools específicas
+- Nunca modificar el archivo JSON original en `n8n_json_workflows/`
+- Escribir solo en `n8n_json_workflows/` (crear la carpeta), `_encore_n8n/` y `.encorelab/`
+- Nunca sobrescribir `.encorelab/state.json` si ya existe, solo actualizar los campos `source` y `source_artifacts`
+- Nunca exponer credenciales, tokens o secrets en ningún artefacto (registrar solo el tipo y el servicio)
+- Nunca inventar funcionalidades que no estén presentes en el workflow
+- Marcar con 🔴 CACHO todo lo que no pueda confirmarse con la lectura del JSON
+- Mantener compatibilidad multi-engine: la skill debe correr en Claude Code, Codex, Cursor y Gemini CLI sin depender de tools específicas

@@ -5,51 +5,51 @@ reversa:
   version: "x.y.z"
 kind: migration_strategy
 producedBy: strategist
-hash: "sha256:<hash do corpo abaixo do front-matter>"
+hash: "sha256:<hash del cuerpo bajo el front-matter>"
 ---
 
 # Migration Strategy
 
-> Estratégias de migração avaliadas com trade-offs explícitos. A estratégia recomendada é a sugestão do Strategist; a decisão final é humana.
+> Estrategias de migración evaluadas con trade-offs explícitos. La estrategia recomendada es la sugerencia del Strategist; la decisión final es humana.
 
-## Estratégias avaliadas
+## Estrategias evaluadas
 
-### Estratégia A: <nome>
-- **Descrição**: <texto curto>
-- **Quando aplica**: <critérios>
-- **Custo**: baixo | médio | alto
-- **Risco**: baixo | médio | alto
-- **Tempo**: curto | médio | longo
-- **Adequação ao apetite derivado** (`<conservative | balanced | transformational>`): <texto>
+### Estrategia A: <nombre>
+- **Descripción**: <texto corto>
+- **Cuándo aplica**: <criterios>
+- **Costo**: bajo | medio | alto
+- **Riesgo**: bajo | medio | alto
+- **Tiempo**: corto | medio | largo
+- **Adecuación al apetito derivado** (`<conservative | balanced | transformational>`): <texto>
 - **Trade-offs**:
-  - Prós: <lista>
+  - Pros: <lista>
   - Contras: <lista>
 
-### Estratégia B: <nome>
-<mesma estrutura>
+### Estrategia B: <nombre>
+<misma estructura>
 
-### Estratégia C: <nome>
-<opcional, se mais de duas forem relevantes>
+### Estrategia C: <nombre>
+<opcional, si más de dos son relevantes>
 
 ## Comparativo
 
-| Critério | A | B | C |
+| Criterio | A | B | C |
 |---|---|---|---|
-| Custo | | | |
-| Risco | | | |
-| Tempo | | | |
-| Aderência ao apetite | | | |
-| Compatibilidade com mudança de paradigma | | | |
+| Costo | | | |
+| Riesgo | | | |
+| Tiempo | | | |
+| Adherencia al apetito | | | |
+| Compatibilidad con el cambio de paradigma | | | |
 
-## Recomendação do Strategist
-- **Estratégia recomendada**: <A | B | C>
-- **Justificativa**: <texto baseado em brief + paradigma + apetite>
+## Recomendación del Strategist
+- **Estrategia recomendada**: <A | B | C>
+- **Justificación**: <texto basado en brief + paradigma + apetito>
 
-## Sinais de alerta específicos
-- <ex: mudança grande de paradigma + apetite transformacional → considerar Parallel Run para validação>
+## Señales de alerta específicas
+- <ej: gran cambio de paradigma + apetito transformacional → considerar Parallel Run para validación>
 
-## Decisão humana
-- **Estratégia escolhida**: <A | B | C>
-- **Quem decidiu**: <nome>
-- **Quando**: <ISO-8601>
-- **Justificativa do decisor**: <texto livre>
+## Decisión humana
+- **Estrategia elegida**: <A | B | C>
+- **Quién decidió**: <nombre>
+- **Cuándo**: <ISO-8601>
+- **Justificación del decisor**: <texto libre>

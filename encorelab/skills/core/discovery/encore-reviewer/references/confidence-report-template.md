@@ -1,34 +1,34 @@
-# Template — _encore_sdd/confidence-report.md
+# Plantilla — _encore_sdd/confidence-report.md
 
-Gerado pelo Revisor ao final da revisão.
+Generado por el Revisor al final de la revisión.
 
 ---
 
-## Estrutura do relatório
+## Estructura del informe
 
 ```markdown
-# Relatório de Confiança — [Nome do Projeto]
+# Informe de Confianza — [Nombre del Proyecto]
 
-> Gerado pelo Revisor em [data]
+> Generado por el Revisor el [fecha]
 
 ---
 
-## Resumo Geral
+## Resumen General
 
-| Nível | Quantidade | Percentual |
-|-------|-----------|------------|
+| Nivel | Cantidad | Porcentaje |
+|-------|----------|------------|
 | 🟢 FIRME | [N] | [X%] |
-| 🟡 AL OJÃMETRO   | [N] | [X%] |
-| 🔴 LACUNA     | [N] | [X%] |
+| 🟡 AL OJÍMETRO   | [N] | [X%] |
+| 🔴 CACHO     | [N] | [X%] |
 | **Total**     | [N] | 100% |
 
-**Confiança geral:** [X%] (soma de 🟢 + metade dos 🟡)
+**Confianza general:** [X%] (suma de 🟢 + la mitad de los 🟡)
 
 ---
 
 ## Por Spec
 
-| Spec | 🟢 | 🟡 | 🔴 | Confiança |
+| Spec | 🟢 | 🟡 | 🔴 | Confianza |
 |------|----|----|-----|-----------|
 | `sdd/auth.md` | 8 | 3 | 1 | 79% |
 | `sdd/orders.md` | 12 | 5 | 2 | 74% |
@@ -36,38 +36,38 @@ Gerado pelo Revisor ao final da revisão.
 
 ---
 
-## Lacunas Pendentes 🔴
+## Lagunas Pendientes 🔴
 
-Itens que permaneceram sem confirmação após a revisão:
+Elementos que permanecieron sin confirmación después de la revisión:
 
-### [Nome da Spec]
-- **[Afirmação]** — [por que não foi possível confirmar]
-  - Pergunta correspondente: `questions.md#pergunta-N`
-
----
-
-## Recomendações
-
-- [ ] [Módulo X] tem [N] lacunas críticas — priorizar validação com stakeholder
-- [ ] [Módulo Y] — [observação específica]
+### [Nombre de la Spec]
+- **[Afirmación]** — [por qué no fue posible confirmarla]
+  - Pregunta correspondiente: `questions.md#pregunta-N`
 
 ---
 
-## Histórico de Reclassificações
+## Recomendaciones
 
-| De | Para | Afirmação | Evidência |
-|----|------|-----------|-----------|
-| 🔴 | 🟢 | [afirmação] | [arquivo:linha] |
-| 🟡 | 🟢 | [afirmação] | [arquivo:linha] |
+- [ ] [Módulo X] tiene [N] lagunas críticas — priorizar la validación con el stakeholder
+- [ ] [Módulo Y] — [observación específica]
+
+---
+
+## Historial de Reclasificaciones
+
+| De | A | Afirmación | Evidencia |
+|----|---|------------|-----------|
+| 🔴 | 🟢 | [afirmación] | [archivo:línea] |
+| 🟡 | 🟢 | [afirmación] | [archivo:línea] |
 ```
 
 ---
 
-## Como calcular "Confiança geral"
+## Cómo calcular la "Confianza general"
 
 ```
-confiança = (total_verde + total_amarelo * 0.5) / total * 100
+confianza = (total_verde + total_amarillo * 0.5) / total * 100
 ```
 
-Exemplo: 20 🟢 + 10 🟡 + 5 🔴 = 35 total
+Ejemplo: 20 🟢 + 10 🟡 + 5 🔴 = 35 en total
 → (20 + 5) / 35 = 71%

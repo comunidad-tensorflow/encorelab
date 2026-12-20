@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Docs Mapper"
-  short_description: "Mapeador do Time EncoreLab Docs"
+  short_description: "Mapeador del Equipo EncoreLab Docs"
 policy:
   allow_implicit_invocation: false

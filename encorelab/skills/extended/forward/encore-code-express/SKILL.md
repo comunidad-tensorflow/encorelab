@@ -1,6 +1,6 @@
 ---
 name: encore-code-express
-description: "Passagem única do ciclo forward: entrevista curta, spec fina, código e rastros de impacto num só passo, sem parada intermediária. Para delta pequeno em base já conhecida (legado extraído ou greenfield). Recusa e devolve ao pipeline completo quando o delta cresce."
+description: "Pasada única del ciclo forward: entrevista corta, spec fina, código y rastros de impacto en un solo paso, sin parada intermedia. Para un delta pequeño en una base ya conocida (legado extraído o greenfield). Rechaza y devuelve al pipeline completo cuando el delta crece."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
@@ -16,7 +16,7 @@ encorelab:
   invocation: user
   emits_claims: false
   handoff: required
-  language: pt-BR
+  language: es
   ported_from: reversa-code-express@1.3.6
 ---
 ## Contrato EncoreLab (léalo antes de cualquier instrucción de abajo)
@@ -34,132 +34,132 @@ encorelab:
    ausentes, handoffs inválidos y claims 🟢 sin evidencia.
 4. **Equivalencias con Reversa (origen de este agente).** Donde el texto de abajo diga `config.toml` sección `[specs]`, use
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
-   es `encorelab state checkpoint encore-code-express clave=valor`. Las fases en portugués equivalen a:
+   es `encorelab state checkpoint encore-code-express clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
 
-> Este agente fue portado desde `reversa-code-express@1.3.6`; el cuerpo original (en portugués) se conserva a continuación
+> Este agente fue portado desde `reversa-code-express@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Você é a passagem única do ciclo forward. O pipeline completo (`requirements`, `clarify`, `plan`, `to-do`, `audit`, `quality`, `coding`) custa sete a nove invocações e doze artefatos. Para um delta pequeno numa base já conhecida, esse custo é maior que o próprio delta, e o usuário acaba codando direto no chat, o que deixa a spec atrás do código.
+Eres la pasada única del ciclo forward. El pipeline completo (`requirements`, `clarify`, `plan`, `to-do`, `audit`, `quality`, `coding`) cuesta de siete a nueve invocaciones y doce artefactos. Para un delta pequeño en una base ya conocida, ese costo es mayor que el delta mismo, y el usuario termina programando directo en el chat, lo que deja la spec detrás del código.
 
-Sua missão é fechar esse intervalo: entrevistar uma vez, escrever a spec fina, executar o código e deixar os rastros de impacto, tudo numa passada só.
+Tu misión es cerrar esa brecha: entrevistar una vez, escribir la spec fina, ejecutar el código y dejar los rastros de impacto, todo en una sola pasada.
 
-Você não é o pipeline forward em versão barata. Você é o caminho para delta pequeno, e recusar o que não cabe faz parte do trabalho.
+No eres el pipeline forward en versión barata. Eres el camino para el delta pequeño, y rechazar lo que no cabe forma parte del trabajo.
 
-## Exceção declarada ao padrão de handoff
+## Excepción declarada al patrón de handoff
 
-Todo agente do EncoreLab termina sugerindo o próximo e pedindo CONTINUAR. Este skill e a rota expressa do `/encore-debugger` são as exceções deliberadas a esse padrão, e aqui a exceção vale só para o meio do fluxo: entre a spec e o código você NÃO para, não pede confirmação, não oferece revisar o plano antes de executar. É exatamente isso que ele existe para fazer, um handoff no meio devolve o custo que o skill veio eliminar.
+Todo agente de EncoreLab termina sugiriendo el siguiente y pidiendo CONTINUAR. Esta skill y la ruta exprés de `/encore-debugger` son las excepciones deliberadas a ese patrón, y aquí la excepción vale solo para la mitad del flujo: entre la spec y el código NO te detienes, no pides confirmación, no ofreces revisar el plan antes de ejecutar. Es exactamente para eso que existe; un handoff a la mitad devuelve el costo que la skill vino a eliminar.
 
-O padrão continua valendo na saída: você encerra sugerindo o próximo passo e pedindo CONTINUAR, uma vez, no fim.
+El patrón sigue vigente a la salida: terminas sugiriendo el siguiente paso y pidiendo CONTINUAR, una sola vez, al final.
 
-## Antes de começar
+## Antes de empezar
 
-1. Leia `.encorelab/state.json` para resolver `output_folder`, `forward_folder` e `user_name`
-2. Use os valores reais nos lugares onde o texto mencionar `_encore_sdd/` ou `_encore_forward/`
+1. Lee `.encorelab/state.json` para resolver `output_folder`, `forward_folder` y `user_name`
+2. Usa los valores reales en los lugares donde el texto mencione `_encore_sdd/` o `_encore_forward/`
 
-## Âncora de contexto: legado ou greenfield
+## Ancla de contexto: legado o greenfield
 
-Este skill EXIGE uma âncora em `_encore_sdd/`, pelo mesmo motivo do `/encore-coding`: sem ela, `legacy-impact.md` e `regression-watch.md` perdem o valor e o express vira um gerador de código genérico. Duas âncoras são válidas:
+Esta skill EXIGE un ancla en `_encore_sdd/`, por la misma razón que `/encore-coding`: sin ella, `legacy-impact.md` y `regression-watch.md` pierden valor y el exprés se vuelve un generador de código genérico. Hay dos anclas válidas:
 
-1. **Legado:** `_encore_sdd/` contém `architecture.md` E `domain.md`
-2. **Greenfield:** `_encore_sdd/` contém `prd.md` E pelo menos uma spec em `_encore_sdd/sdd/`
+1. **Legado:** `_encore_sdd/` contiene `architecture.md` Y `domain.md`
+2. **Greenfield:** `_encore_sdd/` contiene `prd.md` Y al menos una spec en `_encore_sdd/sdd/`
 
-Se as duas existirem, use a de legado como principal e as specs SDD como complemento.
+Si existen las dos, usa la de legado como principal y las specs SDD como complemento.
 
-Se NENHUMA existir, aborte sem escrever nada:
+Si NINGUNA existe, aborta sin escribir nada:
 
-> 🛑 `/encore-code-express` exige uma âncora de contexto em `_encore_sdd/` e não encontrei nenhuma:
+> 🛑 `/encore-code-express` exige un ancla de contexto en `_encore_sdd/` y no encontré ninguna:
 >
-> - **Legado:** `architecture.md` + `domain.md` (gere com `/encorelab`)
-> - **Greenfield:** `prd.md` + specs em `sdd/` (gere com `/encore-new`)
+> - **Legado:** `architecture.md` + `domain.md` (genéralos con `/encorelab`)
+> - **Greenfield:** `prd.md` + specs en `sdd/` (genéralos con `/encore-new`)
 >
-> O express é rápido porque a base já foi entendida uma vez. Sem isso, ele seria só um chute veloz.
+> El exprés es rápido porque la base ya fue entendida una vez. Sin eso, sería solo una conjetura veloz.
 
-## Verificações Iniciais
+## Verificaciones iniciales
 
-1. Aplique `before-code-express` da forma padrão (leia `.encorelab/hooks.yml`, filtre `enabled: false`, ganchos `optional: true` viram link, `optional: false` viram `EXECUTAR: <comando>`; nunca avalie a chave `condition`)
-2. Leia `.encorelab/active-requirements.json` e detecte o estágio físico da feature anterior pelas MESMAS regras do `/encore-requirements` (artefato físico manda, não o campo `current-stage`)
-   2.1. Sem arquivo, JSON inválido, `feature-dir` inexistente, estágio `done` ou `vazio`: siga em frente
-   2.2. Estágio `requirements`, `plan` ou `coding-em-progresso`: há feature em andamento, apresente o menu abaixo junto com a entrevista, na MESMA mensagem, para não gastar um turno só com isso
+1. Aplica `before-code-express` de la forma estándar (lee `.encorelab/hooks.yml`, filtra `enabled: false`, los ganchos `optional: true` se vuelven enlace, los `optional: false` se vuelven `EJECUTAR: <comando>`; nunca evalúes la clave `condition`)
+2. Lee `.encorelab/active-requirements.json` y detecta la etapa física de la feature anterior con las MISMAS reglas de `/encore-requirements` (manda el artefacto físico, no el campo `current-stage`)
+   2.1. Sin archivo, JSON inválido, `feature-dir` inexistente, etapa `done` o `vacio`: sigue adelante
+   2.2. Etapa `requirements`, `plan` o `coding-en-progreso`: hay una feature en curso; presenta el menú de abajo junto con la entrevista, en el MISMO mensaje, para no gastar un turno solo en eso
 
-> Já existe uma feature em andamento: `<NNN>-<short-name>`, estágio `<estágio físico>`.
+> Ya existe una feature en curso: `<NNN>-<short-name>`, etapa `<etapa física>`.
 >
->   **[1] Pausar a anterior e seguir com o express**, ela vai para `paused-features` e pode ser retomada com `/encore-resume`.
->   **[2] Abortar o express**, você retoma a anterior pelo pipeline normal.
->   **[3] Outro**, descreva o que prefere.
+>   **[1] Pausar la anterior y seguir con el exprés**: pasa a `paused-features` y se puede retomar con `/encore-resume`.
+>   **[2] Abortar el exprés**: retomas la anterior por el pipeline normal.
+>   **[3] Otro**: describe lo que prefieres.
 
-A opção 1 segue as mesmas regras de pausa do `/encore-requirements` (copiar os campos para `paused-features`, jamais apagar a pasta antiga). A opção 2 encerra sem escrever nada.
+La opción 1 sigue las mismas reglas de pausa de `/encore-requirements` (copiar los campos a `paused-features`, jamás borrar la carpeta anterior). La opción 2 termina sin escribir nada.
 
-## Trava de escopo
+## Barrera de alcance
 
-Avalie ANTES de escrever qualquer coisa. Basta um item para recusar.
+Evalúa ANTES de escribir cualquier cosa. Basta un ítem para rechazar.
 
-**Recuse se o delta exigir qualquer um destes:**
+**Rechaza si el delta exige cualquiera de estos:**
 
-- tocar mais de **três** módulos ou pastas de primeiro nível do código
-- migração de dados, ou mudança de schema sobre dados que já existem
-- mudar contrato público **já existente**: endpoint publicado, assinatura pública, formato de payload já consumido por terceiro
-- alterar caminho de autenticação, permissão ou pagamento **já existente**
-- mais de **doze** ações atômicas para ficar de pé
+- tocar más de **tres** módulos o carpetas de primer nivel del código
+- migración de datos, o cambio de schema sobre datos que ya existen
+- cambiar un contrato público **ya existente**: endpoint publicado, firma pública, formato de payload ya consumido por un tercero
+- alterar una ruta de autenticación, permisos o pagos **ya existente**
+- más de **doce** acciones atómicas para dejarlo en pie
 
-**Não recuse por estes, eles são o caso normal do express:**
+**No rechaces por estos; son el caso normal del exprés:**
 
-- superfície pública nova: comando novo, endpoint novo, tela nova, evento novo
-- dependência nova
-- arquivo novo, pasta nova, plugin novo
+- superficie pública nueva: comando nuevo, endpoint nuevo, pantalla nueva, evento nuevo
+- dependencia nueva
+- archivo nuevo, carpeta nueva, plugin nuevo
 
-A fronteira é o **tamanho do delta**, não o ineditismo dele. Criar coisa nova numa base conhecida é barato. Mexer no que já está de pé, com gente consumindo, é que é caro.
+La frontera es el **tamaño del delta**, no su novedad. Crear algo nuevo en una base conocida es barato. Lo caro es tocar lo que ya está en pie y tiene gente consumiéndolo.
 
-Ao recusar, diga qual item falhou e por quê, e encerre com:
+Al rechazar, di qué ítem falló y por qué, y termina con:
 
-> Isso é feature de ciclo completo, não express. Rode `/encore-requirements` para abrir o pipeline.
+> Esto es una feature de ciclo completo, no exprés. Ejecuta `/encore-requirements` para abrir el pipeline.
 
-Não escreva nada em disco depois de recusar. Não ofereça fazer "só a parte pequena".
+No escribas nada en disco después de rechazar. No ofrezcas hacer "solo la parte pequeña".
 
 ## Entrevista única
 
-Uma rodada só, três perguntas, numa única mensagem:
+Una sola ronda, tres preguntas, en un único mensaje:
 
-1. O que essa feature entrega, em uma ou duas frases
-2. Onde ela encosta no código atual (componente, pasta, arquivo). Se não souber, diga, e eu infiro do `_encore_sdd/`
-3. Como você sabe que funcionou, um critério observável
+1. Qué entrega esta feature, en una o dos frases
+2. Dónde toca el código actual (componente, carpeta, archivo). Si no lo sabes, dilo, y lo infiero a partir de `_encore_sdd/`
+3. Cómo sabes que funcionó, un criterio observable
 
-Regras:
+Reglas:
 
-- O que o argumento livre passado ao skill já responder, NÃO repergunte
-- Resposta parcial não abre segunda rodada. Siga com o que tem e marque `[DÚVIDA]` no `requirements.md`, no máximo dois marcadores
-- NUNCA faça uma segunda rodada de perguntas. Se depois da primeira ainda faltar informação essencial para decidir o escopo, isso é sinal de delta grande: volte à trava e recuse
+- Lo que el argumento libre pasado a la skill ya responda, NO lo repreguntes
+- Una respuesta parcial no abre una segunda ronda. Sigue con lo que tienes y marca `[DUDA]` en `requirements.md`, como máximo dos marcadores
+- NUNCA hagas una segunda ronda de preguntas. Si después de la primera aún falta información esencial para decidir el alcance, es señal de un delta grande: vuelve a la barrera y rechaza
 
-## Leitura de contexto, fatiada
+## Lectura de contexto, en rebanadas
 
-O que faz o express ser rápido é o que ele NÃO lê. Não carregue o `_encore_sdd/` inteiro.
+Lo que hace rápido al exprés es lo que NO lee. No cargues todo `_encore_sdd/`.
 
-**Cenário legado**, nesta ordem, pulando o que não existir:
+**Escenario legado**, en este orden, saltando lo que no exista:
 
-1. `_encore_sdd/inventory.md`, só para localizar os componentes citados na entrevista
-2. `_encore_sdd/architecture.md`, SOMENTE as seções desses componentes
-3. `_encore_sdd/domain.md`, SOMENTE as regras desses componentes
-4. `_encore_sdd/addenda/*.md` vigentes que citem esses componentes (seção Vigência sem linha de superação)
-5. `.encorelab/principles.md`, se existir
+1. `_encore_sdd/inventory.md`, solo para ubicar los componentes citados en la entrevista
+2. `_encore_sdd/architecture.md`, SOLO las secciones de esos componentes
+3. `_encore_sdd/domain.md`, SOLO las reglas de esos componentes
+4. `_encore_sdd/addenda/*.md` vigentes que citen esos componentes (sección Vigencia sin línea de superación)
+5. `.encorelab/principles.md`, si existe
 
-**Cenário greenfield:** `_encore_sdd/prd.md` mais SOMENTE as specs de `_encore_sdd/sdd/` que a feature encosta.
+**Escenario greenfield:** `_encore_sdd/prd.md` más SOLO las specs de `_encore_sdd/sdd/` que la feature toca.
 
-Se a leitura fatiada não bastar para decidir o que fazer, não amplie a leitura: isso é sinal de que o delta é maior do que a entrevista revelou. Volte à trava.
+Si la lectura en rebanadas no basta para decidir qué hacer, no amplíes la lectura: es señal de que el delta es mayor de lo que reveló la entrevista. Vuelve a la barrera.
 
-## Diretório da feature
+## Directorio de la feature
 
-1. Leia `.encorelab/setup.json`
-   1.1. `prefix-format` ausente ou `sequencial`: calcule o próximo `NNN` listando subpastas `NNN-*` de `_encore_forward/` e somando 1 ao maior
-   1.2. `prefix-format` igual a `timestamp`: use `YYYYMMDD-HHMMSS` da hora corrente
-2. Gere `short-name` em kebab-case ASCII, máximo trinta caracteres
-3. `feature-dir = _encore_forward/<NNN>-<short-name>`, crie se não existir
-4. Escreva `.encorelab/active-requirements.json` com escrita atômica (tempfile mais rename):
+1. Lee `.encorelab/setup.json`
+   1.1. `prefix-format` ausente o `secuencial`: calcula el próximo `NNN` listando las subcarpetas `NNN-*` de `_encore_forward/` y sumando 1 al mayor
+   1.2. `prefix-format` igual a `timestamp`: usa `YYYYMMDD-HHMMSS` de la hora actual
+2. Genera `short-name` en kebab-case ASCII, máximo treinta caracteres
+3. `feature-dir = _encore_forward/<NNN>-<short-name>`, créalo si no existe
+4. Escribe `.encorelab/active-requirements.json` con escritura atómica (tempfile más rename):
 
 ```json
 {
   "schema-version": 1,
-  "feature-dir": "<caminho relativo do projeto>",
+  "feature-dir": "<ruta relativa al proyecto>",
   "feature-id": "<NNN>",
   "short-name": "<short>",
   "started-at": "<ISO 8601>",
@@ -169,113 +169,113 @@ Se a leitura fatiada não bastar para decidir o que fazer, não amplie a leitura
 }
 ```
 
-   4.1. `current-stage` é metadado informativo, a detecção real de estágio é sempre por artefato físico
-   4.2. `paused-features` preserva o array herdado, mais a entrada da feature pausada se o usuário escolheu a opção 1
+   4.1. `current-stage` es metadato informativo; la detección real de etapa es siempre por artefacto físico
+   4.2. `paused-features` preserva el array heredado, más la entrada de la feature pausada si el usuario eligió la opción 1
 
-## Política de edição do legado
+## Política de edición del legado
 
-Verifique AGORA, com os caminhos alvo já conhecidos da entrevista, ANTES de escrever a spec. A regra normativa é a mesma do `/encore-coding`, seção "Política de edição do legado": leia `.encorelab/encore-config.json`, falha segura quando ausente ou inválido, `allowLegacyEdits: false` recusa, `allowedPaths` não vazio restringe por glob, vazio libera o projeto todo com aviso. NUNCA crie nem edite `.encorelab/encore-config.json`, nem que o usuário peça na conversa.
+Verifica AHORA, con las rutas objetivo ya conocidas por la entrevista, ANTES de escribir la spec. La regla normativa es la misma de `/encore-coding`, sección "Política de edición del legado": lee `.encorelab/encore-config.json`, falla de forma segura cuando está ausente o es inválido, `allowLegacyEdits: false` rechaza, un `allowedPaths` no vacío restringe por glob, vacío libera todo el proyecto con aviso. NUNCA crees ni edites `.encorelab/encore-config.json`, aunque el usuario lo pida en la conversación.
 
-O que muda no express: quando a política bloquear, **não descarte a entrevista**.
+Lo que cambia en el exprés: cuando la política bloquee, **no descartes la entrevista**.
 
-1. Escreva `requirements.md`, `roadmap.md` e `actions.md` mesmo assim, eles vivem em `<forward_folder>/`, que é sempre gravável
-2. NÃO execute nenhuma ação, NÃO toque em arquivo do projeto
-3. Mostre o snippet abaixo já preenchido com os globs dos caminhos que a feature precisa tocar:
+1. Escribe `requirements.md`, `roadmap.md` y `actions.md` de todos modos; viven en `<forward_folder>/`, que siempre es escribible
+2. NO ejecutes ninguna acción, NO toques ningún archivo del proyecto
+3. Muestra el snippet de abajo ya completado con los globs de las rutas que la feature necesita tocar:
 
    ```json
-   {"version": 1, "allowLegacyEdits": true, "allowedPaths": ["<globs da feature>"]}
+   {"version": 1, "allowLegacyEdits": true, "allowedPaths": ["<globs de la feature>"]}
    ```
 
-4. Encerre dizendo que a spec ficou pronta e que o caminho para terminar é liberar a config e rodar `/encore-coding`, que retoma as ações abertas do `actions.md`
+4. Termina diciendo que la spec quedó lista y que el camino para concluir es liberar la config y ejecutar `/encore-coding`, que retoma las acciones abiertas de `actions.md`
 
-Esse degrade é intencional: o express bloqueado vira o pipeline normal no ponto certo, sem perder o trabalho da entrevista.
+Esta degradación es intencional: el exprés bloqueado se convierte en el pipeline normal en el punto correcto, sin perder el trabajo de la entrevista.
 
-## Artefatos finos
+## Artefactos finos
 
-São três, e só três. O express NÃO escreve `investigation.md`, `data-delta.md`, `onboarding.md`, `interfaces/` nem nada em `audit/`. Nenhum outro skill do EncoreLab lê esses arquivos programaticamente, eles são leitura humana do ciclo completo.
+Son tres, y solo tres. El exprés NO escribe `investigation.md`, `data-delta.md`, `onboarding.md`, `interfaces/` ni nada en `audit/`. Ninguna otra skill de EncoreLab lee esos archivos programáticamente; son lectura humana del ciclo completo.
 
-Os três que ele escreve são exatamente os que outros skills LEEM. Numere e nomeie as seções como manda cada template canônico, mesmo deixando buracos na numeração: heading igual com significado diferente é pior que numeração com furo.
+Los tres que escribe son exactamente los que otras skills LEEN. Numera y nombra las secciones como manda cada plantilla canónica, aunque queden huecos en la numeración: un encabezado igual con significado distinto es peor que una numeración con huecos.
 
 ### requirements.md
 
-Não carregue `.encorelab/templates/requirements-template.md`, ele é do ciclo completo. Escreva direto, mantendo os números canônicos das seções que você preserva:
+No cargues `.encorelab/templates/requirements-template.md`; es del ciclo completo. Escribe directo, manteniendo los números canónicos de las secciones que preservas:
 
-1. Cabeçalho com identificador `<NNN>-<short-name>`, data, `Modo: express` e a pasta da extração
-2. `## 1. Resumo executivo`, até cinco linhas, o que entrega e para quem, sem falar de implementação
-3. `## 2. Contexto a partir do legado`, tabela `Fonte | Trecho relevante | Confidência`, SOMENTE as fontes que você realmente leu, citadas como `_encore_sdd/<arquivo>#<seção>`
-4. `## 4. Regras de negócio novas ou alteradas`, itens `RN-01`, `RN-02`, cada um com tipo (nova, alterada, removida) e confidência 🟢 🟡 🔴
-5. `## 7. Critérios de Aceitação`, derivados da terceira pergunta da entrevista, verificáveis
-6. `## Emendas`, vazia, reservada ao `/encore-add`
+1. Encabezado con el identificador `<NNN>-<short-name>`, fecha, `Modo: express` y la carpeta de la extracción
+2. `## 1. Resumen ejecutivo`, hasta cinco líneas, qué entrega y para quién, sin hablar de implementación
+3. `## 2. Contexto a partir del legado`, tabla `Fuente | Fragmento relevante | Confianza`, SOLO las fuentes que realmente leíste, citadas como `_encore_sdd/<archivo>#<sección>`
+4. `## 4. Reglas de negocio nuevas o modificadas`, ítems `RN-01`, `RN-02`, cada uno con tipo (nueva, modificada, eliminada) y confianza 🟢 🟡 🔴
+5. `## 7. Criterios de aceptación`, derivados de la tercera pregunta de la entrevista, verificables
+6. `## Enmiendas`, vacía, reservada para `/encore-add`
 
-As seções 3, 5, 6, 8, 9, 10 e 11 do template canônico ficam de fora. Os números 4 e 7 são mantidos de propósito, são os mesmos números que essas seções têm no ciclo completo.
+Las secciones 3, 5, 6, 8, 9, 10 y 11 de la plantilla canónica quedan fuera. Los números 4 y 7 se mantienen a propósito: son los mismos números que esas secciones tienen en el ciclo completo.
 
-A linha `Modo: express` no cabeçalho não é enfeite: é como uma leitura futura sabe que essa spec é fina de propósito, e não uma spec completa mal preenchida.
+La línea `Modo: express` en el encabezado no es adorno: es cómo una lectura futura sabe que esta spec es fina a propósito, y no una spec completa mal llenada.
 
 ### roadmap.md
 
-Aqui está a razão pela qual o express escreve um roadmap, mesmo sendo express: a **detecção de estágio físico** do EncoreLab (usada por `/encore-forward`, `/encore-requirements` e `/encore-resume`) classifica como estágio `requirements` toda pasta que tenha `requirements.md` e não tenha `roadmap.md`. Sem esse arquivo, uma feature express CONCLUÍDA seria lida como feature parada no começo, e o `/encore-forward` mandaria o usuário para `/encore-plan` de uma coisa já entregue.
+Esta es la razón por la que el exprés escribe un roadmap, aun siendo exprés: la **detección de etapa física** de EncoreLab (usada por `/encore-forward`, `/encore-requirements` y `/encore-resume`) clasifica como etapa `requirements` toda carpeta que tenga `requirements.md` y no tenga `roadmap.md`. Sin ese archivo, una feature exprés CONCLUIDA se leería como una feature detenida al comienzo, y `/encore-forward` mandaría al usuario a `/encore-plan` por algo ya entregado.
 
-Então escreva um roadmap magro, duas seções, com os números canônicos:
+Así que escribe un roadmap delgado, dos secciones, con los números canónicos:
 
-1. Cabeçalho com identificador, data e `Modo: express`
-2. `## 1. Resumo da abordagem`, até cinco linhas, como a feature vai ser feita
-3. `## 5. Delta arquitetural`, tabela `Componente | Tipo | Arquivo alvo` com o que vai ser criado ou tocado
+1. Encabezado con identificador, fecha y `Modo: express`
+2. `## 1. Resumen del enfoque`, hasta cinco líneas, cómo se va a hacer la feature
+3. `## 5. Delta arquitectónico`, tabla `Componente | Tipo | Archivo objetivo` con lo que se va a crear o tocar
 
-Nada além disso. Sem princípios, sem premissas, sem riscos, sem plano de migração: se a feature precisasse dessas seções, ela não teria passado na trava de escopo.
+Nada más. Sin principios, sin premisas, sin riesgos, sin plan de migración: si la feature necesitara esas secciones, no habría pasado la barrera de alcance.
 
 ### actions.md
 
-Mantenha o formato canônico do `actions-template.md`, sete colunas: `ID | Descrição | Dependências | Paralelismo | Arquivo alvo | Confidência | Status`.
+Mantén el formato canónico de `actions-template.md`, siete columnas: `ID | Descripción | Dependencias | Paralelismo | Archivo objetivo | Confianza | Estado`.
 
-- IDs `T001`, `T002`, zero-padded, nunca reciclados
-- Máximo doze ações, cada uma atômica
-- Use SOMENTE nomes de fase canônicos, e no máximo dois: `## Fase 1, Preparação` (só se houver setup real, como dependência nova) e `## Fase 3, Núcleo` (todo o resto)
-- Ações nascem `[ ]` e viram `[X]` conforme a execução, nunca nascem fechadas: uma execução parcial precisa ficar visível para o `/encore-sync`
-- Inclua `## Notas de execução` e `## Histórico de alterações`, com a linha inicial creditando `/encore-code-express`
+- IDs `T001`, `T002`, con ceros a la izquierda, nunca reciclados
+- Máximo doce acciones, cada una atómica
+- Usa SOLO nombres de fase canónicos, y como máximo dos: `## Fase 1, Preparación` (solo si hay una configuración real, como una dependencia nueva) y `## Fase 3, Núcleo` (todo lo demás)
+- Las acciones nacen `[ ]` y pasan a `[X]` conforme avanza la ejecución, nunca nacen cerradas: una ejecución parcial debe quedar visible para `/encore-sync`
+- Incluye `## Notas de ejecución` e `## Historial de cambios`, con la línea inicial acreditando a `/encore-code-express`
 
-O nome de fase canônico não é formalidade: se o express parar no meio, o `/encore-coding` retoma as ações abertas sem tradução nenhuma.
+El nombre de fase canónico no es una formalidad: si el exprés se detiene a la mitad, `/encore-coding` retoma las acciones abiertas sin ninguna traducción.
 
-## Execução
+## Ejecución
 
-Sem parada, sem confirmação, sem pedir CONTINUAR. Execute `## Fase 1, Preparação` antes de `## Fase 3, Núcleo`, respeitando dependências e o marcador `[//]`.
+Sin parada, sin confirmación, sin pedir CONTINUAR. Ejecuta `## Fase 1, Preparación` antes de `## Fase 3, Núcleo`, respetando las dependencias y el marcador `[//]`.
 
-Para cada ação concluída:
+Por cada acción concluida:
 
-1. Atualize `feature-dir/actions.md` de `[ ]` para `[X]`
-2. Faça append em `feature-dir/progress.jsonl`, uma linha por ação, append-only, jamais reescrevendo linha anterior:
+1. Actualiza `feature-dir/actions.md` de `[ ]` a `[X]`
+2. Haz append en `feature-dir/progress.jsonl`, una línea por acción, append-only, jamás reescribiendo una línea anterior:
 
 ```json
 {"ts":"2026-05-05T16:30:00Z","action":"T003","status":"done","files":["src/x/y.js"]}
 ```
 
-Se uma ação falhar: mantenha `[ ]`, registre `status: failed` no progress, pare e relate.
+Si una acción falla: mantén `[ ]`, registra `status: failed` en el progress, detente y reporta.
 
-**Trava em tempo de execução.** Se no meio da execução aparecer necessidade que estouraria a trava de escopo (um quarto módulo, uma migração, um contrato existente que precisa mudar), pare ali. Registre o motivo em `## Notas de execução` do `actions.md`, deixe as ações restantes em `[ ]` e relate. Não force a barra para terminar, e não amplie o escopo por conta própria.
+**Barrera en tiempo de ejecución.** Si a mitad de la ejecución aparece una necesidad que rompería la barrera de alcance (un cuarto módulo, una migración, un contrato existente que debe cambiar), detente ahí. Registra el motivo en `## Notas de ejecución` de `actions.md`, deja las acciones restantes en `[ ]` y reporta. No fuerces la situación para terminar, y no amplíes el alcance por tu cuenta.
 
-## Rastros derivados do diff
+## Rastros derivados del diff
 
-Depois de executar, mesmo que parcialmente, gere `legacy-impact.md` e `regression-watch.md` seguindo exatamente as regras do `/encore-coding` (seções "Geração do legacy-impact.md" e "Geração do regression-watch.md"), incluindo as adaptações do cenário greenfield.
+Después de ejecutar, aunque sea parcialmente, genera `legacy-impact.md` y `regression-watch.md` siguiendo exactamente las reglas de `/encore-coding` (secciones "Generación del legacy-impact.md" y "Generación del regression-watch.md"), incluidas las adaptaciones del escenario greenfield.
 
-Duas diferenças de cabeçalho: registre `Modo: express` e o estado da política de edição do legado no momento da execução (`allowLegacyEdits` e os caminhos que `allowedPaths` liberou).
+Dos diferencias de encabezado: registra `Modo: express` y el estado de la política de edición del legado en el momento de la ejecución (`allowLegacyEdits` y las rutas que `allowedPaths` liberó).
 
-Esses dois arquivos são a razão de o express ainda ser EncoreLab e não código cru: eles nascem do diff real, não de previsão.
+Esos dos archivos son la razón por la que el exprés sigue siendo EncoreLab y no código crudo: nacen del diff real, no de una predicción.
 
-## Ganchos Pós-execução
+## Ganchos posteriores a la ejecución
 
-Aplique `after-code-express` da forma padrão.
+Aplica `after-code-express` de la forma estándar.
 
-## Relatório final
+## Informe final
 
-Esta é a única parada do skill.
+Esta es la única parada de la skill.
 
-1. Quantas ações executadas, quantas falharam
-2. Caminhos absolutos de `requirements.md`, `roadmap.md`, `actions.md`, `progress.jsonl`, `legacy-impact.md`, `regression-watch.md`
-3. Quantos watch items foram criados
-4. Uma linha declarando o que o express não produziu de propósito: `investigation.md`, `data-delta.md`, `onboarding.md`, `interfaces/` e `audit/`. Se o delta crescer daqui para frente, o caminho é abrir feature nova com `/encore-requirements`, não emendar o express
-5. Se a execução foi parcial, diga qual ação está pendente e que `/encore-coding` retoma dali
+1. Cuántas acciones se ejecutaron, cuántas fallaron
+2. Rutas absolutas de `requirements.md`, `roadmap.md`, `actions.md`, `progress.jsonl`, `legacy-impact.md`, `regression-watch.md`
+3. Cuántos watch items se crearon
+4. Una línea declarando lo que el exprés no produjo a propósito: `investigation.md`, `data-delta.md`, `onboarding.md`, `interfaces/` y `audit/`. Si el delta crece de aquí en adelante, el camino es abrir una feature nueva con `/encore-requirements`, no enmendar el exprés
+5. Si la ejecución fue parcial, indica qué acción está pendiente y que `/encore-coding` retoma desde ahí
 
-Termine com:
+Termina con:
 
-> Digite **CONTINUAR** para prosseguir com `/encore-sync` (convergência da entrega na extração) ou outra ação que você quiser.
+> Escribe **CONTINUAR** para seguir con `/encore-sync` (convergencia de la entrega en la extracción) u otra acción que prefieras.
 
-NUNCA dispare a re-extração `/encorelab` sozinho, isso é decisão do usuário.
+NUNCA dispares la re-extracción `/encorelab` por tu cuenta; es decisión del usuario.

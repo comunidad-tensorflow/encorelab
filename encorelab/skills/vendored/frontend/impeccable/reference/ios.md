@@ -1,51 +1,52 @@
-# iOS platform
+<!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
+# Plataforma iOS
 
-For native iOS / iPadOS apps: SwiftUI, UIKit, React Native, Expo, Flutter shipping to Apple hardware.
+Para apps nativas de iOS / iPadOS: SwiftUI, UIKit, React Native, Expo, Flutter que se entregan en hardware de Apple.
 
-On native, the visitor mode narrows what expression may override. HIG conformance governs structure, navigation, and interaction in every mode; brand expresses through the layer the platform leaves open (tint, type, motion, content).
+En nativo, el modo del visitante acota lo que la expresión puede anular. La conformidad con las HIG gobierna la estructura, la navegación y la interacción en todos los modos; la marca se expresa a través de la capa que la plataforma deja abierta (tint, tipografía, movimiento, contenido).
 
-## The iOS slop test
+## La prueba de basura en iOS
 
-Would a fluent iPhone user trust this app, or pause at off-spec controls? The tell is "ported from a website": reinvented navigation bars, custom back gestures, web-shaped buttons, hover-dependent affordances. Default to the platform's components; depart only for a reason the user would thank you for.
+¿Confiaría un usuario experto de iPhone en esta app, o se detendría ante controles fuera de especificación? La señal es "portado desde un sitio web": barras de navegación reinventadas, gestos de retroceso personalizados, botones con forma web, affordances que dependen de hover. Usa por defecto los componentes de la plataforma; sepárate solo por una razón que el usuario te agradecería.
 
-## Layout & structure
+## Layout y estructura
 
-- **Safe area.** Lay out inside the safe-area insets. No controls under the notch, Dynamic Island, home indicator, or rounded corners.
-- **System navigation.** Tab bar for 2–5 top-level sections (sections, never actions), navigation stack for hierarchy, sheet for self-contained tasks. No custom global nav, no mixed metaphors.
-- **Edge-swipe back stays alive.** The left-edge back gesture is muscle memory; never disable or overlay it.
-- **Large titles** on top-level screens, collapsing to inline on scroll. Deep detail screens stay inline.
+- **Safe area.** Organiza el layout dentro de los insets del safe area. Ningún control bajo el notch, la Dynamic Island, el indicador de inicio ni las esquinas redondeadas.
+- **Navegación del sistema.** Tab bar para 2–5 secciones de primer nivel (secciones, nunca acciones), pila de navegación para la jerarquía, sheet para tareas autocontenidas. Sin navegación global personalizada, sin metáforas mezcladas.
+- **El retroceso por deslizamiento desde el borde sigue vivo.** El gesto de retroceso del borde izquierdo es memoria muscular; nunca lo desactives ni lo superpongas.
+- **Large titles** en las pantallas de primer nivel, que se colapsan a inline al hacer scroll. Las pantallas de detalle profundo se quedan inline.
 
-## Touch targets
+## Áreas táctiles
 
-- **44×44 pt minimum** for every tappable control, with breathing room between adjacent targets.
+- **44×44 pt como mínimo** para cada control tocable, con espacio de respiro entre áreas adyacentes.
 
-## Typography
+## Tipografía
 
-- **Dynamic Type.** Use the system text styles (Large Title through Caption) so text follows the user's reading size. No hard-coded point sizes.
-- **San Francisco carries the UI.** Body, labels, and controls stay on SF Pro / SF Compact; a brand face may appear in display moments.
-- **11 pt floor**; Body is 17 pt.
+- **Dynamic Type.** Usa los estilos de texto del sistema (Large Title hasta Caption) para que el texto siga el tamaño de lectura del usuario. Sin tamaños en puntos fijos en el código.
+- **San Francisco lleva la UI.** El cuerpo, las etiquetas y los controles se quedan en SF Pro / SF Compact; una tipografía de marca puede aparecer en los momentos display.
+- **Piso de 11 pt**; el Body es de 17 pt.
 
-## Color & materials
+## Color y materiales
 
-- **Semantic system colors** (label, secondaryLabel, systemBackground, separator, tint). They adapt to Dark Mode and increased contrast automatically; raw hex breaks there.
-- **Dark Mode is a first-class appearance.** Design and test both.
-- **One tint color** drives interactive elements; decoration is not its job.
-- **System materials** for blur and translucency behind bars and sheets; no hand-rolled glassmorphism.
+- **Colores semánticos del sistema** (label, secondaryLabel, systemBackground, separator, tint). Se adaptan automáticamente al Dark Mode y al contraste aumentado; el hex crudo se rompe ahí.
+- **El Dark Mode es una apariencia de primera clase.** Diseña y prueba ambas.
+- **Un solo color tint** dirige los elementos interactivos; la decoración no es su trabajo.
+- **Materiales del sistema** para el desenfoque y la translucidez detrás de barras y sheets; nada de glassmorphism hecho a mano.
 
-## Components & controls
+## Componentes y controles
 
-- **Platform controls.** Switch, segmented control, stepper, system pickers, action sheets, alerts, context menus, swipe actions. Reinventing these for flavor is the most common native slop.
-- **SF Symbols** for iconography: baseline-aligned, Dynamic Type-aware, weight and scale variants. Don't mix in a web icon set.
-- **Deliberate modality.** Sheet for a focused dismissible sub-task, full-screen cover for immersion. Clear Cancel/Done; honor swipe-to-dismiss unless data loss requires a guard.
-- **Grouped/inset lists** for settings-shaped content; no bespoke card stacks.
+- **Controles de la plataforma.** Switch, segmented control, stepper, pickers del sistema, action sheets, alertas, menús contextuales, swipe actions. Reinventarlos por sabor es la basura nativa más común.
+- **SF Symbols** para la iconografía: alineados a la línea base, conscientes de Dynamic Type, con variantes de peso y escala. No mezcles un set de íconos web.
+- **Modalidad deliberada.** Sheet para una subtarea enfocada y descartable, full-screen cover para la inmersión. Cancel/Done claros; respeta el swipe-to-dismiss salvo que la pérdida de datos exija una protección.
+- **Listas agrupadas/inset** para contenido con forma de configuración; sin pilas de tarjetas a medida.
 
-## Motion
+## Movimiento
 
-- **System transitions.** Push slides, sheets rise, dismiss reverses the entrance. Custom transitions that fight the navigation model disorient.
-- **Honor Reduce Motion.** Crossfade instead of parallax and large slides.
+- **Transiciones del sistema.** Push desliza, los sheets suben, el descarte invierte la entrada. Las transiciones personalizadas que pelean contra el modelo de navegación desorientan.
+- **Respeta Reduce Motion.** Crossfade en lugar de parallax y deslizamientos grandes.
 
-## Verifying the build
+## Verificar la build
 
-- **Screenshots come from the Simulator, never a browser.** Build and run, then capture with `xcrun simctl io booted screenshot <path>` (with several running, replace `booted` with the target's UDID from `xcrun simctl list devices booted`; display names can collide, the UDID never does). Capture every device class the app ships to, at least one iPhone and, when iPad is a target, one iPad, and write the files where the review flow expects them.
-- **Dark Mode and Dynamic Type belong in the pass.** `xcrun simctl ui booted appearance dark` flips appearance, reusing the capture's UDID when several are booted; a check at a large Dynamic Type size catches the truncation a fixed layout hides.
-- **Simulators give breadth; posture, gestures, and performance need hardware.** Say which one produced the evidence.
+- **Las capturas vienen del Simulator, nunca de un navegador.** Compila y ejecuta, luego captura con `xcrun simctl io booted screenshot <path>` (con varios en ejecución, reemplaza `booted` por el UDID del objetivo de `xcrun simctl list devices booted`; los nombres de pantalla pueden colisionar, el UDID nunca). Captura cada clase de dispositivo a la que se entrega la app, al menos un iPhone y, cuando el iPad es objetivo, un iPad, y escribe los archivos donde el flujo de revisión los espera.
+- **El Dark Mode y el Dynamic Type van en la pasada.** `xcrun simctl ui booted appearance dark` cambia la apariencia, reutilizando el UDID de la captura cuando hay varios arrancados; una verificación con un tamaño grande de Dynamic Type atrapa el truncamiento que un layout fijo esconde.
+- **Los simuladores dan amplitud; la postura, los gestos y el rendimiento necesitan hardware.** Di cuál produjo la evidencia.

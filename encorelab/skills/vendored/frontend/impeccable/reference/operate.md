@@ -1,61 +1,63 @@
-# Operate mode depth (and Read notes)
+<!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
 
-When design SERVES the product: app UIs, admin dashboards, settings panels, data tables, tools, authenticated surfaces, anything where the user is in a task. The essentials live in SKILL.md's modes and [craft-floor.md](craft-floor.md); this file is extended depth, written for Operate surfaces. Read surfaces (docs, guides, long-form) take SKILL.md's Read mode plus this file's typography and consistency rules; their prose measure and navigation matter more than component density.
+# Profundidad del modo Operate (y notas de Read)
 
-## The product slop test
+Cuando el diseño SIRVE al producto: UIs de aplicaciones, dashboards de administración, paneles de configuración, tablas de datos, herramientas, superficies autenticadas, todo lo que ocurre mientras el usuario está en una tarea. Lo esencial vive en los modos de SKILL.md y en [craft-floor.md](craft-floor.md); este archivo es profundidad adicional, escrita para superficies Operate. Las superficies Read (docs, guías, formato largo) siguen el modo Read de SKILL.md más las reglas de tipografía y consistencia de este archivo; su medida de prosa y su navegación importan más que la densidad de componentes.
 
-Familiarity is often a feature here. The test is whether a category-fluent user can trust the interface immediately or must pause at every subtly-off component.
+## La prueba de slop del producto
 
-Product UI's failure mode isn't flatness, it's strangeness without purpose: over-decorated buttons, mismatched form controls, gratuitous motion, display fonts where labels should be, invented affordances for standard tasks. The bar is earned familiarity. The tool should disappear into the task.
+La familiaridad suele ser una virtud aquí. La prueba es si un usuario fluido en la categoría puede confiar en la interfaz de inmediato o tiene que detenerse ante cada componente ligeramente fuera de lugar.
 
-## Typography
+El modo de fallo de la UI de producto no es la planitud, es la extrañeza sin propósito: botones sobredecorados, controles de formulario que no combinan, movimiento gratuito, fuentes display donde van etiquetas, affordances inventados para tareas estándar. El listón es la familiaridad ganada. La herramienta debe desaparecer dentro de la tarea.
 
-- **One family is often right.** Product UIs don't need display/body pairing. A well-tuned sans carries headings, buttons, labels, body, data.
-- **Fixed rem scale, not fluid.** Clamp-sized headings don't serve product UI. Users view at consistent DPI, and a fluid h1 that shrinks in a sidebar looks worse, not better.
-- **Tighter scale ratio.** 1.125–1.2 between steps is typical. More type elements here than on brand surfaces; exaggerated contrast creates noise.
-- **Line length still applies for prose** (65–75ch). Data and compact UI can run denser; tables at 120ch+ are fine.
+## Tipografía
+
+- **Una sola familia suele ser lo correcto.** Las UIs de producto no necesitan emparejar display y cuerpo. Una sans bien afinada sirve para títulos, botones, etiquetas, cuerpo y datos.
+- **Escala rem fija, no fluida.** Los títulos con clamp no sirven a la UI de producto. Los usuarios ven con un DPI constante, y un h1 fluido que se encoge en una barra lateral se ve peor, no mejor.
+- **Razón de escala más ajustada.** Entre 1.125 y 1.2 entre pasos es lo típico. Hay más elementos tipográficos aquí que en las superficies de marca; un contraste exagerado genera ruido.
+- **La longitud de línea sigue aplicando a la prosa** (65–75ch). Los datos y la UI compacta pueden ir más densos; las tablas de 120ch+ están bien.
 
 ## Color
 
-Product defaults to Restrained. A single surface can earn Committed (a dashboard where one category color carries a report, an onboarding flow with a drenched welcome screen), but Restrained is the floor.
+El producto usa por defecto Restrained. Una sola superficie puede ganarse el Committed (un dashboard donde un color de categoría sostiene un reporte, un flujo de onboarding con una pantalla de bienvenida drenched), pero Restrained es el piso.
 
-- State-rich semantic vocabulary: hover, focus, active, disabled, selected, loading, error, warning, success, info. Standardize these.
-- Accent color used for primary actions, current selection, and state indicators only, not decoration.
-- A second neutral layer for sidebars, toolbars, and panels (slightly cooler or warmer than the content surface).
+- Vocabulario semántico rico en estados: hover, focus, active, disabled, selected, loading, error, warning, success, info. Estandarízalos.
+- El color de acento se usa solo para acciones primarias, la selección actual e indicadores de estado, no como decoración.
+- Una segunda capa neutra para barras laterales, barras de herramientas y paneles (ligeramente más fría o más cálida que la superficie de contenido).
 
 ## Layout
 
-- Responsive behavior is structural (collapse sidebar, responsive table, breakpoint-driven columns), not fluid typography.
+- El comportamiento responsive es estructural (colapsar la barra lateral, tabla responsive, columnas dirigidas por breakpoints), no tipografía fluida.
 
-## Components
+## Componentes
 
-Every interactive component has: default, hover, focus, active, disabled, loading, error. Don't ship with half of these.
+Todo componente interactivo tiene: default, hover, focus, active, disabled, loading, error. No entregues con la mitad de estos.
 
-- Skeleton states for loading, not spinners in the middle of content.
-- Empty states that teach the interface, not "nothing here."
-- Consistent affordances across the surface. Same button shape. Same form-control vocabulary. Same icon style.
-- Overlays escape their container. An absolutely positioned dropdown inside an `overflow: hidden` or `overflow: auto` ancestor gets clipped; reach for `<dialog>`, the popover API, `position: fixed`, or a portal.
+- Estados skeleton para la carga, no spinners en medio del contenido.
+- Estados vacíos que enseñen la interfaz, no "aquí no hay nada."
+- Affordances consistentes en toda la superficie. La misma forma de botón. El mismo vocabulario de controles de formulario. El mismo estilo de íconos.
+- Los overlays escapan de su contenedor. Un dropdown con posición absoluta dentro de un ancestro con `overflow: hidden` u `overflow: auto` queda recortado; recurre a `<dialog>`, la API popover, `position: fixed` o un portal.
 
-## Motion
+## Movimiento
 
-- 150–250 ms on most transitions. Users are in flow; don't make them wait for choreography.
-- Motion conveys state, not decoration. State change, feedback, loading, reveal: nothing else.
-- No orchestrated page-load sequences. Product loads into a task; users don't want to watch it load.
+- 150–250 ms en la mayoría de las transiciones. Los usuarios están en flujo; no los hagas esperar una coreografía.
+- El movimiento comunica estado, no decoración. Cambio de estado, retroalimentación, carga, revelado: nada más.
+- Sin secuencias orquestadas de carga de página. El producto carga hacia una tarea; los usuarios no quieren ver cómo carga.
 
-## Product constraints
+## Restricciones del producto
 
-- Decorative motion that doesn't convey state.
-- Inconsistent component vocabulary across screens. If the "save" button looks different in two places, one is wrong.
-- Display fonts in UI labels, buttons, data.
-- Reinventing standard affordances for flavor (custom scrollbars, weird form controls, non-standard modals).
-- Heavy color or full-saturation accents on inactive states.
-- Modal as first thought. Modals are usually laziness. Exhaust inline / progressive alternatives first.
+- Movimiento decorativo que no comunica estado.
+- Vocabulario de componentes inconsistente entre pantallas. Si el botón "guardar" se ve distinto en dos lugares, uno está mal.
+- Fuentes display en etiquetas de UI, botones, datos.
+- Reinventar affordances estándar por sabor (scrollbars personalizadas, controles de formulario raros, modales no estándar).
+- Color pesado o acentos de saturación plena en estados inactivos.
+- El modal como primera ocurrencia. Los modales suelen ser pereza. Agota primero las alternativas inline / progresivas.
 
-## Product permissions
+## Permisos del producto
 
-Product can afford things brand surfaces can't.
+El producto puede permitirse cosas que las superficies de marca no.
 
-- System fonts and familiar sans defaults.
-- Standard navigation patterns: top bar + side nav, breadcrumbs, tabs, command palettes.
-- Density. Tables with many rows, panels with many labels, dense information when users need it.
-- Consistency over surprise. The same visual vocabulary screen to screen is a virtue; delight is saved for moments, not pages.
+- Fuentes del sistema y sans conocidas por defecto.
+- Patrones de navegación estándar: barra superior + navegación lateral, breadcrumbs, tabs, paletas de comandos.
+- Densidad. Tablas con muchas filas, paneles con muchas etiquetas, información densa cuando los usuarios la necesitan.
+- Consistencia por encima de la sorpresa. El mismo vocabulario visual de pantalla en pantalla es una virtud; el deleite se reserva para momentos, no para páginas.

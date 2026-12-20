@@ -55,8 +55,8 @@ persona puede aceptar un riesgo (`encorelab security accept`). Luego `state adva
 
 Lee `encore-reviewer/SKILL.md` § *Modo entrega* y ejecútalo: recorre el `delivery-report.md`, corre la suite completa,
 `encorelab odd check`, `encorelab parity` (si aplica), `encorelab quality` (antes vs. después) y, si el brief es
-`dual`, una ronda de Fiscales sobre el código nuevo. La compuerta de `entrega` exige ODD íntegro y, en `shift`
-y `evoluciona`, paridad en verde.
+`dual`, una ronda de Fiscales sobre el código nuevo. La compuerta de `entrega` exige ODD íntegro, hipótesis resueltas
+(`encorelab hypothesis check`) y, en `shift` y `evoluciona`, paridad en verde.
 
 ## Cierre
 

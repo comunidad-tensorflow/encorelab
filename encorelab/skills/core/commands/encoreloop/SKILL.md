@@ -43,12 +43,13 @@ de prompt o tras una reextracción.
 2. `encorelab loop status` (métricas de cada ciclo archivado) y resume lo aprendido: cachos que siguen abiertos,
    propuestas rechazadas o postergadas, deuda pendiente, qué pidió el negocio desde entonces.
 3. `encorelab loop new --reason "<por qué este encore>"` → archiva el ciclo en `.encorelab/cycles/NN/` y abre `preflight`.
-   Las claims y specs **se conservan**: el nuevo ciclo parte de ellas.
+   Las claims y specs **se conservan**: el nuevo ciclo parte de ellas. Las hipótesis del ciclo quedan en
+   `_encore_sdd/memoria/aprendizajes.md`: las refutadas son el punto de partida natural del próximo encore.
 4. Lee `encore-strategist/SKILL.md` en modo *encore*: el brief anterior es la línea base; la pregunta es qué ola sigue
    (de eficiencia a calidad, de calidad a sistema nuevo) y qué métrica debe moverse.
 
 ## Métricas que comparas entre ciclos
 
 Índice de confianza, precisión validada por humano, cobertura de archivos y unidades, cachos bloqueantes, acuerdo
-entre fiscales, tasa de alucinación, tareas ODD cerradas con evidencia, paridad, calidad (complejidad antes/después) y
+entre fiscales, tasa de alucinación, tareas ODD cerradas con evidencia, hipótesis confirmadas y refutadas, paridad, calidad (complejidad antes/después) y
 costo (tokens y tiempo declarados en los handoffs). Si una empeoró, dilo primero.

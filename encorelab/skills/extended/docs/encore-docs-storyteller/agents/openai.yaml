@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Docs Storyteller"
-  short_description: "Narrador do Time EncoreLab Docs"
+  short_description: "Narrador del Equipo EncoreLab Docs"
 policy:
   allow_implicit_invocation: false

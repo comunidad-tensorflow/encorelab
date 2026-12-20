@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Pricing Estimate"
-  short_description: "Combina profile de cobranca e size da feature ativa para produzir tres…"
+  short_description: "Combina el profile de cobro y el size de la feature activa para produci…"
 policy:
   allow_implicit_invocation: false

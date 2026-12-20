@@ -1,19 +1,19 @@
 # Architecture Tour
 
-Câmera animada percorrendo a cena em ritmo cinematográfico, com **overlay narrativo** sincronizado. Funciona como um "trailer" do sistema: alguém aperta play e o vídeo se desenrola sozinho, parando em pontos-chave com legendas explicativas.
+Cámara animada que recorre la escena a un ritmo cinematográfico, con **overlay narrativo** sincronizado. Funciona como un "tráiler" del sistema: alguien presiona play y el video se desarrolla solo, deteniéndose en puntos clave con subtítulos explicativos.
 
-## Conceito
+## Concepto
 
-Tour não é um modo isolado, é uma **camada animada** que se sobrepõe a qualquer dos outros modos (Code City, Dependency Graph 3D, Layer Stack, Call Graph). A skill recebe uma sequência de waypoints e narrações, e a câmera viaja entre eles.
+El tour no es un modo aislado, es una **capa animada** que se superpone a cualquiera de los otros modos (Code City, Dependency Graph 3D, Layer Stack, Call Graph). La skill recibe una secuencia de waypoints y narraciones, y la cámara viaja entre ellos.
 
-## Quando usar
+## Cuándo usarlo
 
-- Apresentações para stakeholders não-técnicos.
-- Onboarding de novos devs ("aperte play e veja como o sistema é").
-- Demonstração executiva curta (1 a 3 minutos).
-- Acompanhamento da `deck.html` do mini-site.
+- Presentaciones para stakeholders no técnicos.
+- Onboarding de nuevos devs ("presiona play y mira cómo es el sistema").
+- Demostración ejecutiva corta (1 a 3 minutos).
+- Acompañamiento del `deck.html` del mini-sitio.
 
-## Modelo de dados: a coreografia
+## Modelo de datos: la coreografía
 
 ```json
 {
@@ -23,38 +23,38 @@ Tour não é um modo isolado, é uma **camada animada** que se sobrepõe a qualq
     {
       "at": 0,
       "camera": { "position": [200, 250, 400], "target": [0, 0, 0] },
-      "overlay": "Esse é o sistema de pagamentos visto de cima."
+      "overlay": "Este es el sistema de pagos visto desde arriba."
     },
     {
       "at": 12,
       "camera": { "position": [50, 30, 80], "target": [40, 0, 20] },
-      "overlay": "O distrito mais alto, src/payments, concentra 40% do código."
+      "overlay": "El distrito más alto, src/payments, concentra el 40% del código."
     },
     {
       "at": 24,
       "camera": { "position": [80, 60, 60], "target": [60, 20, 30] },
       "highlight": ["src/payments/charge.ts", "src/payments/refund.ts"],
-      "overlay": "Charge e refund são os arquivos centrais."
+      "overlay": "Charge y refund son los archivos centrales."
     },
     {
       "at": 40,
       "camera": { "position": [-100, 80, 200], "target": [-50, 0, 0] },
       "switchMode": "dependency-graph",
-      "overlay": "Agora vamos olhar as dependências dele."
+      "overlay": "Ahora veamos sus dependencias."
     }
   ]
 }
 ```
 
-- `at`: segundo da timeline em que o waypoint dispara.
-- `camera`: posição e alvo da câmera ao chegar.
-- `highlight`: lista de IDs de nó/módulo para destacar (outros desfocam).
-- `overlay`: texto da legenda, em pt-br.
-- `switchMode` (opcional): troca o modo base no meio do tour, com transição.
+- `at`: segundo de la línea de tiempo en que se dispara el waypoint.
+- `camera`: posición y objetivo de la cámara al llegar.
+- `highlight`: lista de IDs de nodo/módulo para destacar (los demás se desenfocan).
+- `overlay`: texto del subtítulo, en español.
+- `switchMode` (opcional): cambia el modo base en medio del tour, con transición.
 
-## Algoritmo de interpolação
+## Algoritmo de interpolación
 
-Entre dois waypoints, a câmera interpola posição e alvo com easing.
+Entre dos waypoints, la cámara interpola posición y objetivo con easing.
 
 ```javascript
 import { CatmullRomCurve3 } from "https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.js";
@@ -67,7 +67,7 @@ const targetCurve = new CatmullRomCurve3(targets);
 let startTime = null;
 function playTour() {
     startTime = performance.now();
-    controls.enabled = false; // desligar interação manual
+    controls.enabled = false; // desactivar la interacción manual
     animateTour();
 }
 
@@ -96,7 +96,7 @@ function animateTour() {
 
 ## Overlay narrativo
 
-Caixa de texto posicionada em rodapé ou lateral, com transições suaves entre falas.
+Caja de texto ubicada en el pie o a un costado, con transiciones suaves entre intervenciones.
 
 ```html
 <div id="tour-overlay">
@@ -105,7 +105,7 @@ Caixa de texto posicionada em rodapé ou lateral, com transições suaves entre 
     <div id="tour-controls">
         <button id="tour-pause">Pausar</button>
         <button id="tour-restart">Reiniciar</button>
-        <button id="tour-skip">Pular</button>
+        <button id="tour-skip">Saltar</button>
     </div>
 </div>
 ```
@@ -130,7 +130,7 @@ function updateOverlay(elapsed) {
 
 ## Destaque de elementos
 
-Durante highlights, os módulos selecionados ganham emissive e os demais reduzem opacidade.
+Durante los highlights, los módulos seleccionados ganan emissive y los demás reducen su opacidad.
 
 ```javascript
 function updateHighlights(elapsed) {
@@ -140,8 +140,8 @@ function updateHighlights(elapsed) {
     modules.forEach((m, i) => {
         const isHighlighted = highlightIds.size === 0 || highlightIds.has(m.name);
         const targetOpacity = isHighlighted ? 1.0 : 0.15;
-        // animar opacity via InstancedMesh é mais trabalhoso;
-        // alternativa: trocar cor para uma versão dessaturada quando opacity baixa
+        // animar la opacity vía InstancedMesh es más trabajoso;
+        // alternativa: cambiar el color a una versión desaturada cuando la opacity es baja
         const baseColor = colorForModule(m);
         const finalColor = isHighlighted ? baseColor : dim(baseColor, 0.3);
         instanced.setColorAt(i, new THREE.Color(finalColor));
@@ -156,9 +156,9 @@ function dim(hex, factor) {
 }
 ```
 
-## Mudança de modo no meio do tour
+## Cambio de modo en medio del tour
 
-Quando um waypoint tem `switchMode`, fazer fade-out da cena atual, dispose, criar a nova cena, fade-in.
+Cuando un waypoint tiene `switchMode`, haz fade-out de la escena actual, dispose, crea la nueva escena y fade-in.
 
 ```javascript
 function switchSceneMode(newMode) {
@@ -173,12 +173,12 @@ function switchSceneMode(newMode) {
 }
 ```
 
-## Controles do tour
+## Controles del tour
 
-- **Pause**: para `requestAnimationFrame`, congela tempo.
-- **Restart**: volta `startTime` para agora.
-- **Skip**: pula para o próximo waypoint.
-- **Manual takeover**: se usuário arrastar mouse na cena, interrompe tour e habilita OrbitControls.
+- **Pause**: detiene `requestAnimationFrame` y congela el tiempo.
+- **Restart**: vuelve `startTime` al momento actual.
+- **Skip**: salta al siguiente waypoint.
+- **Manual takeover**: si el usuario arrastra el mouse sobre la escena, interrumpe el tour y habilita OrbitControls.
 
 ```javascript
 renderer.domElement.addEventListener("pointerdown", () => {
@@ -190,28 +190,28 @@ renderer.domElement.addEventListener("pointerdown", () => {
 });
 ```
 
-## Trilha sonora opcional
+## Banda sonora opcional
 
-Tour pode incluir música ambient sutil via `<audio>` embutido em base64 (curto, ~30s em loop) ou via Web Audio API gerando drones procedurais. Default: sem áudio.
+El tour puede incluir música ambient sutil mediante `<audio>` embebido en base64 (corta, ~30 s en loop) o mediante la Web Audio API generando drones procedurales. Por defecto: sin audio.
 
-## Geração da coreografia
+## Generación de la coreografía
 
-A skill recebe waypoints prontos OU gera automaticamente a partir de heurísticas:
+La skill recibe waypoints ya listos O los genera automáticamente a partir de heurísticas:
 
-- Iniciar de cima olhando o centro.
-- Mergulhar nos 3 maiores prédios (Code City).
-- Voar pelo grafo de dependências destacando o nó mais central.
-- Terminar mostrando a layer stack das camadas violadoras (se houver).
+- Comenzar desde arriba mirando el centro.
+- Sumergirse en los 3 edificios más grandes (Code City).
+- Volar por el grafo de dependencias destacando el nodo más central.
+- Terminar mostrando la layer stack de las capas infractoras (si las hay).
 
-Cada heurística pode ser ativada ou desativada via parâmetro.
+Cada heurística puede activarse o desactivarse mediante un parámetro.
 
-## Sidebar do tour
+## Sidebar del tour
 
 ```html
 <aside id="sidebar">
     <h3>Architecture Tour</h3>
 
-    <label>Duração total
+    <label>Duración total
         <input type="range" min="30" max="300" value="90" data-param="duration"> s
     </label>
 
@@ -224,19 +224,19 @@ Cada heurística pode ser ativada ou desativada via parâmetro.
     </label>
 
     <label>
-        <input type="checkbox" data-param="autoPlay"> Tocar ao abrir
+        <input type="checkbox" data-param="autoPlay"> Reproducir al abrir
     </label>
 
     <label>
-        <input type="checkbox" data-param="includeViolationsScene" checked> Incluir cena de violações
+        <input type="checkbox" data-param="includeViolationsScene" checked> Incluir escena de violaciones
     </label>
 
-    <button id="play-tour">Tocar Tour</button>
+    <button id="play-tour">Reproducir Tour</button>
     <button id="pause-tour">Pausar</button>
     <button id="restart-tour">Reiniciar</button>
 </aside>
 ```
 
-## Performance
+## Rendimiento
 
-Tour herda performance do modo base. Adicionar tour custa pouco: apenas interpolação de câmera e animações de opacity. Cuidado com `switchMode` no meio: dispose + rebuild pode causar stutter de 200-500ms.
+El tour hereda el rendimiento del modo base. Agregar el tour cuesta poco: solo interpolación de cámara y animaciones de opacity. Cuidado con `switchMode` a mitad del tour: dispose + rebuild puede causar stutter de 200-500 ms.

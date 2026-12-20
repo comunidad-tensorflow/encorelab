@@ -41,6 +41,7 @@ avanzar.
 EncoreLab aplica una forma de trabajar con IA en cuatro tiempos: **intención** (objetivos que pone la persona),
 **hipótesis** (cada cambio es una apuesta que se puede refutar), **flujo** (agentes autónomos que construyen por
 partes) y **evidencia** (el kernel verifica cada paso). Después, encore: otra vez, y mejor.
+Desde la 1.4, `encorelab hypothesis` mide cada apuesta con números del kernel y la marca confirmada o refutada.
 [Lee el método completo](https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/METODO-ENCORE.md).
 
 ## ✨ Por qué EncoreLab
@@ -191,6 +192,7 @@ retoma donde quedó, sin repetir lo hecho ni volver a preguntar lo respondido.
 | **ODD** | Cada tarea cita claims y solo se marca hecha con evidencia observada | `encorelab odd check` |
 | **Paridad** | Escenarios legado ↔ versión nueva, antes y después de construir | `encorelab parity` |
 | **Calidad** | Líneas, funciones y complejidad, antes vs. después | `encorelab quality` |
+| **Hipótesis** | Cada apuesta del plan con métrica: el kernel la mide y la marca confirmada o refutada | `encorelab hypothesis check` |
 | **Base de datos** | Motores, esquema desde DDL y migraciones, problemas típicos, destino de cada tabla y esquema nuevo sin problemas altos | `encorelab db [--target]` |
 | **Seguridad** | Secretos, SQL armado a mano, `eval`, TLS apagado, XSS y más; bloquea la entrega con críticos o altos | `encorelab security [--target]` |
 | **Memoria** | Mapa de la ruta, último agente y comando para seguir | `encorelab resume` |
@@ -270,6 +272,7 @@ encorelab/            kernel (CLI `encorelab`, solo biblioteca estándar)
   claims/ facts/      claims con evidencia, verificación y métricas · hechos deterministas
   review.py           Los Fiscales (Claude, Codex, Gemini o humano)
   odd.py quality.py   ODD verificado · calidad antes/después
+  hypothesis.py       Método Encore: hipótesis con métrica y su compuerta
   telemetry.py        tiempo y tokens por fase
   security.py         El Sereno: escaneo de seguridad y su compuerta
   db.py               El Bodeguero: motores, esquema, revisión y mapeo de la base

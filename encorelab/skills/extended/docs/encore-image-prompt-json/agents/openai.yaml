@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Image Prompt Json"
-  short_description: "Cria prompts JSON estruturados para geração de imagens com estética lu…"
+  short_description: "Crea prompts JSON estructurados para generación de imágenes con estética lu…"
 policy:
   allow_implicit_invocation: false

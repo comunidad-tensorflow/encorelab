@@ -1,88 +1,88 @@
-# Estimativa de Preco
+# Estimación de Precio
 
 **Feature:** `_encore_sdd/forward/042-pagamento-pix`
-**Gerado em:** 2026-05-06 16:42 UTC
-**Versao dos calculos:** Esforco v2.0, Valor v2.0, Mercado v2.0
+**Generado el:** 2026-05-06 16:42 UTC
+**Versión de los cálculos:** Esfuerzo v2.0, Valor v2.0, Mercado v2.0
 
-**Pre-requisitos consumidos:**
+**Prerrequisitos consumidos:**
 - Profile: `_encore_sdd/_pricing/profile.json`
-- Size: `_encore_sdd/_pricing/042-pagamento-pix/size.json` (classe `L`, score auxiliar `60`)
+- Size: `_encore_sdd/_pricing/042-pagamento-pix/size.json` (clase `L`, score auxiliar `60`)
 
-## Visao geral
+## Visión general
 
-| Cenario | Faixa | Comentario |
+| Escenario | Rango | Comentario |
 |---|---|---|
-| **Esforco** | 4.800,00 a 12.000,00 BRL | 32 a 80h, custo + imposto + markup |
-| **Valor** | 2.400,00 a 7.200,00 BRL | 10% a 30% do valor anual declarado |
-| **Faixa de Mercado** | 3.200,00 a 16.000,00 BRL | taxa hora fonteada por pais e senioridade |
+| **Esfuerzo** | 4.800,00 a 12.000,00 BRL | 32 a 80h, costo + impuesto + markup |
+| **Valor** | 2.400,00 a 7.200,00 BRL | 10% a 30% del valor anual declarado |
+| **Rango de Mercado** | 3.200,00 a 16.000,00 BRL | tarifa por hora con fuente, por país y seniority |
 
-## Cenario Esforco
+## Escenario Esfuerzo
 
-**O que e:** preco calculado a partir de horas provaveis, taxa hora, reserva tributaria aproximada e markup de projeto. E o piso defensavel para nao subsidiar o cliente.
+**Qué es:** precio calculado a partir de las horas probables, la tarifa por hora, la reserva tributaria aproximada y el markup de proyecto. Es el piso defendible para no subsidiar al cliente.
 
-**Quando usar:** sempre como sanity check. Cobrar abaixo do Esforco significa assumir prejuizo ou reduzir demais o lucro do projeto.
+**Cuándo usarlo:** siempre, como sanity check. Cobrar por debajo del Esfuerzo significa asumir pérdida o reducir demasiado la ganancia del proyecto.
 
-| Item | Valor |
+| Ítem | Valor |
 |---|---|
-| Classe de complexidade | L |
-| Senioridade | senior |
-| Fator de senioridade | 1,00 |
+| Clase de complejidad | L |
+| Seniority | senior |
+| Factor de seniority | 1,00 |
 | Horas estimadas | 32 a 80 h |
-| Ponto medio | 56 h |
-| Taxa hora | 100,00 BRL/h |
-| Custo direto | 3.200,00 a 8.000,00 BRL |
+| Punto medio | 56 h |
+| Tarifa por hora | 100,00 BRL/h |
+| Costo directo | 3.200,00 a 8.000,00 BRL |
 | Reserva tributaria aproximada | 480,00 a 1.200,00 BRL |
-| Markup de projeto (35%) | 1.120,00 a 2.800,00 BRL |
-| **Faixa Esforco** | **4.800,00 a 12.000,00 BRL** |
-| Ponto medio | 8.400,00 BRL |
+| Markup de proyecto (35%) | 1.120,00 a 2.800,00 BRL |
+| **Rango Esfuerzo** | **4.800,00 a 12.000,00 BRL** |
+| Punto medio | 8.400,00 BRL |
 
-Aviso: parte do fator tributario pode ser imposto destacado e repassado ao cliente. Valide com contador.
+Aviso: parte del factor tributario puede ser un impuesto desglosado y trasladado al cliente. Valida con un contador.
 
-## Cenario Valor
+## Escenario Valor
 
-**O que e:** preco baseado em parte do valor economico anual que a feature gera ou protege para o cliente. O EncoreLab usa captura de 10% a 30% do valor anual declarado.
+**Qué es:** precio basado en una parte del valor económico anual que la feature genera o protege para el cliente. EncoreLab usa una captura de 10% a 30% del valor anual declarado.
 
-**Quando usar:** quando o cliente consegue declarar retorno, economia ou custo de nao fazer.
+**Cuándo usarlo:** cuando el cliente puede declarar retorno, ahorro o costo de no hacerlo.
 
-| Item | Valor |
+| Ítem | Valor |
 |---|---|
-| Retorno mensal declarado | 2.000,00 BRL |
+| Retorno mensual declarado | 2.000,00 BRL |
 | Usuarios impactados | 500 |
-| Custo de nao fazer | 5.000,00 BRL |
+| Costo de no hacerlo | 5.000,00 BRL |
 | Valor anual usado | 24.000,00 BRL |
 | Captura aplicada | 10% a 30% |
-| Preco recomendado | 4.800,00 BRL |
-| **Faixa Valor** | **2.400,00 a 7.200,00 BRL** |
+| Precio recomendado | 4.800,00 BRL |
+| **Rango Valor** | **2.400,00 a 7.200,00 BRL** |
 | Payback aproximado | 1,2 a 3,6 meses |
 
-## Cenario Faixa de Mercado
+## Escenario Rango de Mercado
 
-**O que e:** faixa derivada de benchmark horario por pais e senioridade, multiplicado pela mesma faixa de horas do cenario Esforco.
+**Qué es:** rango derivado de un benchmark por hora según país y seniority, multiplicado por el mismo rango de horas del escenario Esfuerzo.
 
-**Quando usar:** como referencia externa. A v2 nao multiplica por perfil de cliente porque nao ha dataset publico confiavel para isso.
+**Cuándo usarlo:** como referencia externa. La v2 no multiplica por perfil de cliente porque no hay un dataset público confiable para eso.
 
-| Item | Valor |
+| Ítem | Valor |
 |---|---|
-| Pais / Senioridade | Brasil / senior |
-| Modelo / Perfil cliente | escopo_fechado / pequena_empresa |
-| Complexidade | L |
-| Taxa hora de mercado | 100,00 a 200,00 BRL/h |
-| Tipo de fonte | salary_derived_freelance_estimate |
-| Ano de referencia | 2025-2026 |
-| Fontes | Portal Salario CAGED, Glassdoor Brasil |
-| **Faixa Mercado** | **3.200,00 a 16.000,00 BRL** |
+| País / Seniority | Brasil / senior |
+| Modelo / Perfil de cliente | alcance_cerrado / pequena_empresa |
+| Complejidad | L |
+| Tarifa por hora de mercado | 100,00 a 200,00 BRL/h |
+| Tipo de fuente | salary_derived_freelance_estimate |
+| Año de referencia | 2025-2026 |
+| Fuentes | Portal Salario CAGED, Glassdoor Brasil |
+| **Rango Mercado** | **3.200,00 a 16.000,00 BRL** |
 
-## Como escolher entre os tres
+## Cómo elegir entre los tres
 
-O Valor declarado gera uma faixa menor que o Esforco medio. Use Esforco como piso defensavel e Mercado como referencia externa. Para este cliente, cobre abaixo de 4.800 BRL apenas se houver motivo estrategico claro.
+El Valor declarado genera un rango menor que el Esfuerzo medio. Usa Esfuerzo como piso defendible y Mercado como referencia externa. Para este cliente, cobra por debajo de 4.800 BRL solo si hay un motivo estratégico claro.
 
-Heuristica geral:
+Heurística general:
 
-1. Cliente sem retorno claro: use Esforco como piso e Mercado como referencia externa
-2. Cliente com retorno alto e claro: prefira Valor, com Esforco apenas como piso minimo
-3. Esforco acima do Mercado: revise profile, size ou adequacao do cliente
-4. Mercado acima do Esforco: ha espaco para subir markup ou melhorar proposta
+1. Cliente sin retorno claro: usa Esfuerzo como piso y Mercado como referencia externa
+2. Cliente con retorno alto y claro: prefiere Valor, con Esfuerzo solo como piso mínimo
+3. Esfuerzo por encima del Mercado: revisa el profile, el size o la adecuación del cliente
+4. Mercado por encima del Esfuerzo: hay espacio para subir el markup o mejorar la propuesta
 
 ## Disclaimer
 
-Os numeros nesta estimativa sao aproximacoes para orientacao de orcamento, nao garantia de fechamento de venda. O fator de imposto e uma reserva aproximada, nao uma aliquota legal exata. Validacao tributaria real e responsabilidade do contador do usuario. A faixa de mercado e estatica e baseada nas fontes documentadas em `market-benchmarks.md`. O retorno declarado pelo cliente no cenario Valor e input bruto, nao validado. Recomenda-se adicionar `_encore_sdd/_pricing/<feature>/estimate.{md,json}` ao `.gitignore` antes de commitar.
+Los números de esta estimación son aproximaciones para orientar el presupuesto, no una garantía de cierre de venta. El factor de impuesto es una reserva aproximada, no una alícuota legal exacta. La validación tributaria real es responsabilidad del contador del usuario. El rango de mercado es estático y se basa en las fuentes documentadas en `market-benchmarks.md`. El retorno declarado por el cliente en el escenario Valor es un input bruto, no validado. Se recomienda agregar `_encore_sdd/_pricing/<feature>/estimate.{md,json}` al `.gitignore` antes de hacer commit.

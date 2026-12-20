@@ -10,7 +10,8 @@ EncoreLab añade lo que ODD deja a la disciplina del agente y aquí verifica el 
 - cada tarea cita las claims (``C-…``) que implementa: trazabilidad spec → código;
 - cada tarea marcada ``[x]`` trae ``evidencia:`` observada (comando y resultado, commit):
   "un checkbox no se marca sin prueba observada";
-- los IDs citados existen en el almacén de claims.
+- los IDs citados existen en el almacén de claims;
+- si la tarea pone a prueba una hipótesis del Método Encore (``· hipotesis: H-001``), esa hipótesis existe.
 
 Formato de una tarea (una línea)::
 
@@ -23,7 +24,8 @@ import re
 from pathlib import Path
 
 TASK_RE = re.compile(r"^\s*[-*]\s+\[(?P<done>[ xX])\]\s+(?P<id>T-\d{3,})\s+(?P<rest>.+)$")
-FIELD_RE = re.compile(r"·\s*(claims|acepta|evidencia|commit|riesgo)\s*:\s*([^·]+)", re.IGNORECASE)
+FIELD_RE = re.compile(r"·\s*(claims|acepta|evidencia|commit|riesgo|hipotesis|hipótesis)\s*:\s*([^·]+)", re.IGNORECASE)
+HYP_ID_RE = re.compile(r"H-\d{3,}")
 CLAIM_ID_RE = re.compile(r"C-[A-Za-z0-9_.\-]+-\d{3,}")
 
 TEMPLATE = """# Feature: {name}
@@ -46,7 +48,7 @@ TEMPLATE = """# Feature: {name}
 - Entrega: rebanadas de ~{slice} líneas de cambio por commit; una unidad de alto riesgo va sola.
 
 ## Tareas
-- [ ] T-001 (describa la primera tarea) · claims: C-xxx-001 · acepta: (criterio observable)
+- [ ] T-001 (describa la primera tarea) · claims: C-xxx-001 · acepta: (criterio observable) · hipotesis: H-001
 
 ## Verificación
 (comandos ejecutados y su resultado; suite completa al cierre)
@@ -82,11 +84,12 @@ def parse_tasks(text: str) -> list[dict]:
         tasks.append({"id": m.group("id"), "done": m.group("done").lower() == "x", "title": title, "line": n,
                       "claims": CLAIM_ID_RE.findall(fields.get("claims", "")),
                       "claims_raw": fields.get("claims"), "accept": fields.get("acepta"),
-                      "evidence": fields.get("evidencia"), "commit": fields.get("commit"), "risk": fields.get("riesgo")})
+                      "evidence": fields.get("evidencia"), "commit": fields.get("commit"), "risk": fields.get("riesgo"),
+                      "hypotheses": HYP_ID_RE.findall(fields.get("hipotesis", "") + " " + fields.get("hipótesis", ""))})
     return tasks
 
 
-def check_features(tasks_dir: Path, known_claims: set[str] | None = None) -> dict:
+def check_features(tasks_dir: Path, known_claims: set[str] | None = None, known_hypotheses: set[str] | None = None) -> dict:
     """Valida todos los documentos de feature. Devuelve errores, conteos y detalle por feature."""
     rep = {"features": [], "errors": [], "tasks": 0, "done": 0, "open_tasks": 0}
     if not tasks_dir.exists():
@@ -117,6 +120,10 @@ def check_features(tasks_dir: Path, known_claims: set[str] | None = None) -> dic
                 for cid in t["claims"]:
                     if cid not in known_claims:
                         ferr.append(f"{where}: cita {cid}, que no existe en el almacén de claims")
+            if known_hypotheses is not None:
+                for hid in t["hypotheses"]:
+                    if hid not in known_hypotheses:
+                        ferr.append(f"{where}: cita {hid}, que no existe en `encorelab hypothesis list`")
         done = sum(1 for t in tasks if t["done"])
         rep["features"].append({"file": doc.name, "tasks": len(tasks), "done": done,
                                 "claims_cited": sorted({c for t in tasks for c in t["claims"]}), "errors": ferr})

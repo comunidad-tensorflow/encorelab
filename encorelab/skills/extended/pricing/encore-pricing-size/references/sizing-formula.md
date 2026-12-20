@@ -1,31 +1,31 @@
-# Formula de dimensionamento (sizing-formula.md)
+# Fórmula de dimensionamiento (sizing-formula.md)
 
-**Versao da formula:** 2.0
-**Versao do schema do size.json:** 1.1
+**Versión de la fórmula:** 2.0
+**Versión del schema de size.json:** 1.1
 
-Documenta o calculo deterministico que o agente `encore-pricing-size` aplica para transformar os artefatos do ciclo forward em uma classe de complexidade (`S/M/L/XL/XXL`). A formula v2 abandona a soma linear de pesos arbitrarios e passa a usar T-shirt sizing baseado em tasks, com ajuste separado de risco.
+Documenta el cálculo determinista que el agente `encore-pricing-size` aplica para transformar los artefactos del ciclo forward en una clase de complejidad (`S/M/L/XL/XXL`). La fórmula v2 abandona la suma lineal de pesos arbitrarios y pasa a usar T-shirt sizing basado en tasks, con un ajuste de riesgo separado.
 
-## Fonte e criterio
+## Fuente y criterio
 
-O EncoreLab v1 precisa de uma medida compreensivel para usuario leigo, multi-engine e derivada dos arquivos ja produzidos em `_encore_sdd/forward/<feature>/`.
+EncoreLab v1 necesita una medida comprensible para un usuario no técnico, multi-engine y derivada de los archivos ya producidos en `_encore_sdd/forward/<feature>/`.
 
-Function Points (IFPUG, ISO/IEC 20926) e COSMIC (ISO/IEC 19761) sao padroes formais de medicao funcional, mas exigem classificacao especializada. Para a UX do EncoreLab, a melhor base e estimativa agil aproximada, inspirada em Story Points e T-shirt sizing. Mike Cohn, em *Agile Estimating and Planning* (Addison-Wesley, 2005), descreve estimativas relativas e tamanhos aproximados como praticas de planejamento agil.
+Function Points (IFPUG, ISO/IEC 20926) y COSMIC (ISO/IEC 19761) son estándares formales de medición funcional, pero exigen una clasificación especializada. Para la UX de EncoreLab, la mejor base es la estimación ágil aproximada, inspirada en Story Points y T-shirt sizing. Mike Cohn, en *Agile Estimating and Planning* (Addison-Wesley, 2005), describe las estimaciones relativas y los tamaños aproximados como prácticas de planificación ágil.
 
-Esta formula nao afirma que as faixas sao padrao universal. Ela documenta uma heuristica simples do EncoreLab, com base em T-shirt sizing, e mantem os fatores de risco separados para evitar falsa precisao.
+Esta fórmula no afirma que los rangos sean un estándar universal. Documenta una heurística simple de EncoreLab, basada en T-shirt sizing, y mantiene los factores de riesgo separados para evitar una falsa precisión.
 
 ## Entradas
 
-As entradas continuam vindo de `metrics`:
+Las entradas siguen viniendo de `metrics`:
 
 - `tasks.total`
 - `doubts.high`, `doubts.medium`, `doubts.low`, `doubts.total`
 - `plan_depth`
 - `principles_touched`
-- `requirements.total`, usado apenas como alerta de consistencia, nao como driver primario
+- `requirements.total`, usado solo como alerta de consistencia, no como driver primario
 
-## Passo 1: classe base por quantidade de tasks
+## Paso 1: clase base por cantidad de tasks
 
-`tasks.total` e a melhor proxy de tamanho porque o ciclo forward ja quebrou a feature em unidades de trabalho.
+`tasks.total` es el mejor proxy de tamaño porque el ciclo forward ya dividió la feature en unidades de trabajo.
 
 ```
 if tasks.total <= 0:       base_complexity_class = "S"
@@ -36,9 +36,9 @@ elif tasks.total <= 30:    base_complexity_class = "XL"
 else:                      base_complexity_class = "XXL"
 ```
 
-## Passo 2: pontos de risco
+## Paso 2: puntos de riesgo
 
-Risco nao e tamanho. Ele ajusta a classe para cima quando a feature tem incerteza, profundidade ou impacto transversal.
+El riesgo no es tamaño. Ajusta la clase hacia arriba cuando la feature tiene incertidumbre, profundidad o impacto transversal.
 
 ```
 unclassified_doubts =
@@ -52,9 +52,9 @@ risk_points =
   floor(len(principles_touched) / 3)
 ```
 
-`doubts.low` nao sobe risco na v2. Duvida baixa e ruido esperado de refinamento.
+`doubts.low` no sube el riesgo en la v2. Una duda baja es ruido esperado del refinamiento.
 
-## Passo 3: ajuste de risco
+## Paso 3: ajuste de riesgo
 
 ```
 if risk_points <= 2:       risk_adjustment_classes = 0
@@ -62,9 +62,9 @@ elif risk_points <= 5:     risk_adjustment_classes = 1
 else:                      risk_adjustment_classes = 2
 ```
 
-## Passo 4: classe final
+## Paso 4: clase final
 
-Classes sao ordenadas assim:
+Las clases se ordenan así:
 
 ```
 S=0, M=1, L=2, XL=3, XXL=4
@@ -75,9 +75,9 @@ complexity_class =
   class_from_index(min(4, index(base_complexity_class) + risk_adjustment_classes))
 ```
 
-## Passo 5: size_score auxiliar
+## Paso 5: size_score auxiliar
 
-`size_score` fica apenas para compatibilidade e leitura rapida. Ele nao deve mais dirigir horas diretamente.
+`size_score` queda solo por compatibilidad y lectura rápida. Ya no debe dirigir las horas directamente.
 
 ```
 size_score_by_class:
@@ -88,21 +88,21 @@ size_score_by_class:
   XXL: 95
 ```
 
-## Campos recomendados no size.json
+## Campos recomendados en size.json
 
-O agente deve gravar estes campos alem dos campos antigos:
+El agente debe grabar estos campos además de los campos antiguos:
 
 ```
 sizing_method = "task_tshirt_with_risk_adjustment"
-base_complexity_class = <classe antes do risco>
-risk_points = <inteiro>
-risk_adjustment_classes = <0, 1 ou 2>
-size_score = <midpoint auxiliar da classe final>
+base_complexity_class = <clase antes del riesgo>
+risk_points = <entero>
+risk_adjustment_classes = <0, 1 o 2>
+size_score = <punto medio auxiliar de la clase final>
 ```
 
-## Exemplos de calculo
+## Ejemplos de cálculo
 
-### Exemplo 1: feature pequena (S)
+### Ejemplo 1: feature pequeña (S)
 
 ```
 tasks.total = 3
@@ -120,7 +120,7 @@ complexity_class = S
 size_score = 15
 ```
 
-### Exemplo 2: feature media que sobe para L por risco
+### Ejemplo 2: feature mediana que sube a L por riesgo
 
 ```
 tasks.total = 7
@@ -135,7 +135,7 @@ complexity_class = L
 size_score = 60
 ```
 
-### Exemplo 3: feature grande (XL)
+### Ejemplo 3: feature grande (XL)
 
 ```
 tasks.total = 12
@@ -150,7 +150,7 @@ complexity_class = L
 size_score = 60
 ```
 
-### Exemplo 4: feature gigante (XXL)
+### Ejemplo 4: feature gigante (XXL)
 
 ```
 tasks.total = 31
@@ -167,17 +167,17 @@ size_score = 95
 
 ## Alertas de consistencia
 
-Requisitos nao entram no calculo primario, mas podem gerar nota:
+Los requisitos no entran en el cálculo primario, pero pueden generar una nota:
 
 ```
 if requirements.total >= 12 and tasks.total <= 3:
-  notes += "Muitos requisitos para poucas tasks. Verifique se tasks.md esta granular o bastante."
+  notes += "Muchos requisitos para pocas tasks. Verifica si tasks.md es lo bastante granular."
 ```
 
-## Limites e premissas
+## Límites y supuestos
 
-1. A formula mede tamanho estrutural antes do coding, portanto nao usa LOC
-2. Tokens nao sao contados
-3. `size_score` e auxiliar, nao deve ser convertido diretamente em horas
-4. XXL deve gerar recomendacao de quebrar escopo antes de precificar ou codar
-5. Se mudar limite de classe, bump em `formula_version`
+1. La fórmula mide el tamaño estructural antes del coding, por lo tanto no usa LOC
+2. Los tokens no se cuentan
+3. `size_score` es auxiliar, no debe convertirse directamente en horas
+4. XXL debe generar la recomendación de dividir el alcance antes de fijar precio o codificar
+5. Si cambia el límite de una clase, subir `formula_version`

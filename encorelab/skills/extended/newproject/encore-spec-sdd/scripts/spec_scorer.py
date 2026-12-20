@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Spec Scorer — Avalia a qualidade de uma spec de feature
-Baseado na rubrica em references/evaluation_rubric.md
+Spec Scorer — Evalúa la calidad de una spec de feature
+Basado en la rúbrica de references/evaluation_rubric.md
 
 Uso:
-    python scripts/spec_scorer.py --spec caminho/para/spec.md
-    python scripts/spec_scorer.py --spec spec.md --json   # saída em JSON
+    python scripts/spec_scorer.py --spec ruta/a/spec.md
+    python scripts/spec_scorer.py --spec spec.md --json   # salida en JSON
 """
 
 import argparse
@@ -17,14 +17,14 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 
-# ─── Estruturas de dados ────────────────────────────────────────────────────
+# ─── Estructuras de datos ────────────────────────────────────────────────────
 
 @dataclass
 class DimensionScore:
     name: str
-    weight: float          # peso relativo (soma = 1.0)
-    raw_score: float       # 0–100 dentro da dimensão
-    max_raw: float         # máximo possível
+    weight: float          # peso relativo (suma = 1.0)
+    raw_score: float       # 0–100 dentro de la dimensión
+    max_raw: float         # máximo posible
     issues: list[str] = field(default_factory=list)
     positives: list[str] = field(default_factory=list)
 
@@ -44,12 +44,12 @@ class SpecReport:
     raw_text: str
 
 
-# ─── Helpers de análise ─────────────────────────────────────────────────────
+# ─── Helpers de análisis ─────────────────────────────────────────────────────
 
 def load_spec(path: str) -> str:
     p = Path(path)
     if not p.exists():
-        print(f"❌ Arquivo não encontrado: {path}", file=sys.stderr)
+        print(f"❌ Archivo no encontrado: {path}", file=sys.stderr)
         sys.exit(1)
     return p.read_text(encoding="utf-8")
 
@@ -59,7 +59,7 @@ def has_section(text: str, section_pattern: str) -> bool:
 
 
 def section_content(text: str, section_pattern: str) -> str:
-    """Extrai conteúdo da seção até a próxima seção de mesmo nível."""
+    """Extrae el contenido de la sección hasta la siguiente sección del mismo nivel."""
     match = re.search(section_pattern, text, re.IGNORECASE | re.MULTILINE)
     if not match:
         return ""
@@ -95,15 +95,18 @@ def count_unfilled_placeholders(text: str) -> int:
 
 
 def has_numeric_metric(text: str) -> bool:
-    # Busca padrões como "< 200ms", "≥ 25%", "99,9%", "< 2min"
-    return bool(re.search(r'[<>≤≥]\s*\d+|=\s*\d+\s*%|\d+\s*(ms|min|h|%|dias?|days?)', text))
+    # Busca patrones como "< 200ms", "≥ 25%", "99,9%", "< 2min"
+    return bool(re.search(r'[<>≤≥]\s*\d+|=\s*\d+\s*%|\d+\s*(ms|min|h|%|d[ií]as?|dias?|days?)', text))
 
 
 def has_vague_terms(text: str) -> list[str]:
-    vague = ["rapidamente", "logo", "brevemente", "alguns", "muitos",
+    vague = ["rápidamente", "pronto", "brevemente", "algunos", "muchos",
              "de forma eficiente", "de forma intuitiva", "fácil de usar",
-             "user-friendly", "performático", "ser bonito", "ser rápido",
-             "ser bom", "quickly", "easily", "fast", "nice"]
+             "user-friendly", "performante", "ser bonito", "ser rápido",
+             "ser bueno", "ser lindo",
+             # términos heredados de specs en portugués e inglés
+             "rapidamente", "logo", "alguns", "muitos", "fácil de usar",
+             "performático", "ser bom", "quickly", "easily", "fast", "nice"]
     found = []
     for term in vague:
         if re.search(r'\b' + re.escape(term) + r'\b', text, re.IGNORECASE):
@@ -112,25 +115,25 @@ def has_vague_terms(text: str) -> list[str]:
 
 
 def has_contradictions_signal(text: str) -> bool:
-    # Heurística simples: presença de "mas" / "porém" / "entretanto" depois de requisito
-    return bool(re.search(r'RF-\d+.*?\b(mas|porém|entretanto|however|but)\b', text,
+    # Heurística simple: presencia de "pero" / "sin embargo" / "no obstante" después de un requisito
+    return bool(re.search(r'RF-\d+.*?\b(pero|sin embargo|no obstante|mas|porém|entretanto|however|but)\b', text,
                            re.IGNORECASE | re.DOTALL))
 
 
-# ─── Avaliadores por dimensão ────────────────────────────────────────────────
+# ─── Evaluadores por dimensión ────────────────────────────────────────────────
 
 def score_completude(text: str) -> DimensionScore:
-    dim = DimensionScore(name="Completude", weight=0.30, raw_score=0, max_raw=30)
+    dim = DimensionScore(name="Completitud", weight=0.30, raw_score=0, max_raw=30)
     score = 0
 
-    # Seções essenciais (1–6) presentes e com conteúdo
+    # Secciones esenciales (1–6) presentes y con contenido
     required_sections = [
-        (r'^#{1,2}\s+1[\.\s]+Resum', "Seção 1 (Resumo)"),
-        (r'^#{1,2}\s+2[\.\s]+Contexto', "Seção 2 (Contexto)"),
-        (r'^#{1,2}\s+3[\.\s]+Goals', "Seção 3 (Goals)"),
-        (r'^#{1,2}\s+4[\.\s]+Non.Goals', "Seção 4 (Non-Goals)"),
-        (r'^#{1,2}\s+5[\.\s]+Usuári', "Seção 5 (Usuários)"),
-        (r'^#{1,2}\s+6[\.\s]+Requisitos', "Seção 6 (Requisitos)"),
+        (r'^#{1,2}\s+1[\.\s]+Resum', "Sección 1 (Resumen)"),
+        (r'^#{1,2}\s+2[\.\s]+Contexto', "Sección 2 (Contexto)"),
+        (r'^#{1,2}\s+3[\.\s]+Goals', "Sección 3 (Goals)"),
+        (r'^#{1,2}\s+4[\.\s]+Non.Goals', "Sección 4 (Non-Goals)"),
+        (r'^#{1,2}\s+5[\.\s]+Usu[áa]ri', "Sección 5 (Usuarios)"),
+        (r'^#{1,2}\s+6[\.\s]+Requisitos', "Sección 6 (Requisitos)"),
     ]
     present = 0
     for pattern, name in required_sections:
@@ -138,26 +141,26 @@ def score_completude(text: str) -> DimensionScore:
             content = section_content(text, pattern)
             if has_content(content, 8):
                 present += 1
-                dim.positives.append(f"✅ {name} presente e preenchida")
+                dim.positives.append(f"✅ {name} presente y completa")
             else:
-                dim.issues.append(f"⚠️ {name} presente mas com conteúdo insuficiente")
+                dim.issues.append(f"⚠️ {name} presente pero con contenido insuficiente")
         else:
             dim.issues.append(f"❌ {name} ausente")
     score += (present / len(required_sections)) * 10
 
-    # Requisitos com IDs
+    # Requisitos con IDs
     rf_count = count_rf_items(text)
     if rf_count >= 5:
         score += 8
         dim.positives.append(f"✅ {rf_count} requisitos RF numerados")
     elif rf_count >= 3:
         score += 5
-        dim.issues.append(f"⚠️ Apenas {rf_count} requisitos RF — recomendado mínimo 5")
+        dim.issues.append(f"⚠️ Solo {rf_count} requisitos RF — se recomienda un mínimo de 5")
     elif rf_count > 0:
         score += 2
-        dim.issues.append(f"❌ Poucos requisitos RF ({rf_count}) — spec incompleta")
+        dim.issues.append(f"❌ Pocos requisitos RF ({rf_count}) — spec incompleta")
     else:
-        dim.issues.append("❌ Nenhum requisito RF numerado — impossível rastrear")
+        dim.issues.append("❌ Ningún requisito RF numerado — imposible rastrear")
 
     # Non-goals
     ng_count = count_nf_items(text)
@@ -166,98 +169,98 @@ def score_completude(text: str) -> DimensionScore:
         dim.positives.append(f"✅ {ng_count} non-goals definidos")
     elif ng_count >= 1:
         score += 4
-        dim.issues.append(f"⚠️ Apenas {ng_count} non-goal(s) — adicione mais para clareza")
+        dim.issues.append(f"⚠️ Solo {ng_count} non-goal(s) — agrega más para mayor claridad")
     else:
-        dim.issues.append("❌ Non-goals ausentes — risco de scope creep")
+        dim.issues.append("❌ Non-goals ausentes — riesgo de scope creep")
 
-    # Placeholders não preenchidos
+    # Placeholders sin completar
     placeholders = count_unfilled_placeholders(text)
     if placeholders == 0:
         score += 5
-        dim.positives.append("✅ Nenhum placeholder [colchete] não preenchido")
+        dim.positives.append("✅ Ningún placeholder [corchete] sin completar")
     else:
         penalty = min(placeholders * 2, 10)
         score = max(0, score - penalty)
-        dim.issues.append(f"❌ {placeholders} placeholder(s) não preenchido(s) — spec incompleta")
+        dim.issues.append(f"❌ {placeholders} placeholder(s) sin completar — spec incompleta")
 
     dim.raw_score = min(score, dim.max_raw)
     return dim
 
 
 def score_testabilidade(text: str) -> DimensionScore:
-    dim = DimensionScore(name="Testabilidade", weight=0.25, raw_score=0, max_raw=25)
+    dim = DimensionScore(name="Testabilidad", weight=0.25, raw_score=0, max_raw=25)
     score = 0
 
-    # Verbos concretos — heurística: ausência de termos vagos em requisitos
+    # Verbos concretos — heurística: ausencia de términos vagos en los requisitos
     vague = has_vague_terms(text)
     if not vague:
         score += 10
-        dim.positives.append("✅ Ausência de termos vagos nos requisitos")
+        dim.positives.append("✅ Ausencia de términos vagos en los requisitos")
     else:
         penalty = min(len(vague) * 3, 10)
         score += max(0, 10 - penalty)
-        dim.issues.append(f"⚠️ Termos vagos encontrados: {', '.join(vague[:5])}")
+        dim.issues.append(f"⚠️ Términos vagos encontrados: {', '.join(vague[:5])}")
 
-    # Fluxo principal (happy path)
-    has_happy_path = has_section(text, r'Fluxo Principal|Happy Path|6\.2')
+    # Flujo principal (happy path)
+    has_happy_path = has_section(text, r'Flujo Principal|Fluxo Principal|Happy Path|6\.2')
     if has_happy_path:
-        # Verifica se tem pelo menos 3 passos numerados
-        happy_content = section_content(text, r'Fluxo Principal|Happy Path|6\.2')
+        # Verifica que tenga al menos 3 pasos numerados
+        happy_content = section_content(text, r'Flujo Principal|Fluxo Principal|Happy Path|6\.2')
         steps = count_pattern(happy_content, r'^\s*\d+\.')
         if steps >= 3:
             score += 8
-            dim.positives.append(f"✅ Fluxo principal com {steps} passos")
+            dim.positives.append(f"✅ Flujo principal con {steps} pasos")
         else:
             score += 4
-            dim.issues.append("⚠️ Fluxo principal incompleto (< 3 passos)")
+            dim.issues.append("⚠️ Flujo principal incompleto (< 3 pasos)")
     else:
-        dim.issues.append("❌ Fluxo principal (happy path) ausente — essencial para testes")
+        dim.issues.append("❌ Flujo principal (happy path) ausente — esencial para las pruebas")
 
-    # Métricas numéricas nos goals
+    # Métricas numéricas en los goals
     goals_content = section_content(text, r'^#{1,2}\s+3[\.\s]+Goals')
     if has_numeric_metric(goals_content) or has_numeric_metric(text[:2000]):
         score += 7
-        dim.positives.append("✅ Métricas de sucesso numéricas presentes")
+        dim.positives.append("✅ Métricas de éxito numéricas presentes")
     else:
-        dim.issues.append("⚠️ Métricas de sucesso sem valores numéricos — dificulta validação")
+        dim.issues.append("⚠️ Métricas de éxito sin valores numéricos — dificulta la validación")
 
     dim.raw_score = min(score, dim.max_raw)
     return dim
 
 
 def score_clareza(text: str) -> DimensionScore:
-    dim = DimensionScore(name="Clareza", weight=0.20, raw_score=0, max_raw=20)
+    dim = DimensionScore(name="Claridad", weight=0.20, raw_score=0, max_raw=20)
     score = 0
 
-    # Open questions sinalizadas
-    open_questions = count_pattern(text, r'⚠️\s*ABERTO:|OQ-\d+')
-    ambiguities_hidden = count_pattern(text, r'\?.*\?')  # múltiplas interrogações — sinal de dúvida
+    # Open questions señaladas
+    open_questions = count_pattern(text, r'⚠️\s*ABIERTO:|⚠️\s*ABERTO:|OQ-\d+')
+    ambiguities_hidden = count_pattern(text, r'\?.*\?')  # múltiples interrogaciones — señal de duda
     if open_questions > 0:
         score += 6
-        dim.positives.append(f"✅ {open_questions} open question(s) sinalizadas explicitamente")
+        dim.positives.append(f"✅ {open_questions} open question(s) señalada(s) explícitamente")
     elif ambiguities_hidden > 3:
-        dim.issues.append("⚠️ Possíveis ambiguidades não sinalizadas (use ⚠️ ABERTO: ou seção 14)")
+        dim.issues.append("⚠️ Posibles ambigüedades sin señalar (usa ⚠️ ABIERTO: o la sección 14)")
 
-    # Sujeito claro nos requisitos
+    # Sujeto claro en los requisitos
     rf_section = section_content(text, r'^#{1,2}\s+6[\.\s]+Requisitos')
-    subjects = count_pattern(rf_section, r'\b(o sistema|o usuário|a plataforma|the system|the user)\b')
+    subjects = count_pattern(rf_section, r'\b(el sistema|el usuario|la plataforma|o sistema|o usuário|a plataforma|the system|the user)\b')
     rf_count = count_rf_items(rf_section)
     if rf_count > 0 and subjects >= rf_count * 0.5:
         score += 6
-        dim.positives.append("✅ Requisitos com sujeito claro (sistema/usuário)")
+        dim.positives.append("✅ Requisitos con sujeto claro (sistema/usuario)")
     elif rf_count > 0:
-        dim.issues.append("⚠️ Alguns requisitos sem sujeito explícito — quem faz o quê?")
+        dim.issues.append("⚠️ Algunos requisitos sin sujeto explícito — ¿quién hace qué?")
 
-    # Contradições
+    # Contradicciones
     if has_contradictions_signal(text):
         score = max(0, score - 5)
-        dim.issues.append("⚠️ Possível contradição entre requisitos — revisar")
+        dim.issues.append("⚠️ Posible contradicción entre requisitos — revisar")
 
-    # Linguagem técnica sem definição (heurística)
+    # Lenguaje técnico sin definición (heurística)
     vague = has_vague_terms(text)
     if not vague:
         score += 8
-        dim.positives.append("✅ Linguagem precisa e sem termos vagos")
+        dim.positives.append("✅ Lenguaje preciso y sin términos vagos")
     else:
         score += max(0, 8 - len(vague) * 2)
 
@@ -265,42 +268,42 @@ def score_clareza(text: str) -> DimensionScore:
     return dim
 
 
-def score_escopo(text: str) -> DimensionScore:
-    dim = DimensionScore(name="Escopo", weight=0.15, raw_score=0, max_raw=15)
+def score_alcance(text: str) -> DimensionScore:
+    dim = DimensionScore(name="Alcance", weight=0.15, raw_score=0, max_raw=15)
     score = 0
 
-    # Non-goals úteis
+    # Non-goals útiles
     ng_section = section_content(text, r'^#{1,2}\s+4[\.\s]+Non.Goals')
     ng_count = count_nf_items(text)
     if ng_count >= 3 and has_content(ng_section, 15):
         score += 7
-        dim.positives.append(f"✅ Non-goals claros e específicos ({ng_count} itens)")
+        dim.positives.append(f"✅ Non-goals claros y específicos ({ng_count} ítems)")
     elif ng_count >= 1:
         score += 4
-        dim.issues.append("⚠️ Non-goals presentes mas podem ser mais específicos")
+        dim.issues.append("⚠️ Non-goals presentes pero pueden ser más específicos")
     else:
         dim.issues.append("❌ Non-goals ausentes")
 
-    # Dependências mapeadas
-    has_deps = has_section(text, r'10[\.\s]+Integra|Dependências|Dependencies')
+    # Dependencias mapeadas
+    has_deps = has_section(text, r'10[\.\s]+Integra|Dependências|Dependencias|Dependencies')
     if has_deps:
-        deps_content = section_content(text, r'10[\.\s]+Integra|Dependências')
+        deps_content = section_content(text, r'10[\.\s]+Integra|Dependências|Dependencias')
         if has_content(deps_content, 5):
             score += 5
-            dim.positives.append("✅ Dependências e integrações mapeadas")
+            dim.positives.append("✅ Dependencias e integraciones mapeadas")
         else:
             score += 2
-            dim.issues.append("⚠️ Seção de dependências presente mas vazia")
+            dim.issues.append("⚠️ Sección de dependencias presente pero vacía")
     else:
-        dim.issues.append("⚠️ Dependências externas não mapeadas (seção 10)")
+        dim.issues.append("⚠️ Dependencias externas sin mapear (sección 10)")
 
-    # Plano de rollout
-    has_rollout = has_section(text, r'Rollout|Plano de Lançamento|13[\.\s]+')
+    # Plan de rollout
+    has_rollout = has_section(text, r'Rollout|Plan de Lanzamiento|Plano de Lançamento|13[\.\s]+')
     if has_rollout:
         score += 3
-        dim.positives.append("✅ Plano de rollout/rollback presente")
+        dim.positives.append("✅ Plan de rollout/rollback presente")
     else:
-        dim.issues.append("⚠️ Plano de rollout/rollback ausente (seção 13)")
+        dim.issues.append("⚠️ Plan de rollout/rollback ausente (sección 13)")
 
     dim.raw_score = min(score, dim.max_raw)
     return dim
@@ -314,51 +317,51 @@ def score_edge_cases(text: str) -> DimensionScore:
     ec_section = section_content(text, r'^#{1,2}\s+11[\.\s]+Edge|Edge Cases')
 
     if ec_count == 0:
-        dim.issues.append("❌ CRÍTICO: Nenhum edge case definido — a implementação não saberá como tratar erros")
+        dim.issues.append("❌ CRÍTICO: Ningún edge case definido — la implementación no sabrá cómo tratar los errores")
         dim.raw_score = 0
         return dim
 
     if ec_count >= 4:
         score += 5
-        dim.positives.append(f"✅ {ec_count} edge cases cobertos")
+        dim.positives.append(f"✅ {ec_count} edge cases cubiertos")
     elif ec_count >= 2:
         score += 3
-        dim.issues.append(f"⚠️ Apenas {ec_count} edge case(s) — adicione casos de falha externa e inputs inválidos")
+        dim.issues.append(f"⚠️ Solo {ec_count} edge case(s) — agrega casos de falla externa e inputs inválidos")
     else:
         score += 1
-        dim.issues.append(f"❌ Apenas {ec_count} edge case — muito insuficiente")
+        dim.issues.append(f"❌ Solo {ec_count} edge case — muy insuficiente")
 
-    # Edge cases com comportamento definido
+    # Edge cases con comportamiento definido
     has_behavior = count_pattern(ec_section, r'\|[^|]{5,}')
-    if has_behavior >= ec_count * 2:  # pelo menos trigger + comportamento
+    if has_behavior >= ec_count * 2:  # al menos trigger + comportamiento
         score += 3
-        dim.positives.append("✅ Edge cases com comportamento esperado definido")
+        dim.positives.append("✅ Edge cases con comportamiento esperado definido")
     else:
-        dim.issues.append("⚠️ Edge cases sem comportamento definido — são apenas perguntas, não spec")
+        dim.issues.append("⚠️ Edge cases sin comportamiento definido — son solo preguntas, no spec")
 
-    # Cobertura de falhas externas
+    # Cobertura de fallas externas
     covers_external = bool(re.search(
-        r'(timeout|indisponível|fora do ar|falha|erro\s+\d{3}|retry|fallback)',
+        r'(timeout|indisponible|indisponível|fuera de servicio|fora do ar|falla|fallo|falha|error\s+\d{3}|erro\s+\d{3}|retry|fallback)',
         ec_section, re.IGNORECASE
     ))
     if covers_external:
         score += 2
-        dim.positives.append("✅ Cobre falhas de dependências externas")
+        dim.positives.append("✅ Cubre fallas de dependencias externas")
     else:
-        dim.issues.append("⚠️ Não cobre falhas de sistemas externos (timeouts, indisponibilidade)")
+        dim.issues.append("⚠️ No cubre fallas de sistemas externos (timeouts, indisponibilidad)")
 
     dim.raw_score = min(score, dim.max_raw)
     return dim
 
 
-# ─── Score final e relatório ─────────────────────────────────────────────────
+# ─── Score final e informe ─────────────────────────────────────────────────
 
 def classify(score: float) -> str:
-    if score >= 90: return "⭐ Excelente — Pronta para implementação"
-    if score >= 80: return "✅ Boa — Pronta com ajustes menores"
-    if score >= 65: return "⚠️  Adequada — Implementável com riscos"
+    if score >= 90: return "⭐ Excelente — Lista para implementar"
+    if score >= 80: return "✅ Buena — Lista con ajustes menores"
+    if score >= 65: return "⚠️  Adecuada — Implementable con riesgos"
     if score >= 50: return "🔶 Incompleta — Revisar antes de implementar"
-    return "❌ Insuficiente — Volta para entrevista/rascunho"
+    return "❌ Insuficiente — Volver a la entrevista/borrador"
 
 
 def build_report(spec_path: str) -> SpecReport:
@@ -367,7 +370,7 @@ def build_report(spec_path: str) -> SpecReport:
         score_completude(text),
         score_testabilidade(text),
         score_clareza(text),
-        score_escopo(text),
+        score_alcance(text),
         score_edge_cases(text),
     ]
     total = sum(d.weighted_score for d in dims)
@@ -397,12 +400,12 @@ def build_report(spec_path: str) -> SpecReport:
 def print_report(report: SpecReport):
     print(f"\n{'='*60}")
     print(f"  SPEC QUALITY REPORT")
-    print(f"  Arquivo: {report.file}")
+    print(f"  Archivo: {report.file}")
     print(f"{'='*60}")
     print(f"\n  SCORE TOTAL: {report.total_score}/100  —  {report.classification}\n")
 
-    print("  BREAKDOWN POR DIMENSÃO:")
-    print(f"  {'Dimensão':<20} {'Score':<10} {'Peso':<8} {'Contribuição'}")
+    print("  DESGLOSE POR DIMENSIÓN:")
+    print(f"  {'Dimensión':<20} {'Score':<10} {'Peso':<8} {'Contribución'}")
     print(f"  {'-'*50}")
     for d in report.dimensions:
         pct = round(d.raw_score / d.max_raw * 100)
@@ -415,15 +418,15 @@ def print_report(report: SpecReport):
             print(f"     {g}")
 
     if report.suggestions:
-        print(f"\n  ⚠️  MELHORIAS RECOMENDADAS ({len(report.suggestions)}):")
+        print(f"\n  ⚠️  MEJORAS RECOMENDADAS ({len(report.suggestions)}):")
         for s in report.suggestions[:8]:  # top 8
             print(f"     {s}")
         if len(report.suggestions) > 8:
-            print(f"     ... e mais {len(report.suggestions) - 8} sugestão(ões)")
+            print(f"     ... y {len(report.suggestions) - 8} sugerencia(s) más")
 
     positives = [p for d in report.dimensions for p in d.positives]
     if positives:
-        print(f"\n  ✅ PONTOS FORTES:")
+        print(f"\n  ✅ PUNTOS FUERTES:")
         for p in positives[:5]:
             print(f"     {p}")
 
@@ -455,10 +458,10 @@ def print_json(report: SpecReport):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Avalia a qualidade de uma spec de feature (0–100)"
+        description="Evalúa la calidad de una spec de feature (0–100)"
     )
-    parser.add_argument("--spec", required=True, help="Caminho para o arquivo .md da spec")
-    parser.add_argument("--json", action="store_true", help="Saída em formato JSON")
+    parser.add_argument("--spec", required=True, help="Ruta al archivo .md de la spec")
+    parser.add_argument("--json", action="store_true", help="Salida en formato JSON")
 
     args = parser.parse_args()
     report = build_report(args.spec)
@@ -468,7 +471,7 @@ def main():
     else:
         print_report(report)
 
-    # Exit code não-zero se score < 65 (para uso em CI/CD)
+    # Exit code distinto de cero si score < 65 (para uso en CI/CD)
     sys.exit(0 if report.total_score >= 65 else 1)
 
 

@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Highcharts Visualizer"
-  short_description: "Cria visualizações de dados interativas com Highcharts.js, gerando HTM…"
+  short_description: "Crea visualizaciones de datos interactivas con Highcharts.js, generando HTM…"
 policy:
   allow_implicit_invocation: false

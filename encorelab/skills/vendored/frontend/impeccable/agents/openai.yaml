@@ -1,4 +1,4 @@
 interface:
   display_name: Impeccable
-  short_description: Use when the user wants to design, redesign, shape, critique, audit, polish, simplify,...
-  default_prompt: Use Impeccable to redesign, critique, audit, or polish this frontend.
+  short_description: Úsala cuando el usuario quiera diseñar, rediseñar, dar forma, criticar, auditar, pulir, simplificar,...
+  default_prompt: Usa Impeccable para rediseñar, criticar, auditar o pulir este frontend.

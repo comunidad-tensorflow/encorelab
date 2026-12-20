@@ -5,65 +5,65 @@ reversa:
   version: "x.y.z"
 kind: paradigm_decision
 producedBy: paradigm_advisor
-hash: "sha256:<hash do corpo abaixo do front-matter>"
+hash: "sha256:<hash del cuerpo debajo del front-matter>"
 ---
 
 # Paradigm Decision
 
-> Decisão consciente sobre como tratar a mudança (ou ausência) de paradigma entre o legado e a stack alvo.
-> Este artefato é leitura obrigatória primeiro para qualquer agente posterior e para o agente de codificação.
+> Decisión consciente sobre cómo tratar el cambio (o la ausencia de cambio) de paradigma entre el legado y el stack objetivo.
+> Este artefacto es de lectura obligatoria, primero para cualquier agente posterior y para el agente de codificación.
 
-## Paradigma do legado detectado
-- **Paradigma principal**: <procedural | OO clássico | OO com DI | funcional | event-driven | actor model | dataflow | híbrido: ...>
-- **Confiança**: 🟢 FIRME | 🟡 AL OJÃMETRO | 🔴 LACUNA | ⚠️ AMBÍGUO
-- **Evidências**:
-  - <evidência 1, com referência a artefato do `_encore_sdd/`>
-  - <evidência 2>
-- **Variações observadas** (se híbrido):
-  - <componente A: paradigma X, evidência>
-  - <componente B: paradigma Y, evidência>
+## Paradigma del legado detectado
+- **Paradigma principal**: <procedural | OO clásico | OO con DI | funcional | event-driven | actor model | dataflow | híbrido: ...>
+- **Confianza**: 🟢 FIRME | 🟡 AL OJÍMETRO | 🔴 CACHO | ⚠️ AMBIGUO
+- **Evidencias**:
+  - <evidencia 1, con referencia a un artefacto de `_encore_sdd/`>
+  - <evidencia 2>
+- **Variaciones observadas** (si es híbrido):
+  - <componente A: paradigma X, evidencia>
+  - <componente B: paradigma Y, evidencia>
 
-## Stack alvo declarada
-- Linguagem: <do migration_brief.md>
-- Framework: <do migration_brief.md>
-- Infra: <do migration_brief.md>
+## Stack objetivo declarado
+- Lenguaje: <de migration_brief.md>
+- Framework: <de migration_brief.md>
+- Infra: <de migration_brief.md>
 
 ## Paradigma natural inferido
-- **Paradigma**: <inferido via paradigm_catalog>
-- **Justificativa**: <por que essa stack tem esse paradigma natural>
-- **Alternativas viáveis**: <ex: OO com DI também é viável em Node, com custo X>
+- **Paradigma**: <inferido vía paradigm_catalog>
+- **Justificación**: <por qué ese stack tiene ese paradigma natural>
+- **Alternativas viables**: <ej.: OO con DI también es viable en Node, con costo X>
 
 ## Gap identificado
-- **Severidade**: alto | médio | baixo | nenhum
-- **Implicações concretas** (não em abstrato; com exemplo do próprio sistema legado):
-  - <implicação 1, citando regra/fluxo do legado afetado>
-  - <implicação 2>
-  - <implicação 3>
-  - <implicação 4>
+- **Severidad**: alto | medio | bajo | ninguno
+- **Implicaciones concretas** (no en abstracto; con ejemplo del propio sistema legado):
+  - <implicación 1, citando la regla/flujo del legado afectado>
+  - <implicación 2>
+  - <implicación 3>
+  - <implicación 4>
 
-## Opções apresentadas ao usuário
-1. **Adotar paradigma natural da stack** (transformacional)
-   - Consequências: <lista>
-2. **Forçar paradigma similar ao legado** (conservador)
-   - Consequências: <lista>
+## Opciones presentadas al usuario
+1. **Adoptar el paradigma natural del stack** (transformacional)
+   - Consecuencias: <lista>
+2. **Forzar un paradigma similar al del legado** (conservador)
+   - Consecuencias: <lista>
 3. **Híbrido** (equilibrado)
-   - Consequências: <lista>
+   - Consecuencias: <lista>
 
-## Decisão do usuário
-- **Escolha**: <1 | 2 | 3>
-- **Justificativa do usuário**: <texto livre>
-- **Decidido em**: <ISO-8601>
+## Decisión del usuario
+- **Elección**: <1 | 2 | 3>
+- **Justificación del usuario**: <texto libre>
+- **Decidido el**: <ISO-8601>
 
-## Apetite derivado
+## Apetito derivado
 - `derived_appetite`: conservative | balanced | transformational
 
-## Implicações pendentes para próximos agentes
-| Agente | Implicação | Como honrar |
+## Implicaciones pendientes para los próximos agentes
+| Agente | Implicación | Cómo honrarla |
 |---|---|---|
-| Curator | <implicação> | <ação esperada> |
-| Strategist | <implicação> | <ação esperada> |
-| Designer | <implicação> | <ação esperada> |
-| Inspector | <implicação> | <ação esperada> |
+| Curator | <implicación> | <acción esperada> |
+| Strategist | <implicación> | <acción esperada> |
+| Designer | <implicación> | <acción esperada> |
+| Inspector | <implicación> | <acción esperada> |
 
 ## Notas
-<Qualquer ponto adicional que o agente de codificação precisa saber sobre o paradigma alvo.>
+<Cualquier punto adicional que el agente de codificación necesite saber sobre el paradigma objetivo.>

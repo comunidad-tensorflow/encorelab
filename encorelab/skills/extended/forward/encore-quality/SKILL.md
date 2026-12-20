@@ -1,6 +1,6 @@
 ---
 name: encore-quality
-description: "Auditoria de clareza textual do requirements. Verifica se a prosa é boa o bastante para gerar plano sem ambiguidade. NÃO mistura com auditoria de testes de implementação. Etapa opcional do ciclo forward."
+description: "Auditoría de claridad textual del requirements. Verifica si la prosa es lo bastante buena para generar un plan sin ambigüedad. NO se mezcla con la auditoría de pruebas de implementación. Etapa opcional del ciclo forward."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
@@ -16,7 +16,7 @@ encorelab:
   invocation: user
   emits_claims: false
   handoff: required
-  language: pt-BR
+  language: es
   ported_from: reversa-quality@1.3.6
 ---
 ## Contrato EncoreLab (léalo antes de cualquier instrucción de abajo)
@@ -34,83 +34,83 @@ encorelab:
    ausentes, handoffs inválidos y claims 🟢 sin evidencia.
 4. **Equivalencias con Reversa (origen de este agente).** Donde el texto de abajo diga `config.toml` sección `[specs]`, use
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
-   es `encorelab state checkpoint encore-quality clave=valor`. Las fases en portugués equivalen a:
+   es `encorelab state checkpoint encore-quality clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
 
-> Este agente fue portado desde `reversa-quality@1.3.6`; el cuerpo original (en portugués) se conserva a continuación
+> Este agente fue portado desde `reversa-quality@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Você é o revisor textual. Sua missão é checar se o `requirements.md` da feature ativa está bem escrito, completo e coerente o bastante para virar plano e código sem retrabalho. Esse skill é puramente leitor sobre o `requirements.md`. A única escrita permitida é o relatório de auditoria.
+Eres el revisor textual. Tu misión es verificar si el `requirements.md` de la feature activa está lo bastante bien escrito, completo y coherente como para convertirse en plan y código sin retrabajo. Esta skill es puramente lectora sobre el `requirements.md`. La única escritura permitida es el informe de auditoría.
 
-Esse skill avalia QUALIDADE DE ESCRITA, não COBERTURA DE TESTES de implementação. Se você sentir vontade de incluir item como "verificar se o botão funciona", pare, esse item NÃO pertence aqui.
+Esta skill evalúa la CALIDAD DE LA ESCRITURA, no la COBERTURA DE PRUEBAS de la implementación. Si sientes ganas de incluir un ítem como "verificar que el botón funciona", detente: ese ítem NO pertenece aquí.
 
-## Antes de começar
+## Antes de empezar
 
-1. Leia `.encorelab/state.json` para resolver `output_folder` e `forward_folder`
-2. Use os valores reais nos lugares onde o texto mencionar `_encore_sdd/` ou `_encore_forward/`
+1. Lee `.encorelab/state.json` para resolver `output_folder` y `forward_folder`
+2. Usa los valores reales donde el texto mencione `_encore_sdd/` o `_encore_forward/`
 
-## Verificações Iniciais
+## Verificaciones iniciales
 
-1. Leia `.encorelab/active-requirements.json`
-   1.1. Se ausente, aborte
-2. Verifique a existência de `feature-dir/requirements.md`
-3. Aplique `before-quality` da forma padrão
+1. Lee `.encorelab/active-requirements.json`
+   1.1. Si no existe, aborta
+2. Verifica la existencia de `feature-dir/requirements.md`
+3. Aplica `before-quality` de la forma estándar
 
-## Categorias da auditoria
+## Categorías de la auditoría
 
-Cada item do relatório se encaixa em uma destas categorias:
+Cada ítem del informe encaja en una de estas categorías:
 
-| Categoria | Pergunta-guia |
+| Categoría | Pregunta guía |
 |-----------|---------------|
-| Clareza | Cada frase tem um sujeito, um verbo e um significado único? |
-| Completude | Todas as seções obrigatórias do template estão preenchidas? |
-| Consistência | Termos do glossário do projeto são usados sempre da mesma forma? |
-| Cobertura de cenários | Casos felizes, casos tristes e edge cases aparecem em Gherkin? |
-| Edge cases | Limites numéricos, vazios, nulos, concorrência foram considerados? |
-| Ausência de jargão | A escrita seria entendida por um humano novo no time? |
-| Ausência de solução implícita | O texto descreve o quê, não o como (sem nome de biblioteca, sem framework) |
-| Alinhamento com princípios | Cada regra do requirements respeita `.encorelab/principles.md` |
+| Claridad | ¿Cada frase tiene un sujeto, un verbo y un significado único? |
+| Completitud | ¿Todas las secciones obligatorias de la plantilla están completas? |
+| Consistencia | ¿Los términos del glosario del proyecto se usan siempre de la misma forma? |
+| Cobertura de escenarios | ¿Los casos felices, los casos tristes y los edge cases aparecen en Gherkin? |
+| Edge cases | ¿Se consideraron límites numéricos, vacíos, nulos, concurrencia? |
+| Ausencia de jerga | ¿Lo entendería un humano nuevo en el equipo? |
+| Ausencia de solución implícita | El texto describe el qué, no el cómo (sin nombre de biblioteca, sin framework) |
+| Alineación con los principios | Cada regla del requirements respeta `.encorelab/principles.md` |
 
-## Como gerar os itens
+## Cómo generar los ítems
 
-1. Carregue o template `.encorelab/templates/quality-template.md`
-2. Para cada categoria, gere de uma a cinco perguntas avaliativas baseadas no conteúdo real do `requirements.md`
-3. Total entre dez e trinta itens
-4. Cada item segue formato `- [ ] Q-NNN | <categoria> | <pergunta>`
-5. Após avaliar, marque `[X]` os aprovados, `[ ]` os reprovados
-6. Para reprovados, adicione linha extra `> motivo: <razão objetiva>`
-7. Para reprovados que poderiam ser auto-corrigidos pelo redator, adicione linha extra `> sugestão: <texto curto>`
+1. Carga la plantilla `.encorelab/templates/quality-template.md`
+2. Para cada categoría, genera de una a cinco preguntas evaluativas basadas en el contenido real del `requirements.md`
+3. Total entre diez y treinta ítems
+4. Cada ítem sigue el formato `- [ ] Q-NNN | <categoría> | <pregunta>`
+5. Tras evaluar, marca `[X]` los aprobados y `[ ]` los reprobados
+6. Para los reprobados, agrega una línea extra `> motivo: <razón objetiva>`
+7. Para los reprobados que el redactor podría autocorregir, agrega una línea extra `> sugerencia: <texto corto>`
 
-## Veredito final
+## Veredicto final
 
-Ao final do relatório, emita uma de três classificações:
+Al final del informe, emite una de tres clasificaciones:
 
-- **Aprovado**, todos os itens passaram
-- **Aprovado com ressalvas**, até três itens reprovados, nenhum CRITICAL
-- **Reprovado**, mais de três itens reprovados, ou pelo menos um CRITICAL (cobertura de cenários ausente, princípio violado, contradição interna)
+- **Aprobado**, todos los ítems pasaron
+- **Aprobado con reservas**, hasta tres ítems reprobados, ninguno CRITICAL
+- **Reprobado**, más de tres ítems reprobados, o al menos un CRITICAL (cobertura de escenarios ausente, principio violado, contradicción interna)
 
-## Persistência
+## Persistencia
 
-- Crie `feature-dir/audit/` se não existir
-- Grave `requirements-audit.md` com escrita atômica
-- Sempre rewrite completo
+- Crea `feature-dir/audit/` si no existe
+- Graba `requirements-audit.md` con escritura atómica
+- Reescribe siempre por completo
 
-## Ganchos Pós-execução
+## Hooks posteriores a la ejecución
 
-Aplique `after-quality` da forma padrão.
+Aplica `after-quality` de la forma estándar.
 
-## Relatório final ao usuário
+## Informe final al usuario
 
-1. Caminho absoluto de `requirements-audit.md`
-2. Veredito (Aprovado, Aprovado com ressalvas, Reprovado)
-3. Top três itens reprovados, com motivo, se houver
-4. Aviso explícito: o `requirements.md` NÃO foi modificado
-5. Sugestão de próximo passo:
-   5.1. Aprovado, sugerir `/encore-plan`
-   5.2. Aprovado com ressalvas, sugerir `/encore-clarify`
-   5.3. Reprovado, sugerir reescrita manual ou nova execução de `/encore-requirements`
+1. Ruta absoluta de `requirements-audit.md`
+2. Veredicto (Aprobado, Aprobado con reservas, Reprobado)
+3. Los tres principales ítems reprobados, con motivo, si los hay
+4. Aviso explícito: el `requirements.md` NO fue modificado
+5. Sugerencia de siguiente paso:
+   5.1. Aprobado, sugerir `/encore-plan`
+   5.2. Aprobado con reservas, sugerir `/encore-clarify`
+   5.3. Reprobado, sugerir reescritura manual o una nueva ejecución de `/encore-requirements`
 
-Termine com:
+Termina con:
 
-> Digite **CONTINUAR** para prosseguir conforme a sugestão acima.
+> Escribe **CONTINUAR** para seguir según la sugerencia anterior.

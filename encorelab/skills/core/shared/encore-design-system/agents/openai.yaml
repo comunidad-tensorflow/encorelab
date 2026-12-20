@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Design System"
-  short_description: "Extrai e documenta o sistema de design do projeto legado"
+  short_description: "Extrae y documenta el sistema de diseño del proyecto legado"
 policy:
   allow_implicit_invocation: false

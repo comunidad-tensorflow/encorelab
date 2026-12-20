@@ -5,39 +5,39 @@ reversa:
   version: "x.y.z"
 kind: ambiguity_log
 producedBy: orchestrator
-hash: "sha256:<hash do corpo abaixo do front-matter>"
+hash: "sha256:<hash del cuerpo bajo el front-matter>"
 ---
 
 # Ambiguity Log
 
-> Consolidação de todos os itens ⚠️ AMBÍGUOS ou pendentes detectados pelos agentes ao longo do pipeline.
-> Status final esperado quando o pipeline conclui: nenhum item PENDENTE.
+> Consolidación de todos los ítems ⚠️ AMBIGUO o pendientes detectados por los agentes a lo largo del pipeline.
+> Estado final esperado cuando el pipeline concluye: ningún ítem PENDIENTE.
 
-## Resumo
-- Total de itens: <N>
-- PENDENTES: <n>
-- RESOLVIDOS COM DECISÃO HUMANA: <n>
-- REFERIDOS À CODIFICAÇÃO: <n>
+## Resumen
+- Total de ítems: <N>
+- PENDIENTES: <n>
+- RESUELTOS CON DECISIÓN HUMANA: <n>
+- DERIVADOS A CODIFICACIÓN: <n>
 
-## Itens
+## Ítems
 
 ### AMB-001
-- **Descrição**: <texto>
+- **Descripción**: <texto>
 - **Detectado por**: paradigm_advisor | curator | strategist | designer | screen_translator | inspector
-- **Origem**: <referência ao artefato e seção>
-- **Status**: PENDENTE | RESOLVIDO COM DECISÃO HUMANA | REFERIDO À CODIFICAÇÃO
-- **Decisão tomada** (se houver):
-  - **Escolha**: <texto>
-  - **Decisor**: <nome>
-  - **Quando**: <ISO-8601>
-  - **Justificativa**: <texto>
+- **Origen**: <referencia al artefacto y sección>
+- **Estado**: PENDIENTE | RESUELTO CON DECISIÓN HUMANA | DERIVADO A CODIFICACIÓN
+- **Decisión tomada** (si existe):
+  - **Elección**: <texto>
+  - **Decisor**: <nombre>
+  - **Cuándo**: <ISO-8601>
+  - **Justificación**: <texto>
 
-<repetir por item>
+<repetir por ítem>
 
-## Itens referidos à codificação
-> Lista somente itens com status `REFERIDO À CODIFICAÇÃO`. Aparecem destacados em `handoff.md`.
+## Ítems derivados a codificación
+> Lista solo los ítems con estado `DERIVADO A CODIFICACIÓN`. Aparecen destacados en `handoff.md`.
 
-- AMB-XXX: <descrição curta>
+- AMB-XXX: <descripción corta>
 
 ## Notas
-<Observações finais do orquestrador.>
+<Observaciones finales del orquestador.>

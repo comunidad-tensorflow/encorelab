@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Principles"
-  short_description: "Cria ou atualiza os princípios duradouros do projeto e propaga sugestõ…"
+  short_description: "Crea o actualiza los principios duraderos del proyecto y propaga sugerenci…"
 policy:
   allow_implicit_invocation: false

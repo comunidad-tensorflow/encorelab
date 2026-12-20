@@ -1,31 +1,31 @@
 # Layer Stack 3D
 
-Visualização de **camadas arquiteturais** empilhadas verticalmente, cada camada como um plano com seus módulos, conectadas por setas verticais que mostram o fluxo de dependências entre camadas.
+Visualización de **capas arquitectónicas** apiladas verticalmente, cada capa como un plano con sus módulos, conectadas por flechas verticales que muestran el flujo de dependencias entre capas.
 
-## Mapeamento
+## Mapeo
 
-| Conceito arquitetural | Visual |
+| Concepto arquitectónico | Visual |
 |---|---|
-| Camada (UI, Domain, Infra, etc) | Plano horizontal em altura distinta |
-| Módulo dentro da camada | Caixa/disco posicionado no plano da camada |
-| Dependência inter-camada | Linha vertical orientada conectando módulos |
-| Direção do fluxo | Seta na ponta da linha |
-| Violação de camada (camada de baixo importando de cima) | Linha vermelha pulsante |
+| Capa (UI, Domain, Infra, etc) | Plano horizontal a una altura distinta |
+| Módulo dentro de la capa | Caja/disco posicionado en el plano de la capa |
+| Dependencia entre capas | Línea vertical dirigida que conecta módulos |
+| Dirección del flujo | Flecha en la punta de la línea |
+| Violación de capa (la capa de abajo importando de la de arriba) | Línea roja pulsante |
 
-## Quando usar
+## Cuándo usarlo
 
-- Validar que a arquitetura segue Clean Architecture, Hexagonal, ou Onion.
-- Detectar **violações de camada** (UI importando direto de Infra, por exemplo).
-- Apresentar o sistema para stakeholders que pensam em camadas.
-- Comparar com o diagrama arquitetural esperado lado a lado.
+- Validar que la arquitectura sigue Clean Architecture, Hexagonal u Onion.
+- Detectar **violaciones de capa** (UI importando directamente de Infra, por ejemplo).
+- Presentar el sistema a stakeholders que piensan en capas.
+- Comparar con el diagrama arquitectónico esperado lado a lado.
 
-**Quando evitar**: sistemas sem separação clara de camadas (monolitos planos). Use Code City.
+**Cuándo evitarlo**: sistemas sin una separación clara de capas (monolitos planos). Usa Code City.
 
-## Detecção de camadas
+## Detección de capas
 
-A skill aceita o mapeamento de camadas vindo do usuário (via JSON) ou tenta inferir de padrões de pasta.
+La skill acepta el mapeo de capas proveniente del usuario (vía JSON) o intenta inferirlo a partir de patrones de carpeta.
 
-**Mapeamento explícito**:
+**Mapeo explícito**:
 
 ```json
 {
@@ -38,7 +38,7 @@ A skill aceita o mapeamento de camadas vindo do usuário (via JSON) ou tenta inf
 }
 ```
 
-**Inferência heurística** (quando não fornecido): regex sobre nomes de pasta.
+**Inferencia heurística** (cuando no se entrega): regex sobre nombres de carpeta.
 
 ```javascript
 const LAYER_PATTERNS = [
@@ -52,13 +52,13 @@ function inferLayer(folder) {
     for (const p of LAYER_PATTERNS) {
         if (p.regex.test(folder)) return p;
     }
-    return { name: "Outros", order: 999 };
+    return { name: "Otros", order: 999 };
 }
 ```
 
 ## Algoritmo de layout
 
-### 1. Empilhar camadas verticalmente
+### 1. Apilar las capas verticalmente
 
 ```javascript
 const LAYER_GAP = 80;
@@ -71,9 +71,9 @@ const layerPlanes = layers.map((layer, i) => ({
 }));
 ```
 
-### 2. Posicionar módulos dentro da camada
+### 2. Posicionar los módulos dentro de la capa
 
-Empacotamento simples em grid 2D no plano da camada.
+Empaquetado simple en una grilla 2D sobre el plano de la capa.
 
 ```javascript
 layerPlanes.forEach((layer) => {
@@ -89,7 +89,7 @@ layerPlanes.forEach((layer) => {
 });
 ```
 
-### 3. Renderizar planos de camada
+### 3. Renderizar los planos de capa
 
 ```javascript
 layerPlanes.forEach((layer, i) => {
@@ -105,7 +105,7 @@ layerPlanes.forEach((layer, i) => {
     plane.position.y = layer.y;
     scene.add(plane);
 
-    // Label da camada lateral
+    // Label lateral de la capa
     const label = addLabel(layer.name, new THREE.Vector3(LAYER_SIZE / 2 + 20, layer.y, 0));
     scene.add(label);
 });
@@ -113,7 +113,7 @@ layerPlanes.forEach((layer, i) => {
 const LAYER_COLORS = [0x4a9eff, 0x6cc46c, 0xffc857, 0xb39ddb, 0xff9aa2];
 ```
 
-### 4. Renderizar módulos como discos
+### 4. Renderizar los módulos como discos
 
 ```javascript
 const moduleGeo = new THREE.CylinderGeometry(1, 1, 0.5, 16);
@@ -132,7 +132,7 @@ modulesMesh.instanceMatrix.needsUpdate = true;
 scene.add(modulesMesh);
 ```
 
-### 5. Renderizar dependências como linhas verticais
+### 5. Renderizar las dependencias como líneas verticales
 
 ```javascript
 edges.forEach((e) => {
@@ -154,14 +154,14 @@ edges.forEach((e) => {
         opacity: isViolation ? 1.0 : 0.4
     });
     const line = new THREE.Line(geo, mat);
-    if (isViolation) line.userData.pulse = true; // anima opacidade
+    if (isViolation) line.userData.pulse = true; // anima la opacidad
     scene.add(line);
 });
 ```
 
-### 6. Detecção de violação de camada
+### 6. Detección de violación de capa
 
-A regra padrão (Clean Architecture): camadas só dependem de camadas com `order` maior (mais para "dentro").
+La regla estándar (Clean Architecture): las capas solo dependen de capas con `order` mayor (más hacia "adentro").
 
 ```javascript
 function isLayerViolation(src, dst) {
@@ -169,11 +169,11 @@ function isLayerViolation(src, dst) {
 }
 ```
 
-Pode haver exceções configuráveis (ex: ports/adapters em hexagonal).
+Puede haber excepciones configurables (ej.: ports/adapters en hexagonal).
 
-## Animação de violações
+## Animación de violaciones
 
-Linhas vermelhas pulsam (opacity oscilando) para chamar atenção.
+Las líneas rojas pulsan (opacity oscilando) para llamar la atención.
 
 ```javascript
 function pulseViolations(time) {
@@ -191,40 +191,40 @@ function pulseViolations(time) {
 <aside id="sidebar">
     <h3>Layer Stack</h3>
 
-    <label>Espaçamento entre camadas
+    <label>Espaciado entre capas
         <input type="range" min="40" max="200" value="80" data-param="layerGap">
     </label>
 
     <label>
-        <input type="checkbox" data-param="showViolations" checked> Destacar violações
+        <input type="checkbox" data-param="showViolations" checked> Destacar violaciones
     </label>
 
     <label>
         <input type="checkbox" data-param="showLabels" checked> Labels de módulo
     </label>
 
-    <label>Mostrar apenas
+    <label>Mostrar solo
         <select data-param="layerFilter">
-            <option value="all">Todas as camadas</option>
+            <option value="all">Todas las capas</option>
             <!-- POPULATED -->
         </select>
     </label>
 
     <div id="violations-count"></div>
 
-    <button id="reset">Reset</button>
+    <button id="reset">Restablecer</button>
     <button id="export-png">Exportar PNG</button>
 </aside>
 ```
 
-O contador `#violations-count` mostra em tempo real "X violações detectadas".
+El contador `#violations-count` muestra en tiempo real "X violaciones detectadas".
 
-## Interação
+## Interacción
 
-- **Hover em módulo**: tooltip com nome, camada, dependências.
-- **Clique em violação**: foca câmera nos dois módulos envolvidos e mostra detalhes da relação no painel.
-- **Filtro de camada**: oculta camadas não selecionadas.
+- **Hover sobre un módulo**: tooltip con nombre, capa, dependencias.
+- **Clic sobre una violación**: enfoca la cámara en los dos módulos involucrados y muestra los detalles de la relación en el panel.
+- **Filtro de capa**: oculta las capas no seleccionadas.
 
-## Performance
+## Rendimiento
 
-Camadas tipicamente têm dezenas a poucas centenas de módulos cada. Limite total de ~2.000 módulos. Acima disso, agrupar por pasta dentro de cada camada.
+Las capas suelen tener de decenas a pocos cientos de módulos cada una. Límite total de ~2.000 módulos. Por encima de eso, agrupa por carpeta dentro de cada capa.

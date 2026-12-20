@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """
-Analisa dados e sugere o melhor tipo de gráfico Highcharts.
+Analiza datos y sugiere el mejor tipo de gráfico Highcharts.
 
-Calcula estatísticas descritivas e infere a natureza dos dados
-para recomendar tipos de gráfico adequados.
+Calcula estadísticas descriptivas e infiere la naturaleza de los datos
+para recomendar tipos de gráfico adecuados.
 
 Uso:
-    python analyze_data.py <arquivo> [--format json|text]
+    python analyze_data.py <archivo> [--format json|text]
     python analyze_data.py dados.csv --suggest-chart
 
-Saída:
-    Estatísticas + sugestões de tipos de gráfico.
+Salida:
+    Estadísticas + sugerencias de tipos de gráfico.
 """
 
 import sys
@@ -21,14 +21,14 @@ from pathlib import Path
 
 
 def is_temporal(values: list) -> bool:
-    """Detecta se uma lista de valores parece ser temporal."""
+    """Detecta si una lista de valores parece ser temporal."""
     date_patterns = [
         r'\d{4}[-/]\d{1,2}[-/]\d{1,2}',  # 2024-01-15
         r'\d{1,2}[-/]\d{1,2}[-/]\d{4}',  # 15/01/2024
-        r'(Jan|Fev|Mar|Abr|Mai|Jun|Jul|Ago|Set|Out|Nov|Dez)',
+        r'(Ene|Feb|Mar|Abr|May|Jun|Jul|Ago|Sep|Set|Oct|Nov|Dic|Fev|Mai|Out|Dez)',
         r'(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)',
         r'Q[1-4]\s*\d{4}',  # Q1 2024
-        r'\d{4}',  # Apenas anos
+        r'\d{4}',  # Solo años
     ]
     if not values:
         return False
@@ -43,7 +43,7 @@ def is_temporal(values: list) -> bool:
 
 
 def analyze_series(values: list) -> dict:
-    """Analisa uma série de valores numéricos."""
+    """Analiza una serie de valores numéricos."""
     nums = [v for v in values if isinstance(v, (int, float)) and v is not None]
     if not nums:
         return {"type": "non_numeric", "count": len(values)}
@@ -72,73 +72,73 @@ def analyze_series(values: list) -> dict:
 
 
 def suggest_charts(categories: list, series_analysis: list, n_series: int) -> list:
-    """Sugere tipos de gráfico com base na análise."""
+    """Sugiere tipos de gráfico a partir del análisis."""
     suggestions = []
     temporal = is_temporal(categories)
     n_categories = len(categories)
     all_positive = all(s.get("all_positive", True) for s in series_analysis)
 
-    # Dados temporais → line/area
+    # Datos temporales → line/area
     if temporal:
         suggestions.append({
             "type": "line", "score": 95,
-            "reason": "Dados temporais — ideal para mostrar tendência ao longo do tempo"
+            "reason": "Datos temporales — ideal para mostrar la tendencia a lo largo del tiempo"
         })
         suggestions.append({
             "type": "area", "score": 85,
-            "reason": "Dados temporais — área enfatiza volume/magnitude"
+            "reason": "Datos temporales — el área enfatiza el volumen/magnitud"
         })
         if n_series > 1 and all_positive:
             suggestions.append({
                 "type": "stacked_area", "score": 80,
-                "reason": "Múltiplas séries temporais — mostra composição ao longo do tempo"
+                "reason": "Múltiples series temporales — muestra la composición a lo largo del tiempo"
             })
 
-    # Poucos pontos categóricos → column/bar
+    # Pocos puntos categóricos → column/bar
     if n_categories <= 20:
         suggestions.append({
             "type": "column", "score": 90 if not temporal else 70,
-            "reason": f"{n_categories} categorias — bom para comparação direta"
+            "reason": f"{n_categories} categorías — bueno para comparación directa"
         })
         if n_categories > 8:
             suggestions.append({
                 "type": "bar", "score": 85,
-                "reason": "Muitas categorias — barras horizontais facilitam leitura dos labels"
+                "reason": "Muchas categorías — las barras horizontales facilitan la lectura de las etiquetas"
             })
 
-    # Uma série com poucos itens → pie
+    # Una serie con pocos ítems → pie
     if n_series == 1 and n_categories <= 8 and all_positive:
         suggestions.append({
             "type": "pie", "score": 80,
-            "reason": "Uma série com poucas categorias — mostra proporção/composição"
+            "reason": "Una serie con pocas categorías — muestra proporción/composición"
         })
 
-    # Duas séries numéricas → scatter
+    # Dos series numéricas → scatter
     if n_series >= 2 and all(s.get("type") == "numeric" for s in series_analysis):
         suggestions.append({
             "type": "scatter", "score": 70,
-            "reason": "Múltiplas séries numéricas — mostra correlação entre variáveis"
+            "reason": "Múltiples series numéricas — muestra la correlación entre variables"
         })
 
-    # Muitos dados → considerar heatmap
+    # Muchos datos → considerar heatmap
     if n_categories > 20 and n_series > 5:
         suggestions.append({
             "type": "heatmap", "score": 75,
-            "reason": "Muitas categorias × séries — heatmap revela padrões matriciais"
+            "reason": "Muchas categorías × series — el heatmap revela patrones matriciales"
         })
 
     # KPI único → gauge
     if n_series == 1 and n_categories == 1:
         suggestions.append({
             "type": "solidgauge", "score": 85,
-            "reason": "Valor único — ideal para KPI/indicador de progresso"
+            "reason": "Valor único — ideal para KPI/indicador de progreso"
         })
 
-    # Stacked para composição
+    # Stacked para composición
     if n_series > 1 and n_categories <= 15 and all_positive:
         suggestions.append({
             "type": "stacked_column", "score": 75,
-            "reason": "Múltiplas séries positivas — mostra composição por categoria"
+            "reason": "Múltiples series positivas — muestra la composición por categoría"
         })
 
     # Ordenar por score
@@ -147,15 +147,15 @@ def suggest_charts(categories: list, series_analysis: list, n_series: int) -> li
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Analisa dados e sugere gráficos")
-    parser.add_argument("filepath", help="Caminho do arquivo")
+    parser = argparse.ArgumentParser(description="Analiza datos y sugiere gráficos")
+    parser.add_argument("filepath", help="Ruta del archivo")
     parser.add_argument("--format", choices=["json", "text"], default="json")
     parser.add_argument("--suggest-chart", action="store_true", default=True)
     parser.add_argument("--encoding", default=None)
     parser.add_argument("--sheet", default=None)
     args = parser.parse_args()
 
-    # Importar parse_data do mesmo diretório
+    # Importar parse_data del mismo directorio
     script_dir = Path(__file__).parent
     sys.path.insert(0, str(script_dir))
     from parse_data import parse_csv, parse_json_data, parse_excel, detect_encoding
@@ -171,14 +171,14 @@ def main():
     elif ext in ('.xlsx', '.xls'):
         parsed = parse_excel(str(path), sheet=args.sheet)
     else:
-        print(f"[ERRO] Formato não suportado: {ext}", file=sys.stderr)
+        print(f"[ERROR] Formato no soportado: {ext}", file=sys.stderr)
         sys.exit(1)
 
     if "error" in parsed:
-        print(f"[ERRO] {parsed['error']}", file=sys.stderr)
+        print(f"[ERROR] {parsed['error']}", file=sys.stderr)
         sys.exit(1)
 
-    # Analisar cada série
+    # Analizar cada serie
     series_analysis = []
     for s in parsed.get("series", []):
         analysis = analyze_series(s["data"])
@@ -203,13 +203,13 @@ def main():
     if args.format == "json":
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
-        print(f"=== Resumo dos Dados ===")
-        print(f"Categorias: {len(categories)} ({'temporal' if is_temporal(categories) else 'categórico'})")
-        print(f"Séries: {len(series_analysis)}")
+        print(f"=== Resumen de los datos ===")
+        print(f"Categorías: {len(categories)} ({'temporal' if is_temporal(categories) else 'categórico'})")
+        print(f"Series: {len(series_analysis)}")
         for s in series_analysis:
             print(f"  • {s['name']}: min={s.get('min')}, max={s.get('max')}, "
-                  f"média={s.get('mean')}, {s.get('count')} pontos")
-        print(f"\n=== Gráficos Sugeridos ===")
+                  f"media={s.get('mean')}, {s.get('count')} puntos")
+        print(f"\n=== Gráficos sugeridos ===")
         for i, sug in enumerate(suggestions, 1):
             print(f"  {i}. {sug['type']} (score: {sug['score']})")
             print(f"     {sug['reason']}")

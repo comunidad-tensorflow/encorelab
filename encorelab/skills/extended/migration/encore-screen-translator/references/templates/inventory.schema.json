@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://reversa.dev/schemas/screens/inventory.json",
   "title": "Screen Translator Internal Inventory",
-  "description": "Inventário interno do Screen Translator. Lista cada unidade visual detectada no legado, com identidade estável e rastreabilidade ao código fonte. Salvo em _encore_sdd/screens/inventory.json. Sobrescrito a cada execução.",
+  "description": "Inventario interno del Screen Translator. Lista cada unidad visual detectada en el legado, con identidad estable y trazabilidad hasta el código fuente. Se guarda en _encore_sdd/screens/inventory.json. Se sobrescribe en cada ejecución.",
   "type": "object",
   "required": ["schemaVersion", "generatedAt", "sourcePlatform", "screens"],
   "properties": {
@@ -20,7 +20,7 @@
     },
     "sourcePlatform": {
       "type": "string",
-      "description": "Slug da plataforma origem detectada (ex: cobol-ansi-tui, delphi-vcl, asp-classic, android-xml, ios-xib)."
+      "description": "Slug de la plataforma de origen detectada (ej: cobol-ansi-tui, delphi-vcl, asp-classic, android-xml, ios-xib)."
     },
     "detectionConfidence": {
       "type": "string",
@@ -28,26 +28,26 @@
     },
     "screens": {
       "type": "array",
-      "description": "Lista de telas detectadas no legado.",
+      "description": "Lista de pantallas detectadas en el legado.",
       "items": {
         "type": "object",
         "required": ["id", "canonicalName", "legacyOrigin"],
         "properties": {
           "id": {
             "type": "string",
-            "description": "Identificador único e estável dentro deste inventário (ex: SCR-0001)."
+            "description": "Identificador único y estable dentro de este inventario (ej: SCR-0001)."
           },
           "canonicalName": {
             "type": "string",
-            "description": "Nome canônico da tela usado em target_screens.md."
+            "description": "Nombre canónico de la pantalla usado en target_screens.md."
           },
           "legacyOrigin": {
             "type": "object",
             "required": ["file"],
             "properties": {
-              "file": { "type": "string", "description": "Caminho relativo do arquivo legado." },
-              "line": { "type": ["integer", "null"], "description": "Linha do arquivo, quando aplicável." },
-              "paragraph": { "type": ["string", "null"], "description": "Nome do paragrafo COBOL, do form Delphi/VB6, da Activity Android, etc." }
+              "file": { "type": "string", "description": "Ruta relativa del archivo legado." },
+              "line": { "type": ["integer", "null"], "description": "Línea del archivo, cuando aplique." },
+              "paragraph": { "type": ["string", "null"], "description": "Nombre del párrafo COBOL, del form Delphi/VB6, de la Activity Android, etc." }
             }
           },
           "kind": {
@@ -68,40 +68,40 @@
               "report",
               "raw"
             ],
-            "description": "Tipo estrutural da tela. Use 'raw' quando o adapter não cobre o tipo."
+            "description": "Tipo estructural de la pantalla. Usa 'raw' cuando el adapter no cubre el tipo."
           },
           "isCritical": {
             "type": "boolean",
-            "description": "Marca telas críticas vs auxiliares (alimentado por encore-detective quando disponível). Em modo híbrido, telas críticas tendem a ir para literal."
+            "description": "Marca pantallas críticas vs auxiliares (alimentado por encore-detective cuando está disponible). En modo híbrido, las pantallas críticas tienden a ir a literal."
           },
           "matchesUiInventory": {
             "type": "boolean",
-            "description": "true se a tela aparece em _encore_sdd/ui/inventory.md."
+            "description": "true si la pantalla aparece en _encore_sdd/ui/inventory.md."
           },
           "uiInventoryRef": {
             "type": ["string", "null"],
-            "description": "Linha ou âncora correspondente em _encore_sdd/ui/inventory.md."
+            "description": "Línea o ancla correspondiente en _encore_sdd/ui/inventory.md."
           },
           "interpolations": {
             "type": "array",
             "items": { "type": "string" },
-            "description": "Variáveis dinâmicas detectadas (ex: '{{titular}}', '{{saldo}}')."
+            "description": "Variables dinámicas detectadas (ej: '{{titular}}', '{{saldo}}')."
           },
           "transitions": {
             "type": "array",
             "items": { "type": "string" },
-            "description": "Próximas telas ou eventos disparados a partir desta."
+            "description": "Próximas pantallas o eventos disparados desde esta."
           },
           "tokens": {
             "type": "array",
             "items": { "type": "string" },
-            "description": "Tokens do design-system referenciados (ex: 'color.cyan', 'typography.h1')."
+            "description": "Tokens del design-system referenciados (ej: 'color.cyan', 'typography.h1')."
           },
           "i18n": {
             "type": "object",
-            "description": "Quando a tela tem catálogo de strings externo.",
+            "description": "Cuando la pantalla tiene un catálogo de strings externo.",
             "properties": {
-              "catalog": { "type": "string", "description": "Caminho do catálogo (ex: 'res/values/strings.xml', 'locale/pt_BR.po')." },
+              "catalog": { "type": "string", "description": "Ruta del catálogo (ej: 'res/values/strings.xml', 'locale/es_MX.po')." },
               "keysReferenced": { "type": "array", "items": { "type": "string" } }
             }
           }
@@ -110,7 +110,7 @@
     },
     "skipped": {
       "type": "object",
-      "description": "Quando o legado não tem UI, este campo é preenchido e screens[] fica vazio.",
+      "description": "Cuando el legado no tiene UI, este campo se completa y screens[] queda vacío.",
       "properties": {
         "reason": { "type": "string" },
         "emittedAt": { "type": "string", "format": "date-time" }
@@ -118,7 +118,7 @@
     },
     "divergenceFromUiInventory": {
       "type": "object",
-      "description": "Comparação contra _encore_sdd/ui/inventory.md. Se divergencePercent > 10, o agente para e pede revisão (RF-05).",
+      "description": "Comparación contra _encore_sdd/ui/inventory.md. Si divergencePercent > 10, el agente se detiene y pide revisión (RF-05).",
       "properties": {
         "totalInUiInventory": { "type": "integer" },
         "totalInThisInventory": { "type": "integer" },

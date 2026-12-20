@@ -1,3 +1,3 @@
 interface:
   display_name: "EncoreLab Forward"
-  short_description: "Orquestrador do ciclo forward do EncoreLab: detecta o estágio da feature…"
+  short_description: "Orquestador del ciclo forward de EncoreLab: detecta la etapa de la feature activa y enruta al siguiente agente"

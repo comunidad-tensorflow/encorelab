@@ -5,21 +5,21 @@ reversa:
   version: "x.y.z"
 kind: target_architecture
 producedBy: designer
-hash: "sha256:<hash do corpo abaixo do front-matter>"
+hash: "sha256:<hash del cuerpo bajo el front-matter>"
 ---
 
 # Target Architecture
 
-> Arquitetura alvo do sistema novo, respeitando o paradigma escolhido em `paradigm_decision.md` e a estratégia confirmada em `migration_strategy.md`.
+> Arquitectura objetivo del sistema nuevo, respetando el paradigma elegido en `paradigm_decision.md` y la estrategia confirmada en `migration_strategy.md`.
 
-## Visão geral
-<Resumo em 3 a 6 linhas: o que é o sistema novo, qual paradigma ele segue, quais bordas tem com o legado durante a migração.>
+## Visión general
+<Resumen en 3 a 6 líneas: qué es el sistema nuevo, qué paradigma sigue, qué bordes tiene con el legado durante la migración.>
 
 ## Diagrama (Mermaid)
 
 ```mermaid
 flowchart LR
-    %% Substituir pelo diagrama real
+    %% Reemplazar por el diagrama real
     Cliente -->|HTTP| API
     API --> Servico
     Servico --> Banco[(DB)]
@@ -28,41 +28,41 @@ flowchart LR
 
 ## Componentes
 
-| Componente | Tipo | Responsabilidade | Origem (legado / novo / fundido) |
+| Componente | Tipo | Responsabilidad | Origen (legado / nuevo / fusionado) |
 |---|---|---|---|
-| <nome> | API / Serviço / Worker / DB / Fila | <texto> | <ref para legado ou "novo"> |
+| <nombre> | API / Servicio / Worker / DB / Cola | <texto> | <ref al legado o "nuevo"> |
 
 ## Bounded contexts
 
-### BC-01: <nome>
-- **Responsabilidade**: <texto>
-- **Justificativa do agrupamento / separação**: <por que esse contexto não foi decomposto 1-para-1 a partir do legado>
+### BC-01: <nombre>
+- **Responsabilidad**: <texto>
+- **Justificación de la agrupación / separación**: <por qué este contexto no se descompuso 1 a 1 a partir del legado>
 - **Componentes internos**: <lista>
-- **Eventos publicados** (se paradigma event-driven): <lista>
+- **Eventos publicados** (si el paradigma es event-driven): <lista>
 - **Eventos consumidos**: <lista>
 
 <repetir por contexto>
 
-## Decisões arquiteturais (ADR-style resumido)
+## Decisiones arquitectónicas (ADR-style resumido)
 
 ### AD-01: <título>
-- **Decisão**: <texto>
+- **Decisión**: <texto>
 - **Alternativas descartadas**: <lista>
-- **Justificativa**: <texto, ligando a paradigma, estratégia e apetite>
-- **Rastreabilidade**: <referência ao legado ou ao discard_log>
+- **Justificación**: <texto, vinculando paradigma, estrategia y apetito>
+- **Trazabilidad**: <referencia al legado o al discard_log>
 
-## Honra ao paradigma escolhido
+## Respeto al paradigma elegido
 
-> Seção obrigatória quando há mudança de paradigma. Demonstra que a arquitetura honra a decisão de `paradigm_decision.md`.
+> Sección obligatoria cuando hay cambio de paradigma. Demuestra que la arquitectura respeta la decisión de `paradigm_decision.md`.
 
-- **Paradigma alvo**: <do `paradigm_decision.md`>
-- **Como a arquitetura honra esse paradigma**:
-  - <ex: event-driven → eventos explícitos, schemas de mensagem, estratégia de consistência eventual>
-  - <ex: OO com DI → interfaces, container de injeção, bordas claras entre camadas>
-  - <ex: funcional → tipos imutáveis, composição, ausência de side effects no domínio>
+- **Paradigma objetivo**: <del `paradigm_decision.md`>
+- **Cómo la arquitectura respeta ese paradigma**:
+  - <ej.: event-driven → eventos explícitos, schemas de mensajes, estrategia de consistencia eventual>
+  - <ej.: OO con DI → interfaces, contenedor de inyección, bordes claros entre capas>
+  - <ej.: funcional → tipos inmutables, composición, ausencia de side effects en el dominio>
 
-## Bordas com o legado durante a migração
-- <ex: durante o Strangler Fig, a API nova reroteia chamadas do legado X até a fase Y>
+## Bordes con el legado durante la migración
+- <ej.: durante el Strangler Fig, la API nueva reenruta las llamadas del legado X hasta la fase Y>
 
 ## Notas
-<Observações de design adicionais.>
+<Observaciones de diseño adicionales.>
