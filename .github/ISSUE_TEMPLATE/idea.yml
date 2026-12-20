@@ -1,0 +1,9 @@
+name: Idea o mejora
+description: Propón un agente, un comando o una mejora del ciclo
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes: {label: Problema, description: "¿Qué cuesta hoy y a quién?"}
+    validations: {required: true}
+  - type: textarea
+    attributes: {label: Propuesta, description: "Qué cambiarías y cómo se verificaría"}

@@ -1,0 +1,14 @@
+name: Error
+description: Algo no funciona como dice el manual
+labels: [bug]
+body:
+  - type: textarea
+    attributes: {label: Qué pasó, description: "Comando que corriste y lo que esperabas"}
+    validations: {required: true}
+  - type: textarea
+    attributes: {label: Salida, description: "Pega la salida del comando", render: shell}
+  - type: input
+    attributes: {label: Versión, description: "encorelab --version · python3 --version · sistema operativo"}
+    validations: {required: true}
+  - type: dropdown
+    attributes: {label: Engine, options: [Claude Code, Codex, Gemini CLI, claude.ai, otro]}

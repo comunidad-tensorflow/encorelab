@@ -1,5 +1,10 @@
 # EncoreLab
 
+[![PyPI](https://img.shields.io/pypi/v/encorelab)](https://pypi.org/project/encorelab/)
+[![Python](https://img.shields.io/pypi/pyversions/encorelab)](https://pypi.org/project/encorelab/)
+[![verify](https://github.com/comunidad-tensorflow/encorelab/actions/workflows/verify.yml/badge.svg)](https://github.com/comunidad-tensorflow/encorelab/actions/workflows/verify.yml)
+[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-amber)](https://github.com/comunidad-tensorflow/encorelab/blob/main/LICENSE)
+
 **Re-desarrollar software, otra vez y mejor, con gobierno.** *Encore*: cuando el artista vuelve al escenario para
 dar lo mejor.
 
@@ -121,6 +126,10 @@ docs/                 manual y presentación
 examples/             demo sin LLM y prueba real Gilded Rose
 tests/                pruebas del kernel (pytest)
 ```
+
+## Contribuir
+
+Issues y pull requests son bienvenidos: lee [`CONTRIBUTING.md`](https://github.com/comunidad-tensorflow/encorelab/blob/main/CONTRIBUTING.md).
 
 ## Créditos y licencias
 
