@@ -29,7 +29,8 @@ el sistema no tiene base de datos (brief ``database: false``, o ningún indicio 
   1. el handoff del agente es válido (``handoff.validate_handoff``),
   2. los artefactos requeridos de la fase existen,
   3. ``encorelab verify`` no tiene violaciones (las claims 🟢 tienen evidencia real),
-  4. las verificaciones propias de la fase (Fiscales, ODD, paridad) están en verde.
+  4. las verificaciones propias de la fase (Fiscales, ODD, paridad, seguridad, datos) están en verde,
+  5. hay hipótesis con métrica al cerrar la arquitectura y ninguna sin resolver en la entrega (Método Encore).
 
 El estado vive en ``.encorelab/state.json`` con un registro de eventos append-only, de
 modo que una sesión nueva (o un engine distinto) puede retomar sin narrativa.
@@ -263,7 +264,8 @@ class StateMachine:
                     reasons.append(f"modo Fiscales dual: solo {rec.get('reviewers', 0)} fiscal(es) registraron veredictos (se requieren 2)")
         if spec.get("odd"):
             from ..odd import check_features
-            rep = check_features(self.output_dir / "build" / "tasks")
+            from ..hypothesis import known_ids
+            rep = check_features(self.output_dir / "build" / "tasks", known_hypotheses=known_ids(self.root))
             reasons += [f"ODD: {e}" for e in rep["errors"]]
             if self.phase == "entrega" and rep["open_tasks"]:
                 reasons.append(f"ODD: {rep['open_tasks']} tarea(s) sin cerrar con evidencia")
@@ -280,6 +282,9 @@ class StateMachine:
         if spec.get("db") and (spec["db"] != "build" or self.has_database() is not False):
             from ..db import gate_reasons as db_gate
             reasons += db_gate(self.root, spec["db"])
+        if self.phase in ("arquitectura", "entrega"):
+            from ..hypothesis import gate_reasons as hyp_gate
+            reasons += hyp_gate(self.root, self.phase, route)
         return reasons
 
     def gate_report(self, handoff: dict | None, verification: dict | None) -> list[str]:
@@ -346,17 +351,22 @@ class StateMachine:
             self.state["next_folder"] = brief["target_path"]
 
     def new_cycle(self, reason: str = "") -> int:
-        """Encore: archiva el ciclo concluido y reabre en preflight conservando claims y brief."""
+        """Encore: archiva el ciclo concluido y reabre en preflight conservando claims y brief.
+
+        Las hipótesis del ciclo quedan archivadas y resumidas en ``memoria/aprendizajes.md``; el nuevo ciclo
+        parte sin hipótesis y debe declarar las suyas antes de cerrar la arquitectura."""
         if self.phase != "concluido":
             raise GateError([f"el ciclo actual está en '{self.phase}'; un encore parte desde 'concluido'"])
         cyc = int(self.state.get("cycle", 1))
         arch = self.encore_dir / "cycles" / f"{cyc:02d}"
         arch.mkdir(parents=True, exist_ok=True)
         (arch / "state.json").write_text(json.dumps(self.state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        for name in ("metrics.json", "verification.json", "brief.json"):
+        for name in ("metrics.json", "verification.json", "brief.json", "hypotheses.json"):
             src = self.encore_dir / name
             if src.exists():
                 (arch / name).write_bytes(src.read_bytes())
+        from ..hypothesis import carry_over
+        carry_over(self.root, cyc)
         self.state["cycle"] = cyc + 1
         self.state["completed"] = []
         self.state["phase"] = "preflight"

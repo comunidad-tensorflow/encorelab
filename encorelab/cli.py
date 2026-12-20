@@ -610,7 +610,8 @@ def cmd_odd(a):
         print(f"→ {p.relative_to(root)}")
         return 0
     known = {c.id for c in ClaimStore(_output_dir(root)).load_all()}
-    rep = check_features(tasks, known_claims=known)
+    from .hypothesis import known_ids
+    rep = check_features(tasks, known_claims=known, known_hypotheses=known_ids(root))
     if a.json:
         _out(rep, True)
     else:
@@ -788,6 +789,51 @@ def cmd_db(a):
     return 0
 
 
+def cmd_hypothesis(a):
+    from . import hypothesis as hy
+    root = Path(a.root).resolve()
+    try:
+        if a.action == "add":
+            h = hy.add(root, a.si, a.entonces, a.metric, a.op, a.target, a.by, a.id_pos)
+            goal = "la cierra una persona" if h["metric"] == "manual" else f"{h['op']} {h['target']}"
+            print(f"✓ {h['id']} registrada · {h['metric']} {goal}")
+            return 0
+        if a.action == "close":
+            if not a.id_pos:
+                print("✗ uso: encorelab hypothesis close <H-001> --result confirmada|refutada|descartada --note \"…\"", file=sys.stderr)
+                return 2
+            h = hy.close(root, a.id_pos, a.result, a.note, a.by)
+            print(f"✓ {h['id']} cerrada como {h['status']}")
+            return 0
+    except ValueError as e:
+        print(f"✗ {e}", file=sys.stderr)
+        return 2
+    if a.action == "check":
+        rep = hy.check(root)
+        if a.json:
+            _out(rep, True); return 0 if not rep["open"] else 1
+        items = rep["hypotheses"]
+    else:
+        items = hy.load(root)
+        if a.json:
+            _out({"hypotheses": items}, True); return 0
+    if not items:
+        print("Sin hipótesis. Registra la primera: encorelab hypothesis add --si \"…\" --entonces \"…\" --metric quality.cc_per_function --op \"<=\" --target -30%")
+        return 0
+    print("Hipótesis del ciclo (Método Encore, tiempo 2)")
+    for h in items:
+        goal = "manual" if h["metric"] == "manual" else f"{h['metric']} {h['op']} {h['target']}"
+        print(f"  {hy.ICON.get(h['status'], '?')} {h['id']} [{h['status']}] si {h['si'][:60]} → {h['entonces'][:60]}")
+        print(f"      {goal}" + (f" · {h['note']}" if h.get("note") else ""))
+    if a.action == "check":
+        print(f"→ {rep['markdown']}")
+        if rep["open"]:
+            print(f"RESULTADO: {len(rep['open'])} sin resolver ({', '.join(rep['open'])})")
+            return 1
+        print("RESULTADO: ✓ todas resueltas (las refutadas también son aprendizaje)")
+    return 0
+
+
 def cmd_resume(a):
     from .memory import render_resume, resume_view
     root = Path(a.root).resolve()
@@ -915,6 +961,14 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("action", nargs="?", choices=["scan", "accept"], default="scan"); s.add_argument("id_pos", nargs="?")
     s.add_argument("--target", action="store_true", help="revisar el esquema de la versión nueva (next_folder)")
     s.add_argument("--note", default=""); s.add_argument("--limit", type=int, default=12); s.add_argument("--json", action="store_true")
+
+    s = sub.add_parser("hypothesis", help="Método Encore: hipótesis con métrica que el kernel verifica"); s.set_defaults(fn=cmd_hypothesis)
+    s.add_argument("action", nargs="?", choices=["list", "add", "check", "close"], default="list"); s.add_argument("id_pos", nargs="?")
+    s.add_argument("--si", default="", help="qué haremos"); s.add_argument("--entonces", default="", help="qué esperamos que pase")
+    s.add_argument("--metric", default="manual", help="quality.cc_per_function, parity.ratio, security.open_blocking, db.open_high o manual")
+    s.add_argument("--op", default="<=", help="<=, >=, <, > o =="); s.add_argument("--target", default=None, help="número, o %% relativo al legado (-30%%)")
+    s.add_argument("--result", default="", help="al cerrar: confirmada, refutada o descartada"); s.add_argument("--note", default="")
+    s.add_argument("--by", default="human"); s.add_argument("--json", action="store_true")
 
     s = sub.add_parser("resume", help="Dónde quedó el trabajo y qué comando correr ahora"); s.set_defaults(fn=cmd_resume)
     s.add_argument("--json", action="store_true")

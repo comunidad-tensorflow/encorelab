@@ -112,6 +112,9 @@ El Maestro solo trabaja sobre lo auditado. Te pide tres decisiones: **stack** (r
 versión (por defecto `_encore_next/`). Produce `target/architecture.md`, `stack.md`, `migration.md`, `adrs/`,
 `ownership.md` (IA, humano o híbrido) y `plan.md`, que es el contrato con EncoreBuild.
 
+Antes de cerrar, el Maestro declara las **hipótesis** del plan (Método Encore, tiempo 2), al menos una:
+`encorelab hypothesis add --si "…" --entonces "…" --metric quality.cc_per_function --op "<=" --target -30%`.
+
 En ruta `shift` también deja los escenarios de paridad en `_encore_sdd/migration/parity.json`, que deben pasar
 contra el legado **antes** de escribir código nuevo: `encorelab parity --side legacy`.
 
@@ -170,10 +173,12 @@ aceptación, y solo se marca `[x]` con evidencia: el comando que corrió y su re
 encorelab odd check     # ninguna tarea marcada sin evidencia, claims citadas existen
 encorelab parity        # legado ↔ nueva versión
 encorelab quality       # antes vs. después → quality-report.md
+encorelab hypothesis check   # mide cada hipótesis: confirmada, refutada o inconclusa → hipotesis.md
 encorelab review delivery --engine codex   # el segundo modelo revisa el código nuevo contra las claims
 ```
 
-Antes de la entrega pasa por `control` (El Sereno). La fase `entrega` exige ODD íntegro y, en `shift` y
+Antes de la entrega pasa por `control` (El Sereno). La fase `entrega` exige ODD íntegro, hipótesis medidas (una refutada sí entrega:
+es aprendizaje) y, en `shift` y
 `evoluciona`, paridad en verde. Cierra con `delivery-report.md` y el veredicto
 de Los Fiscales.
 
@@ -199,6 +204,7 @@ de Los Fiscales.
 | `encorelab usage --claude` | costo: tiempo por fase, llamadas y tokens (incluye Claude Code) |
 | `encorelab verify --stamp` · `metrics` · `render` | verificar, medir, regenerar specs |
 | `encorelab brief validate` · `odd check` · `parity` · `quality` | compuertas a mano |
+| `encorelab hypothesis [list\|add\|check\|close]` | Método Encore: apuestas con métrica que el kernel mide · una persona cierra las manuales |
 | `encorelab loop status` | ciclos y métricas por ciclo |
 | `encorelab export plugin` · `export claude-ai` | empaquetar para Claude Code o claude.ai/API |
 | `encorelab agents status` · `uninstall` | manifiesto · desinstalar (conserva lo que tú editaste) |

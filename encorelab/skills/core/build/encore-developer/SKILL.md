@@ -50,7 +50,9 @@ control) como pruebas. Cada tabla de `datos/mapeo.json` es al menos una tarea OD
 
 1. **Documento de feature**: `encorelab odd new "<paquete>" --objective "<objetivo del plan>"` crea
    `_encore_sdd/build/tasks/<paquete>.md`. Llena las tareas con IDs estables:
-   `- [ ] T-001 <qué> · claims: C-012, C-031 · acepta: <criterio verificable> · riesgo: bajo`.
+   `- [ ] T-001 <qué> · claims: C-012, C-031 · acepta: <criterio verificable> · riesgo: bajo · hipotesis: H-001`.
+   El campo `hipotesis:` es opcional: úsalo cuando la tarea pone a prueba una hipótesis del plan
+   (`encorelab hypothesis list`). `odd check` rechaza un `H-…` que no exista.
    ¿Pequeña o grande? Si no se puede retomar en otra sesión leyendo solo este documento, divídela.
 2. **Un supuesto desafiado**: antes de implementar, escribe en el documento el supuesto más riesgoso del paquete y
    cómo lo comprobaste (lectura del legado con `encorelab slice`, claim 🟢, test).

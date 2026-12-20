@@ -61,6 +61,18 @@ reparto entre IA y personas; el código lo escribe El Maestro Técnico.
    criterio de aceptación verificable, riesgo (bajo/medio/alto → los altos van solos), dependencias, tamaño estimado.
    Primero el esqueleto que corre de punta a punta (walking skeleton), después las reglas de negocio de mayor valor.
 
+9. **Hipótesis** (Método Encore, tiempo 2): por cada cambio importante del plan, una apuesta que se pueda refutar,
+   registrada con el kernel. La compuerta de `arquitectura` no cierra sin al menos una:
+   ```
+   encorelab hypothesis add --si "separamos la cotización en funciones puras" \
+     --entonces "la complejidad por función baja al menos 30 %" \
+     --metric quality.cc_per_function --op "<=" --target -30% --by encore-architect
+   ```
+   Métricas que el kernel mide solo: `quality.*` (con `%` relativo al legado), `parity.ratio`, `security.open_blocking`,
+   `db.open_high`. Si el resultado se mide fuera del sistema (tiempo de un proceso, ventas, encuesta) usa
+   `--metric manual`: la cierra una persona. Cita el `H-…` en el paquete del plan. No edites
+   `.encorelab/hypotheses.json` a mano: el hook lo bloquea.
+
 Lo no verificado se marca: un paquete que depende de una claim 🟡 lleva `riesgo: alto` y un test que la confirme.
 
 ## Claims

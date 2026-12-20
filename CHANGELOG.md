@@ -1,5 +1,21 @@
 # Cambios
 
+## 1.4.0 · 2026-12-20
+
+- **Hipótesis verificables** (Método Encore, tiempo 2): `encorelab hypothesis add|list|check|close`.
+  - Cada cambio importante se declara como "si hacemos X, entonces Y", con una métrica y un objetivo.
+  - El kernel mide solo `quality.*` (con objetivo relativo al legado, como `-30%`), `parity.ratio`,
+    `security.open_blocking` y `db.open_high`. Lo que vive fuera del sistema es `manual` y lo cierra una persona
+    con `--note`.
+  - Compuertas: `arquitectura` no cierra sin al menos una hipótesis (salvo ruta `forge`); `entrega` no cierra con
+    hipótesis abiertas o inconclusas y vuelve a medirlas en vez de confiar en el estado guardado. Una **refutada sí
+    entrega**: es aprendizaje.
+  - Las tareas ODD pueden citar `· hipotesis: H-001` y `odd check` comprueba que exista.
+  - El hook bloquea que un agente edite `.encorelab/hypotheses.json` a mano.
+  - Al abrir un encore, las hipótesis del ciclo se archivan y quedan en `memoria/aprendizajes.md`.
+  - El ejemplo `js-a-python` declara dos hipótesis: una se confirma (paridad 29/29) y otra se refuta (la complejidad
+    por función subió 21,5 %), para mostrar que refutar también es resultado.
+
 ## 1.3.0 · 2026-12-20
 
 - **El Bodeguero** (`encore-dba`, `/encoredatos`), DBA experto que reemplaza a `encore-data-master`:
