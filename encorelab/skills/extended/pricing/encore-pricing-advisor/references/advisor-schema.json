@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "encore-pricing-advisor-v1.0",
   "title": "EncoreLab Pricing Advisor",
-  "description": "Modelo de venda gerado pelo agente encore-pricing-advisor a partir de seis respostas e regras determinísticas de viabilidade. Consumido por encore-pricing (orquestrador), encore-pricing-profile e encore-pricing-product.",
+  "description": "Modelo de venta generado por el agente encore-pricing-advisor a partir de seis respuestas y reglas determinísticas de viabilidad. Lo consumen encore-pricing (orquestador), encore-pricing-profile y encore-pricing-product.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -14,31 +14,31 @@
     "forced_models",
     "store_choice",
     "tracks",
-    "notes_pt_br"
+    "notes_es"
   ],
   "$defs": {
     "sale_model": {
       "type": "string",
       "enum": [
-        "servico_sob_medida",
-        "licenca_perpetua",
-        "aluguel",
-        "assinatura",
-        "loja_de_apps"
+        "servicio_a_medida",
+        "licencia_perpetua",
+        "alquiler",
+        "suscripcion",
+        "tienda_de_apps"
       ],
-      "description": "Chave canônica de um modelo de venda, conforme references/sale-models.md."
+      "description": "Clave canónica de un modelo de venta, según references/sale-models.md."
     }
   },
   "properties": {
     "schema_version": {
       "type": "string",
       "const": "1.0",
-      "description": "Versão do schema."
+      "description": "Versión del schema."
     },
     "created_at": {
       "type": "string",
       "format": "date-time",
-      "description": "Timestamp ISO 8601 UTC da criação ou da última sobrescrita do advisor."
+      "description": "Timestamp ISO 8601 UTC de la creación o de la última sobrescritura del advisor."
     },
     "answers": {
       "type": "object",
@@ -56,36 +56,36 @@
         "software_type": {
           "type": "string",
           "enum": ["app_mobile", "app_desktop", "sistema_web", "api_servico", "ferramenta_interna", "outro"],
-          "description": "Resposta da pergunta 1: tipo de software."
+          "description": "Respuesta de la pregunta 1: tipo de software."
         },
         "origin": {
           "type": "string",
           "enum": ["encomenda", "muitos", "ambos"],
-          "description": "Resposta da pergunta 2: feito sob encomenda, para muitos, ou os dois."
+          "description": "Respuesta de la pregunta 2: hecho por encargo, para muchos, o ambos."
         },
         "payer": {
           "type": "string",
           "enum": ["pessoa_fisica", "empresa", "ambos"],
-          "description": "Resposta da pergunta 3: quem paga."
+          "description": "Respuesta de la pregunta 3: quién paga."
         },
         "hosting": {
           "type": "string",
-          "enum": ["eu_hospedo", "cliente_instala", "nao_sei"],
-          "description": "Resposta da pergunta 4: quem mantém o software rodando."
+          "enum": ["yo_hospedo", "cliente_instala", "no_se"],
+          "description": "Respuesta de la pregunta 4: quién mantiene el software en ejecución."
         },
         "monthly_recurring_cost": {
           "type": ["number", "null"],
           "minimum": 0,
-          "description": "Resposta da pergunta 5: custo mensal para manter rodando, na moeda do usuário. null quando o usuário respondeu 'nao sei'."
+          "description": "Respuesta de la pregunta 5: costo mensual para mantenerlo en ejecución, en la moneda del usuario. null cuando el usuario respondió 'nao sei' (no sé)."
         },
         "recurring_cost_known": {
           "type": "boolean",
-          "description": "true quando o usuário informou um número (inclusive 0); false quando respondeu 'nao sei'."
+          "description": "true cuando el usuario informó un número (incluido 0); false cuando respondió 'nao sei' (no sé)."
         },
         "income_preference": {
           "type": "string",
           "enum": ["unico", "recorrente", "tanto_faz"],
-          "description": "Resposta da pergunta 6: preferência entre pagamento único e renda recorrente."
+          "description": "Respuesta de la pregunta 6: preferencia entre pago único e ingreso recurrente."
         }
       },
       "allOf": [
@@ -112,32 +112,32 @@
       "type": "array",
       "minItems": 5,
       "maxItems": 5,
-      "description": "Sempre os cinco modelos do catálogo, na ordem apresentada ao usuário (score decrescente, empate pela ordem do catálogo).",
+      "description": "Siempre los cinco modelos del catálogo, en el orden presentado al usuario (score descendente, desempate por el orden del catálogo).",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["model", "viable", "score", "reason_pt_br", "risks_pt_br"],
+        "required": ["model", "viable", "score", "reason_es", "risks_es"],
         "properties": {
           "model": { "$ref": "#/$defs/sale_model" },
           "viable": {
             "type": "boolean",
-            "description": "true quando score >= 1 e nenhum bloqueio bateu."
+            "description": "true cuando score >= 1 y no se cumplió ningún bloqueo."
           },
           "score": {
             "type": "integer",
             "minimum": 0,
-            "description": "Soma dos pontos das regras que bateram. Um bloqueio não zera o score."
+            "description": "Suma de los puntos de las reglas que se cumplieron. Un bloqueo no pone el score en cero."
           },
-          "reason_pt_br": {
+          "reason_es": {
             "type": "string",
             "minLength": 1,
-            "description": "Motivo em linguagem leiga: frase do bloqueio, ou frases das regras que bateram, ou motivo padrão de score 0."
+            "description": "Motivo en lenguaje llano: frase del bloqueo, o frases de las reglas que se cumplieron, o motivo estándar de score 0."
           },
-          "risks_pt_br": {
+          "risks_es": {
             "type": "array",
             "minItems": 1,
             "items": { "type": "string", "minLength": 1 },
-            "description": "Riscos padrão do modelo, com os riscos obrigatórios condicionais na frente quando a condição bate."
+            "description": "Riesgos estándar del modelo, con los riesgos obligatorios condicionales al frente cuando se cumple la condición."
           }
         }
       }
@@ -147,13 +147,13 @@
       "minItems": 1,
       "uniqueItems": true,
       "items": { "$ref": "#/$defs/sale_model" },
-      "description": "Modelos que o usuário escolheu precificar. Inclui os forçados."
+      "description": "Modelos que el usuario eligió para fijar precio. Incluye los forzados."
     },
     "forced_models": {
       "type": "array",
       "uniqueItems": true,
       "items": { "$ref": "#/$defs/sale_model" },
-      "description": "Subconjunto de selected_models que era inviável pelas regras e o usuário manteve mesmo assim."
+      "description": "Subconjunto de selected_models que era inviable según las reglas y que el usuario mantuvo de todos modos."
     },
     "store_choice": {
       "type": "object",
@@ -162,16 +162,16 @@
       "properties": {
         "store": {
           "type": ["string", "null"],
-          "enum": ["google_play", "app_store", "microsoft_store", "steam", "outra", null],
-          "description": "Loja escolhida quando loja_de_apps está em selected_models. null caso contrário."
+          "enum": ["google_play", "app_store", "microsoft_store", "steam", "otra", null],
+          "description": "Tienda elegida cuando tienda_de_apps está en selected_models. null en caso contrario."
         },
         "store_billing": {
           "type": ["string", "null"],
-          "enum": ["unica", "assinatura", null],
-          "description": "Cobrança dentro da loja: venda única ou assinatura. null quando loja_de_apps não foi escolhido."
+          "enum": ["unica", "suscripcion", null],
+          "description": "Cobro dentro de la tienda: venta única o suscripción. null cuando tienda_de_apps no fue elegido."
         }
       },
-      "description": "Detalhes da loja. Ambos null quando loja_de_apps não está em selected_models."
+      "description": "Detalles de la tienda. Ambos null cuando tienda_de_apps no está en selected_models."
     },
     "tracks": {
       "type": "object",
@@ -180,17 +180,17 @@
       "properties": {
         "service": {
           "type": "boolean",
-          "description": "true quando selected_models inclui servico_sob_medida. Leva ao pipeline size e estimate por feature."
+          "description": "true cuando selected_models incluye servicio_a_medida. Lleva al pipeline size y estimate por feature."
         },
         "product": {
           "type": "boolean",
-          "description": "true quando selected_models inclui qualquer modelo diferente de servico_sob_medida. Leva ao product."
+          "description": "true cuando selected_models incluye cualquier modelo distinto de servicio_a_medida. Lleva al product."
         }
       }
     },
-    "notes_pt_br": {
+    "notes_es": {
       "type": "string",
-      "description": "Notas em linguagem leiga, como a nota de hosting desconhecido. String vazia quando não há nota."
+      "description": "Notas en lenguaje llano, como la nota de hosting desconocido. Cadena vacía cuando no hay nota."
     }
   }
 }

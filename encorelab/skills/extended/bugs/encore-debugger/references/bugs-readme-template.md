@@ -1,76 +1,76 @@
 # Registro de Bugs (EncoreLab Bugs)
 
-> Gerado pelo EncoreLab em {{DATA}}. Este arquivo é o contrato do registro de bugs deste projeto.
-> Source of truth: cada `<contexto>/bugs/<ID>/bug.md`. Tudo em `generated/` é projeção regenerável.
+> Generado por EncoreLab el {{DATA}}. Este archivo es el contrato del registro de bugs de este proyecto.
+> Source of truth: cada `<contexto>/bugs/<ID>/bug.md`. Todo lo que está en `generated/` es proyección regenerable.
 
-## Configuração do projeto
+## Configuración del proyecto
 
 ```yaml
 closure_policy: {{CLOSURE_POLICY}}   # local-software | package | production-service
 control_mode: gated                  # supervised | gated | autonomous
 ```
 
-- `closure_policy` define o que "resolvido" exige:
-  - `local-software`: testes de regressão passando + veredito de spec
-  - `package`: anterior + merge + versão corrigida publicada (+ backports requeridos)
-  - `production-service`: anterior + entrega + janela de observação sem recorrência
-- `control_mode: gated` (padrão): leitura, reprodução isolada e diagnóstico fluem sem aprovação;
-  gate obrigatório para aplicar testes, aplicar change set, alterar spec efetiva, usar harness
-  externo com acesso ao projeto e qualquer operação destrutiva.
+- `closure_policy` define qué exige "resuelto":
+  - `local-software`: pruebas de regresión pasando + veredicto de spec
+  - `package`: lo anterior + merge + versión corregida publicada (+ backports requeridos)
+  - `production-service`: lo anterior + entrega + ventana de observación sin recurrencia
+- `control_mode: gated` (por defecto): la lectura, la reproducción aislada y el diagnóstico fluyen sin aprobación;
+  hay gate obligatorio para aplicar pruebas, aplicar el change set, alterar la spec efectiva, usar un harness
+  externo con acceso al proyecto y cualquier operación destructiva.
 
-## Estrutura
+## Estructura
 
-Os bugs são agrupados por **contexto** (feature, módulo ou caso de uso, na linguagem de quem reporta). Cada contexto é uma pasta agregadora com TUDO daquela área: bugs, inspeções e views. A pasta nasce sob demanda, quando o primeiro problema da área é reportado; nada é criado vazio.
+Los bugs se agrupan por **contexto** (feature, módulo o caso de uso, en el lenguaje de quien reporta). Cada contexto es una carpeta agregadora con TODO lo de esa área: bugs, inspecciones y vistas. La carpeta nace bajo demanda, cuando se reporta el primer problema del área; nada se crea vacío.
 
 ```text
 _encore_bugs/
 ├── README.md                    este contrato
-├── taxonomy.yaml                vocabulário controlado de area/module/feature
-└── <contexto>/                  ex.: sistema-de-credito/, carrinho-de-compras/
-    ├── bugs/BUG-<data>-<sufixo>-<slug>/   pasta única do bug (endereço IMUTÁVEL, nunca se move)
-    │   ├── bug.md               registro canônico
+├── taxonomy.yaml                vocabulario controlado de area/module/feature
+└── <contexto>/                  ej.: sistema-de-credito/, carrito-de-compras/
+    ├── bugs/BUG-<data>-<sufixo>-<slug>/   carpeta única del bug (dirección INMUTABLE, nunca se mueve)
+    │   ├── bug.md               registro canónico
     │   ├── evidence/  ├── debate/  └── fix/
-    ├── inspections/<varredura>/ relatórios do pente-fino do contexto
-    └── generated/               views do contexto, regeneradas pelo /encore-debugger-graph
+    ├── inspections/<barrido>/ informes del peinado fino del contexto
+    └── generated/               vistas del contexto, regeneradas por /encore-debugger-graph
 ```
 
 ## Ciclo de vida
 
-`status`: `open` → `active` → `resolved`. `phase` detalha a etapa dentro de `active`
+`status`: `open` → `active` → `resolved`. `phase` detalla la etapa dentro de `active`
 (mitigating, reproducing, diagnosing, testing, patching, delivering, observing, awaiting-human).
-Bloqueio é condição (`blocking:`), nunca status. Todo fechamento tem `resolution_kind`.
+El bloqueo es una condición (`blocking:`), nunca un status. Todo cierre tiene `resolution_kind`.
 
-**Trava de conclusão:** ao satisfazer a closure policy, o bug recebe `DONE.md` na pasta e vira
-SOMENTE LEITURA para todos os agentes. Reabertura: remover a trava conscientemente, ou registrar um
-bug novo com `regression-of`. A lista dos travados aparece no `graph.html` do contexto (view
-derivada, sem edição manual).
+**Candado de cierre:** al satisfacerse la closure policy, el bug recibe `DONE.md` en la carpeta y pasa a ser
+SOLO LECTURA para todos los agentes. Reapertura: quitar el candado conscientemente, o registrar un
+bug nuevo con `regression-of`. La lista de los bloqueados aparece en el `graph.html` del contexto (vista
+derivada, sin edición manual).
 
-## Regra de rastreabilidade
+## Regla de trazabilidad
 
-Todo bug DEVE identificar:
+Todo bug DEBE identificar:
 
-1. A seção de spec que define o comportamento esperado (spec efetiva = original + adendos vigentes).
-   Sem spec, o bug carrega o label `spec-gap` e a lacuna é tratada antes da resolução.
-2. O código afetado (onde aparece) e, após investigação, a causa raiz (onde nasceu), com estado
-   epistemológico e evidências.
-3. Os testes de reprodução e de regressão.
+1. La sección de spec que define el comportamiento esperado (spec efectiva = original + adendos vigentes).
+   Sin spec, el bug lleva el label `spec-gap` y la brecha se trata antes de la resolución.
+2. El código afectado (dónde aparece) y, tras la investigación, la causa raíz (dónde nació), con estado
+   epistemológico y evidencias.
+3. Las pruebas de reproducción y de regresión.
 
-Um bug NÃO pode ser `resolved: fixed` com `traceability.specs`, `root_cause` (confirmed) ou
-`regression_tests` vazios.
+Un bug NO puede quedar `resolved: fixed` con `traceability.specs`, `root_cause` (confirmed) o
+`regression_tests` vacíos.
 
-## Protocolo dos agentes
+## Protocolo de los agentes
 
-1. Registrar (`/encore-debugger`) NUNCA corrige. Corrigir (`/encore-debugger-fix`) segue dois gates de
-   aprovação com diff (testes que falham; change set que faz os testes passarem).
-2. A spec original NUNCA é editada. Mudança de spec vira adendo versionado e imutável em
-   `<output_folder>/addenda/bug-<ID>-vNNN.md`, com decisão humana registrada.
-3. Diff do código e diff/adendo da spec ficam registrados JUNTOS na Resolution do bug.
-4. Bugs com `visibility: restricted` ficam fora das views e nada explorável vai a harness externo.
-5. Relação e causa raiz têm estado epistemológico: hipótese não é fato.
+1. Registrar (`/encore-debugger`) NUNCA corrige. Corregir (`/encore-debugger-fix`) sigue dos gates de
+   aprobación con diff (pruebas que fallan; change set que hace pasar las pruebas).
+2. La spec original NUNCA se edita. El cambio de spec se convierte en un adendo versionado e inmutable en
+   `<output_folder>/addenda/bug-<ID>-vNNN.md`, con la decisión humana registrada.
+3. El diff del código y el diff/adendo de la spec quedan registrados JUNTOS en la Resolution del bug.
+4. Los bugs con `visibility: restricted` quedan fuera de las vistas y nada explotable va a un harness externo.
+5. La relación y la causa raíz tienen estado epistemológico: una hipótesis no es un hecho.
 
-## Convenções
+## Convenciones
 
-- ID canônico: `BUG-<YYYYMMDD>-<sufixo>` (merge-safe). `display_number` é apelido humano.
-- Referências sempre por ID; as views resolvem o caminho.
-- Evidências em `evidence/`, nunca logs gigantes dentro do Markdown.
-- Schema completo: ver `bug-schema` na documentação do EncoreLab (agents/encore-debugger/references/).
+- ID canónico: `BUG-<YYYYMMDD>-<sufixo>` (merge-safe). `display_number` es un apodo humano.
+- Referencias siempre por ID; las vistas resuelven la ruta.
+- Evidencias en `evidence/`, nunca logs gigantes dentro del Markdown.
+- Schema completo: ver `bug-schema` en la documentación de EncoreLab (agents/encore-debugger/references/).

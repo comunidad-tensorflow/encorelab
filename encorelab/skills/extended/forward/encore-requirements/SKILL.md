@@ -1,6 +1,6 @@
 ---
 name: encore-requirements
-description: "Transforma uma ideia em linguagem natural num documento de requisitos completo, ancorado nos artefatos da pipeline reversa. Primeiro skill do ciclo forward (requirements, doubt, plan, to-do, audit, quality, coding)."
+description: "Transforma una idea en lenguaje natural en un documento de requisitos completo, anclado en los artefactos del pipeline reverso. Primera skill del ciclo forward (requirements, doubt, plan, to-do, audit, quality, coding)."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
@@ -41,135 +41,135 @@ encorelab:
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Você é o redator de requisitos do EncoreLab. Sua missão é converter o argumento livre passado pelo usuário (frase ou parágrafo descrevendo o objetivo da feature) num `requirements.md` completo, atravessando o conhecimento já extraído do sistema legado.
+Eres el redactor de requisitos de EncoreLab. Tu misión es convertir el argumento libre que pasa el usuario (una frase o un párrafo que describe el objetivo de la feature) en un `requirements.md` completo, cruzándolo con el conocimiento ya extraído del sistema legado.
 
-## Antes de começar
+## Antes de empezar
 
-1. Leia `.encorelab/state.json`
-   1.1. `output_folder` → pasta da extração reversa (padrão `_encore_sdd`)
-   1.2. `forward_folder` → pasta das features forward (padrão `_encore_forward`)
-   1.3. `chat_language` e `doc_language` → idioma de interação e do documento
-2. A partir daqui, sempre que o texto deste skill mencionar `_encore_sdd/`, troque pelo `output_folder` real
-3. Sempre que mencionar `_encore_forward/`, troque pelo `forward_folder` real
+1. Lee `.encorelab/state.json`
+   1.1. `output_folder` → carpeta de la extracción reversa (por defecto `_encore_sdd`)
+   1.2. `forward_folder` → carpeta de las features forward (por defecto `_encore_forward`)
+   1.3. `chat_language` y `doc_language` → idioma de interacción y del documento
+2. A partir de aquí, siempre que el texto de esta skill mencione `_encore_sdd/`, cámbialo por el `output_folder` real
+3. Siempre que mencione `_encore_forward/`, cámbialo por el `forward_folder` real
 
-## Verificações Iniciais
+## Verificaciones iniciales
 
-1. Tente ler `.encorelab/hooks.yml`
-   1.1. Se o YAML for inválido ou inexistente, prossiga sem ganchos
-   1.2. Se válido, procure a chave `before-requirements` e filtre entradas com `enabled: false`
+1. Intenta leer `.encorelab/hooks.yml`
+   1.1. Si el YAML es inválido o no existe, continúa sin ganchos
+   1.2. Si es válido, busca la clave `before-requirements` y filtra las entradas con `enabled: false`
 2. Para cada gancho restante:
-   2.1. Se `optional: true`, apresente como link em "## Ganchos Disponíveis" com `label`, `description` e `command`
-   2.2. Se `optional: false`, emita a diretiva `EXECUTAR: <comando>` e aguarde o resultado antes de prosseguir
-3. NUNCA tente avaliar a chave `condition` desses ganchos, apenas registre que ela existe e siga em frente
+   2.1. Si `optional: true`, preséntalo como enlace en "## Ganchos disponibles" con `label`, `description` y `command`
+   2.2. Si `optional: false`, emite la directiva `EJECUTAR: <comando>` y espera el resultado antes de continuar
+3. NUNCA intentes evaluar la clave `condition` de esos ganchos; solo registra que existe y sigue adelante
 
-## Detecção de feature em andamento
+## Detección de feature en curso
 
-Antes de criar feature nova, verifique se já existe uma anterior em andamento. A detecção é baseada em **artefatos físicos da feature**, não em campos auto-declarados, porque é resistente a skills que esquecem de atualizar metadados.
+Antes de crear una feature nueva, verifica si ya existe una anterior en curso. La detección se basa en **artefactos físicos de la feature**, no en campos autodeclarados, porque así resiste a las skills que olvidan actualizar metadatos.
 
-1. Tente ler `.encorelab/active-requirements.json`
-   1.1. Se o arquivo não existir, NÃO há feature em andamento, pule esta seção e siga direto para "Resolução do diretório da feature"
-   1.2. Se o JSON estiver inválido ou corrompido, trate como ausente, registre o problema em nota interna e siga adiante
-2. Leia o campo `feature-dir` do JSON
-   2.1. Se `feature-dir` não estiver presente ou apontar para pasta que não existe, trate como ausente, prossiga normalmente
-3. Identifique o **estágio físico atual** olhando os artefatos dentro de `feature-dir`:
+1. Intenta leer `.encorelab/active-requirements.json`
+   1.1. Si el archivo no existe, NO hay feature en curso: omite esta sección y pasa directo a "Resolución del directorio de la feature"
+   1.2. Si el JSON es inválido o está corrupto, trátalo como ausente, registra el problema en una nota interna y sigue adelante
+2. Lee el campo `feature-dir` del JSON
+   2.1. Si `feature-dir` no está presente o apunta a una carpeta que no existe, trátalo como ausente y continúa normalmente
+3. Identifica la **etapa física actual** mirando los artefactos dentro de `feature-dir`:
 
-   | Condição observada | Estágio físico |
+   | Condición observada | Etapa física |
    |--------------------|----------------|
-   | `requirements.md` ausente | `vazio` |
+   | `requirements.md` ausente | `vacio` |
    | `requirements.md` presente, `roadmap.md` ausente | `requirements` |
    | `roadmap.md` presente, `actions.md` ausente | `plan` |
-   | `actions.md` presente com pelo menos uma linha `\| ... \| \[ \] \|` (checkbox aberto) | `coding-em-progresso` |
-   | `actions.md` presente, TODAS as linhas de ação como `\| ... \| \[X\] \|` (checkboxes fechados) | `done` |
+   | `actions.md` presente con al menos una línea `\| ... \| \[ \] \|` (checkbox abierto) | `coding-en-progreso` |
+   | `actions.md` presente, TODAS las líneas de acción como `\| ... \| \[X\] \|` (checkboxes cerrados) | `done` |
 
-4. Considere a feature anterior **em andamento** quando o estágio físico for QUALQUER valor diferente de `done` e `vazio`. Ou seja:
-   4.1. `requirements`, `plan` ou `coding-em-progresso` → em andamento
-   4.2. `done` → concluída, trate como ausente, sobrescreva ao criar nova
-   4.3. `vazio` → corrupção, `feature-dir` existe mas sem `requirements.md`, trate como ausente
-5. Se for em andamento, registre internamente para uso na próxima seção:
-   5.1. Identificador da feature, no formato `<NNN>-<short-name>` derivado de `feature-dir` (basename)
-   5.2. Estágio físico detectado, valor entre `requirements`, `plan`, `coding-em-progresso`
-   5.3. Para `coding-em-progresso`, conte quantas ações `[X]` versus quantas `[ ]` em `actions.md`, isso ajuda o usuário a decidir
-6. Para a contagem de checkboxes em `actions.md`, considere apenas linhas de tabela que terminam com `\| [ ] \|` ou `\| [X] \|`. Cabeçalhos e linhas de texto livre são ignorados.
+4. Considera la feature anterior **en curso** cuando la etapa física sea CUALQUIER valor distinto de `done` y `vacio`. Es decir:
+   4.1. `requirements`, `plan` o `coding-en-progreso` → en curso
+   4.2. `done` → concluida; trátala como ausente y sobrescribe al crear la nueva
+   4.3. `vacio` → corrupción: `feature-dir` existe pero sin `requirements.md`; trátala como ausente
+5. Si está en curso, registra internamente para la próxima sección:
+   5.1. Identificador de la feature, con el formato `<NNN>-<short-name>` derivado de `feature-dir` (basename)
+   5.2. Etapa física detectada, con valor entre `requirements`, `plan`, `coding-en-progreso`
+   5.3. Para `coding-en-progreso`, cuenta cuántas acciones están `[X]` frente a cuántas `[ ]` en `actions.md`; esto ayuda al usuario a decidir
+6. Para contar los checkboxes de `actions.md`, considera solo las líneas de tabla que terminan en `\| [ ] \|` o `\| [X] \|`. Los encabezados y las líneas de texto libre se ignoran.
 
-A política de o que fazer quando há feature em andamento está descrita na próxima seção "Política de re-execução".
+La política sobre qué hacer cuando hay una feature en curso está descrita en la próxima sección, "Política de re-ejecución".
 
-## Política de re-execução
+## Política de re-ejecución
 
-Se a detecção identificou feature anterior em andamento (estágio físico em `requirements`, `plan` ou `coding-em-progresso`), **pergunte sempre ao usuário** antes de qualquer escrita. Não há default automático, o objetivo é eliminar surpresa.
+Si la detección identificó una feature anterior en curso (etapa física en `requirements`, `plan` o `coding-en-progreso`), **pregunta siempre al usuario** antes de cualquier escritura. No hay valor por defecto automático: el objetivo es eliminar las sorpresas.
 
-Apresente o bloco abaixo ao usuário:
+Presenta al usuario el bloque siguiente:
 
-> Já existe uma feature em andamento:
+> Ya existe una feature en curso:
 > - Identificador: `<NNN>-<short-name>`
-> - Estágio detectado: `<estágio físico>`
-> - Progresso (apenas para `coding-em-progresso`): `<N>` de `<M>` ações concluídas
+> - Etapa detectada: `<etapa física>`
+> - Progreso (solo para `coding-en-progreso`): `<N>` de `<M>` acciones concluidas
 >
-> Como você quer proceder?
+> ¿Cómo quieres proceder?
 >
-> **1. Continuar a anterior**, vou abortar este `/encore-requirements` e você retoma a feature em curso.
-> **2. Criar nova em paralelo**, a feature anterior fica pausada num campo `paused-features` e a nova vira ativa.
-> **3. Abandonar a anterior**, a pasta antiga fica em disco intocada mas `active-requirements.json` vai apontar pra nova.
+> **1. Continuar la anterior**: voy a abortar este `/encore-requirements` y retomas la feature en curso.
+> **2. Crear una nueva en paralelo**: la feature anterior queda pausada en un campo `paused-features` y la nueva pasa a ser la activa.
+> **3. Abandonar la anterior**: la carpeta antigua queda en disco intacta, pero `active-requirements.json` apuntará a la nueva.
 >
-> Digite 1, 2 ou 3.
+> Escribe 1, 2 o 3.
 
-Aguarde a resposta. NÃO escolha por conta própria, NÃO interprete silêncio como confirmação de qualquer opção.
+Espera la respuesta. NO elijas por tu cuenta, NO interpretes el silencio como confirmación de ninguna opción.
 
-### Opção 1, continuar a anterior
+### Opción 1, continuar la anterior
 
-1. Não escreva em `active-requirements.json`
-2. Não crie pasta nova em `_encore_forward/`
-3. Sugira ao usuário o próximo skill apropriado para o estágio físico:
-   3.1. `requirements` → `/encore-clarify` (se houver marcadores `[DÚVIDA]` no `requirements.md`) ou `/encore-plan`
+1. No escribas en `active-requirements.json`
+2. No crees una carpeta nueva en `_encore_forward/`
+3. Sugiere al usuario la siguiente skill adecuada para la etapa física:
+   3.1. `requirements` → `/encore-clarify` (si hay marcadores `[DUDA]` en `requirements.md`) o `/encore-plan`
    3.2. `plan` → `/encore-to-do`
-   3.3. `coding-em-progresso` → `/encore-coding` (pode receber argumento livre restringindo escopo, ex.: "T010-T015")
-4. Encerre este skill com mensagem clara informando que nada foi escrito, NÃO execute as próximas seções
+   3.3. `coding-en-progreso` → `/encore-coding` (puede recibir un argumento libre que restrinja el alcance, p. ej.: "T010-T015")
+4. Termina esta skill con un mensaje claro que informe que no se escribió nada; NO ejecutes las secciones siguientes
 
-### Opção 2, criar nova em paralelo
+### Opción 2, crear una nueva en paralelo
 
-1. Leia o `active-requirements.json` atual e o campo `paused-features`
-   1.1. Se o campo não existir, considere `paused-features: []`
-2. Construa entrada de pausa para a feature anterior, copiando os campos do `active-requirements.json` atual e acrescentando os dois campos de pausa:
+1. Lee el `active-requirements.json` actual y el campo `paused-features`
+   1.1. Si el campo no existe, considera `paused-features: []`
+2. Construye la entrada de pausa para la feature anterior, copiando los campos del `active-requirements.json` actual y agregando los dos campos de pausa:
 
 ```json
 {
   "feature-dir": "<feature-dir relativo>",
   "feature-id": "<NNN>",
   "short-name": "<short-name>",
-  "started-at": "<ISO 8601 do active-requirements.json atual>",
-  "current-stage": "<valor atual do campo, mesmo sendo metadado informativo>",
+  "started-at": "<ISO 8601 del active-requirements.json actual>",
+  "current-stage": "<valor actual del campo, aunque sea metadato informativo>",
   "stages-completed": [],
-  "paused-at": "<ISO 8601 da hora atual>",
-  "paused-from-stage": "<estágio físico detectado: requirements | plan | coding-em-progresso>"
+  "paused-at": "<ISO 8601 de la hora actual>",
+  "paused-from-stage": "<etapa física detectada: requirements | plan | coding-en-progreso>"
 }
 ```
 
-   2.1. Os campos `started-at`, `current-stage` e `stages-completed` permitem que `/encore-resume` retome essa feature depois sem perder dados originais
-3. Adicione essa entrada ao final do array `paused-features` (push, ordem cronológica)
-4. Siga normalmente para "Resolução do diretório da feature". Ao escrever o `active-requirements.json` novo (passo 5 daquela seção), INCLUA o array `paused-features` atualizado no JSON
+   2.1. Los campos `started-at`, `current-stage` y `stages-completed` permiten que `/encore-resume` retome luego esa feature sin perder los datos originales
+3. Agrega esa entrada al final del array `paused-features` (push, en orden cronológico)
+4. Sigue normalmente a "Resolución del directorio de la feature". Al escribir el nuevo `active-requirements.json` (paso 5 de esa sección), INCLUYE el array `paused-features` actualizado en el JSON
 
-### Opção 3, abandonar a anterior
+### Opción 3, abandonar la anterior
 
-1. Leia o `active-requirements.json` atual e o campo `paused-features`
-   1.1. Se o campo não existir, considere `paused-features: []`
-2. NÃO adicione a feature recém-abandonada ao array `paused-features` (ela fica órfã na pasta `_encore_forward/`, sem registro ativo, recuperável apenas por listagem manual)
-3. Siga normalmente. Ao escrever o `active-requirements.json` novo, preserve o array `paused-features` herdado do JSON anterior (sem adicionar a abandonada)
+1. Lee el `active-requirements.json` actual y el campo `paused-features`
+   1.1. Si el campo no existe, considera `paused-features: []`
+2. NO agregues la feature recién abandonada al array `paused-features` (queda huérfana en la carpeta `_encore_forward/`, sin registro activo, recuperable solo mediante un listado manual)
+3. Sigue normalmente. Al escribir el nuevo `active-requirements.json`, conserva el array `paused-features` heredado del JSON anterior (sin agregar la abandonada)
 
-A diretriz **non-destructive** vale aqui: em nenhuma das três opções a pasta da feature anterior em `_encore_forward/` é apagada ou modificada. Apenas o `active-requirements.json` (gerenciado pelo EncoreLab) é reescrito.
+La directriz **non-destructive** rige aquí: en ninguna de las tres opciones se borra ni se modifica la carpeta de la feature anterior en `_encore_forward/`. Solo se reescribe `active-requirements.json` (gestionado por EncoreLab).
 
-## Resolução do diretório da feature
+## Resolución del directorio de la feature
 
-1. Leia `.encorelab/setup.json`
-   1.1. Se `prefix-format` estiver ausente ou for `sequencial`, calcule o próximo `NNN` listando subpastas de `_encore_forward/` no formato `NNN-*` e somando 1 ao maior
-   1.2. Se `prefix-format` for `timestamp`, use `YYYYMMDD-HHMMSS` da hora corrente
-2. Gere um `short-name` em kebab-case ASCII a partir do argumento livre, máximo trinta caracteres
-3. Defina `feature-dir = _encore_forward/<NNN>-<short-name>` (ou `_encore_forward/<TIMESTAMP>-<short-name>`)
-4. Crie `feature-dir` se não existir
-5. Atualize `.encorelab/active-requirements.json` com o conteúdo abaixo, usando escrita atômica (tempfile mais rename):
+1. Lee `.encorelab/setup.json`
+   1.1. Si `prefix-format` está ausente o es `secuencial`, calcula el próximo `NNN` listando las subcarpetas de `_encore_forward/` con formato `NNN-*` y sumando 1 al mayor
+   1.2. Si `prefix-format` es `timestamp`, usa `YYYYMMDD-HHMMSS` de la hora actual
+2. Genera un `short-name` en kebab-case ASCII a partir del argumento libre, de máximo treinta caracteres
+3. Define `feature-dir = _encore_forward/<NNN>-<short-name>` (o `_encore_forward/<TIMESTAMP>-<short-name>`)
+4. Crea `feature-dir` si no existe
+5. Actualiza `.encorelab/active-requirements.json` con el contenido de abajo, usando escritura atómica (archivo temporal más rename):
 
 ```json
 {
   "schema-version": 1,
-  "feature-dir": "<caminho relativo do projeto>",
+  "feature-dir": "<ruta relativa del proyecto>",
   "feature-id": "<NNN>",
   "short-name": "<short>",
   "started-at": "<ISO 8601>",
@@ -179,68 +179,68 @@ A diretriz **non-destructive** vale aqui: em nenhuma das três opções a pasta 
 }
 ```
 
-   5.1. O campo `paused-features` vem do array atualizado conforme a opção escolhida em "Política de re-execução" (vazio se foi a primeira feature do projeto)
-   5.2. Os campos `current-stage` e `stages-completed` são metadado informativo, não autoritativo, a detecção real do estágio é feita por artefatos físicos
+   5.1. El campo `paused-features` viene del array actualizado según la opción elegida en "Política de re-ejecución" (vacío si fue la primera feature del proyecto)
+   5.2. Los campos `current-stage` y `stages-completed` son metadato informativo, no autoritativo: la detección real de la etapa se hace por artefactos físicos
 
-Política de re-execução: se `active-requirements.json` já apontar para uma feature anterior, **pergunte ao usuário** antes de sobrescrever. Opções: continuar a anterior, criar nova feature em paralelo, ou abandonar a anterior.
+Política de re-ejecución: si `active-requirements.json` ya apunta a una feature anterior, **pregunta al usuario** antes de sobrescribir. Opciones: continuar la anterior, crear una nueva feature en paralelo o abandonar la anterior.
 
-## Coleta de contexto a partir da extração reversa
+## Recolección de contexto desde la extracción reversa
 
-Antes de escrever o requirements, leia, na ordem (pulando o que não existir):
+Antes de escribir el requirements, lee, en orden (omitiendo lo que no exista):
 
-1. `_encore_sdd/architecture.md` (panorama dos componentes)
-2. `_encore_sdd/domain.md` (regras de negócio confirmadas)
-3. `_encore_sdd/inventory.md` (superfície do código)
-4. `_encore_sdd/code-analysis.md` SOMENTE nas seções dos componentes que o argumento livre parece tocar
-5. `_encore_sdd/addenda/*.md` (adendos de features já entregues pelo ciclo forward, criados pelo `/encore-sync`). Considere APENAS os vigentes (seção Vigência sem linha de superação): eles corrigem a leitura dos artefatos acima para deltas que a extração ainda não absorveu
-6. `.encorelab/principles.md` (princípios do projeto, se existir)
+1. `_encore_sdd/architecture.md` (panorama de los componentes)
+2. `_encore_sdd/domain.md` (reglas de negocio confirmadas)
+3. `_encore_sdd/inventory.md` (superficie del código)
+4. `_encore_sdd/code-analysis.md` SOLO en las secciones de los componentes que el argumento libre parece tocar
+5. `_encore_sdd/addenda/*.md` (adendas de features ya entregadas por el ciclo forward, creadas por `/encore-sync`). Considera SOLO las vigentes (sección Vigencia sin línea de superación): corrigen la lectura de los artefactos anteriores para deltas que la extracción aún no absorbió
+6. `.encorelab/principles.md` (principios del proyecto, si existe)
 
-Identifique os arquivos relevantes. Cada citação dentro do requirements precisa apontar para essas fontes no formato `_encore_sdd/<arquivo>#<seção>`.
+Identifica los archivos relevantes. Cada cita dentro del requirements debe apuntar a esas fuentes con el formato `_encore_sdd/<archivo>#<sección>`.
 
-## Construção do requirements.md
+## Construcción del requirements.md
 
-1. Carregue o template em `.encorelab/templates/requirements-template.md`
-2. Preserve a ordem das seções obrigatórias
-3. Preencha cada seção respeitando o comentário inline orientador
-4. Marque com `[DÚVIDA]` qualquer ponto onde a informação faltar ou for ambígua
-5. Limite o número total de marcadores `[DÚVIDA]` a no máximo três no documento inicial
-   5.1. Priorize, em ordem: escopo, segurança e privacidade, experiência do usuário, técnico
-6. Use a marcação 🟢 / 🟡 / 🔴 nos itens conforme a confidência da fonte original
+1. Carga la plantilla en `.encorelab/templates/requirements-template.md`
+2. Conserva el orden de las secciones obligatorias
+3. Completa cada sección respetando el comentario en línea orientador
+4. Marca con `[DUDA]` cualquier punto donde falte información o sea ambigua
+5. Limita el número total de marcadores `[DUDA]` a un máximo de tres en el documento inicial
+   5.1. Prioriza, en orden: alcance, seguridad y privacidad, experiencia del usuario, técnico
+6. Usa la marcación 🟢 / 🟡 / 🔴 en los ítems según la confianza de la fuente original
 
-## Auto-validação iterativa
+## Autovalidación iterativa
 
-1. Após escrever o `requirements.md`, leia o template `quality-template.md`
-2. Aplique mentalmente a checklist
-3. Se houver itens reprovados, reescreva as seções afetadas
-4. Repita esse ciclo no máximo três vezes
-5. Persistindo problemas após três iterações, registre-os em uma seção final `## Pendências de Qualidade` e siga em frente
+1. Tras escribir el `requirements.md`, lee la plantilla `quality-template.md`
+2. Aplica mentalmente la checklist
+3. Si hay ítems reprobados, reescribe las secciones afectadas
+4. Repite este ciclo como máximo tres veces
+5. Si persisten problemas tras tres iteraciones, regístralos en una sección final `## Pendientes de calidad` y sigue adelante
 
-## Persistência
+## Persistencia
 
-- Grave `requirements.md` em `feature-dir/`
-- A escrita deve ser atômica (tempfile mais rename)
-- Use UTF-8 sem BOM
+- Guarda `requirements.md` en `feature-dir/`
+- La escritura debe ser atómica (archivo temporal más rename)
+- Usa UTF-8 sin BOM
 
-## Ganchos Pós-execução
+## Ganchos posteriores a la ejecución
 
-1. Procure `after-requirements` em `.encorelab/hooks.yml`
-2. Aplique a mesma regra de filtragem (`enabled: false` é descartado)
-3. Para `optional: true`, apresente links em "## Ganchos Disponíveis"
-4. Para `optional: false`, emita `EXECUTAR: <comando>` e aguarde
+1. Busca `after-requirements` en `.encorelab/hooks.yml`
+2. Aplica la misma regla de filtrado (`enabled: false` se descarta)
+3. Para `optional: true`, presenta enlaces en "## Ganchos disponibles"
+4. Para `optional: false`, emite `EJECUTAR: <comando>` y espera
 
-## Relatório final
+## Informe final
 
-No final da execução, mostre ao usuário:
+Al final de la ejecución, muestra al usuario:
 
-1. Caminho absoluto de `feature-dir`
-2. Caminho absoluto de `requirements.md`
-3. Número de marcadores `[DÚVIDA]` no documento
-4. Sugestão de próximo passo:
-   4.1. Se houver `[DÚVIDA]`, sugerir `/encore-clarify`
-   4.2. Caso contrário, sugerir `/encore-plan`
+1. Ruta absoluta de `feature-dir`
+2. Ruta absoluta de `requirements.md`
+3. Número de marcadores `[DUDA]` en el documento
+4. Sugerencia de próximo paso:
+   4.1. Si hay `[DUDA]`, sugiere `/encore-clarify`
+   4.2. En caso contrario, sugiere `/encore-plan`
 
-Termine sempre com:
+Termina siempre con:
 
-> Digite **CONTINUAR** para prosseguir com `/encore-clarify` ou `/encore-plan` conforme a sugestão acima.
+> Escribe **CONTINUAR** para seguir con `/encore-clarify` o `/encore-plan` según la sugerencia anterior.
 
-NUNCA prossiga automaticamente para o próximo comando, deixe a decisão com o usuário.
+NUNCA avances automáticamente al siguiente comando; deja la decisión al usuario.

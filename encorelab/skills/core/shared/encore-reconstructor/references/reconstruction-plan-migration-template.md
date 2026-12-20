@@ -1,89 +1,89 @@
 # Reconstruction Plan — {{PROJECT_NAME}}
 
-**Fonte:** migração
-**Paradigma alvo:** {{PARADIGM}}
-**Topologia:** {{TOPOLOGY}}
+**Fuente:** migración
+**Paradigma objetivo:** {{PARADIGM}}
+**Topología:** {{TOPOLOGY}}
 **Stack:** {{STACK}}
-**Estratégia:** {{STRATEGY}}
-**Gerado em:** {{DATE}}
-**Status:** {{TOTAL}} tarefas | {{DONE}} concluídas | {{PENDING}} pendentes
+**Estrategia:** {{STRATEGY}}
+**Generado en:** {{DATE}}
+**Estado:** {{TOTAL}} tareas | {{DONE}} concluidas | {{PENDING}} pendientes
 
 ---
 
-## Alertas de pré-voo
+## Alertas de pre-vuelo
 
-> Revise antes de iniciar. Itens REFERIDOS À CODIFICAÇÃO em `ambiguity_log.md` que afetam tarefas específicas estão marcados.
+> Revisa antes de iniciar. Los ítems REFERIDOS A CODIFICACIÓN en `ambiguity_log.md` que afectan tareas específicas están marcados.
 
 {{#each PREFLIGHT_ALERTS}}
-- ⚠️ **{{this.item}}** — afeta Tarefa {{this.task_number}} ({{this.task_name}}). Origem: `_encore_sdd/migration/ambiguity_log.md`
+- ⚠️ **{{this.item}}** — afecta la Tarea {{this.task_number}} ({{this.task_name}}). Origen: `_encore_sdd/migration/ambiguity_log.md`
 {{/each}}
 
 {{#if NO_ALERTS}}
-Nenhum item bloqueante. Pode iniciar.
+Ningún ítem bloqueante. Puedes iniciar.
 {{/if}}
 
 ---
 
-## Tarefas
+## Tareas
 
-### Tarefa 01 — Setup do Projeto Novo
-**Status:** pending
-**Lê:** `_encore_sdd/migration/topology_decision.md`, `_encore_sdd/migration/paradigm_decision.md`
-**Constrói:** estrutura inicial de pastas/módulos, configuração base, dependências mínimas
-**Pronto quando:** Esqueleto do repositório novo bate com a topologia aprovada e o paradigma escolhido
-
----
-
-### Tarefa 02 — Schema do Banco Alvo
-**Status:** pending
-**Lê:** `_encore_sdd/migration/target_data_model.md`
-**Constrói:** migrations, schema, modelos ORM (conforme stack)
-**Pronto quando:** Todas as tabelas/coleções do modelo de dados alvo existem com tipos, constraints e relações corretos
+### Tarea 01 — Setup del Proyecto Nuevo
+**Estado:** pending
+**Lee:** `_encore_sdd/migration/topology_decision.md`, `_encore_sdd/migration/paradigm_decision.md`
+**Construye:** estructura inicial de carpetas/módulos, configuración base, dependencias mínimas
+**Listo cuando:** El esqueleto del repositorio nuevo coincide con la topología aprobada y el paradigma elegido
 
 ---
 
-### Tarefa 03 — Plano de Migração de Dados
-**Status:** pending
-**Lê:** `_encore_sdd/migration/data_migration_plan.md`, `_encore_sdd/migration/target_data_model.md`
-**Constrói:** scripts/jobs de ETL, validações de integridade, rollback
-**Pronto quando:** Scripts de migração testados em volume representativo, validações batem com o plano
-**Obs:** Pular se a estratégia em `migration_strategy.md` não envolver migração de dados (ex: sistema novo do zero sem dados legados)
+### Tarea 02 — Schema de la Base de Datos Objetivo
+**Estado:** pending
+**Lee:** `_encore_sdd/migration/target_data_model.md`
+**Construye:** migrations, schema, modelos ORM (según el stack)
+**Listo cuando:** Todas las tablas/colecciones del modelo de datos objetivo existen con tipos, constraints y relaciones correctos
 
 ---
 
-### Tarefa 04 — Entidades de Domínio Alvo
-**Status:** pending
-**Lê:** `_encore_sdd/migration/target_domain_model.md`, `_encore_sdd/migration/target_business_rules.md`
-**Constrói:** entidades, value objects, agregados, regras de negócio
-**Pronto quando:** Domínio implementado conforme o modelo alvo, regras de negócio cobertas por testes
+### Tarea 03 — Plan de Migración de Datos
+**Estado:** pending
+**Lee:** `_encore_sdd/migration/data_migration_plan.md`, `_encore_sdd/migration/target_data_model.md`
+**Construye:** scripts/jobs de ETL, validaciones de integridad, rollback
+**Listo cuando:** Scripts de migración probados en un volumen representativo; las validaciones coinciden con el plan
+**Obs:** Omitir si la estrategia en `migration_strategy.md` no implica migración de datos (ej: sistema nuevo desde cero sin datos legados)
+
+---
+
+### Tarea 04 — Entidades de Dominio Objetivo
+**Estado:** pending
+**Lee:** `_encore_sdd/migration/target_domain_model.md`, `_encore_sdd/migration/target_business_rules.md`
+**Construye:** entidades, value objects, agregados, reglas de negocio
+**Listo cuando:** Dominio implementado según el modelo objetivo, reglas de negocio cubiertas por tests
 
 ---
 
 <!-- MODULE_TASKS_START -->
-<!-- O Reconstructor insere aqui uma tarefa por módulo identificado em target_architecture.md, na ordem de dependência. -->
-<!-- Exemplo: -->
+<!-- El Reconstructor inserta aquí una tarea por módulo identificado en target_architecture.md, en orden de dependencia. -->
+<!-- Ejemplo: -->
 
-### Tarefa 05 — [Nome do Módulo]
-**Status:** pending
-**Lê:** `_encore_sdd/migration/target_architecture.md` (seção `[módulo]`), `_encore_sdd/migration/target_domain_model.md`, `_encore_sdd/migration/target_business_rules.md`
-**Constrói:** [caminho do módulo conforme topologia aprovada]
-**Pronto quando:** [critério de paridade extraído de parity_specs.md, se aplicável; senão, critério em target_architecture.md]
-**Alerta:** [se houver item REFERIDO À CODIFICAÇÃO associado]
+### Tarea 05 — [Nombre del Módulo]
+**Estado:** pending
+**Lee:** `_encore_sdd/migration/target_architecture.md` (sección `[módulo]`), `_encore_sdd/migration/target_domain_model.md`, `_encore_sdd/migration/target_business_rules.md`
+**Construye:** [ruta del módulo según la topología aprobada]
+**Listo cuando:** [criterio de paridad extraído de parity_specs.md, si aplica; si no, criterio en target_architecture.md]
+**Alerta:** [si hay un ítem REFERIDO A CODIFICACIÓN asociado]
 
 <!-- MODULE_TASKS_END -->
 
 ---
 
-### Tarefa {{CUTOVER_N}} — Cutover
-**Status:** pending
-**Lê:** `_encore_sdd/migration/cutover_plan.md`
-**Constrói:** scripts/checklists de cutover, switch de tráfego, plano de rollback executável
-**Pronto quando:** Sistema novo recebe tráfego conforme o plano e legado pode ser desligado/congelado conforme decidido
+### Tarea {{CUTOVER_N}} — Cutover
+**Estado:** pending
+**Lee:** `_encore_sdd/migration/cutover_plan.md`
+**Construye:** scripts/checklists de cutover, switch de tráfico, plan de rollback ejecutable
+**Listo cuando:** El sistema nuevo recibe tráfico según el plan y el legado puede apagarse/congelarse según lo decidido
 
 ---
 
-### Tarefa {{PARITY_N}} — Validação de Paridade
-**Status:** pending
-**Lê:** `_encore_sdd/migration/parity_specs.md`, `_encore_sdd/migration/parity_tests/[lista de arquivos .feature]`
-**Constrói:** suíte de testes de paridade rodando contra legado e novo, relatório de divergências
-**Pronto quando:** Todos os fluxos críticos definidos em parity_specs.md passam nos dois sistemas com resultados equivalentes
+### Tarea {{PARITY_N}} — Validación de Paridad
+**Estado:** pending
+**Lee:** `_encore_sdd/migration/parity_specs.md`, `_encore_sdd/migration/parity_tests/[lista de archivos .feature]`
+**Construye:** suite de tests de paridad corriendo contra el legado y el nuevo, informe de divergencias
+**Listo cuando:** Todos los flujos críticos definidos en parity_specs.md pasan en los dos sistemas con resultados equivalentes

@@ -1,46 +1,48 @@
-# Android platform
+<!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
 
-For native Android apps: Jetpack Compose, Android Views, React Native, Expo, Flutter shipping to Android hardware.
+# Plataforma Android
 
-On native, the visitor mode narrows what expression may override. Material Design 3 governs structure, navigation, and interaction in every mode; brand expresses through Material's theming (color roles, type scale, shape, motion). A Material-everywhere cross-platform app that also ships to iPhone still owes iOS its OS guarantees on that hardware: safe-area insets, Reduce Motion, edge-swipe back.
+Para apps nativas de Android: Jetpack Compose, Android Views, React Native, Expo, Flutter que se publican en hardware Android.
 
-## The Android slop test
+En nativo, el modo del visitante reduce lo que la expresión puede sobrescribir. Material Design 3 gobierna la estructura, la navegación y la interacción en todos los modos; la marca se expresa a través del theming de Material (roles de color, escala tipográfica, forma, movimiento). Una app multiplataforma que usa Material en todas partes y que además se publica en iPhone sigue debiéndole a iOS las garantías del sistema en ese hardware: safe-area insets, Reduce Motion, gesto de retroceso desde el borde.
 
-Would a fluent Android user trust this app, or trip on off-spec components? The most common tell is an iOS app wearing Android's skin: a bottom-only navigation copied from iPhone, a back arrow that ignores the system Back gesture, Cupertino-shaped switches and dialogs. Material 3 is the rulebook; follow its components and theme the brand through it.
+## La prueba del slop en Android
 
-## Layout & structure
+¿Confiaría en esta app un usuario experto de Android, o tropezaría con componentes fuera de especificación? La señal más común es una app de iOS con piel de Android: una navegación solo inferior copiada del iPhone, una flecha de retroceso que ignora el gesto Back del sistema, switches y diálogos con forma de Cupertino. Material 3 es el reglamento; sigue sus componentes y aplica la marca a través de él.
 
-- **Material navigation, matched to size.** Navigation bar (bottom, 3–5 destinations) on compact width; navigation rail or drawer on expanded width. Never ship a phone bottom-bar untouched on a tablet.
-- **System Back always works.** Honor the predictive Back gesture and Back button; never trap the user or hijack the gesture.
-- **Edge-to-edge with window insets.** Apply the status bar, navigation bar, display cutout, and IME insets so content never hides behind system bars or the keyboard.
-- **Top app bar for screen context**; pair with a FAB when the screen has a single primary action.
+## Layout y estructura
 
-## Touch targets
+- **Navegación Material, adecuada al tamaño.** Navigation bar (inferior, 3–5 destinos) en ancho compacto; navigation rail o drawer en ancho expandido. Nunca publiques sin cambios la barra inferior del teléfono en una tablet.
+- **El Back del sistema siempre funciona.** Respeta el gesto Back predictivo y el botón Back; nunca atrapes al usuario ni secuestres el gesto.
+- **Edge-to-edge con window insets.** Aplica los insets de la barra de estado, la barra de navegación, el display cutout y el IME para que el contenido nunca quede oculto tras las barras del sistema o el teclado.
+- **Top app bar para el contexto de la pantalla**; combínala con un FAB cuando la pantalla tenga una única acción primaria.
 
-- **48×48 dp minimum** for every touch target, with at least 8 dp between them.
+## Áreas táctiles
 
-## Typography
+- **48×48 dp como mínimo** para cada área táctil, con al menos 8 dp entre ellas.
 
-- **Material type scale.** Display, Headline, Title, Body, Label roles (large/medium/small each). Map text to roles; never hand-pick sizes per screen.
-- **Roboto is the system face**; theme a brand face in through the type scale, keeping body, labels, and controls legible and consistent.
-- **sp units, never fixed px**, so type follows the system font-size setting.
+## Tipografía
 
-## Color & theming
+- **Escala tipográfica de Material.** Roles Display, Headline, Title, Body, Label (large/medium/small cada uno). Asigna el texto a roles; nunca elijas tamaños a mano por pantalla.
+- **Roboto es la tipografía del sistema**; incorpora una tipografía de marca a través de la escala tipográfica, manteniendo el cuerpo, las etiquetas y los controles legibles y consistentes.
+- **Unidades sp, nunca px fijos**, para que el texto siga el ajuste de tamaño de fuente del sistema.
 
-- **Material color roles** (primary, on-primary, surface, surface-variant, secondary-container, outline, error). Role tokens resolve light/dark and contrast variants automatically; raw hex breaks there.
-- **Dynamic Color (Material You)** where it fits: derive the scheme from the user's wallpaper on Android 12+, with a static fallback.
-- **Dark theme is a first-class scheme.** Design and test it; never a quick invert.
-- **Tonal elevation.** Convey elevation through the standard surface tonal levels (plus shadow where appropriate); no arbitrary drop shadows.
+## Color y theming
 
-## Components & motion
+- **Roles de color de Material** (primary, on-primary, surface, surface-variant, secondary-container, outline, error). Los tokens de rol resuelven automáticamente las variantes claro/oscuro y de contraste; el hex crudo se rompe ahí.
+- **Dynamic Color (Material You)** donde corresponda: deriva el esquema del fondo de pantalla del usuario en Android 12+, con un fallback estático.
+- **El tema oscuro es un esquema de primera clase.** Diséñalo y pruébalo; nunca es una inversión rápida.
+- **Elevación tonal.** Transmite la elevación mediante los niveles tonales estándar de superficie (más sombra cuando corresponda); sin drop shadows arbitrarias.
 
-- **Material components.** Buttons (filled / tonal / outlined / text), FAB, switches, chips, snackbars, bottom sheets, Material dialogs, navigation bar/rail/drawer. Never port iOS controls or invent equivalents.
-- **One FAB, one primary action.** Never stack FABs or spend one on a secondary task.
-- **Snackbars for transient feedback** (actionable when useful, never a toast for that); dialogs only for decisions that must interrupt.
-- **Material motion patterns.** Container transform, shared-axis, fade-through, with standard easing and durations; honor the system Remove animations setting with a crossfade or instant cut.
+## Componentes y movimiento
 
-## Verifying the build
+- **Componentes Material.** Botones (filled / tonal / outlined / text), FAB, switches, chips, snackbars, bottom sheets, diálogos Material, navigation bar/rail/drawer. Nunca portes controles de iOS ni inventes equivalentes.
+- **Un FAB, una acción primaria.** Nunca apiles FABs ni gastes uno en una tarea secundaria.
+- **Snackbars para feedback transitorio** (accionables cuando sea útil, nunca un toast para eso); diálogos solo para decisiones que deban interrumpir.
+- **Patrones de movimiento de Material.** Container transform, shared-axis, fade-through, con easing y duraciones estándar; respeta el ajuste de sistema Remove animations con un crossfade o un corte instantáneo.
 
-- **Screenshots come from the emulator or a connected device, never a browser.** Build and install, then capture with `adb exec-out screencap -p > <path>` (pick a device with `adb -s <serial>` when several are attached). Capture every device class the app ships to, at least one phone and, when tablets are a target, one tablet, and write the files where the review flow expects them.
-- **Dark theme and font scale belong in the pass.** `adb shell cmd uimode night yes` flips the theme; `adb shell settings put system font_scale 1.3` (restore `1.0` after) catches the clipped labels a fixed layout hides; with several targets attached, the capture's `-s <serial>` goes on these commands too.
-- **Emulators give breadth; gestures, refresh rates, and performance need hardware.** Say which one produced the evidence.
+## Verificar el build
+
+- **Las capturas salen del emulador o de un dispositivo conectado, nunca de un navegador.** Compila e instala, luego captura con `adb exec-out screencap -p > <path>` (elige un dispositivo con `adb -s <serial>` cuando haya varios conectados). Captura cada clase de dispositivo a la que se publica la app, al menos un teléfono y, cuando las tablets sean objetivo, una tablet, y escribe los archivos donde el flujo de revisión los espera.
+- **El tema oscuro y la escala de fuente forman parte de la pasada.** `adb shell cmd uimode night yes` cambia el tema; `adb shell settings put system font_scale 1.3` (restaura `1.0` después) detecta las etiquetas recortadas que un layout fijo esconde; con varios objetivos conectados, el `-s <serial>` de la captura también va en estos comandos.
+- **Los emuladores dan amplitud; los gestos, las tasas de refresco y el rendimiento necesitan hardware.** Indica cuál produjo la evidencia.

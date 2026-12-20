@@ -5,40 +5,40 @@ reversa:
   version: "x.y.z"
 kind: risk_register
 producedBy: strategist
-hash: "sha256:<hash do corpo abaixo do front-matter>"
+hash: "sha256:<hash del cuerpo bajo el front-matter>"
 ---
 
 # Risk Register
 
-> Registro de riscos da migração com probabilidade, impacto, mitigação e responsável.
+> Registro de riesgos de la migración con probabilidad, impacto, mitigación y responsable.
 
-## Riscos
+## Riesgos
 
 ### RISK-001
-- **Descrição**: <texto>
-- **Categoria**: técnico | operacional | organizacional | regulatório | financeiro
-- **Probabilidade**: baixa | média | alta
-- **Impacto**: baixo | médio | alto | crítico
-- **Severidade combinada**: <calculada a partir dos dois acima>
-- **Trigger / sinal de alerta**: <o que indicaria que o risco está se materializando>
-- **Mitigação**: <ações concretas>
-- **Plano de contingência**: <se mitigação falhar>
-- **Owner**: <nome / papel>
-- **Status**: aberto | mitigando | aceito | encerrado
+- **Descripción**: <texto>
+- **Categoría**: técnico | operacional | organizacional | regulatorio | financiero
+- **Probabilidad**: baja | media | alta
+- **Impacto**: bajo | medio | alto | crítico
+- **Severidad combinada**: <calculada a partir de los dos anteriores>
+- **Trigger / señal de alerta**: <qué indicaría que el riesgo se está materializando>
+- **Mitigación**: <acciones concretas>
+- **Plan de contingencia**: <si la mitigación falla>
+- **Owner**: <nombre / rol>
+- **Estado**: abierto | mitigando | aceptado | cerrado
 
-<repetir por risco>
+<repetir por riesgo>
 
-## Resumo por severidade
+## Resumen por severidad
 
-| Severidade | Quantidade | IDs |
+| Severidad | Cantidad | IDs |
 |---|---|---|
 | Crítica | | |
 | Alta | | |
-| Média | | |
-| Baixa | | |
+| Media | | |
+| Baja | | |
 
-## Riscos relacionados ao paradigma alvo
+## Riesgos relacionados con el paradigma destino
 
-> Subseção dedicada quando há mudança de paradigma. Listar apenas riscos cuja origem direta é o gap registrado em `paradigm_decision.md`.
+> Subsección dedicada cuando hay cambio de paradigma. Listar solo los riesgos cuyo origen directo es el gap registrado en `paradigm_decision.md`.
 
-- <RISK-XXX: descrição>
+- <RISK-XXX: descripción>

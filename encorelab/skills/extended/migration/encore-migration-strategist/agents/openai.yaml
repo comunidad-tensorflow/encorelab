@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Migration Strategist"
-  short_description: "Terceiro agente do Time de Migração"
+  short_description: "Tercer agente del Equipo de Migración"
 policy:
   allow_implicit_invocation: false

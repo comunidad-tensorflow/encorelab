@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Decouple"
-  short_description: "Desacoplamento: reduz dependências diretas (inversão, seams do Feather…"
+  short_description: "Desacoplamiento: reduce dependencias directas (inversión, seams de Feather…"
 policy:
   allow_implicit_invocation: false

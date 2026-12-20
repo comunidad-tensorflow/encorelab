@@ -1,19 +1,19 @@
-# Paletas por Estilo Visual
+# Paletas por estilo visual
 
-Tabela das paletas usadas pelo selo, derivadas do estilo visual escolhido pelo usuário do `/encore-documentation`.
+Tabla de las paletas que usa el sello, derivadas del estilo visual elegido por el usuario en `/encore-documentation`.
 
-Cada paleta tem 4 campos:
+Cada paleta tiene 4 campos:
 
-- `bg`: cor de fundo do canvas.
-- `foreground`: lista de cores principais usadas pelo padrão (3 a 5 cores).
-- `accent`: cor de destaque para elementos centrais (1 cor).
-- `fg`: cor do texto do label fora do canvas.
+- `bg`: color de fondo del canvas.
+- `foreground`: lista de colores principales usados por el patrón (de 3 a 5 colores).
+- `accent`: color de acento para los elementos centrales (1 color).
+- `fg`: color del texto del label fuera del canvas.
 
 ---
 
 ## Paleta: `sober`
 
-Estilo sóbrio, técnico, neutro. Foco em legibilidade e atemporalidade.
+Estilo sobrio, técnico, neutro. Foco en legibilidad y atemporalidad.
 
 ```json
 {
@@ -24,18 +24,18 @@ Estilo sóbrio, técnico, neutro. Foco em legibilidade e atemporalidade.
 }
 ```
 
-Tradução visual:
-- Fundo: papel quebrado.
-- Foreground: azul-petróleo, cinza-pedra, terracota, verde-musgo, areia.
-- Accent: azul-meia-noite profundo.
+Traducción visual:
+- Fondo: papel roto.
+- Foreground: azul petróleo, gris piedra, terracota, verde musgo, arena.
+- Accent: azul medianoche profundo.
 
-**Variante dark**: para uso em mini-selo sobre header escuro, espelhar (bg ↔ fg).
+**Variante dark**: para usar en un mini-sello sobre un header oscuro, invertir (bg ↔ fg).
 
 ---
 
 ## Paleta: `premium`
 
-Estilo cinematográfico, luxuoso, dark. Foco em contraste e brilho.
+Estilo cinematográfico, lujoso, oscuro. Foco en contraste y brillo.
 
 ```json
 {
@@ -46,18 +46,18 @@ Estilo cinematográfico, luxuoso, dark. Foco em contraste e brilho.
 }
 ```
 
-Tradução visual:
-- Fundo: preto noite-azulada.
-- Foreground: dourado, vermelho-vinho, prata, azul-meia-noite, cinza-fumaça.
-- Accent: dourado claro (mais brilhante que o dourado base).
+Traducción visual:
+- Fondo: negro noche azulado.
+- Foreground: dorado, rojo vino, plata, azul medianoche, gris humo.
+- Accent: dorado claro (más brillante que el dorado base).
 
-**Uso típico**: hero de apresentação executiva, selo de capa de documentação premium.
+**Uso típico**: hero de presentación ejecutiva, sello de portada de documentación premium.
 
 ---
 
 ## Paleta: `dense`
 
-Estilo denso, saturado, alta densidade visual. Foco em distinção entre múltiplas categorias.
+Estilo denso, saturado, de alta densidad visual. Foco en la distinción entre múltiples categorías.
 
 ```json
 {
@@ -68,18 +68,18 @@ Estilo denso, saturado, alta densidade visual. Foco em distinção entre múltip
 }
 ```
 
-Tradução visual:
-- Fundo: branco gelo.
-- Foreground: laranja, ciano, magenta, lima, índigo.
-- Accent: preto-azulado.
+Traducción visual:
+- Fondo: blanco hielo.
+- Foreground: naranja, cian, magenta, lima, índigo.
+- Accent: negro azulado.
 
-**Uso típico**: documentação de sistema com muitos componentes para distinguir; selo cobre múltiplos hues.
+**Uso típico**: documentación de sistemas con muchos componentes que hay que distinguir; el sello cubre múltiples matices.
 
 ---
 
 ## Paleta: `exploratory`
 
-Estilo exploratório, etéreo, luminoso. Foco em 3D e contemplação.
+Estilo exploratorio, etéreo, luminoso. Foco en 3D y contemplación.
 
 ```json
 {
@@ -90,25 +90,25 @@ Estilo exploratório, etéreo, luminoso. Foco em 3D e contemplação.
 }
 ```
 
-Tradução visual:
-- Fundo: preto-violeta profundo.
-- Foreground: rosa-aurora, ciano-glaciar, lilás-névoa, amarelo-suave, verde-aquoso.
-- Accent: branco luz.
+Traducción visual:
+- Fondo: negro violáceo profundo.
+- Foreground: rosa aurora, cian glaciar, lila neblina, amarillo suave, verde acuoso.
+- Accent: blanco luz.
 
-**Uso típico**: documentação com forte presença de cenas 3D; o selo dialoga com a estética da `arquitetura.html`.
+**Uso típico**: documentación con fuerte presencia de escenas 3D; el sello dialoga con la estética de `arquitetura.html`.
 
 ---
 
 ## Paleta `other` (fallback)
 
-Quando o usuário escolhe "Outro" no menu de estilo e fornece descrição livre, a skill mapeia a descrição para a paleta mais próxima, ou aplica heurística básica:
+Cuando el usuario elige "Otro" en el menú de estilo y entrega una descripción libre, la skill mapea la descripción a la paleta más cercana, o aplica una heurística básica:
 
 ```javascript
 function paletteFromFreeform(text) {
     const lower = text.toLowerCase();
-    if (/(luxo|premium|cinematogr|dark)/.test(lower)) return palettes.premium;
+    if (/(luxo|lujo|premium|cinematogr|dark|oscuro)/.test(lower)) return palettes.premium;
     if (/(t[ée]cnico|s[óo]brio|clean|minimal)/.test(lower)) return palettes.sober;
-    if (/(denso|saturado|colorido|vibra)/.test(lower)) return palettes.dense;
+    if (/(denso|saturado|colorido|colorid|vibra)/.test(lower)) return palettes.dense;
     if (/(explora|3D|luminoso|et[ée]reo)/.test(lower)) return palettes.exploratory;
     return palettes.sober; // fallback seguro
 }
@@ -116,27 +116,27 @@ function paletteFromFreeform(text) {
 
 ---
 
-## Distribuição de cores dentro da paleta
+## Distribución de colores dentro de la paleta
 
-Mesmo com 5 cores em `foreground`, o selo não usa todas igualmente. Regra de proporção visual:
+Aunque `foreground` tenga 5 colores, el sello no los usa todos por igual. Regla de proporción visual:
 
-| Posição na paleta | Proporção visual no selo |
+| Posición en la paleta | Proporción visual en el sello |
 |---|---|
-| 1ª cor | 50% (dominante) |
-| 2ª cor | 25% (secundária) |
-| 3ª cor | 15% |
-| 4ª cor | 7% |
-| 5ª cor | 3% (vestígio) |
+| 1.er color | 50% (dominante) |
+| 2.º color | 25% (secundario) |
+| 3.er color | 15% |
+| 4.º color | 7% |
+| 5.º color | 3% (vestigio) |
 
-Padrões como `flow-field` e `wave-interference` herdam essa distribuição automaticamente (a cor 1 aparece em mais partículas).
+Patrones como `flow-field` y `wave-interference` heredan esta distribución automáticamente (el color 1 aparece en más partículas).
 
-Padrões como `crystal-lattice` usam cores em camadas distintas, mas as camadas mais visíveis (externas) usam as cores 1 e 2; camadas internas usam 3, 4, 5.
+Patrones como `crystal-lattice` usan los colores en capas distintas, pero las capas más visibles (externas) usan los colores 1 y 2; las capas internas usan 3, 4 y 5.
 
 ---
 
-## Adaptação automática para mini-selo
+## Adaptación automática para mini-sello
 
-Em mini-selos (<200px), a paleta é simplificada para 3 cores apenas:
+En mini-sellos (<200px), la paleta se simplifica a solo 3 colores:
 
 ```javascript
 function simplifyForMini(palette) {
@@ -147,13 +147,13 @@ function simplifyForMini(palette) {
 }
 ```
 
-Mantém legibilidade e impacto visual mesmo em tamanho reduzido.
+Mantiene la legibilidad y el impacto visual incluso en tamaño reducido.
 
 ---
 
-## Verificação de contraste
+## Verificación de contraste
 
-Antes de renderizar, verificar que `accent` tem contraste suficiente com `bg` para padrões que destacam centro (ratio mínimo 4.5:1 conforme WCAG AA).
+Antes de renderizar, verifica que `accent` tenga contraste suficiente con `bg` en los patrones que destacan el centro (ratio mínimo 4.5:1 según WCAG AA).
 
 ```javascript
 function contrastRatio(hex1, hex2) {
@@ -173,4 +173,4 @@ function contrastRatio(hex1, hex2) {
 }
 ```
 
-Se o contraste falhar, substituir `accent` por uma versão mais clara/escura derivada automaticamente.
+Si el contraste falla, reemplaza `accent` por una versión más clara u oscura derivada automáticamente.

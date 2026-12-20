@@ -1,29 +1,29 @@
 # Code City
 
-Padrão consagrado de visualização de software em 3D: cada arquivo do projeto é um **prédio**, agrupados em **distritos** que correspondem a pastas. Permite captar tamanho, complexidade e distribuição do código em um único olhar.
+Patrón consagrado de visualización de software en 3D: cada archivo del proyecto es un **edificio**, agrupado en **distritos** que corresponden a carpetas. Permite captar el tamaño, la complejidad y la distribución del código de un solo vistazo.
 
-## Mapeamento de atributos
+## Mapeo de atributos
 
-| Atributo do código | Atributo visual do prédio |
+| Atributo del código | Atributo visual del edificio |
 |---|---|
-| Linhas de código (LOC) | Altura |
-| Complexidade ciclomática | Área da base (largura x profundidade) |
-| Pasta do arquivo | Distrito (posição no plano) |
-| Tipo de arquivo (código, teste, config) | Cor base |
-| Hot path (frequência de mudança ou dependentes) | Cor de destaque (vermelho/amarelo) |
+| Líneas de código (LOC) | Altura |
+| Complejidad ciclomática | Área de la base (ancho x profundidad) |
+| Carpeta del archivo | Distrito (posición en el plano) |
+| Tipo de archivo (código, test, config) | Color base |
+| Hot path (frecuencia de cambio o dependientes) | Color de destaque (rojo/amarillo) |
 
-## Quando usar
+## Cuándo usarlo
 
-- Visão geral inicial de um projeto desconhecido.
-- Identificar arquivos muito grandes (prédios altos) ou complexos (prédios largos).
-- Detectar agrupamento por pasta (distritos coesos vs espalhados).
-- Apresentação executiva: visualmente impactante e intuitivo.
+- Visión general inicial de un proyecto desconocido.
+- Identificar archivos muy grandes (edificios altos) o complejos (edificios anchos).
+- Detectar agrupamiento por carpeta (distritos cohesivos vs dispersos).
+- Presentación ejecutiva: visualmente impactante e intuitivo.
 
-**Quando evitar**: projetos pequenos (< 30 arquivos), onde a metáfora urbana é overkill. Use Dependency Graph 3D ou módulos D3 2D.
+**Cuándo evitarlo**: proyectos pequeños (< 30 archivos), donde la metáfora urbana es overkill. Usa Dependency Graph 3D o módulos D3 2D.
 
 ## Algoritmo de layout
 
-### 1. Agrupar por pasta
+### 1. Agrupar por carpeta
 
 ```javascript
 const districts = {};
@@ -33,9 +33,9 @@ modules.forEach((m) => {
 });
 ```
 
-### 2. Calcular tamanho de cada distrito
+### 2. Calcular el tamaño de cada distrito
 
-A área do distrito é proporcional ao número de arquivos. Use empacotamento simples (linha por linha) ou squarified treemap.
+El área del distrito es proporcional al número de archivos. Usa empaquetado simple (fila por fila) o squarified treemap.
 
 ```javascript
 function packDistrict(modules, padding = 1) {
@@ -46,9 +46,9 @@ function packDistrict(modules, padding = 1) {
 }
 ```
 
-### 3. Posicionar distritos no plano
+### 3. Posicionar los distritos en el plano
 
-Os distritos formam a cidade. Para até ~20 pastas, empacotar em grid simples. Para mais, usar treemap.
+Los distritos forman la ciudad. Para hasta ~20 carpetas, empaqueta en una grilla simple. Para más, usa treemap.
 
 ```javascript
 const districtSize = (count) => Math.sqrt(count) * cellSize * 2;
@@ -66,7 +66,7 @@ Object.entries(districts).forEach(([folder, mods], i) => {
 });
 ```
 
-### 4. Posicionar prédios dentro do distrito
+### 4. Posicionar los edificios dentro del distrito
 
 ```javascript
 modules.forEach((m) => {
@@ -80,7 +80,7 @@ modules.forEach((m) => {
 });
 ```
 
-### 5. Dimensionar cada prédio
+### 5. Dimensionar cada edificio
 
 ```javascript
 const LOC_TO_HEIGHT = 0.4;      // 1000 LOC = 400 unidades de altura
@@ -96,13 +96,13 @@ modules.forEach((m) => {
 });
 ```
 
-### 6. Renderizar com InstancedMesh
+### 6. Renderizar con InstancedMesh
 
-Ver `THREE_PATTERNS.md` para o padrão de InstancedMesh. Cada prédio é uma instância da mesma BoxGeometry, com matriz e cor distintas.
+Consulta `THREE_PATTERNS.md` para el patrón de InstancedMesh. Cada edificio es una instancia de la misma BoxGeometry, con matriz y color distintos.
 
 ```javascript
 const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-boxGeo.translate(0, 0.5, 0); // base no chão
+boxGeo.translate(0, 0.5, 0); // base en el suelo
 const mat = new THREE.MeshStandardMaterial({ roughness: 0.6 });
 const buildings = new THREE.InstancedMesh(boxGeo, mat, modules.length);
 buildings.castShadow = true;
@@ -124,9 +124,9 @@ buildings.instanceColor.needsUpdate = true;
 scene.add(buildings);
 ```
 
-### 7. Chão e distritos
+### 7. Suelo y distritos
 
-Adicionar um plano grande como chão e quadrados coloridos demarcando cada distrito.
+Agrega un plano grande como suelo y cuadrados de color que demarquen cada distrito.
 
 ```javascript
 const ground = new THREE.Mesh(
@@ -148,16 +148,16 @@ Object.entries(districtPositions).forEach(([folder, d]) => {
 });
 ```
 
-## Cores por tipo de arquivo
+## Colores por tipo de archivo
 
 ```javascript
 const TYPE_COLORS = {
     code:    0x4a9eff,  // azul
     test:    0x6cc46c,  // verde
-    config:  0xffc857,  // amarelo
-    doc:     0xb39ddb,  // lilás
+    config:  0xffc857,  // amarillo
+    doc:     0xb39ddb,  // lila
     style:   0xff9aa2,  // rosa
-    asset:   0x999999   // cinza
+    asset:   0x999999   // gris
 };
 
 function colorForModule(m) {
@@ -176,7 +176,7 @@ function colorForModule(m) {
         <input type="range" min="0.1" max="2.0" step="0.1" value="0.4" data-param="locScale">
     </label>
 
-    <label>Base (complexidade)
+    <label>Base (complejidad)
         <input type="range" min="0.2" max="2.0" step="0.1" value="0.8" data-param="complexityScale">
     </label>
 
@@ -185,44 +185,44 @@ function colorForModule(m) {
     </label>
 
     <label>
-        <input type="checkbox" data-param="showLabels" checked> Labels visíveis
+        <input type="checkbox" data-param="showLabels" checked> Labels visibles
     </label>
 
     <label>
         <input type="checkbox" data-param="showDistricts" checked> Mostrar distritos
     </label>
 
-    <label>Filtrar pasta
+    <label>Filtrar carpeta
         <select data-param="folderFilter">
             <option value="all">Todas</option>
             <!-- POPULATED_FROM_DATA -->
         </select>
     </label>
 
-    <button id="reset">Reset</button>
+    <button id="reset">Restablecer</button>
     <button id="export-png">Exportar PNG</button>
 </aside>
 ```
 
-Quando um slider muda, recalcular `m.height`, `m.w`, `m.d` e atualizar a `InstancedMesh` com novas matrizes.
+Cuando un slider cambia, recalcula `m.height`, `m.w`, `m.d` y actualiza la `InstancedMesh` con nuevas matrices.
 
-## Interação
+## Interacción
 
-- **Hover em prédio**: tooltip mostra nome do arquivo, LOC, complexidade, pasta.
-- **Clique em prédio**: foca câmera no prédio (anima `controls.target` para a posição do prédio).
-- **Drag em distrito**: rotaciona câmera com OrbitControls.
+- **Hover sobre un edificio**: el tooltip muestra el nombre del archivo, LOC, complejidad, carpeta.
+- **Clic sobre un edificio**: enfoca la cámara en el edificio (anima `controls.target` hacia la posición del edificio).
+- **Drag sobre un distrito**: rota la cámara con OrbitControls.
 - **Scroll**: zoom in/out.
 
-## Performance
+## Rendimiento
 
-- Até **5.000 prédios** é seguro com InstancedMesh.
-- Acima disso, agrupar arquivos por pasta (um prédio = uma pasta com altura agregada de LOC, área pelo número de arquivos).
-- Desativar sombras se o framerate cair abaixo de 30fps (detectar via `requestAnimationFrame` timer).
+- Hasta **5.000 edificios** es seguro con InstancedMesh.
+- Por encima de eso, agrupa los archivos por carpeta (un edificio = una carpeta con la altura agregada de LOC, área según el número de archivos).
+- Desactiva las sombras si el framerate cae por debajo de 30 fps (detéctalo vía un timer de `requestAnimationFrame`).
 
-## Variantes opcionais
+## Variantes opcionales
 
-- **Code City temporal**: animar crescimento ao longo do histórico do projeto (cada commit faz prédios crescerem).
-- **Code City colorida por autor**: cores indicam quem é o maintainer principal de cada arquivo.
-- **Code City com chuva**: hot paths recebem efeito de partículas vermelhas caindo, indicando "instabilidade".
+- **Code City temporal**: animar el crecimiento a lo largo del historial del proyecto (cada commit hace crecer edificios).
+- **Code City coloreada por autor**: los colores indican quién es el maintainer principal de cada archivo.
+- **Code City con lluvia**: los hot paths reciben un efecto de partículas rojas cayendo, que indica "inestabilidad".
 
-Estas variantes ficam para versões futuras da skill.
+Estas variantes quedan para versiones futuras de la skill.

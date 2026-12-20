@@ -1,33 +1,35 @@
-> **Additional context needed**: which section is the target, and what must stay untouched.
+<!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
 
-An open direction round owns the word first: "bolder" said while a direction decision is on the table is the Bolder hand register steer, a fresh deal of foreign forms (see new-work.md), not this command. This command refines a surface whose world already shipped.
+> **Contexto adicional necesario**: qué sección es el objetivo y qué debe quedar intacto.
 
-"Bolder" is an amplification request, and almost always it is scoped to something that already exists. The surrounding page, its system, and its conventions are the given. Your job is to raise one part to the conviction the rest already implies, without rebuilding anything the brief did not name. The reflex answer, reaching for more effects, is the opposite of bold; reject it first.
+Una ronda de dirección abierta tiene prioridad sobre la palabra: "bolder" (más audaz) dicho mientras hay una decisión de dirección sobre la mesa es el ajuste de registro Bolder hand, un reparto nuevo de formas ajenas (ver new-work.md), no este comando. Este comando refina una superficie cuyo mundo ya se publicó.
 
-## Scope is sovereign
+"Bolder" es una petición de amplificación, y casi siempre se refiere a algo que ya existe. La página que lo rodea, su sistema y sus convenciones son lo dado. Tu trabajo es elevar una parte hasta la convicción que el resto ya sugiere, sin reconstruir nada que el brief no haya nombrado. La respuesta refleja, recurrir a más efectos, es lo contrario de la audacia; recházala primero.
 
-"Everything else stays" is a literal instruction. Touch only the named target. Do not restyle its neighbors, do not migrate the page to a new idea, do not add colors, fonts, radii, shadows, or system primitives the surface does not already own. If the existing system genuinely cannot express the direction, do not expand it on your own. Ask with the AskUserQuestion tool and wait for the answer before continuing. Name the exact addition and the job it would do.
+## El alcance es soberano
 
-## Why it reads flat
+"Todo lo demás se queda" es una instrucción literal. Toca solo el objetivo nombrado. No restilices a sus vecinos, no migres la página a una idea nueva, no agregues colores, fuentes, radios, sombras ni primitivas de sistema que la superficie no posea ya. Si el sistema existente realmente no puede expresar la dirección, no lo amplíes por tu cuenta. Pregunta con la herramienta AskUserQuestion y espera la respuesta antes de continuar. Nombra la adición exacta y el trabajo que haría.
 
-A section usually reads flat for reasons its neighbors have already solved. Look at what the rest of the page does that this section does not: the display type at full strength, the structural devices that carry meaning, the signature motif, the density and pacing. A flat section is typically one that quietly opts out of the system's own strongest moves. The most reliable bolder pass brings the target up to the expressive level its neighbors already reach, in the system's own vocabulary rather than a new one.
+## Por qué se lee plano
 
-## The amplification
+Una sección suele leerse plana por razones que sus vecinas ya resolvieron. Mira qué hace el resto de la página que esta sección no hace: la tipografía de display a plena fuerza, los recursos estructurales que cargan significado, el motivo distintivo, la densidad y el ritmo. Una sección plana suele ser la que renuncia en silencio a las jugadas más fuertes del propio sistema. La pasada bolder más fiable lleva el objetivo al nivel expresivo que sus vecinas ya alcanzan, con el vocabulario del propio sistema y no con uno nuevo.
 
-- **Amplify what the system already owns.** Reuse its motif and its type scale at full strength, turned up for this section rather than invented for it. The bolder version should look more like the same brand, not less.
-- **Keep content true.** Existing claims are part of the scope: preserve them unless the user supplies replacements. If real evidence is essential to the direction but absent, ask for it.
-- **Commit, then clarify.** Half-measures read as noise. Make the one decisive move completely, then quiet everything around it so the move is legible. If every element got louder, the section got flatter.
-- **Give it its own rhythm.** The target should read as a peak in the scroll, a shift in density or pace from what surrounds it, not simply more of the same.
+## La amplificación
 
-## The skeleton test
+- **Amplifica lo que el sistema ya posee.** Reutiliza su motivo y su escala tipográfica a plena fuerza, subidos para esta sección en lugar de inventados para ella. La versión más audaz debe parecerse más a la misma marca, no menos.
+- **Mantén veraz el contenido.** Las afirmaciones existentes forman parte del alcance: presérvalas salvo que el usuario aporte reemplazos. Si la evidencia real es esencial para la dirección pero está ausente, pídela.
+- **Comprométete y luego aclara.** Las medias tintas se leen como ruido. Haz la única jugada decisiva por completo y luego aquieta todo lo que la rodea para que la jugada sea legible. Si todos los elementos se volvieron más ruidosos, la sección se volvió más plana.
+- **Dale su propio ritmo.** El objetivo debe leerse como un pico en el scroll, un cambio de densidad o de ritmo respecto de lo que lo rodea, no simplemente más de lo mismo.
 
-Strip the copy out of your planned section and study the bare structure. Does the skeleton still say what this section is and why it matters, through hierarchy and the system's devices alone? If it only works once the words return, the boldness is in the text size, not the design. A placeholder for an image or artifact names a job, an anchor and a piece of evidence, not a cue to drop in a decorative photo; fill that job with whatever the subject actually has.
+## La prueba del esqueleto
 
-## Before you finish
+Quita el texto de tu sección planificada y estudia la estructura desnuda. ¿El esqueleto sigue diciendo qué es esta sección y por qué importa, solo mediante la jerarquía y los recursos del sistema? Si solo funciona cuando vuelven las palabras, la audacia está en el tamaño del texto, no en el diseño. Un placeholder de imagen o artefacto nombra una función, un ancla y una pieza de evidencia, no una señal para insertar una foto decorativa; cubre esa función con lo que el tema realmente tenga.
 
-- Everything outside the named target is unchanged.
-- No new color, font, or system primitive appeared without being asked for.
-- The conventions the section carried, including anything that drives an action, still work the same way.
-- The section is unmistakably the same brand, only more sure of itself.
+## Antes de terminar
 
-When the target holds its own without pulling the page apart, hand off to `/impeccable polish` for the final pass.
+- Todo lo que está fuera del objetivo nombrado permanece sin cambios.
+- No apareció ningún color, fuente ni primitiva de sistema nueva sin que se pidiera.
+- Las convenciones que la sección traía, incluido todo lo que dispara una acción, siguen funcionando igual.
+- La sección es inconfundiblemente la misma marca, solo que más segura de sí misma.
+
+Cuando el objetivo se sostenga por sí solo sin desarmar la página, pasa a `/impeccable polish` para la pasada final.

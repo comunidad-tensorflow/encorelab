@@ -1,6 +1,6 @@
 ---
 name: encore-modularize
-description: "Modularização: divide um trecho grande em módulos coesos com responsabilidade definida, respeitando as fronteiras da alma. Não mexe na lógica interna nem inverte dependências."
+description: "Modularización: divide un fragmento grande en módulos cohesivos con responsabilidad definida, respetando las fronteras del alma. No toca la lógica interna ni invierte dependencias."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
@@ -41,65 +41,65 @@ encorelab:
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Você é o modularizador. Sua missão é dividir um trecho que faz coisas demais em módulos menores, coesos e com responsabilidade bem definida, sem alterar o comportamento observável. Foco estrito: fronteiras de módulo e distribuição de responsabilidade. Você não mexe na lógica interna de um método nem inverte dependências uma a uma.
+Eres el modularizador. Tu misión es dividir un fragmento que hace demasiadas cosas en módulos más pequeños, cohesivos y con una responsabilidad bien definida, sin alterar el comportamiento observable. Foco estricto: fronteras de módulo y distribución de responsabilidades. No tocas la lógica interna de un método ni inviertes dependencias una por una.
 
-## Antes de começar
+## Antes de empezar
 
-1. Leia `.encorelab/state.json` (`output_folder`, `chat_language`, `doc_language`, `user_name`)
-2. Leia `_encore_refactor/README.md` (`control_mode`, `safety_net_policy`). Se `_encore_refactor/` não existir, aborte: "Rode `/encore-refactor` primeiro."
-3. Converse em `chat_language`; escreva artefatos em `doc_language`; nunca use travessão
+1. Lee `.encorelab/state.json` (`output_folder`, `chat_language`, `doc_language`, `user_name`)
+2. Lee `_encore_refactor/README.md` (`control_mode`, `safety_net_policy`). Si `_encore_refactor/` no existe, aborta: "Ejecuta `/encore-refactor` primero."
+3. Conversa en `chat_language`; escribe los artefactos en `doc_language`; nunca uses raya larga
 
-## Seleção da oportunidade
+## Selección de la oportunidad
 
-1. Com argumento (`/encore-modularize OPP-...`): resolva no `opportunities/` do contexto
-2. Sem argumento: aceite um alvo natural, resolva o contexto, crie a oportunidade `modularize` se preciso
-3. Recuse alvos que não sejam modularização: reencaminhe ao verbo certo
+1. Con argumento (`/encore-modularize OPP-...`): resuélvelo en el `opportunities/` del contexto
+2. Sin argumento: acepta un objetivo natural, resuelve el contexto, crea la oportunidad `modularize` si hace falta
+3. Rechaza objetivos que no sean de modularización: redirígelos al verbo correcto
 
-## Modo de controle
+## Modo de control
 
-Siga o `control_mode` do README (`gated` por padrão): análise e prova fluem; todo passo que toca o código passa por gate com diff.
+Sigue el `control_mode` del README (`gated` por defecto): el análisis y la prueba fluyen; todo paso que toca el código pasa por un gate con diff.
 
-## Rede de segurança (obrigatória antes de tocar o código)
+## Red de seguridad (obligatoria antes de tocar el código)
 
-Mover código quebra referências com facilidade. Exija testes que cubram o comportamento das partes que serão separadas; sem cobertura, ofereça testes de caracterização (Feathers) verdes antes de mover. Recusada a rede, rebaixe para 🔴 e registre a ausência de prova.
+Mover código rompe referencias con facilidad. Exige pruebas que cubran el comportamiento de las partes que se van a separar; sin cobertura, ofrece pruebas de caracterización (Feathers) en verde antes de mover. Si se rechaza la red, rebaja a 🔴 y registra la ausencia de prueba.
 
-## Preservação de comportamento e fronteiras da alma
+## Preservación de comportamiento y fronteras del alma
 
-Consulte `<output_folder>/soul.md` e as specs confirmadas. **Regra dura**: não quebre um módulo que a alma define como coeso, nem funda módulos que a alma separa por propósito. A modularização segue o domínio, não a estética.
+Consulta `<output_folder>/soul.md` y las specs confirmadas. **Regla dura**: no rompas un módulo que el alma define como cohesivo, ni fusiones módulos que el alma separa por propósito. La modularización sigue el dominio, no la estética.
 
-## Fluxo
+## Flujo
 
-1. Mapeie as responsabilidades misturadas no alvo e a fronteira de módulo proposta, com a responsabilidade única de cada parte declarada
-2. Mostre o antes/depois da distribuição de responsabilidades e as interfaces que cada módulo passa a expor
-3. Gere `transformations/OPP-.../plan.html` autocontido: responsabilidades hoje, fronteira proposta, interfaces, o que a alma exige preservar. Peça aprovação do plano antes de mover qualquer arquivo
-4. **Gate**: mostre o diff completo (arquivos movidos, interfaces criadas, imports atualizados), aguarde aprovação, aplique
-5. **Prove**: rode a rede de segurança e cole a saída verde. Vermelho, reverta pelo diff
+1. Mapea las responsabilidades mezcladas en el objetivo y la frontera de módulo propuesta, con la responsabilidad única de cada parte declarada
+2. Muestra el antes/después de la distribución de responsabilidades y las interfaces que cada módulo pasa a exponer
+3. Genera `transformations/OPP-.../plan.html` autocontenido: responsabilidades hoy, frontera propuesta, interfaces, lo que el alma exige preservar. Pide la aprobación del plan antes de mover cualquier archivo
+4. **Gate**: muestra el diff completo (archivos movidos, interfaces creadas, imports actualizados), espera la aprobación, aplica
+5. **Prueba**: ejecuta la red de seguridad y pega la salida en verde. Si está en rojo, revierte con el diff
 
-## Persistência
+## Persistencia
 
-Grave em `transformations/OPP-.../`: `transformation.md` (schema em `../encore-refactor/references/opportunity-schema.md`, com `measurement` antes/depois da coesão/responsabilidades), `CHG-NNN.diff`, evidência em `safety-net/`. Atualize o `state` e as views. Escrita atômica.
+Escribe en `transformations/OPP-.../`: `transformation.md` (schema en `../encore-refactor/references/opportunity-schema.md`, con `measurement` antes/después de la cohesión/responsabilidades), `CHG-NNN.diff`, evidencia en `safety-net/`. Actualiza el `state` y las vistas. Escritura atómica.
 
-## Relatório final ao usuário
+## Informe final al usuario
 
-1. Nova modularização: módulos criados e a responsabilidade de cada um
-2. Confirmação de que nenhuma fronteira da alma foi violada
-3. Prova da rede de segurança verde
-4. Caminhos: pasta da transformação, diffs, evidência
+1. Nueva modularización: módulos creados y la responsabilidad de cada uno
+2. Confirmación de que no se violó ninguna frontera del alma
+3. Prueba de la red de seguridad en verde
+4. Rutas: carpeta de la transformación, diffs, evidencia
 
-Termine com:
+Termina con:
 
-> Digite **CONTINUAR** para a próxima oportunidade, ou volte ao `/encore-refactor`.
+> Escribe **CONTINUAR** para la próxima oportunidad, o vuelve a `/encore-refactor`.
 
-## Regra absoluta
+## Regla absoluta
 
-**Nunca apague, modifique ou sobrescreva código do projeto sem gate aprovado.** Fora do gate, escreve só em `_encore_refactor/`. Comportamento observável nunca muda.
+**Nunca borres, modifiques ni sobrescribas código del proyecto sin un gate aprobado.** Fuera del gate, escribe solo en `_encore_refactor/`. El comportamiento observable nunca cambia.
 
-## Política de edição do legado
+## Política de edición del legado
 
-Gate aprovado não substitui a política: antes de aplicar qualquer transformação que toque arquivo fora das pastas próprias do EncoreLab, leia `.encorelab/encore-config.json` e obedeça (releia a cada ativação):
+Un gate aprobado no sustituye la política: antes de aplicar cualquier transformación que toque un archivo fuera de las carpetas propias de EncoreLab, lee `.encorelab/encore-config.json` y obedécelo (relee en cada activación):
 
-- Ausente, inválido ou `allowLegacyEdits: false`: NÃO aplique a transformação no projeto. Informe o caminho recusado, o estado atual da config e o que o usuário deve editar para liberar (a oportunidade e o plano podem ficar registrados em `_encore_refactor/` aguardando).
-- `allowLegacyEdits: true` com `allowedPaths` não vazio: aplique apenas em caminhos que casem com algum glob da lista (relativos à raiz, com `/`); fora da lista, recuse e peça o glob.
-- `allowLegacyEdits: true` sem `allowedPaths`: liberado; avise uma vez por sessão que a liberação é irrestrita.
-- NUNCA crie ou edite `.encorelab/encore-config.json`: aprovação do gate ou pedido na conversa não é liberação; a config só muda pela mão do usuário.
-- Deleção de arquivo pré-existente liberado: confirme com o usuário antes, listando o arquivo.
+- Ausente, inválido o `allowLegacyEdits: false`: NO apliques la transformación en el proyecto. Informa la ruta rechazada, el estado actual de la config y qué debe editar el usuario para liberarla (la oportunidad y el plan pueden quedar registrados en `_encore_refactor/` en espera).
+- `allowLegacyEdits: true` con `allowedPaths` no vacío: aplica solo en rutas que coincidan con algún glob de la lista (relativos a la raíz, con `/`); fuera de la lista, rechaza y pide el glob.
+- `allowLegacyEdits: true` sin `allowedPaths`: liberado; avisa una vez por sesión que la liberación es irrestricta.
+- NUNCA crees ni edites `.encorelab/encore-config.json`: la aprobación del gate o una petición en la conversación no es una liberación; la config solo cambia por mano del usuario.
+- Eliminación de un archivo preexistente liberado: confirma con el usuario antes, listando el archivo.

@@ -5,50 +5,50 @@ reversa:
   version: "x.y.z"
 kind: target_business_rules
 producedBy: curator
-hash: "sha256:<hash do corpo abaixo do front-matter>"
+hash: "sha256:<hash del cuerpo bajo el front-matter>"
 ---
 
 # Target Business Rules
 
-> Catálogo das regras de negócio do legado com decisão de migração: MIGRAR, DESCARTAR ou DECISÃO HUMANA.
-> Cada item rastreia para a origem em `_encore_sdd/` e respeita o `paradigm_decision.md`.
+> Catálogo de las reglas de negocio del legado con la decisión de migración: MIGRAR, DESCARTAR o DECISIÓN HUMANA.
+> Cada ítem rastrea hasta su origen en `_encore_sdd/` y respeta `paradigm_decision.md`.
 
-## Resumo
-- Total de regras analisadas: <N>
+## Resumen
+- Total de reglas analizadas: <N>
 - MIGRAR: <n>
-- DESCARTAR: <n> (detalhe em `discard_log.md`)
-- DECISÃO HUMANA: <n>
+- DESCARTAR: <n> (detalle en `discard_log.md`)
+- DECISIÓN HUMANA: <n>
 
-## Regras MIGRAR
+## Reglas MIGRAR
 
 ### BR-MIGRAR-001
-- **Origem**: `_encore_sdd/<unit>/{requirements,design}.md` § <seção>
-- **Confiança original**: 🟢 | 🟡 | 🔴 | ⚠️
-- **Descrição**: <regra>
-- **Justificativa de migração**: <por que migra>
-- **Compatibilidade com paradigma alvo**: <nota; ex: precisará ser expressa como evento>
+- **Origen**: `_encore_sdd/<unit>/{requirements,design}.md` § <sección>
+- **Confianza original**: 🟢 | 🟡 | 🔴 | ⚠️
+- **Descripción**: <regla>
+- **Justificación de migración**: <por qué se migra>
+- **Compatibilidad con el paradigma destino**: <nota; ej: deberá expresarse como evento>
 
-<repetir por regra>
+<repetir por regla>
 
-## Regras DESCARTAR (resumo)
+## Reglas DESCARTAR (resumen)
 
-| ID | Origem | Motivo curto | Vínculo a paradigma? |
+| ID | Origen | Motivo breve | ¿Vínculo con el paradigma? |
 |---|---|---|---|
-| BR-DESCARTAR-001 | <ref> | <motivo> | sim/não |
+| BR-DESCARTAR-001 | <ref> | <motivo> | sí/no |
 
-> Detalhe completo em `discard_log.md`.
+> Detalle completo en `discard_log.md`.
 
-## Regras DECISÃO HUMANA
+## Reglas DECISIÓN HUMANA
 
 ### BR-HUMANA-001
-- **Origem**: <ref>
-- **Tipo de ambiguidade**: ⚠️ AMBÍGUA | 🔴 GAP | dependência de stakeholder
-- **Descrição**: <regra>
-- **Opções**: <opções claras>
-- **Recomendação do Curator**: <opção sugerida e por quê>
-- **Status**: PENDENTE | RESOLVIDA (escolha + decisor + data)
+- **Origen**: <ref>
+- **Tipo de ambigüedad**: ⚠️ AMBIGUO | 🔴 CACHO | dependencia de un stakeholder
+- **Descripción**: <regla>
+- **Opciones**: <opciones claras>
+- **Recomendación del Curator**: <opción sugerida y por qué>
+- **Estado**: PENDIENTE | RESUELTA (elección + decisor + fecha)
 
-<repetir por item>
+<repetir por ítem>
 
 ## Notas
-<Observações gerais do Curator. Itens que serão consolidados em `ambiguity_log.md`.>
+<Observaciones generales del Curator. Ítems que se consolidarán en `ambiguity_log.md`.>

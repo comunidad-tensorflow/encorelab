@@ -1,98 +1,98 @@
 {
   "craft": {
-    "description": "Deprecated compatibility alias for an ordinary Impeccable new-work request. It adds no behavior; natural build and redesign requests use the same flow.",
-    "argumentHint": "[feature description]"
+    "description": "Alias de compatibilidad obsoleto para una solicitud ordinaria de trabajo nuevo en Impeccable. No agrega comportamiento; las solicitudes naturales de construcción y rediseño usan el mismo flujo.",
+    "argumentHint": "[descripción de la feature]"
   },
   "init": {
-    "description": "Sets up a project for impeccable. Runs a multi-round discovery interview when context is missing and writes PRODUCT.md (strategic: users, brand, principles); offers DESIGN.md (visual: colors, typography, components) when code exists; pre-configures live mode; then recommends the best commands to run next. Every other command reads these files before doing work. Use once per project.",
+    "description": "Configura un proyecto para impeccable. Ejecuta una entrevista de descubrimiento de varias rondas cuando falta contexto y escribe PRODUCT.md (estratégico: usuarios, marca, principios); ofrece DESIGN.md (visual: colores, tipografía, componentes) cuando existe código; preconfigura el modo live; luego recomienda los mejores comandos para ejecutar a continuación. Todos los demás comandos leen estos archivos antes de trabajar. Úsalo una vez por proyecto.",
     "argumentHint": ""
   },
   "document": {
-    "description": "Generate a DESIGN.md file that captures the current visual design system. Auto-extracts colors, typography, spacing, radii, and component patterns from the codebase, then asks the user to confirm descriptive language for atmosphere and color character. Follows the Google Stitch DESIGN.md format so the file is tool-compatible. Use when you need a visual design spec an AI agent can follow to stay on-brand.",
+    "description": "Genera un archivo DESIGN.md que captura el sistema de diseño visual actual. Extrae automáticamente colores, tipografía, espaciado, radios y patrones de componentes del código y luego pide al usuario que confirme el lenguaje descriptivo de la atmósfera y el carácter del color. Sigue el formato DESIGN.md de Google Stitch para que el archivo sea compatible con las herramientas. Úsalo cuando necesites una especificación de diseño visual que un agente de IA pueda seguir para mantenerse fiel a la marca.",
     "argumentHint": ""
   },
   "extract": {
-    "description": "Pull reusable patterns, components, and design tokens into the design system. Identifies repeated patterns and consolidates them. Use when you have drift across the codebase and want to bring things back to a consistent system.",
-    "argumentHint": "[target]"
+    "description": "Extrae patrones reutilizables, componentes y design tokens hacia el sistema de diseño. Identifica los patrones repetidos y los consolida. Úsalo cuando haya deriva en el código y quieras devolver todo a un sistema consistente.",
+    "argumentHint": "[objetivo]"
   },
   "live": {
-    "description": "Interactive live variant mode. Select elements in the browser, pick a design action, and get AI-generated HTML+CSS variants hot-swapped via HMR. Requires a running dev server. Use when you want to visually experiment with design alternatives in real time.",
+    "description": "Modo interactivo de variantes en vivo. Selecciona elementos en el navegador, elige una acción de diseño y obtén variantes HTML+CSS generadas por IA, intercambiadas en caliente mediante HMR. Requiere un servidor de desarrollo en ejecución. Úsalo cuando quieras experimentar visualmente con alternativas de diseño en tiempo real.",
     "argumentHint": ""
   },
   "generate": {
-    "description": "Agent-driven live variant generation. Boots live mode, finds the named element on the open page, scrolls the browser to it, and delivers N variants in the requested direction for the user to cycle and accept. Use for requests that name an element and a direction, like 'generate 3 bold variants of the pricing cards', skipping manual element picking.",
-    "argumentHint": "[count] [direction] variants of [element]"
+    "description": "Generación de variantes en vivo dirigida por el agente. Arranca el modo live, encuentra el elemento nombrado en la página abierta, desplaza el navegador hasta él y entrega N variantes en la dirección solicitada para que el usuario las recorra y acepte. Úsalo en peticiones que nombran un elemento y una dirección, como 'genera 3 variantes audaces de las tarjetas de precios', sin tener que elegir el elemento manualmente.",
+    "argumentHint": "[cantidad] [dirección] variantes de [elemento]"
   },
   "adapt": {
-    "description": "Adapt designs to work across different screen sizes, devices, contexts, or platforms. Implements breakpoints, fluid layouts, and touch targets. Use when the user mentions responsive design, mobile layouts, breakpoints, viewport adaptation, or cross-device compatibility.",
-    "argumentHint": "[target] [context (mobile, tablet, print...)]"
+    "description": "Adapta los diseños para que funcionen en distintos tamaños de pantalla, dispositivos, contextos o plataformas. Implementa breakpoints, layouts fluidos y áreas táctiles. Úsalo cuando el usuario mencione diseño responsivo, layouts móviles, breakpoints, adaptación de viewport o compatibilidad entre dispositivos.",
+    "argumentHint": "[objetivo] [contexto (móvil, tablet, impresión...)]"
   },
   "animate": {
-    "description": "Review a feature and enhance it with purposeful animations, micro-interactions, and motion effects that improve usability and delight. Use when the user mentions adding animation, transitions, micro-interactions, motion design, hover effects, or making the UI feel more alive.",
-    "argumentHint": "[target]"
+    "description": "Revisa una feature y la mejora con animaciones con propósito, microinteracciones y efectos de movimiento que mejoran la usabilidad y el deleite. Úsalo cuando el usuario mencione agregar animación, transiciones, microinteracciones, diseño de movimiento, efectos hover o hacer que la UI se sienta más viva.",
+    "argumentHint": "[objetivo]"
   },
   "audit": {
-    "description": "Run technical quality checks across accessibility, performance, theming, responsive design, and anti-patterns. Generates a scored report with P0-P3 severity ratings and actionable plan. Use when the user wants an accessibility check, performance audit, or technical quality review.",
-    "argumentHint": "[area (feature, page, component...)]"
+    "description": "Ejecuta verificaciones de calidad técnica en accesibilidad, rendimiento, theming, diseño responsivo y antipatrones. Genera un informe con puntaje, calificaciones de severidad P0-P3 y un plan accionable. Úsalo cuando el usuario quiera una revisión de accesibilidad, una auditoría de rendimiento o una revisión de calidad técnica.",
+    "argumentHint": "[área (feature, página, componente...)]"
   },
   "bolder": {
-    "description": "Amplify safe or boring designs to make them more visually interesting and stimulating. Increases impact while maintaining usability. Use when the user says the design looks bland, generic, too safe, lacks personality, or wants more visual impact and character.",
-    "argumentHint": "[target]"
+    "description": "Amplifica los diseños seguros o aburridos para volverlos más interesantes y estimulantes visualmente. Aumenta el impacto sin perder usabilidad. Úsalo cuando el usuario diga que el diseño se ve insulso, genérico, demasiado seguro, sin personalidad, o quiera más impacto visual y carácter.",
+    "argumentHint": "[objetivo]"
   },
   "clarify": {
-    "description": "Improve unclear UX copy, error messages, microcopy, labels, and instructions to make interfaces easier to understand. Use when the user mentions confusing text, unclear labels, bad error messages, hard-to-follow instructions, or wanting better UX writing.",
-    "argumentHint": "[target]"
+    "description": "Mejora el copy de UX poco claro, los mensajes de error, el microcopy, las etiquetas y las instrucciones para que las interfaces sean más fáciles de entender. Úsalo cuando el usuario mencione texto confuso, etiquetas poco claras, malos mensajes de error, instrucciones difíciles de seguir o quiera mejor redacción de UX.",
+    "argumentHint": "[objetivo]"
   },
   "colorize": {
-    "description": "Add strategic color to features that are too monochromatic or lack visual interest, making interfaces more engaging and expressive. Use when the user mentions the design looking gray, dull, lacking warmth, needing more color, or wanting a more vibrant or expressive palette.",
-    "argumentHint": "[target]"
+    "description": "Agrega color estratégico a las features demasiado monocromáticas o sin interés visual, haciendo las interfaces más atractivas y expresivas. Úsalo cuando el usuario mencione que el diseño se ve gris, apagado, sin calidez, que necesita más color o que quiere una paleta más vibrante o expresiva.",
+    "argumentHint": "[objetivo]"
   },
   "critique": {
-    "description": "Evaluate design from a UX perspective, assessing visual hierarchy, information architecture, emotional resonance, cognitive load, and overall quality with quantitative scoring, persona-based testing, automated anti-pattern detection, and actionable feedback. Use when the user asks to review, critique, evaluate, or give feedback on a design or component.",
-    "argumentHint": "[area (feature, page, component...)]"
+    "description": "Evalúa el diseño desde una perspectiva de UX, valorando la jerarquía visual, la arquitectura de información, la resonancia emocional, la carga cognitiva y la calidad general con puntuación cuantitativa, pruebas basadas en personas, detección automática de antipatrones y retroalimentación accionable. Úsalo cuando el usuario pida revisar, criticar, evaluar o dar retroalimentación sobre un diseño o componente.",
+    "argumentHint": "[área (feature, página, componente...)]"
   },
   "delight": {
-    "description": "Add moments of joy, personality, and unexpected touches that make interfaces memorable and enjoyable to use. Elevates functional to delightful. Use when the user asks to add polish, personality, animations, micro-interactions, delight, or make an interface feel fun or memorable.",
-    "argumentHint": "[target]"
+    "description": "Agrega momentos de alegría, personalidad y toques inesperados que hacen las interfaces memorables y agradables de usar. Eleva lo funcional a lo deleitoso. Úsalo cuando el usuario pida agregar pulido, personalidad, animaciones, microinteracciones, deleite, o hacer que una interfaz se sienta divertida o memorable.",
+    "argumentHint": "[objetivo]"
   },
   "distill": {
-    "description": "Strip designs to their essence by removing unnecessary complexity. Great design is simple, powerful, and clean. Use when the user asks to simplify, declutter, reduce noise, remove elements, or make a UI cleaner and more focused.",
-    "argumentHint": "[target]"
+    "description": "Reduce los diseños a su esencia eliminando la complejidad innecesaria. El gran diseño es simple, potente y limpio. Úsalo cuando el usuario pida simplificar, despejar, reducir el ruido, quitar elementos o hacer una UI más limpia y enfocada.",
+    "argumentHint": "[objetivo]"
   },
   "harden": {
-    "description": "Make interfaces production-ready: error handling, i18n, text overflow, edge case management, and resilience under real-world data. Use when the user asks to harden, make production-ready, handle edge cases, add error states, or fix overflow and i18n issues.",
-    "argumentHint": "[target]"
+    "description": "Deja las interfaces listas para producción: manejo de errores, i18n, desbordamiento de texto, gestión de casos extremos y resiliencia con datos del mundo real. Úsalo cuando el usuario pida endurecer, dejar listo para producción, manejar casos extremos, agregar estados de error o corregir problemas de desbordamiento e i18n.",
+    "argumentHint": "[objetivo]"
   },
   "onboard": {
-    "description": "Design onboarding flows, first-run experiences, and empty states that guide new users to value. Covers welcome screens, account setup, progressive disclosure, contextual tooltips, feature announcements, and activation moments. Use when the user mentions onboarding, first-time users, empty states, activation, getting started, new user flows, or the aha moment.",
-    "argumentHint": "[target]"
+    "description": "Diseña flujos de onboarding, experiencias de primera ejecución y estados vacíos que guíen a los usuarios nuevos hacia el valor. Cubre pantallas de bienvenida, configuración de cuenta, divulgación progresiva, tooltips contextuales, anuncios de features y momentos de activación. Úsalo cuando el usuario mencione onboarding, usuarios primerizos, estados vacíos, activación, primeros pasos, flujos de usuarios nuevos o el momento aha.",
+    "argumentHint": "[objetivo]"
   },
   "layout": {
-    "description": "Improve layout, spacing, and visual rhythm. Fixes monotonous grids, inconsistent spacing, and weak visual hierarchy. Use when the user mentions layout feeling off, spacing issues, visual hierarchy, crowded UI, alignment problems, or wanting better composition.",
-    "argumentHint": "[target]"
+    "description": "Mejora el layout, el espaciado y el ritmo visual. Corrige grids monótonos, espaciado inconsistente y jerarquía visual débil. Úsalo cuando el usuario mencione que el layout se siente raro, problemas de espaciado, jerarquía visual, UI recargada, problemas de alineación o quiera una mejor composición.",
+    "argumentHint": "[objetivo]"
   },
   "optimize": {
-    "description": "Diagnoses and fixes UI performance across loading speed, rendering, animations, images, and bundle size. Use when the user mentions slow, laggy, janky, performance, bundle size, load time, or wants a faster, smoother experience.",
-    "argumentHint": "[target]"
+    "description": "Diagnostica y corrige el rendimiento de la UI en velocidad de carga, renderizado, animaciones, imágenes y tamaño del bundle. Úsalo cuando el usuario mencione lentitud, lag, tirones, rendimiento, tamaño del bundle, tiempo de carga o quiera una experiencia más rápida y fluida.",
+    "argumentHint": "[objetivo]"
   },
   "overdrive": {
-    "description": "Pushes interfaces past conventional limits with technically ambitious implementations — shaders, spring physics, scroll-driven reveals, 60fps animations. Use when the user wants to wow, impress, go all-out, or make something that feels extraordinary.",
-    "argumentHint": "[target]"
+    "description": "Lleva las interfaces más allá de los límites convencionales con implementaciones técnicamente ambiciosas — shaders, física de resortes, revelaciones guiadas por scroll, animaciones a 60fps. Úsalo cuando el usuario quiera asombrar, impresionar, darlo todo o crear algo que se sienta extraordinario.",
+    "argumentHint": "[objetivo]"
   },
   "polish": {
-    "description": "Performs a final quality pass fixing alignment, spacing, consistency, and micro-detail issues before shipping. Use when the user mentions polish, finishing touches, pre-launch review, something looks off, or wants to go from good to great.",
-    "argumentHint": "[target]"
+    "description": "Realiza una pasada final de calidad que corrige alineación, espaciado, consistencia y microdetalles antes del lanzamiento. Úsalo cuando el usuario mencione pulido, toques finales, revisión previa al lanzamiento, que algo se ve raro o quiera pasar de bueno a excelente.",
+    "argumentHint": "[objetivo]"
   },
   "quieter": {
-    "description": "Tones down visually aggressive or overstimulating designs, reducing intensity while preserving quality. Use when the user mentions too bold, too loud, overwhelming, aggressive, garish, or wants a calmer, more refined aesthetic.",
-    "argumentHint": "[target]"
+    "description": "Atenúa los diseños visualmente agresivos o sobreestimulantes, reduciendo la intensidad sin perder calidad. Úsalo cuando el usuario mencione demasiado audaz, demasiado estridente, abrumador, agresivo, chillón o quiera una estética más calmada y refinada.",
+    "argumentHint": "[objetivo]"
   },
   "shape": {
-    "description": "Plan UX and UI before code. Runs a required multi-round discovery interview, uses visual probes when available, and produces a user-confirmed design brief for implementation.",
-    "argumentHint": "[feature to shape]"
+    "description": "Planifica la UX y la UI antes del código. Ejecuta una entrevista de descubrimiento obligatoria de varias rondas, usa sondas visuales cuando estén disponibles y produce un design brief confirmado por el usuario para la implementación.",
+    "argumentHint": "[feature por definir]"
   },
   "typeset": {
-    "description": "Improves typography by fixing font choices, hierarchy, sizing, weight, and readability so text feels intentional. Use when the user mentions fonts, type, readability, text hierarchy, sizing looks off, or wants more polished, intentional typography.",
-    "argumentHint": "[target]"
+    "description": "Mejora la tipografía corrigiendo la elección de fuentes, la jerarquía, el tamaño, el peso y la legibilidad para que el texto se sienta intencional. Úsalo cuando el usuario mencione fuentes, tipografía, legibilidad, jerarquía de texto, tamaños que se ven raros o quiera una tipografía más pulida e intencional.",
+    "argumentHint": "[objetivo]"
   }
 }

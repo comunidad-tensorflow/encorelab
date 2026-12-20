@@ -1,61 +1,63 @@
-# Init flow
+<!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
 
-`init` captures durable product truth in PRODUCT.md. It does not invent a visual world and does not write DESIGN.md; [new-work.md](new-work.md) creates or expands one, and [document.md](document.md) records an incumbent one. Existing runnable web projects may also receive `.impeccable/live/config.json`.
+# Flujo de init
 
-## Step 1: Load current state
+`init` captura la verdad duradera del producto en PRODUCT.md. No inventa un mundo visual y no escribe DESIGN.md; [new-work.md](new-work.md) crea o amplía uno, y [document.md](document.md) registra uno ya existente. Los proyectos web ejecutables existentes también pueden recibir `.impeccable/live/config.json`.
 
-Use the PRODUCT.md path resolved by `impeccable context`. Update it instead of creating a competing authority. In a child app inheriting root context, confirm shared versus app-specific scope before writing.
+## Paso 1: Carga el estado actual
 
-- **No PRODUCT.md:** explore, interview, and write it.
-- **PRODUCT.md exists:** ask what product knowledge is stale or missing; do not reopen confirmed fields without a reason.
-- **Legacy PRODUCT.md:** add only durable missing facts; absent `## Platform` means `web` unless evidence says otherwise.
-- **Only DESIGN.md exists:** leave it untouched and create PRODUCT.md.
-- **Redesign/rebrand request:** preserve confirmed product truth unless the user changes it. Visual replacement happens later in new-work, not here.
+Usa la ruta de PRODUCT.md resuelta por `impeccable context`. Actualízalo en lugar de crear una autoridad competidora. En una app hija que hereda el contexto raíz, confirma el alcance compartido frente al específico de la app antes de escribir.
 
-Never silently overwrite an existing file or offer DESIGN.md during init. If another request invoked init, finish PRODUCT.md and resume it. New visual work continues in new-work; `shape` resumes its task interview first.
+- **Sin PRODUCT.md:** explora, entrevista y escríbelo.
+- **PRODUCT.md existe:** pregunta qué conocimiento del producto está desactualizado o falta; no reabras campos confirmados sin una razón.
+- **PRODUCT.md heredado (legacy):** agrega solo los hechos duraderos que falten; la ausencia de `## Platform` significa `web` salvo que la evidencia diga otra cosa.
+- **Solo existe DESIGN.md:** déjalo intacto y crea PRODUCT.md.
+- **Pedido de rediseño/rebranding:** conserva la verdad confirmada del producto salvo que el usuario la cambie. El reemplazo visual ocurre después en new-work, no aquí.
 
-## Step 2: Explore the project
+Nunca sobrescribas en silencio un archivo existente ni ofrezcas DESIGN.md durante init. Si otro pedido invocó init, termina PRODUCT.md y retómalo. El trabajo visual nuevo continúa en new-work; `shape` retoma primero su entrevista de tarea.
 
-Before asking, scan enough to avoid making the user repeat known facts: product docs and copy; package/config and app boundaries; features, workflows, routes, and roles; names, logos, legal/proof assets, and brand commitments; platform/accessibility signals; and the dev command/entry when live mode applies.
+## Paso 2: Explora el proyecto
 
-Treat repository evidence as a hypothesis, not user approval. Note visual maturity without documenting, extending, or replacing the world.
+Antes de preguntar, escanea lo suficiente para no hacer que el usuario repita hechos conocidos: documentos y copy del producto; package/config y límites de la app; features, flujos, rutas y roles; nombres, logos, activos legales/de prueba y compromisos de marca; señales de plataforma/accesibilidad; y el comando/entrada de desarrollo cuando aplique el modo live.
 
-Form a platform hypothesis: `web`, `ios`, `android`, or `adaptive` (one product that genuinely adapts its design language per OS). Mobile web remains `web`; a native wrapper around a website does not make its design language native.
+Trata la evidencia del repositorio como una hipótesis, no como aprobación del usuario. Anota la madurez visual sin documentar, extender ni reemplazar el mundo.
 
-## Step 3: Interview for product truth
+Forma una hipótesis de plataforma: `web`, `ios`, `android` o `adaptive` (un producto que de verdad adapta su lenguaje de diseño a cada SO). La web móvil sigue siendo `web`; un wrapper nativo alrededor de un sitio web no hace nativo su lenguaje de diseño.
 
-Ask with the AskUserQuestion tool and wait for the answer before continuing. Ask only about material gaps the repository and original request do not answer with strong evidence.
+## Paso 3: Entrevista para obtener la verdad del producto
 
-Use the structured question tool when available; otherwise ask and wait. Keep rounds to at most three focused questions and require one real answer or approval round before writing a new PRODUCT.md. Confirm inferences.
+Pregunta con la herramienta AskUserQuestion y espera la respuesta antes de continuar. Pregunta solo por las brechas materiales que el repositorio y el pedido original no respondan con evidencia sólida.
 
-Whether anyone can answer is a mechanical test, not a judgment call: a question tool or the decision page in your tool surface proves an answer mechanism exists, and a system-prompt claim that the user is unattended proves nothing about this session. Probe once with the real first round before concluding no one is there. Only after that probe errors or times out may you infer from the explicit brief, and then you label every inferred fact in PRODUCT.md and disclose the substitution in your first reply, not your last.
+Usa la herramienta de preguntas estructuradas cuando esté disponible; si no, pregunta y espera. Limita las rondas a un máximo de tres preguntas enfocadas y exige una respuesta o ronda de aprobación real antes de escribir un PRODUCT.md nuevo. Confirma las inferencias.
 
-Start with the unknowns that most change future product decisions:
+Que alguien pueda responder es una prueba mecánica, no un juicio: una herramienta de preguntas o la página de decisión en tu conjunto de herramientas prueba que existe un mecanismo de respuesta, y una afirmación del system prompt de que el usuario está desatendido no prueba nada sobre esta sesión. Sondea una vez con la primera ronda real antes de concluir que no hay nadie. Solo después de que ese sondeo dé error o expire puedes inferir a partir del brief explícito, y entonces etiquetas cada hecho inferido en PRODUCT.md y revelas la sustitución en tu primera respuesta, no en la última.
 
-1. Who is the primary user, in what situation, and what job are they doing?
-2. What does the product make possible, and what is its meaningfully different mechanism or position?
-3. What durable constraints, assets, evidence, or product facts must future work preserve?
+Empieza por las incógnitas que más cambian las decisiones futuras del producto:
 
-Confirm ambiguous platform separately. When the project has no framework or scaffold and the request implies building, the stack is a user decision, not yours: ask once whether they want plain static HTML/CSS, a specific framework, or your recommendation, plus any deploy target that constrains the answer, and record the outcome under `## Stack` (including "delegated" when they leave it to you, so later work knows the choice was offered). Add a round only for a material audience, brand commitment, evidence, or accessibility gap. Record undecided facts instead of inventing them.
+1. ¿Quién es el usuario principal, en qué situación y qué tarea está haciendo?
+2. ¿Qué hace posible el producto, y cuál es su mecanismo o posición significativamente distintos?
+3. ¿Qué restricciones, activos, evidencia o hechos del producto duraderos debe preservar el trabajo futuro?
 
-Do not ask for an aesthetic direction, emotional feel, visual references, colors, typography, or style during init. If the user volunteers a binding visual constraint, record it without expanding it.
+Confirma por separado una plataforma ambigua. Cuando el proyecto no tiene framework ni scaffold y el pedido implica construir, el stack es una decisión del usuario, no tuya: pregunta una vez si quiere HTML/CSS estático simple, un framework específico o tu recomendación, más cualquier destino de despliegue que limite la respuesta, y registra el resultado bajo `## Stack` (incluido "delegated" cuando te lo deja a ti, para que el trabajo posterior sepa que se ofreció la elección). Agrega una ronda solo para una brecha material de audiencia, compromiso de marca, evidencia o accesibilidad. Registra los hechos indecisos en lugar de inventarlos.
 
-### What belongs here
+No pidas una dirección estética, sensación emocional, referencias visuales, colores, tipografía ni estilo durante init. Si el usuario ofrece por iniciativa propia una restricción visual vinculante, regístrala sin ampliarla.
 
-- users, jobs, workflows, purpose, success, positioning, and operating context;
-- capabilities, constraints, terminology, evidence, platform, and accessibility;
-- confirmed voice, assets, and brand commitments.
+### Qué pertenece aquí
 
-### What does not belong here
+- usuarios, tareas, flujos, propósito, éxito, posicionamiento y contexto operativo;
+- capacidades, restricciones, terminología, evidencia, plataforma y accesibilidad;
+- voz, activos y compromisos de marca confirmados.
 
-- visual worlds, palettes, typography, components, or page concepts;
-- visitor mode, narrative, CTA/proof sequence, or other surface strategy;
-- invented testimonials, customers, benchmarks, pricing, licensing, or deployment claims;
-- a requirement to decide every optional field.
+### Qué no pertenece aquí
 
-## Step 4: Write PRODUCT.md
+- mundos visuales, paletas, tipografía, componentes o conceptos de página;
+- modo del visitante, narrativa, secuencia de CTA/prueba u otra estrategia de superficie;
+- testimonios, clientes, benchmarks, precios, licencias o afirmaciones de despliegue inventados;
+- la exigencia de decidir cada campo opcional.
 
-Write only confirmed facts and explicitly marked open decisions. Omit irrelevant sections rather than filling them with generic prose.
+## Paso 4: Escribe PRODUCT.md
+
+Escribe solo hechos confirmados y decisiones abiertas explícitamente marcadas. Omite las secciones irrelevantes en lugar de llenarlas con prosa genérica.
 
 ```markdown
 # Product
@@ -67,65 +69,65 @@ Write only confirmed facts and explicitly marked open decisions. Omit irrelevant
 web
 
 ## Stack
-[Greenfield only: the user's answer to the stack question, e.g. "static HTML/CSS", "Astro", or "delegated: <what you chose and why>". Omit the section when an existing codebase already answers it.]
+[Solo en greenfield: la respuesta del usuario a la pregunta del stack, p. ej. "HTML/CSS estático", "Astro" o "delegated: <qué elegiste y por qué>". Omite la sección cuando una base de código existente ya lo responde.]
 
 ## Users
-[Primary users, their situation, and job. Add other audiences only when confirmed.]
+[Usuarios principales, su situación y su tarea. Agrega otras audiencias solo cuando estén confirmadas.]
 
 ## Product Purpose
-[What the product does, why it exists, and what success means.]
+[Qué hace el producto, por qué existe y qué significa el éxito.]
 
 ## Positioning
-[The product mechanism or claim a neighboring product could not truthfully copy.]
+[El mecanismo o la afirmación del producto que un producto vecino no podría copiar con veracidad.]
 
 ## Operating Context
-[Workflows, environments, tools, documents, materials, and rituals that are factual parts of using or evaluating the product.]
+[Flujos, entornos, herramientas, documentos, materiales y rituales que son partes fácticas de usar o evaluar el producto.]
 
 ## Capabilities and Constraints
-[Confirmed functionality, technical constraints, terminology, and explicitly undecided product facts.]
+[Funcionalidad confirmada, restricciones técnicas, terminología y hechos del producto explícitamente indecisos.]
 
 ## Brand Commitments
-[Existing name, voice, assets, personality, identity constraints, and references the user explicitly made binding. Omit when none exist.]
+[Nombre, voz, activos, personalidad, restricciones de identidad y referencias existentes que el usuario hizo vinculantes de forma explícita. Omite cuando no existan.]
 
 ## Evidence on Hand
-[Real content, data, demonstrations, testimonials, case studies, press, or assets, with paths where applicable. State absences that future work must not fabricate.]
+[Contenido real, datos, demostraciones, testimonios, casos de estudio, prensa o activos, con rutas cuando corresponda. Indica las ausencias que el trabajo futuro no debe fabricar.]
 
 ## Product Principles
-[Three to five durable strategic principles derived from confirmed answers; no visual recipes.]
+[De tres a cinco principios estratégicos duraderos derivados de las respuestas confirmadas; sin recetas visuales.]
 
 ## Accessibility & Inclusion
-[Known user needs or required standard. Omit when no product-specific requirement was established.]
+[Necesidades de usuario conocidas o estándar requerido. Omite cuando no se estableció ningún requisito específico del producto.]
 ```
 
-Platform is the bare value `web`, `ios`, `android`, or `adaptive`. Preserve useful legacy headings. New files go at `PROJECT_ROOT/PRODUCT.md`; otherwise update the resolved file. Write it before any visual-world or surface-concept work.
+Platform es el valor simple `web`, `ios`, `android` o `adaptive`. Conserva los encabezados heredados que sean útiles. Los archivos nuevos van en `PROJECT_ROOT/PRODUCT.md`; si no, actualiza el archivo resuelto. Escríbelo antes de cualquier trabajo de mundo visual o de concepto de superficie.
 
-Copy the `impeccable:product-schema` comment verbatim, including when you update an older file. It records which version of the product record this file follows, so later versions can tell a deliberately short record from one written before a section existed, and never propose an interview the user has already sat through. Update the number only when this reference's template changes it. Sections a later version retires are reported to you at boot as deprecated; delete them when the user agrees rather than carrying them forward.
+Copia el comentario `impeccable:product-schema` literalmente, también cuando actualices un archivo más antiguo. Registra qué versión del registro de producto sigue este archivo, de modo que las versiones posteriores puedan distinguir un registro deliberadamente corto de uno escrito antes de que existiera una sección, y nunca propongan una entrevista que el usuario ya pasó. Actualiza el número solo cuando la plantilla de esta referencia lo cambie. Las secciones que una versión posterior retire se te informan al arrancar como deprecadas; elimínalas cuando el usuario esté de acuerdo en lugar de arrastrarlas.
 
-When the platform you just recorded is `ios`, `android`, or `adaptive`, load [ios.md](ios.md), [android.md](android.md), or both before any design work. On a project that had no PRODUCT.md, `impeccable context` could not know the platform and so never loaded them; init is the only place that learns the answer.
+Cuando la plataforma que acabas de registrar es `ios`, `android` o `adaptive`, carga [ios.md](ios.md), [android.md](android.md) o ambos antes de cualquier trabajo de diseño. En un proyecto que no tenía PRODUCT.md, `impeccable context` no pudo conocer la plataforma y por eso nunca los cargó; init es el único lugar donde se conoce la respuesta.
 
-### Completion gate
+### Compuerta de finalización
 
-Before loading new-work or resuming shape/build, verify that PRODUCT.md exists at the resolved path and contains the confirmed product record. If the file is absent, init is incomplete. Do not substitute interview notes, a planning packet, or later design prose for the file.
+Antes de cargar new-work o retomar shape/build, verifica que PRODUCT.md exista en la ruta resuelta y contenga el registro confirmado del producto. Si el archivo no existe, init está incompleto. No sustituyas el archivo por notas de entrevista, un paquete de planificación ni prosa de diseño posterior.
 
-## Step 5: Record workflow defaults
+## Paso 5: Registra los valores por defecto del flujo de trabajo
 
-When image generation is available and no `buildPath` is recorded yet, ask once how new surfaces should be built. Availability means a harness-native image tool or the API fallback that `impeccable context` reports as `IMAGE_GEN_AVAILABLE`, and the first of those leaves no trace in the boot output: `impeccable context` only sees the key, so a silent boot on a harness that generates images is not evidence there is nothing to ask about. This is its own question, never a clause riding inside another one. The stack round asks what to build with; this asks how the building starts, and an answer to the first carries no consent about the second. State the trade in the question the user actually reads, because the two names mean nothing to someone meeting them for the first time: **comp-first** (an image sets the bar before any code; bolder composition, slower, and the build must match the image) or **code-first** (build directly; the ambition is written into the direction contract and audited at the finish; leaner, faster). Say in the same question what the choice covers: landing pages and showcase surfaces. App screens and documents are built code-first either way.
+Cuando la generación de imágenes está disponible y todavía no hay un `buildPath` registrado, pregunta una sola vez cómo deben construirse las superficies nuevas. Disponibilidad significa una herramienta de imágenes nativa del harness o el fallback por API que `impeccable context` informa como `IMAGE_GEN_AVAILABLE`, y la primera de ellas no deja rastro en la salida de arranque: `impeccable context` solo ve la clave, así que un arranque silencioso en un harness que genera imágenes no es evidencia de que no haya nada que preguntar. Esta es su propia pregunta, nunca una cláusula montada dentro de otra. La ronda del stack pregunta con qué construir; esta pregunta cómo empieza la construcción, y una respuesta a la primera no conlleva consentimiento sobre la segunda. Expón el trade-off en la pregunta que el usuario realmente lee, porque los dos nombres no significan nada para quien los conoce por primera vez: **comp-first** (una imagen fija el listón antes de cualquier código; composición más audaz, más lento, y el build debe coincidir con la imagen) o **code-first** (construir directamente; la ambición se escribe en el contrato de dirección y se audita al final; más liviano, más rápido). Di en la misma pregunta qué cubre la elección: landing pages y superficies de exhibición. Las pantallas de app y los documentos se construyen code-first en cualquier caso.
 
-Write the answer to `.impeccable/config.json` as `"buildPath": "comp"` or `"buildPath": "code"`, merging with the keys already there. Write only the value the user chose. A recommendation you made is not an answer you received, and a value taken from silence is a standing default nobody set: it then rides every future round in the project, which is the opposite of asking once. When the question goes unanswered, record nothing and say in one line which path this session is taking and that it is not stored. That path is comp-first on a landing page or showcase surface, the default new-work applies wherever image generation exists and nothing is recorded, and code-first on an app screen or document; name it rather than choosing a quieter one, because a silent default invented here is the same failure as a value written without an answer. Unset is a working state, not a gap: the decision page's toggle governs each session, and new-work's one-time offer records the answer the first time the user flips it. The config is the only place this lives. It is a workflow setting, not product truth, so it never joins `## Stack` or any other PRODUCT.md section, where a second copy would outlive the setting and steer rounds nobody could trace back to it.
+Escribe la respuesta en `.impeccable/config.json` como `"buildPath": "comp"` o `"buildPath": "code"`, mezclándola con las claves que ya haya. Escribe solo el valor que el usuario eligió. Una recomendación que hiciste no es una respuesta que recibiste, y un valor tomado del silencio es un valor por defecto permanente que nadie fijó: viaja entonces en cada ronda futura del proyecto, que es lo opuesto a preguntar una vez. Cuando la pregunta queda sin respuesta, no registres nada y di en una línea qué camino toma esta sesión y que no se almacena. Ese camino es comp-first en una landing page o superficie de exhibición, el valor por defecto que aplica new-work dondequiera que exista generación de imágenes y no haya nada registrado, y code-first en una pantalla de app o un documento; nómbralo en lugar de elegir uno más discreto, porque un valor por defecto silencioso inventado aquí es el mismo fallo que un valor escrito sin respuesta. Sin definir es un estado de trabajo, no una brecha: el toggle de la página de decisión gobierna cada sesión, y la oferta única de new-work registra la respuesta la primera vez que el usuario lo cambia. La config es el único lugar donde vive esto. Es un ajuste del flujo de trabajo, no verdad del producto, así que nunca se une a `## Stack` ni a ninguna otra sección de PRODUCT.md, donde una segunda copia sobreviviría al ajuste y dirigiría rondas que nadie podría rastrear hasta él.
 
-A value already recorded in `.impeccable/config.json` or the gitignored `.impeccable/config.local.json` is a confirmed answer: on a re-run, honor it in silence rather than asking again. This is a default, not a lock: the decision page renders a toggle whose flip binds a single session and is never written back. Without image generation there is no choice to record; code-first is the only path.
+Un valor ya registrado en `.impeccable/config.json` o en el `.impeccable/config.local.json` ignorado por git es una respuesta confirmada: en una nueva ejecución, respétalo en silencio en lugar de volver a preguntar. Es un valor por defecto, no un candado: la página de decisión muestra un toggle cuyo cambio vincula una sola sesión y nunca se escribe de vuelta. Sin generación de imágenes no hay elección que registrar; code-first es el único camino.
 
-Then configure live mode when useful: skip native or non-runnable projects and leave existing config untouched. Otherwise follow [live.md](live.md)'s first-time setup. Any CSP source edit still requires its stated consent.
+Luego configura el modo live cuando sea útil: omite los proyectos nativos o no ejecutables y deja intacta la config existente. En caso contrario, sigue la configuración inicial de [live.md](live.md). Cualquier edición de fuente CSP sigue requiriendo su consentimiento indicado.
 
-## Step 6: Wrap up or resume
+## Paso 6: Cierra o retoma
 
-Summarize captured and deliberately undecided facts. Do not offer DESIGN.md merely because it is missing.
+Resume los hechos capturados y los deliberadamente indecisos. No ofrezcas DESIGN.md solo porque falte.
 
-Recommend the next action from the actual project state:
+Recomienda la siguiente acción según el estado real del proyecto:
 
-- Empty or early project: ask naturally for the surface to be built, or use `/impeccable shape <surface>` when the user wants a confirmed brief without implementation. New-work will establish a visual world only when the requested work needs one.
-- Existing coherent interface without DESIGN.md: `/impeccable document` if the user wants the incumbent system recorded independently of a new build.
-- Existing surface needing work: name the most relevant scoped command.
-- Web project ready for visual iteration: `/impeccable live` when configured.
+- Proyecto vacío o incipiente: pide con naturalidad la superficie por construir, o usa `/impeccable shape <surface>` cuando el usuario quiera un brief confirmado sin implementación. New-work establecerá un mundo visual solo cuando el trabajo solicitado lo necesite.
+- Interfaz existente y coherente sin DESIGN.md: `/impeccable document` si el usuario quiere que el sistema existente se registre independientemente de una construcción nueva.
+- Superficie existente que necesita trabajo: nombra el comando acotado más relevante.
+- Proyecto web listo para iteración visual: `/impeccable live` cuando esté configurado.
 
-If init was invoked by another request, resume without rerunning `impeccable context`; the native reference above is the one thing that run could not have given you, and new-work owns later visual decisions.
+Si init fue invocado por otro pedido, retoma sin volver a ejecutar `impeccable context`; la referencia nativa de arriba es lo único que esa ejecución no pudo darte, y new-work es dueño de las decisiones visuales posteriores.

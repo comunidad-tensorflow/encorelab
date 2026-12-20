@@ -1,34 +1,34 @@
-# Checklist do `handoff.md`
+# Checklist del `handoff.md`
 
-Antes de fechar o pipeline, o orquestrador valida que `handoff.md` cumpre todos os itens.
+Antes de cerrar el pipeline, el orquestador valida que `handoff.md` cumpla todos los ítems.
 
-## Checklist obrigatório
+## Checklist obligatorio
 
-- [ ] `paradigm_decision.md` aparece como **primeiro item** da seção "Leitura obrigatória" e da "Ordem de leitura recomendada".
-- [ ] `topology_decision.md` aparece como **segundo item** da seção "Leitura obrigatória".
-- [ ] `screen_modernization_decision.md` aparece como **terceiro item** quando há UI; em legado sem UI (Screen Translator skipped), a entrada é omitida com nota explícita "Screen Translator pulado, legado sem UI".
-- [ ] Lista de artefatos produzidos é completa e reflete `_encore_sdd/migration/` e `_encore_sdd/screens/` reais.
-- [ ] Deviations pendentes em `screen_deviation_log.md` aparecem como bloqueadores; deviations aprovadas estão refletidas em `parity_specs.md § Exceções`.
-- [ ] Itens REFERIDOS À CODIFICAÇÃO de `ambiguity_log.md` aparecem em seção dedicada de `handoff.md`.
-- [ ] Bloqueadores listados ou linha "nenhum bloqueador, prosseguir".
-- [ ] Próximos passos para o agente de codificação são específicos e acionáveis (não genéricos).
-- [ ] Em `--auto`: itens auto-decididos listados explicitamente.
-- [ ] Estilo coerente com a engine instalada (formato adaptado, ex: front-matter compatível).
+- [ ] `paradigm_decision.md` aparece como **primer ítem** de la sección "Lectura obligatoria" y de "Orden de lectura recomendado".
+- [ ] `topology_decision.md` aparece como **segundo ítem** de la sección "Lectura obligatoria".
+- [ ] `screen_modernization_decision.md` aparece como **tercer ítem** cuando hay UI; en un legado sin UI (Screen Translator skipped), la entrada se omite con la nota explícita "Screen Translator omitido, legado sin UI".
+- [ ] La lista de artefactos producidos está completa y refleja el contenido real de `_encore_sdd/migration/` y `_encore_sdd/screens/`.
+- [ ] Las deviations pendientes en `screen_deviation_log.md` aparecen como bloqueadores; las deviations aprobadas están reflejadas en `parity_specs.md § Excepciones`.
+- [ ] Los ítems DERIVADOS A LA CODIFICACIÓN de `ambiguity_log.md` aparecen en una sección dedicada de `handoff.md`.
+- [ ] Bloqueadores listados o línea "ningún bloqueador, continuar".
+- [ ] Los próximos pasos para el agente de codificación son específicos y accionables (no genéricos).
+- [ ] En `--auto`: ítems autodecididos listados explícitamente.
+- [ ] Estilo coherente con el engine instalado (formato adaptado, ej.: front-matter compatible).
 
-## Estrutura mínima
+## Estructura mínima
 
-1. Banner de leitura obrigatória do `paradigm_decision.md`, `topology_decision.md` e (se houver UI) `screen_modernization_decision.md`.
-2. Ordem de leitura recomendada.
-3. Lista de artefatos.
+1. Banner de lectura obligatoria de `paradigm_decision.md`, `topology_decision.md` y (si hay UI) `screen_modernization_decision.md`.
+2. Orden de lectura recomendado.
+3. Lista de artefactos.
 4. Bloqueadores.
-5. Próximos passos para o agente de codificação.
-6. Itens auto-decididos (apenas se `--auto`).
-7. Notas finais.
+5. Próximos pasos para el agente de codificación.
+6. Ítems autodecididos (solo si `--auto`).
+7. Notas finales.
 
-## Sinalização forte ao agente de codificação
+## Señalización fuerte al agente de codificación
 
-A primeira frase de `handoff.md` deve transmitir clareza imediata. Padrão sugerido:
+La primera frase de `handoff.md` debe transmitir claridad inmediata. Patrón sugerido:
 
-> "Sistema novo a ser construído em paradigma <X>, topologia <Y>, telas em modo <Z>. Antes de qualquer linha de código, leia `paradigm_decision.md`, `topology_decision.md` e `screen_modernization_decision.md`."
+> "Sistema nuevo a construir en paradigma <X>, topología <Y>, pantallas en modo <Z>. Antes de cualquier línea de código, lee `paradigm_decision.md`, `topology_decision.md` y `screen_modernization_decision.md`."
 
-Em legado sem UI (Screen Translator skipped), substituir o trecho de telas por: "telas: nenhuma (sistema sem UI)".
+En un legado sin UI (Screen Translator skipped), sustituye el fragmento de pantallas por: "pantallas: ninguna (sistema sin UI)".

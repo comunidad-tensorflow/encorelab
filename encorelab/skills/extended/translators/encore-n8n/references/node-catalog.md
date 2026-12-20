@@ -1,245 +1,245 @@
-# Catálogo de Nós N8N e Mapeamento Python
+# Catálogo de Nodos N8N y Mapeo a Python
 
-Referência rápida usada pelo `encore-n8n` para interpretar tipos de nó e sugerir bibliotecas Python equivalentes. Não é exaustivo: cobre os nós mais comuns. Quando o tipo do nó não estiver listado, deduza pelo nome (`type` segue o padrão `n8n-nodes-base.<servico>` ou `@n8n/n8n-nodes-langchain.<servico>`) e pelo `parameters`.
+Referencia rápida usada por `encore-n8n` para interpretar tipos de nodo y sugerir bibliotecas Python equivalentes. No es exhaustivo: cubre los nodos más comunes. Cuando el tipo del nodo no esté listado, dedúcelo por el nombre (`type` sigue el patrón `n8n-nodes-base.<servicio>` o `@n8n/n8n-nodes-langchain.<servicio>`) y por `parameters`.
 
-## Convenções
+## Convenciones
 
-- **Tipo no JSON**: campo `type` do nó
-- **Significado semântico**: o que o nó representa em termos de negócio
-- **Python**: biblioteca recomendada e padrão de uso
-
----
-
-## 1. Triggers (entrada do workflow)
-
-| Tipo no JSON | Significado | Python |
-|---|---|---|
-| `n8n-nodes-base.webhook` | Endpoint HTTP que dispara o fluxo | FastAPI ou Flask. Rota POST/GET com `parameters.path` |
-| `n8n-nodes-base.scheduleTrigger` | Disparo periódico (cron) | APScheduler (`BlockingScheduler`) ou systemd timer |
-| `n8n-nodes-base.cron` | Cron clássico (versões antigas) | APScheduler ou crontab |
-| `n8n-nodes-base.intervalTrigger` | Loop de tempo fixo | `while True: ... time.sleep(N)` ou APScheduler |
-| `n8n-nodes-base.manualTrigger` | Execução manual | Script CLI (Typer, argparse) |
-| `n8n-nodes-base.emailReadImap` | Leitura de caixa IMAP | `imapclient` + `email` |
-| `n8n-nodes-base.executeWorkflowTrigger` | Sub-workflow chamado por outro | Função Python invocável |
-| `n8n-nodes-base.errorTrigger` | Disparo em erro de outro workflow | Hook de exceção, decorator de erro |
-
-Triggers de serviços (padrão `<servico>Trigger`): mapeiam para webhooks ou polling no SDK do serviço (ex: `slackTrigger` vira webhook do Slack ou polling via `slack-sdk`).
+- **Tipo en el JSON**: campo `type` del nodo
+- **Significado semántico**: lo que el nodo representa en términos de negocio
+- **Python**: biblioteca recomendada y patrón de uso
 
 ---
 
-## 2. HTTP e APIs
+## 1. Triggers (entrada del workflow)
 
-| Tipo no JSON | Significado | Python |
+| Tipo en el JSON | Significado | Python |
 |---|---|---|
-| `n8n-nodes-base.httpRequest` | Chamada HTTP genérica | `httpx` (recomendado, suporta sync e async) ou `requests` |
-| `n8n-nodes-base.respondToWebhook` | Resposta a webhook recebido | Return da rota FastAPI/Flask |
-| `n8n-nodes-base.graphql` | Query GraphQL | `gql` ou `httpx` direto |
-| `n8n-nodes-base.webhook` (output) | Confirmação de webhook | Response da rota |
+| `n8n-nodes-base.webhook` | Endpoint HTTP que dispara el flujo | FastAPI o Flask. Ruta POST/GET con `parameters.path` |
+| `n8n-nodes-base.scheduleTrigger` | Disparo periódico (cron) | APScheduler (`BlockingScheduler`) o systemd timer |
+| `n8n-nodes-base.cron` | Cron clásico (versiones antiguas) | APScheduler o crontab |
+| `n8n-nodes-base.intervalTrigger` | Bucle de tiempo fijo | `while True: ... time.sleep(N)` o APScheduler |
+| `n8n-nodes-base.manualTrigger` | Ejecución manual | Script CLI (Typer, argparse) |
+| `n8n-nodes-base.emailReadImap` | Lectura de buzón IMAP | `imapclient` + `email` |
+| `n8n-nodes-base.executeWorkflowTrigger` | Sub-workflow llamado por otro | Función Python invocable |
+| `n8n-nodes-base.errorTrigger` | Disparo ante un error de otro workflow | Hook de excepción, decorator de error |
+
+Triggers de servicios (patrón `<servicio>Trigger`): se mapean a webhooks o polling en el SDK del servicio (ej.: `slackTrigger` se vuelve un webhook de Slack o polling vía `slack-sdk`).
 
 ---
 
-## 3. Lógica e fluxo
+## 2. HTTP y APIs
 
-| Tipo no JSON | Significado | Python |
+| Tipo en el JSON | Significado | Python |
 |---|---|---|
-| `n8n-nodes-base.if` | Condicional binária | `if/else` |
-| `n8n-nodes-base.switch` | Multi-branch por valor | `match/case` (Python 3.10+) ou `if/elif` |
-| `n8n-nodes-base.merge` | Junção de ramos paralelos | Combinação de listas, `dict.update`, `pandas.concat` |
-| `n8n-nodes-base.splitInBatches` | Processamento em lotes | `itertools.batched` (3.12+) ou loop manual |
-| `n8n-nodes-base.itemLists` | Operações de lista (split, agregação) | List comprehension, `itertools` |
-| `n8n-nodes-base.wait` | Espera entre passos | `time.sleep(s)` ou `await asyncio.sleep(s)` |
-| `n8n-nodes-base.noOp` | Passagem direta | `pass` ou função identidade |
-| `n8n-nodes-base.stopAndError` | Interrompe com erro | `raise Exception(...)` |
-| `n8n-nodes-base.executeWorkflow` | Chama outro workflow | Chamada de função/módulo Python |
+| `n8n-nodes-base.httpRequest` | Llamada HTTP genérica | `httpx` (recomendado, soporta sync y async) o `requests` |
+| `n8n-nodes-base.respondToWebhook` | Respuesta a un webhook recibido | Return de la ruta FastAPI/Flask |
+| `n8n-nodes-base.graphql` | Query GraphQL | `gql` o `httpx` directo |
+| `n8n-nodes-base.webhook` (output) | Confirmación de webhook | Response de la ruta |
 
 ---
 
-## 4. Manipulação de dados
+## 3. Lógica y flujo
 
-| Tipo no JSON | Significado | Python |
+| Tipo en el JSON | Significado | Python |
 |---|---|---|
-| `n8n-nodes-base.set` | Define valores em campos | Atribuição em dict |
-| `n8n-nodes-base.editFields` | Edita estrutura do item | `dict.update`, list comp, dataclasses |
-| `n8n-nodes-base.removeDuplicates` | Remove duplicatas | `set()`, `dict.fromkeys()`, `pandas.drop_duplicates` |
-| `n8n-nodes-base.aggregate` | Agrupamento e agregação | `itertools.groupby` ou `pandas.groupby` |
-| `n8n-nodes-base.dateTime` | Manipulação de datas | `datetime`, `dateutil`, `arrow`, `pendulum` |
-| `n8n-nodes-base.crypto` | Hash, criptografia | `hashlib`, `hmac`, `cryptography` |
+| `n8n-nodes-base.if` | Condicional binaria | `if/else` |
+| `n8n-nodes-base.switch` | Multi-branch por valor | `match/case` (Python 3.10+) o `if/elif` |
+| `n8n-nodes-base.merge` | Unión de ramas paralelas | Combinación de listas, `dict.update`, `pandas.concat` |
+| `n8n-nodes-base.splitInBatches` | Procesamiento por lotes | `itertools.batched` (3.12+) o bucle manual |
+| `n8n-nodes-base.itemLists` | Operaciones de lista (split, agregación) | List comprehension, `itertools` |
+| `n8n-nodes-base.wait` | Espera entre pasos | `time.sleep(s)` o `await asyncio.sleep(s)` |
+| `n8n-nodes-base.noOp` | Paso directo | `pass` o función identidad |
+| `n8n-nodes-base.stopAndError` | Interrumpe con error | `raise Exception(...)` |
+| `n8n-nodes-base.executeWorkflow` | Llama a otro workflow | Llamada a función/módulo Python |
+
+---
+
+## 4. Manipulación de datos
+
+| Tipo en el JSON | Significado | Python |
+|---|---|---|
+| `n8n-nodes-base.set` | Define valores en campos | Asignación en dict |
+| `n8n-nodes-base.editFields` | Edita la estructura del ítem | `dict.update`, list comp, dataclasses |
+| `n8n-nodes-base.removeDuplicates` | Elimina duplicados | `set()`, `dict.fromkeys()`, `pandas.drop_duplicates` |
+| `n8n-nodes-base.aggregate` | Agrupación y agregación | `itertools.groupby` o `pandas.groupby` |
+| `n8n-nodes-base.dateTime` | Manipulación de fechas | `datetime`, `dateutil`, `arrow`, `pendulum` |
+| `n8n-nodes-base.crypto` | Hash, criptografía | `hashlib`, `hmac`, `cryptography` |
 | `n8n-nodes-base.compression` | Zip, gzip | `zipfile`, `gzip`, `tarfile` |
 | `n8n-nodes-base.xml` | Parse/build XML | `xml.etree.ElementTree`, `lxml` |
 | `n8n-nodes-base.html` | Parse HTML | `beautifulsoup4`, `lxml` |
-| `n8n-nodes-base.markdown` | Conversão Markdown | `markdown`, `mistune` |
-| `n8n-nodes-base.spreadsheetFile` | Leitura/escrita XLSX/CSV | `openpyxl`, `pandas`, `csv` |
+| `n8n-nodes-base.markdown` | Conversión Markdown | `markdown`, `mistune` |
+| `n8n-nodes-base.spreadsheetFile` | Lectura/escritura XLSX/CSV | `openpyxl`, `pandas`, `csv` |
 
 ---
 
-## 5. Execução de código
+## 5. Ejecución de código
 
-| Tipo no JSON | Significado | Python |
+| Tipo en el JSON | Significado | Python |
 |---|---|---|
-| `n8n-nodes-base.function` | Código JS arbitrário (legacy) | Função Python pura. Ler `parameters.functionCode` e descrever a lógica |
-| `n8n-nodes-base.functionItem` | JS aplicado por item | List comprehension ou `map()` |
-| `n8n-nodes-base.code` | Código JS ou Python (versão nova) | Função Python pura. Verificar `parameters.language` |
+| `n8n-nodes-base.function` | Código JS arbitrario (legacy) | Función Python pura. Leer `parameters.functionCode` y describir la lógica |
+| `n8n-nodes-base.functionItem` | JS aplicado por ítem | List comprehension o `map()` |
+| `n8n-nodes-base.code` | Código JS o Python (versión nueva) | Función Python pura. Verificar `parameters.language` |
 
-Ao traduzir Function/Code nodes para o `design.md`: descrever a lógica em pseudocódigo, não copiar o JS literal. O Python equivalente deve ser idiomático.
+Al traducir nodos Function/Code para el `design.md`: describe la lógica en pseudocódigo, no copies el JS literal. El Python equivalente debe ser idiomático.
 
 ---
 
-## 6. Bancos de dados
+## 6. Bases de datos
 
-| Tipo no JSON | Significado | Python |
+| Tipo en el JSON | Significado | Python |
 |---|---|---|
-| `n8n-nodes-base.postgres` | Postgres | `psycopg[binary]` (v3) ou `asyncpg` |
-| `n8n-nodes-base.mysql` | MySQL/MariaDB | `pymysql` ou `mysql-connector-python`, `aiomysql` |
-| `n8n-nodes-base.mongoDb` | MongoDB | `pymongo` ou `motor` (async) |
-| `n8n-nodes-base.redis` | Redis | `redis-py` (suporta sync e async) |
+| `n8n-nodes-base.postgres` | Postgres | `psycopg[binary]` (v3) o `asyncpg` |
+| `n8n-nodes-base.mysql` | MySQL/MariaDB | `pymysql` o `mysql-connector-python`, `aiomysql` |
+| `n8n-nodes-base.mongoDb` | MongoDB | `pymongo` o `motor` (async) |
+| `n8n-nodes-base.redis` | Redis | `redis-py` (soporta sync y async) |
 | `n8n-nodes-base.supabase` | Supabase | `supabase-py` |
-| `n8n-nodes-base.microsoftSql` | SQL Server | `pyodbc` ou `pymssql` |
+| `n8n-nodes-base.microsoftSql` | SQL Server | `pyodbc` o `pymssql` |
 | `n8n-nodes-base.snowflake` | Snowflake | `snowflake-connector-python` |
-| `n8n-nodes-base.questDb` | QuestDB | `psycopg` (compatível com PG wire) |
+| `n8n-nodes-base.questDb` | QuestDB | `psycopg` (compatible con PG wire) |
 
-ORMs sugeridos quando o workflow tiver muitas operações relacionais: `SQLAlchemy 2.x` ou `SQLModel`.
+ORMs sugeridos cuando el workflow tenga muchas operaciones relacionales: `SQLAlchemy 2.x` o `SQLModel`.
 
 ---
 
-## 7. Comunicação
+## 7. Comunicación
 
-| Tipo no JSON | Significado | Python |
+| Tipo en el JSON | Significado | Python |
 |---|---|---|
-| `n8n-nodes-base.emailSend` | Envio de email SMTP | `smtplib` + `email`, `yagmail`, `aiosmtplib` |
+| `n8n-nodes-base.emailSend` | Envío de email SMTP | `smtplib` + `email`, `yagmail`, `aiosmtplib` |
 | `n8n-nodes-base.gmail` | Gmail (API) | `google-api-python-client` |
-| `n8n-nodes-base.slack` | Slack (mensagens, canais) | `slack-sdk` |
-| `n8n-nodes-base.discord` | Discord | `discord.py` ou webhook direto via `httpx` |
-| `n8n-nodes-base.telegram` | Telegram Bot | `python-telegram-bot` ou `aiogram` |
-| `n8n-nodes-base.whatsApp` | WhatsApp Business API | `httpx` direto (não há SDK oficial Python maduro) |
-| `n8n-nodes-base.twilio` | SMS/voz Twilio | `twilio` SDK |
-| `n8n-nodes-base.sendGrid` | SendGrid | `sendgrid` SDK |
+| `n8n-nodes-base.slack` | Slack (mensajes, canales) | `slack-sdk` |
+| `n8n-nodes-base.discord` | Discord | `discord.py` o webhook directo vía `httpx` |
+| `n8n-nodes-base.telegram` | Telegram Bot | `python-telegram-bot` o `aiogram` |
+| `n8n-nodes-base.whatsApp` | WhatsApp Business API | `httpx` directo (no hay un SDK oficial de Python maduro) |
+| `n8n-nodes-base.twilio` | SMS/voz Twilio | SDK `twilio` |
+| `n8n-nodes-base.sendGrid` | SendGrid | SDK `sendgrid` |
 | `n8n-nodes-base.mailchimp` | Mailchimp | `mailchimp-marketing` |
 
 ---
 
-## 8. IA e LLM
+## 8. IA y LLM
 
-| Tipo no JSON | Significado | Python |
+| Tipo en el JSON | Significado | Python |
 |---|---|---|
-| `n8n-nodes-base.openAi` ou `@n8n/n8n-nodes-langchain.openAi` | OpenAI (chat, embeddings, imagens) | `openai` SDK |
-| `@n8n/n8n-nodes-langchain.lmChatAnthropic` | Anthropic Claude | `anthropic` SDK |
+| `n8n-nodes-base.openAi` o `@n8n/n8n-nodes-langchain.openAi` | OpenAI (chat, embeddings, imágenes) | SDK `openai` |
+| `@n8n/n8n-nodes-langchain.lmChatAnthropic` | Anthropic Claude | SDK `anthropic` |
 | `@n8n/n8n-nodes-langchain.lmChatGoogleGemini` | Google Gemini | `google-generativeai` |
-| `@n8n/n8n-nodes-langchain.embeddingsOpenAi` | Embeddings | `openai` SDK |
+| `@n8n/n8n-nodes-langchain.embeddingsOpenAi` | Embeddings | SDK `openai` |
 | `@n8n/n8n-nodes-langchain.vectorStorePinecone` | Pinecone | `pinecone-client` |
 | `@n8n/n8n-nodes-langchain.vectorStoreSupabase` | Supabase pgvector | `supabase-py` + `pgvector` |
 | `@n8n/n8n-nodes-langchain.vectorStoreQdrant` | Qdrant | `qdrant-client` |
-| `@n8n/n8n-nodes-langchain.agent` | Agent LangChain | `langchain` ou `langgraph` |
-| `@n8n/n8n-nodes-langchain.chainLlm` | Chain básica | Chamada direta ao SDK do LLM |
+| `@n8n/n8n-nodes-langchain.agent` | Agent LangChain | `langchain` o `langgraph` |
+| `@n8n/n8n-nodes-langchain.chainLlm` | Chain básica | Llamada directa al SDK del LLM |
 | `n8n-nodes-base.huggingFace` | Hugging Face | `transformers`, `huggingface_hub` |
 
-Para projetos novos, considere se o LangChain/LangGraph é necessário ou se uma chamada direta ao SDK do LLM é mais simples.
+Para proyectos nuevos, considera si LangChain/LangGraph es necesario o si una llamada directa al SDK del LLM es más simple.
 
 ---
 
-## 9. Arquivos e armazenamento em nuvem
+## 9. Archivos y almacenamiento en la nube
 
-| Tipo no JSON | Significado | Python |
+| Tipo en el JSON | Significado | Python |
 |---|---|---|
-| `n8n-nodes-base.readBinaryFile` | Leitura de arquivo local | `open(path, 'rb')` |
-| `n8n-nodes-base.writeBinaryFile` | Escrita de arquivo local | `open(path, 'wb')` |
+| `n8n-nodes-base.readBinaryFile` | Lectura de archivo local | `open(path, 'rb')` |
+| `n8n-nodes-base.writeBinaryFile` | Escritura de archivo local | `open(path, 'wb')` |
 | `n8n-nodes-base.s3` | AWS S3 | `boto3` |
 | `n8n-nodes-base.googleDrive` | Google Drive | `google-api-python-client` + `google-auth` |
 | `n8n-nodes-base.googleCloudStorage` | GCS | `google-cloud-storage` |
-| `n8n-nodes-base.dropbox` | Dropbox | `dropbox` SDK |
-| `n8n-nodes-base.ftp` | FTP/SFTP | `ftplib` ou `paramiko` |
-| `n8n-nodes-base.ssh` | SSH | `paramiko` ou `fabric` |
+| `n8n-nodes-base.dropbox` | Dropbox | SDK `dropbox` |
+| `n8n-nodes-base.ftp` | FTP/SFTP | `ftplib` o `paramiko` |
+| `n8n-nodes-base.ssh` | SSH | `paramiko` o `fabric` |
 | `n8n-nodes-base.box` | Box | `boxsdk` |
 
 ---
 
-## 10. Produtividade e SaaS
+## 10. Productividad y SaaS
 
-| Tipo no JSON | Significado | Python |
+| Tipo en el JSON | Significado | Python |
 |---|---|---|
-| `n8n-nodes-base.googleSheets` | Google Sheets | `gspread` ou `google-api-python-client` |
+| `n8n-nodes-base.googleSheets` | Google Sheets | `gspread` o `google-api-python-client` |
 | `n8n-nodes-base.googleCalendar` | Google Calendar | `google-api-python-client` |
 | `n8n-nodes-base.googleDocs` | Google Docs | `google-api-python-client` |
 | `n8n-nodes-base.airtable` | Airtable | `pyairtable` |
 | `n8n-nodes-base.notion` | Notion | `notion-client` |
-| `n8n-nodes-base.trello` | Trello | `py-trello` ou `httpx` direto |
-| `n8n-nodes-base.asana` | Asana | `asana` SDK |
-| `n8n-nodes-base.jira` | Jira | `jira` SDK ou `atlassian-python-api` |
-| `n8n-nodes-base.gitHub` | GitHub | `PyGithub` ou `httpx` direto |
+| `n8n-nodes-base.trello` | Trello | `py-trello` o `httpx` directo |
+| `n8n-nodes-base.asana` | Asana | SDK `asana` |
+| `n8n-nodes-base.jira` | Jira | SDK `jira` o `atlassian-python-api` |
+| `n8n-nodes-base.gitHub` | GitHub | `PyGithub` o `httpx` directo |
 | `n8n-nodes-base.gitLab` | GitLab | `python-gitlab` |
 | `n8n-nodes-base.hubspot` | HubSpot | `hubspot-api-client` |
 | `n8n-nodes-base.salesforce` | Salesforce | `simple-salesforce` |
 | `n8n-nodes-base.shopify` | Shopify | `ShopifyAPI` |
-| `n8n-nodes-base.stripe` | Stripe | `stripe` SDK |
+| `n8n-nodes-base.stripe` | Stripe | SDK `stripe` |
 
 ---
 
-## 11. Credenciais e autenticação
+## 11. Credenciales y autenticación
 
-Mapeamento de tipos de credencial do N8N para padrões Python:
+Mapeo de tipos de credencial de N8N a patrones de Python:
 
-| Tipo de credencial N8N | Significado | Padrão Python |
+| Tipo de credencial N8N | Significado | Patrón Python |
 |---|---|---|
-| `httpHeaderAuth` | Header customizado (geralmente API key) | Variável de ambiente, header em todas as chamadas |
-| `httpBasicAuth` | Basic Auth | Tupla `(user, pass)` em `httpx`, vindas de env vars |
-| `httpQueryAuth` | API key na querystring | Param fixo em todas as chamadas |
-| `oAuth2Api` | OAuth2 (com refresh) | `authlib` ou `requests-oauthlib`, persistir refresh token |
+| `httpHeaderAuth` | Header personalizado (generalmente API key) | Variable de entorno, header en todas las llamadas |
+| `httpBasicAuth` | Basic Auth | Tupla `(user, pass)` en `httpx`, tomadas de variables de entorno |
+| `httpQueryAuth` | API key en el querystring | Param fijo en todas las llamadas |
+| `oAuth2Api` | OAuth2 (con refresh) | `authlib` o `requests-oauthlib`, persistir el refresh token |
 | `oAuth1Api` | OAuth1 | `requests-oauthlib` |
-| `<servico>Api` (ex: `slackApi`, `googleApi`) | Credencial específica do serviço | Seguir SDK oficial do serviço |
+| `<servicio>Api` (ej.: `slackApi`, `googleApi`) | Credencial específica del servicio | Seguir el SDK oficial del servicio |
 
-Recomendação geral: nunca hardcodar. Usar `pydantic-settings` ou `python-dotenv` para ler de `.env`. Para produção, usar secret manager (AWS Secrets Manager, HashiCorp Vault, etc.).
+Recomendación general: nunca hardcodear. Usar `pydantic-settings` o `python-dotenv` para leer desde `.env`. Para producción, usar un secret manager (AWS Secrets Manager, HashiCorp Vault, etc.).
 
 ---
 
-## 12. Padrões arquiteturais sugeridos
+## 12. Patrones arquitectónicos sugeridos
 
-Baseado no trigger principal:
+Según el trigger principal:
 
-| Trigger | Arquitetura Python recomendada |
+| Trigger | Arquitectura Python recomendada |
 |---|---|
-| Webhook | FastAPI (assíncrono, validação com Pydantic) |
-| Schedule/Cron | Script standalone com APScheduler ou systemd timer |
-| Manual | CLI com Typer ou argparse |
-| Email IMAP | Worker daemon com loop de polling |
-| Trigger de SaaS (polling) | Worker assíncrono com asyncio |
-| Multi-trigger | FastAPI com endpoints + APScheduler embutido |
+| Webhook | FastAPI (asíncrono, validación con Pydantic) |
+| Schedule/Cron | Script standalone con APScheduler o systemd timer |
+| Manual | CLI con Typer o argparse |
+| Email IMAP | Worker daemon con bucle de polling |
+| Trigger de SaaS (polling) | Worker asíncrono con asyncio |
+| Multi-trigger | FastAPI con endpoints + APScheduler embebido |
 
-Considerações adicionais:
+Consideraciones adicionales:
 
-- Workflow com muitas chamadas HTTP em paralelo: usar `asyncio` + `httpx.AsyncClient`
-- Workflow com batches longos: usar Celery, RQ ou Dramatiq
-- Workflow com estado entre execuções: persistir em Postgres/Redis (não em memória)
-- Workflow crítico: adicionar observabilidade desde o início (`structlog`, OpenTelemetry)
+- Workflow con muchas llamadas HTTP en paralelo: usar `asyncio` + `httpx.AsyncClient`
+- Workflow con batches largos: usar Celery, RQ o Dramatiq
+- Workflow con estado entre ejecuciones: persistir en Postgres/Redis (no en memoria)
+- Workflow crítico: agregar observabilidad desde el inicio (`structlog`, OpenTelemetry)
 
 ---
 
-## 13. Tratamento de erros e retries
+## 13. Manejo de errores y retries
 
-Comportamentos comuns no N8N e equivalente Python:
+Comportamientos comunes en N8N y su equivalente en Python:
 
-| Comportamento N8N | Python |
+| Comportamiento N8N | Python |
 |---|---|
-| `continueOnFail` no nó | `try/except` que loga e segue |
-| `retryOnFail` com tentativas | `tenacity` (decorator `@retry`) |
-| `errorTrigger` (workflow de erro) | Handler global de exceção, alerta via Slack/email |
-| Timeout em HTTP request | `httpx.Timeout(...)` explícito |
-| Wait between retries | Backoff exponencial via `tenacity` |
+| `continueOnFail` en el nodo | `try/except` que registra y sigue |
+| `retryOnFail` con intentos | `tenacity` (decorator `@retry`) |
+| `errorTrigger` (workflow de error) | Handler global de excepción, alerta vía Slack/email |
+| Timeout en HTTP request | `httpx.Timeout(...)` explícito |
+| Wait entre retries | Backoff exponencial vía `tenacity` |
 
 ---
 
-## 14. Observabilidade
+## 14. Observabilidad
 
-Quando o workflow tem muitos passos ou é crítico, sugerir no `design.md`:
+Cuando el workflow tiene muchos pasos o es crítico, sugerir en el `design.md`:
 
-- Logs estruturados (`structlog` ou `loguru`)
-- Tracing distribuído (`opentelemetry-api` + exporter)
+- Logs estructurados (`structlog` o `loguru`)
+- Tracing distribuido (`opentelemetry-api` + exporter)
 - Métricas (`prometheus-client`)
-- Health check endpoint (FastAPI)
-- Sentry para captura de erros
+- Endpoint de health check (FastAPI)
+- Sentry para la captura de errores
 
 ---
 
-## Notas finais
+## Notas finales
 
-- Este catálogo cobre os nós mais comuns. Se aparecer um tipo desconhecido, registrar como 🟡 AL OJÃMETRO no spec e pedir esclarecimento ao usuário.
-- Versões dos nós (`typeVersion`) podem mudar parâmetros internos. Verificar se a estrutura de `parameters` bate com a versão.
-- Nós comunitários (que começam com `n8n-nodes-<comunidade>`) podem não ter equivalente Python direto. Tratar caso a caso.
+- Este catálogo cubre los nodos más comunes. Si aparece un tipo desconocido, registrarlo como 🟡 AL OJÍMETRO en la spec y pedir una aclaración al usuario.
+- Las versiones de los nodos (`typeVersion`) pueden cambiar parámetros internos. Verificar si la estructura de `parameters` coincide con la versión.
+- Los nodos de la comunidad (que empiezan con `n8n-nodes-<comunidad>`) pueden no tener un equivalente directo en Python. Tratar caso por caso.

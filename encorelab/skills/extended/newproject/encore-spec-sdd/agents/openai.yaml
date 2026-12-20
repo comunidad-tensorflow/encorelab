@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Spec Sdd"
-  short_description: "Agente final do time Code New Project: decompõe um PRD em componentes …"
+  short_description: "Agente final de Code New Project: descompone un PRD en componentes y genera specs SDD con score de calidad"
 policy:
   allow_implicit_invocation: false

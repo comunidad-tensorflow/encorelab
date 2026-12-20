@@ -1,37 +1,39 @@
-Performance is a feature. Identify the actual bottleneck for THIS interface, fix it, then measure. Don't optimize what isn't slow.
+<!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
 
-## Assess Performance Issues
+El rendimiento es una característica. Identifica el cuello de botella real de ESTA interfaz, corrígelo y luego mide. No optimices lo que no es lento.
 
-Understand current performance and identify problems:
+## Evaluar los problemas de rendimiento
 
-1. **Measure current state**:
-   - **Core Web Vitals**: LCP, INP, CLS scores
-   - **Load time**: Time to interactive, first contentful paint
-   - **Bundle size**: JavaScript, CSS, image sizes
-   - **Runtime performance**: Frame rate, memory usage, CPU usage
-   - **Network**: Request count, payload sizes, waterfall
+Comprende el rendimiento actual e identifica los problemas:
 
-2. **Identify bottlenecks**:
-   - What's slow? (Initial load? Interactions? Animations?)
-   - What's causing it? (Large images? Expensive JavaScript? Layout thrashing?)
-   - How bad is it? (Perceivable? Annoying? Blocking?)
-   - Who's affected? (All users? Mobile only? Slow connections?)
+1. **Mide el estado actual**:
+   - **Core Web Vitals**: puntajes de LCP, INP, CLS
+   - **Tiempo de carga**: time to interactive, first contentful paint
+   - **Tamaño del bundle**: tamaños de JavaScript, CSS e imágenes
+   - **Rendimiento en ejecución**: frame rate, uso de memoria, uso de CPU
+   - **Red**: cantidad de requests, tamaños de payload, waterfall
 
-Measure before and after. Optimizing without a measurement spends effort on things that do not matter.
+2. **Identifica los cuellos de botella**:
+   - ¿Qué es lo lento? (¿La carga inicial? ¿Las interacciones? ¿Las animaciones?)
+   - ¿Qué lo causa? (¿Imágenes grandes? ¿JavaScript costoso? ¿Layout thrashing?)
+   - ¿Qué tan grave es? (¿Perceptible? ¿Molesto? ¿Bloqueante?)
+   - ¿A quién afecta? (¿A todos los usuarios? ¿Solo a móvil? ¿A conexiones lentas?)
 
-## Optimization Strategy
+Mide antes y después. Optimizar sin una medición gasta esfuerzo en cosas que no importan.
 
-Create systematic improvement plan:
+## Estrategia de optimización
 
-### Loading Performance
+Crea un plan de mejora sistemático:
 
-**Optimize Images**:
-- Use modern formats (WebP, AVIF)
-- Proper sizing (don't load 3000px image for 300px display)
-- Lazy loading for below-fold images
-- Responsive images (`srcset`, `picture` element)
-- Compress images (80-85% quality is usually imperceptible)
-- Use CDN for faster delivery
+### Rendimiento de carga
+
+**Optimiza las imágenes**:
+- Usa formatos modernos (WebP, AVIF)
+- Dimensionamiento adecuado (no cargues una imagen de 3000px para mostrarla a 300px)
+- Lazy loading para imágenes fuera del primer pliegue
+- Imágenes responsivas (`srcset`, elemento `picture`)
+- Comprime las imágenes (80-85% de calidad suele ser imperceptible)
+- Usa un CDN para una entrega más rápida
 
 ```html
 <img 
@@ -39,220 +41,220 @@ Create systematic improvement plan:
   srcset="hero-400.webp 400w, hero-800.webp 800w, hero-1200.webp 1200w"
   sizes="(max-width: 400px) 400px, (max-width: 800px) 800px, 1200px"
   loading="lazy"
-  alt="Hero image"
+  alt="Imagen hero"
 />
 ```
 
-**Reduce JavaScript Bundle**:
-- Code splitting (route-based, component-based)
-- Tree shaking (remove unused code)
-- Remove unused dependencies
-- Lazy load non-critical code
-- Use dynamic imports for large components
+**Reduce el bundle de JavaScript**:
+- Code splitting (por ruta, por componente)
+- Tree shaking (eliminar el código no usado)
+- Elimina las dependencias no usadas
+- Lazy load del código no crítico
+- Usa imports dinámicos para componentes grandes
 
 ```javascript
-// Lazy load heavy component
+// Lazy load de un componente pesado
 const HeavyChart = lazy(() => import('./HeavyChart'));
 ```
 
-**Optimize CSS**:
-- Remove unused CSS
-- Critical CSS inline, rest async
-- Minimize CSS files
-- Use CSS containment for independent regions
+**Optimiza el CSS**:
+- Elimina el CSS no usado
+- CSS crítico inline, el resto async
+- Minimiza los archivos CSS
+- Usa CSS containment para regiones independientes
 
-**Optimize Fonts**:
-- Use `font-display: swap` or `optional`
-- Subset fonts (only characters you need)
-- Preload critical fonts
-- Use system fonts when appropriate
-- Limit font weights loaded
+**Optimiza las fuentes**:
+- Usa `font-display: swap` u `optional`
+- Haz subsets de las fuentes (solo los caracteres que necesitas)
+- Preload de las fuentes críticas
+- Usa fuentes del sistema cuando corresponda
+- Limita los pesos de fuente cargados
 
 ```css
 @font-face {
   font-family: 'CustomFont';
   src: url('/fonts/custom.woff2') format('woff2');
-  font-display: swap; /* Show fallback immediately */
-  unicode-range: U+0020-007F; /* Basic Latin only */
+  font-display: swap; /* Muestra el fallback de inmediato */
+  unicode-range: U+0020-007F; /* Solo Basic Latin */
 }
 ```
 
-**Optimize Loading Strategy**:
-- Critical resources first (async/defer non-critical)
-- Preload critical assets
-- Prefetch likely next pages
-- Service worker for offline/caching
-- HTTP/2 or HTTP/3 for multiplexing
+**Optimiza la estrategia de carga**:
+- Recursos críticos primero (async/defer para lo no crítico)
+- Preload de los assets críticos
+- Prefetch de las páginas siguientes probables
+- Service worker para offline/caché
+- HTTP/2 o HTTP/3 para multiplexación
 
-### Rendering Performance
+### Rendimiento de renderizado
 
-**Avoid Layout Thrashing**:
+**Evita el layout thrashing**:
 ```javascript
-// ❌ Bad: Alternating reads and writes (causes reflows)
+// ❌ Mal: alternar lecturas y escrituras (provoca reflows)
 elements.forEach(el => {
-  const height = el.offsetHeight; // Read (forces layout)
-  el.style.height = height * 2; // Write
+  const height = el.offsetHeight; // Lectura (fuerza el layout)
+  el.style.height = height * 2; // Escritura
 });
 
-// ✅ Good: Batch reads, then batch writes
-const heights = elements.map(el => el.offsetHeight); // All reads
+// ✅ Bien: agrupar las lecturas, luego agrupar las escrituras
+const heights = elements.map(el => el.offsetHeight); // Todas las lecturas
 elements.forEach((el, i) => {
-  el.style.height = heights[i] * 2; // All writes
+  el.style.height = heights[i] * 2; // Todas las escrituras
 });
 ```
 
-**Optimize Rendering**:
-- Use CSS `contain` property for independent regions
-- Minimize DOM depth (flatter is faster)
-- Reduce DOM size (fewer elements)
-- Use `content-visibility: auto` for long lists
-- Virtual scrolling for very long lists (react-window, TanStack Virtual)
+**Optimiza el renderizado**:
+- Usa la propiedad CSS `contain` para regiones independientes
+- Minimiza la profundidad del DOM (más plano es más rápido)
+- Reduce el tamaño del DOM (menos elementos)
+- Usa `content-visibility: auto` para listas largas
+- Virtual scrolling para listas muy largas (react-window, TanStack Virtual)
 
-**Reduce Paint & Composite**:
-- Use `transform` and `opacity` for reliable movement, but allow blur, filters, masks, clip paths, shadows, and color shifts when they create meaningful polish
-- Avoid casual animation of layout-driving properties (`width`, `height`, `top`, `left`, margins)
-- Use `will-change` sparingly for known expensive operations
-- Bound expensive paint areas for blur/filter/shadow effects (smaller and isolated is faster)
+**Reduce el paint y el composite**:
+- Usa `transform` y `opacity` para un movimiento fiable, pero permite blur, filtros, máscaras, clip paths, sombras y cambios de color cuando generen un acabado significativo
+- Evita animar de forma casual propiedades que gobiernan el layout (`width`, `height`, `top`, `left`, márgenes)
+- Usa `will-change` con moderación, para operaciones costosas conocidas
+- Acota las áreas de paint costosas para los efectos de blur/filter/shadow (más pequeñas y aisladas es más rápido)
 
-### Animation Performance
+### Rendimiento de animación
 
-**GPU Acceleration**:
+**Aceleración por GPU**:
 ```css
-/* ✅ GPU-accelerated (fast) */
+/* ✅ Acelerado por GPU (rápido) */
 .animated {
   transform: translateX(100px);
   opacity: 0.5;
 }
 
-/* ❌ CPU-bound (slow) */
+/* ❌ Limitado por CPU (lento) */
 .animated {
   left: 100px;
   width: 300px;
 }
 ```
 
-**Smooth 60fps**:
-- Target 16ms per frame (60fps)
-- Use `requestAnimationFrame` for JS animations
-- Debounce/throttle scroll handlers
-- Use CSS animations when possible
-- Avoid long-running JavaScript during animations
+**60fps fluidos**:
+- Apunta a 16 ms por frame (60fps)
+- Usa `requestAnimationFrame` para las animaciones en JS
+- Debounce/throttle de los handlers de scroll
+- Usa animaciones CSS cuando sea posible
+- Evita JavaScript de larga ejecución durante las animaciones
 
 **Intersection Observer**:
 ```javascript
-// Efficiently detect when elements enter viewport
+// Detecta de forma eficiente cuándo los elementos entran al viewport
 const observer = new IntersectionObserver((entries) => {
   entries.forEach(entry => {
     if (entry.isIntersecting) {
-      // Element is visible, lazy load or animate
+      // El elemento es visible, hacer lazy load o animar
     }
   });
 });
 ```
 
-### React/Framework Optimization
+### Optimización para React/frameworks
 
-**React-specific**:
-- Use `memo()` for expensive components
-- `useMemo()` and `useCallback()` for expensive computations
-- Virtualize long lists
-- Code split routes
-- Avoid inline function creation in render
-- Use React DevTools Profiler
+**Específico de React**:
+- Usa `memo()` para componentes costosos
+- `useMemo()` y `useCallback()` para cómputos costosos
+- Virtualiza las listas largas
+- Code split de las rutas
+- Evita crear funciones inline en el render
+- Usa el Profiler de React DevTools
 
-**Framework-agnostic**:
-- Minimize re-renders
-- Debounce expensive operations
-- Memoize computed values
-- Lazy load routes and components
+**Agnóstico de framework**:
+- Minimiza los re-renders
+- Debounce de las operaciones costosas
+- Memoiza los valores calculados
+- Lazy load de rutas y componentes
 
-### Network Optimization
+### Optimización de red
 
-**Reduce Requests**:
-- Combine small files
-- Use SVG sprites for icons
-- Inline small critical assets
-- Remove unused third-party scripts
+**Reduce los requests**:
+- Combina archivos pequeños
+- Usa sprites SVG para los íconos
+- Inline de los assets críticos pequeños
+- Elimina los scripts de terceros no usados
 
-**Optimize APIs**:
-- Use pagination (don't load everything)
-- GraphQL to request only needed fields
-- Response compression (gzip, brotli)
-- HTTP caching headers
-- CDN for static assets
+**Optimiza las APIs**:
+- Usa paginación (no cargues todo)
+- GraphQL para pedir solo los campos necesarios
+- Compresión de respuestas (gzip, brotli)
+- Headers de caché HTTP
+- CDN para los assets estáticos
 
-**Optimize for Slow Connections**:
-- Adaptive loading based on connection (navigator.connection)
-- Optimistic UI updates
-- Request prioritization
-- Progressive enhancement
+**Optimiza para conexiones lentas**:
+- Carga adaptativa según la conexión (navigator.connection)
+- Actualizaciones optimistas de la UI
+- Priorización de requests
+- Mejora progresiva
 
-## Core Web Vitals Optimization
+## Optimización de Core Web Vitals
 
 ### Largest Contentful Paint (LCP < 2.5s)
-- Optimize hero images
-- Inline critical CSS
-- Preload key resources
-- Use CDN
-- Server-side rendering
+- Optimiza las imágenes hero
+- CSS crítico inline
+- Preload de los recursos clave
+- Usa un CDN
+- Renderizado en el servidor
 
 ### Interaction to Next Paint (INP < 200ms)
-- Break up long tasks
-- Defer non-critical JavaScript
-- Use web workers for heavy computation
-- Reduce JavaScript execution time
+- Divide las tareas largas
+- Difiere el JavaScript no crítico
+- Usa web workers para el cómputo pesado
+- Reduce el tiempo de ejecución de JavaScript
 
 ### Cumulative Layout Shift (CLS < 0.1)
-- Set dimensions on images and videos
-- Don't inject content above existing content
-- Use `aspect-ratio` CSS property
-- Reserve space for ads/embeds
-- Avoid animations that cause layout shifts
+- Define las dimensiones de imágenes y videos
+- No inyectes contenido por encima del contenido existente
+- Usa la propiedad CSS `aspect-ratio`
+- Reserva espacio para anuncios/embeds
+- Evita las animaciones que provocan layout shifts
 
 ```css
-/* Reserve space for image */
+/* Reserva espacio para la imagen */
 .image-container {
   aspect-ratio: 16 / 9;
 }
 ```
 
-## Performance Monitoring
+## Monitoreo del rendimiento
 
-**Tools to use**:
-- Chrome DevTools (Lighthouse, Performance panel)
+**Herramientas a usar**:
+- Chrome DevTools (Lighthouse, panel Performance)
 - WebPageTest
 - Core Web Vitals (Chrome UX Report)
-- Bundle analyzers (webpack-bundle-analyzer)
-- Performance monitoring (Sentry, DataDog, New Relic)
+- Analizadores de bundle (webpack-bundle-analyzer)
+- Monitoreo de rendimiento (Sentry, DataDog, New Relic)
 
-**Key metrics**:
-- LCP, INP, CLS (Core Web Vitals; INP replaced FID in March 2024)
+**Métricas clave**:
+- LCP, INP, CLS (Core Web Vitals; INP reemplazó a FID en marzo de 2024)
 - Time to Interactive (TTI)
 - First Contentful Paint (FCP)
 - Total Blocking Time (TBT)
-- Bundle size
-- Request count
+- Tamaño del bundle
+- Cantidad de requests
 
-Measure on real devices with real network conditions. Desktop Chrome on a fast connection isn't representative.
+Mide en dispositivos reales con condiciones de red reales. Chrome de escritorio con una conexión rápida no es representativo.
 
-**Avoid**:
-- Optimize without measuring (premature optimization)
-- Sacrifice accessibility for performance
-- Break functionality while optimizing
-- Use `will-change` everywhere (creates new layers, uses memory)
-- Lazy load above-fold content
-- Optimize micro-optimizations while ignoring major issues (optimize the biggest bottleneck first)
-- Forget about mobile performance (often slower devices, slower connections)
+**Evita**:
+- Optimizar sin medir (optimización prematura)
+- Sacrificar la accesibilidad por el rendimiento
+- Romper la funcionalidad mientras se optimiza
+- Usar `will-change` en todas partes (crea capas nuevas, consume memoria)
+- Hacer lazy load del contenido del primer pliegue
+- Hacer micro-optimizaciones mientras se ignoran los problemas mayores (optimiza primero el mayor cuello de botella)
+- Olvidar el rendimiento en móvil (dispositivos más lentos, conexiones más lentas)
 
-## Verify Improvements
+## Verificar las mejoras
 
-Test that optimizations worked:
+Prueba que las optimizaciones funcionaron:
 
-- **Before/after metrics**: Compare Lighthouse scores
-- **Real user monitoring**: Track improvements for real users
-- **Different devices**: Test on low-end Android, not just flagship iPhone
-- **Slow connections**: Throttle to 3G, test experience
-- **No regressions**: Ensure functionality still works
-- **User perception**: Does it *feel* faster?
+- **Métricas antes/después**: compara los puntajes de Lighthouse
+- **Real user monitoring**: sigue las mejoras para usuarios reales
+- **Distintos dispositivos**: prueba en Android de gama baja, no solo en un iPhone insignia
+- **Conexiones lentas**: limita a 3G y prueba la experiencia
+- **Sin regresiones**: asegura que la funcionalidad siga funcionando
+- **Percepción del usuario**: ¿*se siente* más rápido?
 
-When the user-facing numbers move, hand off to `/impeccable polish` for the final pass.
+Cuando los números visibles para el usuario mejoren, pasa a `/impeccable polish` para la pasada final.

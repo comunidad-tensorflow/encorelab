@@ -1,30 +1,30 @@
 # Dependency Graph 3D
 
-Grafo orientado de dependências entre módulos visualizado em 3D, com simulação de forças (atração entre nós conectados, repulsão entre não conectados) que distribui o grafo no espaço de forma orgânica.
+Grafo dirigido de dependencias entre módulos visualizado en 3D, con simulación de fuerzas (atracción entre nodos conectados, repulsión entre no conectados) que distribuye el grafo en el espacio de forma orgánica.
 
-## Mapeamento
+## Mapeo
 
-| Atributo do código | Atributo visual do nó |
+| Atributo del código | Atributo visual del nodo |
 |---|---|
-| Módulo | Esfera ou ícone |
-| Tamanho (LOC ou número de dependentes) | Raio da esfera |
-| Tipo do módulo | Cor |
-| Pasta | Cor secundária ou cluster próximo |
-| Aresta = `imports/requires` | Linha curva orientada (com seta) |
-| Peso da aresta (frequência de uso) | Espessura da linha |
+| Módulo | Esfera o ícono |
+| Tamaño (LOC o número de dependientes) | Radio de la esfera |
+| Tipo de módulo | Color |
+| Carpeta | Color secundario o clúster cercano |
+| Arista = `imports/requires` | Línea curva dirigida (con flecha) |
+| Peso de la arista (frecuencia de uso) | Grosor de la línea |
 
-## Quando usar
+## Cuándo usarlo
 
-- Detectar **acoplamento alto** (nós muito conectados ficam no centro do cluster).
-- Identificar **módulos centrais** (alto fan-in) e **módulos isolados**.
-- Visualizar **ciclos de dependência** (loops visíveis na simulação).
-- Comparar coesão entre pastas (módulos da mesma pasta deveriam estar próximos).
+- Detectar **acoplamiento alto** (los nodos muy conectados quedan en el centro del clúster).
+- Identificar **módulos centrales** (alto fan-in) y **módulos aislados**.
+- Visualizar **ciclos de dependencia** (bucles visibles en la simulación).
+- Comparar la cohesión entre carpetas (los módulos de la misma carpeta deberían estar cerca).
 
-**Quando evitar**: projetos com mais de ~300 módulos, onde o grafo vira hairball ilegível. Use Code City ou agrupe por pasta.
+**Cuándo evitarlo**: proyectos con más de ~300 módulos, donde el grafo se vuelve un hairball ilegible. Usa Code City o agrupa por carpeta.
 
-## Algoritmo de layout: força em 3D
+## Algoritmo de layout: fuerza en 3D
 
-Simulação tipo D3-force adaptada para 3 dimensões. Roda em loop até estabilizar, depois congela.
+Simulación tipo D3-force adaptada a 3 dimensiones. Corre en bucle hasta estabilizarse y luego se congela.
 
 ```javascript
 const nodes = deps.nodes.map((n) => ({
@@ -51,7 +51,7 @@ const DAMPING = 0.85;
 function simulationStep() {
     nodes.forEach((n) => { n.fx = 0; n.fy = 0; n.fz = 0; });
 
-    // Repulsão entre todos os pares
+    // Repulsión entre todos los pares
     for (let i = 0; i < nodes.length; i++) {
         for (let j = i + 1; j < nodes.length; j++) {
             const a = nodes[i], b = nodes[j];
@@ -67,7 +67,7 @@ function simulationStep() {
         }
     }
 
-    // Atração ao longo das arestas
+    // Atracción a lo largo de las aristas
     edges.forEach((e) => {
         const dx = e.target.x - e.source.x;
         const dy = e.target.y - e.source.y;
@@ -77,7 +77,7 @@ function simulationStep() {
         e.target.fx -= dx * f; e.target.fy -= dy * f; e.target.fz -= dz * f;
     });
 
-    // Gravidade para o centro
+    // Gravedad hacia el centro
     nodes.forEach((n) => {
         n.fx -= n.x * CENTER_GRAVITY;
         n.fy -= n.y * CENTER_GRAVITY;
@@ -96,11 +96,11 @@ function simulationStep() {
 }
 ```
 
-Para grafos grandes (>200 nós), substituir repulsão O(n²) por **octree (Barnes-Hut)** para reduzir a O(n log n).
+Para grafos grandes (>200 nodos), sustituye la repulsión O(n²) por un **octree (Barnes-Hut)** para reducirla a O(n log n).
 
-## Renderização dos nós
+## Renderizado de los nodos
 
-Usar `InstancedMesh` de esferas para até 1.000 nós; acima disso, billboard com sprites.
+Usa `InstancedMesh` de esferas hasta 1.000 nodos; por encima de eso, billboard con sprites.
 
 ```javascript
 const sphereGeo = new THREE.SphereGeometry(1, 16, 16);
@@ -126,9 +126,9 @@ function updateNodes() {
 }
 ```
 
-## Renderização das arestas
+## Renderizado de las aristas
 
-Linhas curvas em 3D usando `BufferGeometry` com `LineSegments` ou `TubeGeometry` para arestas com volume.
+Líneas curvas en 3D usando `BufferGeometry` con `LineSegments` o `TubeGeometry` para aristas con volumen.
 
 ```javascript
 const edgePositions = new Float32Array(edges.length * 6);
@@ -151,13 +151,13 @@ function updateEdges() {
 }
 ```
 
-Para arestas orientadas com seta visível, usar `ArrowHelper` ou pequenos cones próximos ao target.
+Para aristas dirigidas con flecha visible, usa `ArrowHelper` o pequeños conos cerca del target.
 
-## Loop de simulação + renderização
+## Loop de simulación + renderizado
 
 ```javascript
 let frame = 0;
-const MAX_SIM_FRAMES = 400; // estabiliza após ~7s em 60fps
+const MAX_SIM_FRAMES = 400; // se estabiliza tras ~7 s a 60 fps
 function tick() {
     if (frame < MAX_SIM_FRAMES) {
         simulationStep();
@@ -171,11 +171,11 @@ function tick() {
 }
 ```
 
-Depois de estabilizar, manter renderização mas pausar simulação para economizar CPU.
+Después de estabilizarse, mantén el renderizado pero pausa la simulación para ahorrar CPU.
 
-## Detecção de ciclos
+## Detección de ciclos
 
-Rodar Tarjan ou Kosaraju antes de renderizar; nós que pertencem a ciclos recebem cor especial (laranja) e suas arestas viram vermelhas.
+Ejecuta Tarjan o Kosaraju antes de renderizar; los nodos que pertenecen a ciclos reciben un color especial (naranja) y sus aristas se vuelven rojas.
 
 ```javascript
 const cycles = findStronglyConnectedComponents(nodes, edges).filter((c) => c.length > 1);
@@ -191,15 +191,15 @@ edges.forEach((e) => {
 <aside id="sidebar">
     <h3>Dependency Graph 3D</h3>
 
-    <label>Repulsão
+    <label>Repulsión
         <input type="range" min="100" max="2000" value="800" data-param="repulsion">
     </label>
 
-    <label>Atração
+    <label>Atracción
         <input type="range" min="0.01" max="0.2" step="0.01" value="0.04" data-param="attraction">
     </label>
 
-    <label>Filtrar por pasta
+    <label>Filtrar por carpeta
         <select data-param="folderFilter">
             <option value="all">Todas</option>
         </select>
@@ -210,31 +210,31 @@ edges.forEach((e) => {
     </label>
 
     <label>
-        <input type="checkbox" data-param="showLabels"> Labels visíveis
+        <input type="checkbox" data-param="showLabels"> Labels visibles
     </label>
 
-    <button id="reset">Reset</button>
-    <button id="freeze">Congelar simulação</button>
+    <button id="reset">Restablecer</button>
+    <button id="freeze">Congelar simulación</button>
     <button id="export-png">Exportar PNG</button>
 </aside>
 ```
 
-Mudanças nos sliders reativam a simulação por mais 100 frames antes de congelar novamente.
+Los cambios en los sliders reactivan la simulación por 100 frames más antes de congelarla de nuevo.
 
-## Interação
+## Interacción
 
-- **Hover em nó**: tooltip com nome, número de dependentes (fan-in), dependências (fan-out).
-- **Clique em nó**: destaca o nó e suas arestas conectadas, desfoca os demais (opacity reduzida).
-- **Duplo clique em nó**: foca câmera no nó.
+- **Hover sobre un nodo**: tooltip con nombre, número de dependientes (fan-in), dependencias (fan-out).
+- **Clic sobre un nodo**: destaca el nodo y sus aristas conectadas, desenfoca los demás (opacity reducida).
+- **Doble clic sobre un nodo**: enfoca la cámara en el nodo.
 - **Scroll**: zoom.
 
-## Performance
+## Rendimiento
 
-| Nós | Estratégia |
+| Nodos | Estrategia |
 |---|---|
-| < 50 | Esferas individuais com `add()` |
-| 50 a 500 | InstancedMesh + repulsão O(n²) |
-| 500 a 2.000 | InstancedMesh + Barnes-Hut octree |
-| > 2.000 | Agrupar por pasta antes (cada cluster = um meta-nó) |
+| < 50 | Esferas individuales con `add()` |
+| 50 a 500 | InstancedMesh + repulsión O(n²) |
+| 500 a 2.000 | InstancedMesh + octree Barnes-Hut |
+| > 2.000 | Agrupar por carpeta antes (cada clúster = un meta-nodo) |
 
-Arestas: até **10.000** com LineSegments. Acima disso, simplificar (mostrar só as top N por peso) ou usar gradient de cor em vez de duplicar geometria.
+Aristas: hasta **10.000** con LineSegments. Por encima de eso, simplifica (muestra solo las top N por peso) o usa un gradiente de color en vez de duplicar geometría.

@@ -1,6 +1,6 @@
 ---
 name: encore-image-prompt-json
-description: "Cria prompts JSON estruturados para geração de imagens com estética luxuosa e cinematográfica (foto de produto, comida, cosmético, joia, moda)."
+description: "Crea prompts JSON estructurados para la generación de imágenes con estética lujosa y cinematográfica (foto de producto, comida, cosmético, joyería, moda)."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
@@ -42,158 +42,158 @@ encorelab:
 ---
 # Image Prompt Builder
 
-Skill para construir prompts JSON estruturados para geração de imagens de produtos com
-estética cinematográfica e luxuosa — otimizada para **Nano Banana 2 (Gemini 3.1 Flash Image)**
-via **Google Antigravity**, com suporte a todos os parâmetros nativos do modelo.
+Skill para construir prompts JSON estructurados para la generación de imágenes de productos con
+estética cinematográfica y lujosa, optimizada para **Nano Banana 2 (Gemini 3.1 Flash Image)**
+vía **Google Antigravity**, con soporte para todos los parámetros nativos del modelo.
 
 ---
 
-## Fluxo obrigatório
+## Flujo obligatorio
 
-Ao ser ativada, esta skill deve **SEMPRE** seguir estas etapas em ordem:
+Al activarse, esta skill debe **SIEMPRE** seguir estas etapas en orden:
 
-1. **Entrevista guiada** — Coletar informações do usuário por blocos
-2. **Confirmação** — Mostrar resumo e pedir aprovação
-3. **Geração do JSON** — Montar o prompt estruturado final
-
----
-
-## ETAPA 1 — Entrevista guiada por blocos
-
-Colete as informações em **3 rodadas de perguntas**, nunca tudo de uma vez.
+1. **Entrevista guiada**: recopilar información del usuario por bloques
+2. **Confirmación**: mostrar un resumen y pedir aprobación
+3. **Generación del JSON**: armar el prompt estructurado final
 
 ---
 
-### Rodada 1 — Produto e Cena
+## ETAPA 1: Entrevista guiada por bloques
 
-Pergunte ao usuário:
-
-> "Vamos montar seu prompt de imagem! Preciso entender o produto primeiro. Me conta:"
-
-1. **Tipo de produto**: O que é o produto? (ex: bolo de chocolate, frasco de perfume, tênis, shake, joia...)
-2. **Nome da marca**: Tem marca visível? Se sim, qual é o nome?
-3. **Aparência do produto**: Descreva a cor, textura, acabamento, forma. Quanto mais detalhe, melhor.
-4. **Elementos extras**: Tem acompanhamentos? (frutas, gelo, flores, folhas, reflexos...)
-5. **Tipo de cena**: Qual é o clima geral da imagem?
-   - Opções sugeridas: luxuoso e cinematográfico / clean e minimalista / dramático e contrastado / quente e aconchegante / futurista e tecnológico
+Recopila la información en **3 rondas de preguntas**, nunca todo de una vez.
 
 ---
 
-### Rodada 2 — Composição e Ação
+### Ronda 1: Producto y Escena
 
-> "Ótimo! Agora me conta sobre o visual dinâmico da imagem:"
+Pregúntale al usuario:
 
-6. **Ação principal**: O produto está estático ou tem movimento? (ex: líquido explodindo, partículas suspensas, fumaça, splash, corte revelando interior...)
-7. **Elementos suspensos no ar**: Quais elementos voam ao redor do produto? (ex: gotas, pó, fragmentos, folhas, cristais, bolhas...)
-8. **Superfície de apoio**: Onde o produto está? (ex: mármore branco polido, pedra preta fosca, madeira rústica, vidro transparente, superfície abstrata...)
-9. **Ângulo da câmera**: Como a câmera filma o produto?
-   - Opções: ângulo baixo (dominância) / nível dos olhos / levemente acima / macro extremo / ângulo 3/4
+> "¡Vamos a armar tu prompt de imagen! Primero necesito entender el producto. Cuéntame:"
 
----
-
-### Rodada 3 — Iluminação, Cores e Especificações Técnicas
-
-> "Quase lá! Agora a parte visual e técnica:"
-
-10. **Estilo de iluminação**: Como você quer a luz?
-    - Opções: estúdio clean e brilhante / dramático com sombras / luz natural suave / luz de produto de luxo com rim light / luz néon colorida
-
-11. **Paleta de cores do fundo**: Qual cor/gradiente domina o fundo? (ex: preto carvão com bokeh âmbar, gradiente rosa para champanhe, azul escuro para branco...)
-
-12. **Cores de destaque (accents)**: Quais cores surgem nos elementos ao redor? (ex: dourado, prata, vermelho vivo, tons pastéis...)
-
-13. **Resolução**: Qual nível de qualidade você precisa?
-    - `512px` — iteração rápida / testes
-    - `1K` — redes sociais e uso digital
-    - `2K` — conteúdo profissional
-    - `4K` — produção máxima / impressão
-
-14. **Aspect Ratio**: Qual proporção da imagem? (padrão: `16:9`)
-    - `16:9` — widescreen (padrão) ✅
-    - `1:1` — quadrado (Instagram feed)
-    - `9:16` — vertical (Stories, Reels, TikTok)
-    - `4:3` — clássico
-    - `3:4` — retrato
-    - `4:1` / `1:4` — banner horizontal / vertical
-    - `8:1` / `1:8` — super banner
-
-15. **Estilo de renderização**: Fotorrealista ultra-detalhado / ilustração / 3D render / foto analógica / outro?
-
-16. **Algo mais?**: Algum detalhe especial que você quer garantir na imagem?
+1. **Tipo de producto**: ¿Qué es el producto? (ej: pastel de chocolate, frasco de perfume, zapatilla, shake, joya...)
+2. **Nombre de la marca**: ¿Tiene marca visible? Si es así, ¿cuál es el nombre?
+3. **Apariencia del producto**: Describe el color, la textura, el acabado, la forma. Cuanto más detalle, mejor.
+4. **Elementos extra**: ¿Tiene acompañamientos? (frutas, hielo, flores, hojas, reflejos...)
+5. **Tipo de escena**: ¿Cuál es el clima general de la imagen?
+   - Opciones sugeridas: lujoso y cinematográfico / limpio y minimalista / dramático y contrastado / cálido y acogedor / futurista y tecnológico
 
 ---
 
-## ETAPA 2 — Confirmação
+### Ronda 2: Composición y Acción
 
-Após coletar todas as respostas, mostre um **resumo em tópicos** para o usuário confirmar:
+> "¡Genial! Ahora cuéntame sobre el aspecto dinámico de la imagen:"
+
+6. **Acción principal**: ¿El producto está estático o tiene movimiento? (ej: líquido explotando, partículas suspendidas, humo, splash, corte que revela el interior...)
+7. **Elementos suspendidos en el aire**: ¿Qué elementos vuelan alrededor del producto? (ej: gotas, polvo, fragmentos, hojas, cristales, burbujas...)
+8. **Superficie de apoyo**: ¿Dónde está el producto? (ej: mármol blanco pulido, piedra negra mate, madera rústica, vidrio transparente, superficie abstracta...)
+9. **Ángulo de la cámara**: ¿Cómo filma la cámara el producto?
+   - Opciones: ángulo bajo (dominancia) / a nivel de los ojos / ligeramente desde arriba / macro extremo / ángulo 3/4
+
+---
+
+### Ronda 3: Iluminación, Colores y Especificaciones Técnicas
+
+> "¡Casi listo! Ahora la parte visual y técnica:"
+
+10. **Estilo de iluminación**: ¿Cómo quieres la luz?
+    - Opciones: estudio limpio y brillante / dramático con sombras / luz natural suave / luz de producto de lujo con rim light / luz neón de colores
+
+11. **Paleta de colores del fondo**: ¿Qué color/gradiente domina el fondo? (ej: negro carbón con bokeh ámbar, gradiente de rosa a champán, azul oscuro a blanco...)
+
+12. **Colores de acento (accents)**: ¿Qué colores aparecen en los elementos alrededor? (ej: dorado, plateado, rojo vivo, tonos pastel...)
+
+13. **Resolución**: ¿Qué nivel de calidad necesitas?
+    - `512px`: iteración rápida / pruebas
+    - `1K`: redes sociales y uso digital
+    - `2K`: contenido profesional
+    - `4K`: producción máxima / impresión
+
+14. **Aspect Ratio**: ¿Qué proporción de imagen? (por defecto: `16:9`)
+    - `16:9`: widescreen (por defecto) ✅
+    - `1:1`: cuadrado (feed de Instagram)
+    - `9:16`: vertical (Stories, Reels, TikTok)
+    - `4:3`: clásico
+    - `3:4`: retrato
+    - `4:1` / `1:4`: banner horizontal / vertical
+    - `8:1` / `1:8`: super banner
+
+15. **Estilo de renderizado**: Fotorrealista ultradetallado / ilustración / render 3D / foto analógica / ¿otro?
+
+16. **¿Algo más?**: ¿Algún detalle especial que quieras garantizar en la imagen?
+
+---
+
+## ETAPA 2: Confirmación
+
+Después de recopilar todas las respuestas, muestra un **resumen en viñetas** para que el usuario lo confirme:
 
 ```
-📋 RESUMO DO PROMPT:
-- Produto: [tipo] — [marca]
-- Aparência: [descrição]
-- Cena: [tipo]
-- Ação: [descrição]
-- Elementos suspensos: [lista]
-- Superfície: [descrição]
-- Ângulo: [ângulo]
-- Iluminação: [estilo]
-- Fundo: [cores]
-- Accents: [cores]
-- Resolução: [ex: 2K]
-- Aspect Ratio: [ex: 1:1]
-- Renderização: [ex: ultra-photorealistic]
+📋 RESUMEN DEL PROMPT:
+- Producto: [tipo] — [marca]
+- Apariencia: [descripción]
+- Escena: [tipo]
+- Acción: [descripción]
+- Elementos suspendidos: [lista]
+- Superficie: [descripción]
+- Ángulo: [ángulo]
+- Iluminación: [estilo]
+- Fondo: [colores]
+- Accents: [colores]
+- Resolución: [ej: 2K]
+- Aspect Ratio: [ej: 1:1]
+- Renderizado: [ej: ultra-photorealistic]
 
-Está correto? Posso montar o prompt JSON agora?
+¿Es correcto? ¿Puedo armar el prompt JSON ahora?
 ```
 
-Só avance para a Etapa 3 após confirmação do usuário.
+Avanza a la Etapa 3 solo después de la confirmación del usuario.
 
 ---
 
-## ETAPA 3 — Geração do JSON
+## ETAPA 3: Generación del JSON
 
-Com as respostas confirmadas, monte o prompt seguindo **exatamente** este schema:
+Con las respuestas confirmadas, arma el prompt siguiendo **exactamente** este schema:
 
 ```json
 {
   "master_prompt": {
-    "scene_type": "[velocidade/estilo] [nicho] photography",
+    "scene_type": "[velocidad/estilo] [nicho] photography",
     "product": {
-      "type": "[descrição rica e adjetivada do produto]",
-      "brand_name": "[nome da marca ou 'no visible branding']",
-      "appearance": "[cor, textura, forma, acabamento detalhados]",
+      "type": "[descripción rica y adjetivada del producto]",
+      "brand_name": "[nombre de la marca o 'no visible branding']",
+      "appearance": "[color, textura, forma, acabado detallados]",
       "accompaniments": [
-        "[elemento 1 com descrição sensorial]",
-        "[elemento 2 com descrição sensorial]"
+        "[elemento 1 con descripción sensorial]",
+        "[elemento 2 con descripción sensorial]"
       ]
     },
     "composition": {
-      "action": "[ação dramática central capturada em movimento]",
+      "action": "[acción dramática central capturada en movimiento]",
       "surrounding_elements": [
-        "[elemento suspenso 1 com detalhe de movimento]",
-        "[elemento suspenso 2 com detalhe de movimento]",
-        "[elemento suspenso 3 com detalhe de movimento]"
+        "[elemento suspendido 1 con detalle de movimiento]",
+        "[elemento suspendido 2 con detalle de movimiento]",
+        "[elemento suspendido 3 con detalle de movimiento]"
       ],
-      "placement": "[posicionamento hero centralizado na superfície especificada]"
+      "placement": "[posicionamiento hero centrado en la superficie especificada]"
     },
     "lighting": {
-      "style": "[estilo de iluminação completo]",
+      "style": "[estilo de iluminación completo]",
       "effects": [
-        "[efeito de rim light]",
-        "[efeito de key light]",
-        "[efeito de backlight ou top light]",
-        "[efeito extra se necessário]"
+        "[efecto de rim light]",
+        "[efecto de key light]",
+        "[efecto de backlight o top light]",
+        "[efecto extra si es necesario]"
       ]
     },
     "color_palette": {
-      "background": "[gradiente/bokeh do fundo com descrição de transição]",
-      "accents": "[lista de cores de destaque separadas por vírgula]"
+      "background": "[gradiente/bokeh del fondo con descripción de la transición]",
+      "accents": "[lista de colores de acento separados por coma]"
     },
     "technical_specs": {
-      "camera": "[tipo de lente], [ângulo escolhido]",
-      "shutter": "[tipo de captura — freeze-motion, long exposure, etc.]",
-      "depth_of_field": "[foco principal], [descrição do blur]",
-      "rendering_style": "[fotorrealista / ilustração / 3D render / foto analógica / etc.]"
+      "camera": "[tipo de lente], [ángulo elegido]",
+      "shutter": "[tipo de captura: freeze-motion, long exposure, etc.]",
+      "depth_of_field": "[foco principal], [descripción del blur]",
+      "rendering_style": "[fotorrealista / ilustración / 3D render / foto analógica / etc.]"
     },
     "output_specs": {
       "resolution": "[512px | 1K | 2K | 4K]",
@@ -207,32 +207,32 @@ Com as respostas confirmadas, monte o prompt seguindo **exatamente** este schema
 
 ---
 
-## Regras de qualidade do JSON
+## Reglas de calidad del JSON
 
-- **Adjetivos de luxo e premium** são obrigatórios em todo campo descritivo
-- **Movimento congelado** deve sempre estar presente em `action` e `surrounding_elements`
-- **Superfícies reflexivas** devem ser mencionadas em `placement`
-- O produto é sempre o **herói centralizado** da cena
-- `surrounding_elements` deve ter **mínimo 3, máximo 6 itens**
-- `lighting.effects` deve ter **sempre 3 ou 4 efeitos** (rim, key, back/top + extra opcional)
-- `scene_type` deve seguir o padrão: `"[adjetivo de velocidade/estilo] [nicho] photography"`
-- `output_specs.resolution` deve usar os valores nativos do Nano Banana 2: `512px`, `1K`, `2K` ou `4K`
-- `output_specs.aspect_ratio` deve usar os valores nativos suportados pelo modelo
-- `output_specs.model` deve sempre ser `"nano-banana-2"`
-- `output_specs.synthid_watermark` deve sempre ser `true` (padrão obrigatório do Google)
-
----
-
-## Após gerar o JSON
-
-Apresente o JSON formatado em bloco de código e adicione:
-
-> 💡 **Dica de uso no Antigravity:** Cole este JSON diretamente no campo de prompt do Nano Banana 2 no Google Antigravity. Os campos `output_specs` são interpretados nativamente pelo modelo — não é necessário nenhum prefixo adicional.
-
-Pergunte se o usuário quer ajustar algum campo, trocar o aspect ratio ou gerar variações.
+- Los **adjetivos de lujo y premium** son obligatorios en todo campo descriptivo
+- El **movimiento congelado** debe estar siempre presente en `action` y `surrounding_elements`
+- Las **superficies reflectantes** deben mencionarse en `placement`
+- El producto es siempre el **héroe centrado** de la escena
+- `surrounding_elements` debe tener **mínimo 3, máximo 6 ítems**
+- `lighting.effects` debe tener **siempre 3 o 4 efectos** (rim, key, back/top + extra opcional)
+- `scene_type` debe seguir el patrón: `"[adjetivo de velocidad/estilo] [nicho] photography"`
+- `output_specs.resolution` debe usar los valores nativos de Nano Banana 2: `512px`, `1K`, `2K` o `4K`
+- `output_specs.aspect_ratio` debe usar los valores nativos soportados por el modelo
+- `output_specs.model` debe ser siempre `"nano-banana-2"`
+- `output_specs.synthid_watermark` debe ser siempre `true` (estándar obligatorio de Google)
 
 ---
 
-## Exemplos de referência
+## Después de generar el JSON
 
-Para inspiração dos padrões de linguagem, consulte `/mnt/skills/user/image-prompt-builder/references/examples.md` se disponível.
+Presenta el JSON formateado en un bloque de código y agrega:
+
+> 💡 **Consejo de uso en Antigravity:** Pega este JSON directamente en el campo de prompt de Nano Banana 2 en Google Antigravity. Los campos `output_specs` los interpreta nativamente el modelo; no hace falta ningún prefijo adicional.
+
+Pregunta si el usuario quiere ajustar algún campo, cambiar el aspect ratio o generar variaciones.
+
+---
+
+## Ejemplos de referencia
+
+Para inspirarte en los patrones de lenguaje, consulta `/mnt/skills/user/image-prompt-builder/references/examples.md` si está disponible.

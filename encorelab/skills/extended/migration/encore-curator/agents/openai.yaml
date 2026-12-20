@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Curator"
-  short_description: "Segundo agente do Time de Migração"
+  short_description: "Segundo agente del Equipo de Migración"
 policy:
   allow_implicit_invocation: false

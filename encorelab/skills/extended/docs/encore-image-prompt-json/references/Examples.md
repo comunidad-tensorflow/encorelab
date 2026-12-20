@@ -1,10 +1,10 @@
-# Exemplos de Referência — Image Prompt Builder
+# Ejemplos de Referencia — Image Prompt Builder
 
-Estes exemplos demonstram o padrão de linguagem e estrutura esperados nos prompts gerados.
+Estos ejemplos demuestran el patrón de lenguaje y la estructura esperados en los prompts generados.
 
 ---
 
-## Exemplo 1 — Sobremesa (Lava Cake)
+## Ejemplo 1 — Postre (Lava Cake)
 
 ```json
 {
@@ -51,7 +51,17 @@ Estes exemplos demonstram o padrão de linguagem e estrutura esperados nos promp
     },
     "output_specs": {
       "resolution": "4K",
-      "aspect_ratio": "16:9", — Bebida (Shake)
+      "aspect_ratio": "16:9",
+      "model": "nano-banana-2",
+      "synthid_watermark": true
+    }
+  }
+}
+```
+
+---
+
+## Ejemplo 2 — Bebida (Shake)
 
 ```json
 {
@@ -106,18 +116,18 @@ Estes exemplos demonstram o padrão de linguagem e estrutura esperados nos promp
 
 ---
 
-## Padrões linguísticos obrigatórios
+## Patrones lingüísticos obligatorios
 
-| Campo | Padrão esperado |
+| Campo | Patrón esperado |
 |---|---|
-| `type` | adjetivo premium + material + nome do produto |
-| `action` | verbo de impacto + movimento congelado + contexto |
-| `surrounding_elements` | substantivo visual + detalhe de movimento/textura |
-| `placement` | "centered hero [produto] on [superfície] with [reflexo]" |
-| `lighting.effects` | rim / key / top ou back / extra opcional |
-| `background` | cor principal + transição + efeito (bokeh, gradiente...) |
-| `rendering_style` | descritor de realismo ou estilo visual |
+| `type` | adjetivo premium + material + nombre del producto |
+| `action` | verbo de impacto + movimiento congelado + contexto |
+| `surrounding_elements` | sustantivo visual + detalle de movimiento/textura |
+| `placement` | "centered hero [producto] on [superficie] with [reflejo]" |
+| `lighting.effects` | rim / key / top o back / extra opcional |
+| `background` | color principal + transición + efecto (bokeh, gradiente...) |
+| `rendering_style` | descriptor de realismo o estilo visual |
 | `resolution` | `512px` / `1K` / `2K` / `4K` |
 | `aspect_ratio` | `1:1` / `16:9` / `9:16` / `4:3` / `3:4` / `4:1` / `1:4` / `8:1` / `1:8` |
-| `model` | sempre `"nano-banana-2"` |
-| `synthid_watermark` | sempre `true` |
+| `model` | siempre `"nano-banana-2"` |
+| `synthid_watermark` | siempre `true` |

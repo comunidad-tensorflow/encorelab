@@ -1,5 +1,5 @@
 interface:
-  display_name: "EncoreLab Arquitetura 3D"
-  short_description: "Cria visualizações 3D interativas de arquitetura de software com Three…"
+  display_name: "EncoreLab Arquitectura 3D"
+  short_description: "Crea visualizaciones 3D interactivas de arquitectura de software con Three…"
 policy:
   allow_implicit_invocation: false

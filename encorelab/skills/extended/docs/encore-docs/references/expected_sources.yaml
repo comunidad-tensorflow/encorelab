@@ -1,6 +1,6 @@
-# Fontes esperadas pelo Time EncoreLab Docs
-# Cada item declara um artefato do core do EncoreLab que, se presente, alimenta uma ou mais páginas do mini-site.
-# Ausência nunca bloqueia: páginas dependentes da fonte são omitidas graciosamente.
+# Fuentes esperadas por el Equipo EncoreLab Docs
+# Cada ítem declara un artefacto del core de EncoreLab que, si está presente, alimenta una o más páginas del mini-sitio.
+# La ausencia nunca bloquea: las páginas que dependen de la fuente se omiten con elegancia.
 
 sources:
   - id: soul
@@ -12,7 +12,7 @@ sources:
     required_for:
       - "glossario.html"
       - "deck.html (parcialmente)"
-    description: "Síntese executiva do projeto. Origem do glossário e do título do hero."
+    description: "Síntesis ejecutiva del proyecto. Origen del glosario y del título del hero."
 
   - id: chronicle
     path: ".encorelab/chronicle.md"
@@ -21,7 +21,7 @@ sources:
       - "Analyst (timeline.html)"
     required_for:
       - "timeline.html"
-    description: "Histórico de eventos, releases e incidentes. Origem da timeline interativa."
+    description: "Historial de eventos, releases e incidentes. Origen de la timeline interactiva."
 
   - id: topology
     path: "_encore_sdd/architecture.md"
@@ -30,7 +30,7 @@ sources:
       - "Mapper (topologia.html)"
     required_for:
       - "topologia.html"
-    description: "Topologia detectada (legado vs moderno vs híbrido). Origem da página side-by-side."
+    description: "Topología detectada (legado vs moderno vs híbrido). Origen de la página side-by-side."
     optional: true
 
   - id: sdd_specs
@@ -40,21 +40,21 @@ sources:
     consumed_by:
       - "Storyteller (features/*.html)"
     required_for:
-      - "features/<spec>.html (uma página por spec)"
-    description: "Specs SDD por feature. Cada subpasta com requirements.md vira uma página detalhada."
+      - "features/<spec>.html (una página por spec)"
+    description: "Specs SDD por feature. Cada subcarpeta con requirements.md se vuelve una página detallada."
 
   - id: source_code
     path: "."
-    pattern: "(arquivos do projeto legado)"
+    pattern: "(archivos del proyecto legado)"
     producer: "(humano + git)"
     consumed_by:
       - "Mapper (arquitetura.html, modulos.html, modules.json, deps.json)"
-      - "Analyst (metricas.html via modules.json)"
+      - "Analyst (metricas.html vía modules.json)"
     required_for:
       - "arquitetura.html"
       - "modulos.html"
       - "metricas.html"
-    description: "Código fonte do projeto legado. Origem das métricas de LOC, complexidade e dependências."
+    description: "Código fuente del proyecto legado. Origen de las métricas de LOC, complejidad y dependencias."
     extraction_scripts:
       - "extract_modules.py"
       - "extract_deps.py"

@@ -1,6 +1,6 @@
 ---
 name: encore-sello-generativo
-description: "Cria selos visuais generativos seeded com p5.js, gerando HTML standalone com arte algorítmica reprodutível derivada de um hash ou string."
+description: "Crea sellos visuales generativos con semilla (seed) usando p5.js y genera HTML standalone con arte algorítmico reproducible derivado de un hash o cadena."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
@@ -40,39 +40,39 @@ encorelab:
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-# Selo Generativo
+# Sello Generativo
 
-Cria **selos visuais únicos e reprodutíveis** para projetos do EncoreLab usando p5.js. Cada projeto recebe seu próprio artwork generativo derivado de um seed determinístico: o mesmo seed gera o mesmo selo, sempre.
+Crea **sellos visuales únicos y reproducibles** para proyectos de EncoreLab usando p5.js. Cada proyecto recibe su propia obra generativa derivada de un seed determinista: el mismo seed genera el mismo sello, siempre.
 
-Inspirado no padrão Art Blocks (seeded randomness) e na skill `algorithmic-art` da Anthropic, mas com escopo deliberadamente menor: produz **apenas o selo**, não um manifesto filosófico, não uma plataforma de exploração. É um elemento decorativo de identidade.
+Inspirada en el patrón Art Blocks (aleatoriedad con semilla) y en la skill `algorithmic-art` de Anthropic, pero con un alcance deliberadamente menor: produce **solo el sello**, no un manifiesto filosófico ni una plataforma de exploración. Es un elemento decorativo de identidad.
 
-## Quando usar
+## Cuándo usar
 
-- **Hero da `index.html`** do mini-site gerado pelo `/encore-documentation`.
-- **Mini-selo no header** de cada página do mini-site (versão reduzida).
-- **Capa de slides** no `deck.html`.
-- **Identidade visual** de qualquer artefato gerado pelo EncoreLab que precise de uma marca distintiva.
+- **Hero de `index.html`** del mini-sitio generado por `/encore-documentation`.
+- **Mini-sello en el header** de cada página del mini-sitio (versión reducida).
+- **Portada de slides** en `deck.html`.
+- **Identidad visual** de cualquier artefacto generado por EncoreLab que necesite una marca distintiva.
 
-A skill é **leve por design**: usa só p5.js, gera canvas único, exporta como SVG ou PNG. Não tem sidebar de exploração, não tem múltiplos modos, não tem animação obrigatória (animação é opcional).
+La skill es **liviana por diseño**: usa solo p5.js, genera un único canvas y exporta como SVG o PNG. No tiene barra lateral de exploración, no tiene múltiples modos y no exige animación (la animación es opcional).
 
-## Princípios
+## Principios
 
-1. **Reprodutibilidade absoluta**: mesmo seed sempre gera o mesmo selo.
-2. **Paleta limitada**: 3 a 5 cores por selo, derivadas do estilo visual escolhido.
-3. **Composição equilibrada**: forma central reconhecível com elementos auxiliares orbitando ou compondo.
-4. **Sem texto no canvas**: o selo é puramente visual; nome do projeto e título ficam fora do canvas, em HTML.
-5. **Adaptável de tamanho**: o mesmo canvas funciona em 64x64 (mini-selo header) e 800x800 (hero grande).
-6. **Sem dependências além de p5.js**: nada de GSAP, dat.GUI, lodash. Só p5.
+1. **Reproducibilidad absoluta**: el mismo seed siempre genera el mismo sello.
+2. **Paleta limitada**: de 3 a 5 colores por sello, derivados del estilo visual elegido.
+3. **Composición equilibrada**: forma central reconocible con elementos auxiliares que orbitan o la complementan.
+4. **Sin texto en el canvas**: el sello es puramente visual; el nombre del proyecto y el título quedan fuera del canvas, en HTML.
+5. **Adaptable de tamaño**: el mismo canvas funciona en 64x64 (mini-sello del header) y en 800x800 (hero grande).
+6. **Sin dependencias además de p5.js**: nada de GSAP, dat.GUI ni lodash. Solo p5.
 
-## Fluxo de Trabalho
+## Flujo de trabajo
 
-### 1. Receber o seed
+### 1. Recibir el seed
 
-O seed pode vir de:
+El seed puede venir de:
 
-- **String direta**: usuário ou agente passa um hash sha256, nome do projeto, ou qualquer string.
-- **Caminho de arquivo**: usuário aponta para `.encorelab/soul.md`, a skill computa `sha256` do conteúdo.
-- **Fallback**: se nada for fornecido, usar `sha256` do timestamp atual (selo "do momento", não reprodutível).
+- **Cadena directa**: el usuario o el agente pasa un hash sha256, el nombre del proyecto o cualquier cadena.
+- **Ruta de archivo**: el usuario señala `.encorelab/soul.md` y la skill calcula el `sha256` del contenido.
+- **Respaldo (fallback)**: si no se entrega nada, usar el `sha256` del timestamp actual (sello "del momento", no reproducible).
 
 ```javascript
 async function computeSeed(input) {
@@ -85,49 +85,49 @@ async function computeSeed(input) {
 }
 ```
 
-O seed é uma string hexadecimal de 64 caracteres. A skill extrai múltiplos números dele para alimentar parâmetros distintos.
+El seed es una cadena hexadecimal de 64 caracteres. La skill extrae de ella varios números para alimentar parámetros distintos.
 
-### 2. Escolher paleta
+### 2. Elegir la paleta
 
-A paleta deriva do estilo visual escolhido pelo usuário do `/encore-documentation`, ou pode ser fornecida diretamente.
+La paleta deriva del estilo visual elegido por el usuario en `/encore-documentation`, o puede entregarse directamente.
 
-Consultar `references/PALETTE_BY_STYLE.md` para a tabela completa de paletas por estilo. As 4 paletas base são:
+Consulta `references/PALETTE_BY_STYLE.md` para la tabla completa de paletas por estilo. Las 4 paletas base son:
 
 | Estilo | Paleta |
 |--------|--------|
-| `sober` | Tons neutros: cinzas, azul-petróleo, terracota leve, branco quebrado |
-| `premium` | Dark mode: preto profundo, dourado, vermelho-vinho, prata, azul-meia-noite |
-| `dense` | Saturados: laranja, ciano, magenta, lima, índigo |
-| `exploratory` | Pastéis luminosos: rosa-aurora, ciano-glaciar, lilás-névoa, branco luz |
+| `sober` | Tonos neutros: grises, azul petróleo, terracota suave, blanco roto |
+| `premium` | Modo oscuro: negro profundo, dorado, rojo vino, plata, azul medianoche |
+| `dense` | Saturados: naranja, cian, magenta, lima, índigo |
+| `exploratory` | Pasteles luminosos: rosa aurora, cian glaciar, lila neblina, blanco luz |
 
-A escolha de qual cor é "central" e quais são "auxiliares" sai do seed.
+La elección de qué color es "central" y cuáles son "auxiliares" sale del seed.
 
-### 3. Escolher padrão generativo
+### 3. Elegir el patrón generativo
 
-A skill tem **5 padrões consagrados**, cada um com aparência distinta. O seed determina qual padrão usar (primeiros 2 dígitos hex modulo 5):
+La skill tiene **5 patrones consagrados**, cada uno con una apariencia distinta. El seed determina cuál usar (primeros 2 dígitos hex módulo 5):
 
-| Padrão | Aparência | Quando combina |
+| Patrón | Apariencia | Cuándo combina |
 |--------|-----------|----------------|
-| `flow-field` | Campos de fluxo Perlin, traços orgânicos curvos | Estilo `sober`, `exploratory` |
-| `particle-orbit` | Partículas orbitando um centro com trilhas | Estilo `premium`, `exploratory` |
-| `crystal-lattice` | Forma cristalina simétrica, geometria limpa | Estilo `dense`, `sober` |
-| `wave-interference` | Padrões de interferência tipo moiré, ondas circulares | Estilo `premium`, `dense` |
-| `noise-strata` | Estratos de ruído horizontal, paisagem abstrata | Estilo `sober`, `exploratory` |
+| `flow-field` | Campos de flujo Perlin, trazos orgánicos curvos | Estilo `sober`, `exploratory` |
+| `particle-orbit` | Partículas que orbitan un centro con estelas | Estilo `premium`, `exploratory` |
+| `crystal-lattice` | Forma cristalina simétrica, geometría limpia | Estilo `dense`, `sober` |
+| `wave-interference` | Patrones de interferencia tipo moiré, ondas circulares | Estilo `premium`, `dense` |
+| `noise-strata` | Estratos de ruido horizontal, paisaje abstracto | Estilo `sober`, `exploratory` |
 
-Detalhes em `references/GENERATIVE_PATTERNS.md`.
+Los detalles están en `references/GENERATIVE_PATTERNS.md`.
 
-A skill pode aceitar override do padrão via parâmetro, ignorando a derivação por seed.
+La skill puede aceptar un override del patrón mediante un parámetro, ignorando la derivación por seed.
 
-### 4. Gerar o código
+### 4. Generar el código
 
-Estrutura do HTML resultante:
+Estructura del HTML resultante:
 
 ```html
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Selo: <!-- PROJECT_NAME --></title>
+    <title>Sello: <!-- PROJECT_NAME --></title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
     <style>
         body { margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--seal-bg, #0a0a14); }
@@ -144,61 +144,61 @@ Estrutura do HTML resultante:
         <!-- CONFIG_JSON -->
     </script>
     <script>
-        // 1. Ler config (seed, paleta, padrão, tamanho)
-        // 2. Seedar p5.js: randomSeed(seedInt); noiseSeed(seedInt);
-        // 3. Executar padrão escolhido
-        // 4. Salvar canvas como referência
+        // 1. Leer config (seed, paleta, patrón, tamaño)
+        // 2. Sembrar p5.js: randomSeed(seedInt); noiseSeed(seedInt);
+        // 3. Ejecutar el patrón elegido
+        // 4. Guardar el canvas como referencia
     </script>
 </body>
 </html>
 ```
 
-**Regras fundamentais**:
+**Reglas fundamentales**:
 
-1. **HTML standalone**: arquivo único, p5.js via CDN, nada externo.
+1. **HTML standalone**: archivo único, p5.js vía CDN, nada externo.
 2. **p5.js 1.9.0+**: usar `https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js`.
-3. **Seeded sempre**: `randomSeed(seedInt)` e `noiseSeed(seedInt)` no primeiro setup, antes de qualquer chamada a `random()` ou `noise()`.
-4. **Conversão de hash hex para int**: pegar primeiros 16 chars hex, converter via `parseInt(hex.slice(0, 16), 16)`.
-5. **Canvas quadrado**: tamanho default 800x800, mas parametrizável.
-6. **noLoop()**: por default o selo é estático. Se animação for solicitada, usar `frameRate(30)` e algoritmo de baixo custo.
-7. **Sem texto no canvas**: nome do projeto fica em `<div class="label">` fora do canvas.
+3. **Siempre con semilla**: `randomSeed(seedInt)` y `noiseSeed(seedInt)` en el primer setup, antes de cualquier llamada a `random()` o `noise()`.
+4. **Conversión de hash hex a int**: tomar los primeros 16 caracteres hex y convertir con `parseInt(hex.slice(0, 16), 16)`.
+5. **Canvas cuadrado**: tamaño por defecto 800x800, pero parametrizable.
+6. **noLoop()**: por defecto el sello es estático. Si se solicita animación, usar `frameRate(30)` y un algoritmo de bajo costo.
+7. **Sin texto en el canvas**: el nombre del proyecto queda en `<div class="label">`, fuera del canvas.
 
-### 5. Variantes de tamanho
+### 5. Variantes de tamaño
 
-A skill aceita parâmetro `size` para gerar selo grande (hero, 800x800), médio (capa de slide, 400x400) ou mini (header, 64x64 ou 128x128).
+La skill acepta el parámetro `size` para generar un sello grande (hero, 800x800), mediano (portada de slide, 400x400) o mini (header, 64x64 o 128x128).
 
-Em selos menores (<200px), aplicar simplificações automáticas:
-- Reduzir contagem de partículas em 80%.
-- Aumentar espessura de traços proporcionalmente.
-- Desativar animação.
+En sellos menores (<200px), aplica simplificaciones automáticas:
+- Reducir la cantidad de partículas en un 80%.
+- Aumentar proporcionalmente el grosor de los trazos.
+- Desactivar la animación.
 
-### 6. Salvar e entregar
+### 6. Guardar y entregar
 
-Output é HTML standalone. O canvas pode ser exportado como PNG via botão (opcional) ou como SVG para uso em headers (recomendado para mini-selos: SVG escala perfeitamente).
+La salida es HTML standalone. El canvas puede exportarse como PNG mediante un botón (opcional) o como SVG para usarlo en headers (recomendado para mini-sellos: el SVG escala perfectamente).
 
 ```javascript
 function exportSVG() {
-    // Padrões compatíveis com SVG (crystal-lattice, wave-interference) podem ser regenerados como SVG real.
-    // Padrões raster (flow-field denso) exportam como PNG embutido em <img>.
+    // Los patrones compatibles con SVG (crystal-lattice, wave-interference) pueden regenerarse como SVG real.
+    // Los patrones raster (flow-field denso) se exportan como PNG incrustado en <img>.
 }
 ```
 
-Para uso em outras páginas do mini-site (mini-selo no header), gerar uma vez em SVG, embutir inline no HTML do viewer template.
+Para usarlo en otras páginas del mini-sitio (mini-sello en el header), genéralo una vez en SVG e insértalo inline en el HTML de la plantilla del viewer.
 
-## Diretrizes de qualidade
+## Directrices de calidad
 
-- **Reconhecibilidade**: o selo deve ter uma forma central forte; quem viu uma vez deve reconhecer o projeto pelo selo.
-- **Equilíbrio cromático**: nunca usar todas as cores da paleta no mesmo selo; tipicamente 1 cor dominante (60%), 1 secundária (30%), 1 acento (10%).
-- **Não chamar mais atenção que o conteúdo**: o selo é identidade, não foco. Em hero grande, ok ser protagonista; em mini-selo no header, deve ceder espaço ao nome do projeto.
-- **Acessibilidade**: contraste mínimo entre fundo e elementos primários. Selos com fundo escuro têm elementos claros e vice-versa.
-- **Idioma**: comentários em pt-br, sem travessão.
+- **Reconocibilidad**: el sello debe tener una forma central fuerte; quien lo vio una vez debe reconocer el proyecto por el sello.
+- **Equilibrio cromático**: nunca uses todos los colores de la paleta en el mismo sello; típicamente 1 color dominante (60%), 1 secundario (30%) y 1 de acento (10%).
+- **No llamar más la atención que el contenido**: el sello es identidad, no foco. En un hero grande está bien que sea protagonista; en un mini-sello del header debe ceder espacio al nombre del proyecto.
+- **Accesibilidad**: contraste mínimo entre el fondo y los elementos primarios. Los sellos con fondo oscuro llevan elementos claros y viceversa.
+- **Idioma**: comentarios en español, sin guion largo.
 
-## Diretrizes de código
+## Directrices de código
 
-- **Constantes nomeadas no topo**: tamanho, paleta, parâmetros do padrão visíveis no início.
-- **Função única de geração**: cada padrão é uma função `drawFlowField()`, `drawCrystalLattice()`, etc, isolada e testável.
-- **Sem efeitos colaterais globais**: tudo escopado dentro de `setup()` e `draw()` do p5.
+- **Constantes con nombre al inicio**: tamaño, paleta y parámetros del patrón visibles al comienzo.
+- **Función única de generación**: cada patrón es una función `drawFlowField()`, `drawCrystalLattice()`, etc., aislada y testeable.
+- **Sin efectos colaterales globales**: todo queda dentro del alcance de `setup()` y `draw()` de p5.
 
-## Tratamento de erros
+## Manejo de errores
 
-Consultar `references/ERRORS.md` para cenários (p5.js indisponível, canvas não suportado, seed inválido, tamanho extremo).
+Consulta `references/ERRORS.md` para los escenarios (p5.js no disponible, canvas no soportado, seed inválido, tamaño extremo).

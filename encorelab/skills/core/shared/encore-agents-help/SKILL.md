@@ -1,6 +1,6 @@
 ---
 name: encore-agents-help
-description: "Explica com analogias o que cada agente do EncoreLab faz e quando usá-lo. Ative com /encore-agents-help."
+description: "Explica con analogías qué hace cada agente de EncoreLab y cuándo usarlo. Actívalo con /encore-agents-help."
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
 metadata:
@@ -39,140 +39,140 @@ encorelab:
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Apresente exatamente o texto abaixo, sem alterações, sem resumir.
+Presenta exactamente el texto de abajo, sin cambios, sin resumir.
 
 ---
 
-# Agentes do EncoreLab — guia com analogias
+# Agentes de EncoreLab — guía con analogías
 
-O EncoreLab é um time de especialistas. Cada agente faz uma coisa só — e faz bem.
+EncoreLab es un equipo de especialistas. Cada agente hace una sola cosa, y la hace bien.
 
 ---
 
-## Menu principal
+## Menú principal
 
-| O que você quer fazer? | Comando | Time |
+| ¿Qué quieres hacer? | Comando | Equipo |
 |---|---|---|
-| Descobrir e documentar um sistema legado | `/encorelab` | EncoreLab Agents Core |
-| Clarear a ideia antes de qualquer código | `/encore-brainstorm` | Ideation Agents |
-| Criar um projeto novo a partir de uma ideia | `/encore-new` | Code New Project Agents |
-| Implementar ou evoluir código a partir das specs | `/encore-forward` | Code Forward Agents |
-| Planejar a migração de um legado | `/encore-migrate` | Migration Agents |
-| Gerar um mini-site visual da documentação | `/encore-docs` | Documentation Agents |
-| Descobrir como vender e quanto cobrar pelo software ou por uma feature | `/encore-pricing` | Pricing and Size Agents |
-| Desenhar, criticar, auditar ou polir uma interface de front-end | `/impeccable` | Front-end Team (Impeccable) |
-| Entender qual agente usar | `/encore-agents-help` | Guia de agentes |
+| Descubrir y documentar un sistema legado | `/encorelab` | EncoreLab Agents Core |
+| Aclarar la idea antes de cualquier código | `/encore-brainstorm` | Ideation Agents |
+| Crear un proyecto nuevo a partir de una idea | `/encore-new` | Code New Project Agents |
+| Implementar o evolucionar código a partir de las specs | `/encore-forward` | Code Forward Agents |
+| Planificar la migración de un legado | `/encore-migrate` | Migration Agents |
+| Generar un mini-sitio visual de la documentación | `/encore-docs` | Documentation Agents |
+| Descubrir cómo vender y cuánto cobrar por el software o por una feature | `/encore-pricing` | Pricing and Size Agents |
+| Diseñar, criticar, auditar o pulir una interfaz de frontend | `/impeccable` | Equipo de frontend (Impeccable) |
+| Entender qué agente usar | `/encore-agents-help` | Guía de agentes |
 
-O time de Pricing entra por `/encore-pricing`. Translators usam `/encore-n8n`.
+El equipo de Pricing entra por `/encore-pricing`. Los translators usan `/encore-n8n`.
 
 ---
 
-## 💡 EncoreLab Brainstorm, a mesa antes da obra
+## 💡 EncoreLab Brainstorm, la mesa antes de la obra
 **Comando:** `/encore-brainstorm`
 
-Antes de o pedreiro levantar parede, alguém senta na mesa e pergunta o que se quer com a casa: para quem é, o que dói morar como está hoje, quais os caminhos possíveis, o que pode dar errado. Ninguém desenha planta nessa mesa. Só se decide o que vale construir.
+Antes de que el albañil levante una pared, alguien se sienta a la mesa y pregunta qué se quiere con la casa: para quién es, qué duele de vivir como hoy, cuáles son los caminos posibles, qué puede salir mal. Nadie dibuja planos en esa mesa. Solo se decide qué vale la pena construir.
 
-> Use o EncoreLab Brainstorm quando a ideia ainda está bruta, em projeto novo ou em legado. Ele conduz `Framer → Explorer → Challenger → Arbiter → Pre-Spec` e entrega o resultado ao `/encore-new` (greenfield) ou ao `/encore-requirements` (legado).
+> Usa EncoreLab Brainstorm cuando la idea todavía está en bruto, en proyecto nuevo o en legado. Conduce `Framer → Explorer → Challenger → Arbiter → Pre-Spec` y entrega el resultado a `/encore-new` (greenfield) o a `/encore-requirements` (legado).
 
-**Os cinco da mesa:**
+**Los cinco de la mesa:**
 
-| Agente | Analogia | Comando |
+| Agente | Analogía | Comando |
 |---|---|---|
-| **Framer** | O médico que não aceita "quero remédio X" e pergunta onde dói | `/encore-framer` |
-| **Explorer** | O guia que mostra todas as trilhas, inclusive a de não subir a montanha | `/encore-explorer` |
-| **Challenger** | O advogado do diabo que já viu esse projeto fracassar antes | `/encore-challenger` |
-| **Arbiter** | O juiz que dá o veredito e assume o que se perde com ele, mas quem decide é você | `/encore-arbiter` |
-| **Pre-Spec** | O escrivão que entrega o mínimo para a obra começar, e nada além | `/encore-pre-spec` |
+| **Framer** | El médico que no acepta "quiero el remedio X" y pregunta dónde duele | `/encore-framer` |
+| **Explorer** | El guía que muestra todos los senderos, incluso el de no subir la montaña | `/encore-explorer` |
+| **Challenger** | El abogado del diablo que ya vio fracasar este proyecto antes | `/encore-challenger` |
+| **Arbiter** | El juez que da el veredicto y asume lo que se pierde con él, pero quien decide eres tú | `/encore-arbiter` |
+| **Pre-Spec** | El escribano que entrega lo mínimo para que la obra comience, y nada más | `/encore-pre-spec` |
 
 ---
 
-## 🆕 EncoreLab New — o fundador de produto
+## 🆕 EncoreLab New — el fundador de producto
 **Comando:** `/encore-new`
 
-O fundador começa com uma ideia ainda bruta, investiga o problema, entende para quem o produto existe, consolida um PRD e transforma tudo em especificações prontas para implementação.
+El fundador empieza con una idea todavía en bruto, investiga el problema, entiende para quién existe el producto, consolida un PRD y lo transforma todo en especificaciones listas para implementar.
 
-> Use o EncoreLab New para projetos greenfield. Ele conduz `Ideator → Researcher → Drafter → Spec SDD` e entrega o resultado ao `/encore-forward`.
+> Usa EncoreLab New para proyectos greenfield. Conduce `Ideator → Researcher → Drafter → Spec SDD` y entrega el resultado a `/encore-forward`.
 
 ---
 
-## 🎼 EncoreLab — orquestrador central
+## 🎼 EncoreLab — orquestador central
 **Comando:** `/encorelab`
 
-Um regente de orquestra não toca nenhum instrumento. Ele conhece a partitura inteira e diz quem entra quando, em que ordem, em que ritmo. Sem ele, cada músico tocaria sua parte sem se conectar com os outros.
+Un director de orquesta no toca ningún instrumento. Conoce la partitura completa y dice quién entra cuándo, en qué orden, a qué ritmo. Sin él, cada músico tocaría su parte sin conectarse con los demás.
 
-> Use o EncoreLab para iniciar ou retomar a análise completa. Ele cuida da sequência por você.
+> Usa EncoreLab para iniciar o retomar el análisis completo. Él se encarga de la secuencia por ti.
 
 ---
 
-## 🗺️ Scout — o corretor de imóveis
+## 🗺️ Scout — el corredor de inmuebles
 **Comando:** `/encore-scout`
 
-O corretor faz o primeiro tour no imóvel. Não abre gavetas, não lê documentos, não mexe em nada. Só mapeia: quantos cômodos, qual o bairro, que instalações existem, qual o estado geral.
+El corredor hace el primer recorrido por el inmueble. No abre cajones, no lee documentos, no toca nada. Solo mapea: cuántas habitaciones, en qué barrio está, qué instalaciones existen, cuál es el estado general.
 
-> Use o Scout no começo. Ele gera o inventário do projeto — linguagens, frameworks, módulos, dependências — sem entrar no código.
+> Usa el Scout al comienzo. Genera el inventario del proyecto —lenguajes, frameworks, módulos, dependencias— sin entrar en el código.
 
 ---
 
-## 🧬 Soul Extractor: o biógrafo expresso
+## 🧬 Soul Extractor: el biógrafo exprés
 **Comando:** `/encore-extract-soul`
 
-O biógrafo expresso visita o personagem, lê as anotações do corretor (Scout), folheia rapidamente alguns álbuns de família e o histórico de cartas (git log), e produz uma biografia de uma página: quem é, o que faz, e as decisões fundadoras que moldaram a vida toda. Não é a história completa, é a alma destilada.
+El biógrafo exprés visita al personaje, lee las anotaciones del corredor (Scout), hojea rápidamente algunos álbumes de familia y el historial de cartas (git log), y produce una biografía de una página: quién es, qué hace y las decisiones fundacionales que moldearon toda su vida. No es la historia completa, es el alma destilada.
 
-> Use o Soul Extractor logo após o Scout, quando quiser uma síntese executiva do sistema (propósito, entidades centrais e decisões fundadoras) numa única Spec, sem esperar todo o pipeline. Não substitui Archaeologist nem Detective.
+> Usa el Soul Extractor justo después del Scout, cuando quieras una síntesis ejecutiva del sistema (propósito, entidades centrales y decisiones fundacionales) en una sola Spec, sin esperar todo el pipeline. No sustituye al Archaeologist ni al Detective.
 
 ---
 
-## ⛏️ Archaeologist — o escavador
+## ⛏️ Archaeologist — el excavador
 **Comando:** `/encore-archaeologist`
 
-O arqueólogo escava o terreno com paciência, camada por camada. Cataloga cada artefato encontrado: tamanho, material, localização, forma. Ele não interpreta a civilização, só descreve com precisão o que está lá.
+El arqueólogo excava el terreno con paciencia, capa por capa. Cataloga cada artefacto encontrado: tamaño, material, ubicación, forma. No interpreta la civilización, solo describe con precisión lo que hay allí.
 
-> Use o Archaeologist para analisar o código módulo a módulo. Ele extrai funções, algoritmos, estruturas de dados e fluxos de controle. **Roda um módulo por sessão** para economizar tokens.
+> Usa el Archaeologist para analizar el código módulo por módulo. Extrae funciones, algoritmos, estructuras de datos y flujos de control. **Corre un módulo por sesión** para ahorrar tokens.
 
 ---
 
-## 🔍 Detective — o Sherlock Holmes
+## 🔍 Detective — el Sherlock Holmes
 **Comando:** `/encore-detective`
 
-Sherlock Holmes chega depois do arqueólogo. Olha para os artefatos catalogados e pergunta: *"Mas por que isso está aqui? Quem colocou? O que isso revela sobre quem viveu aqui?"* Ele não escava. Ele interpreta.
+Sherlock Holmes llega después del arqueólogo. Mira los artefactos catalogados y pregunta: *"Pero ¿por qué está esto aquí? ¿Quién lo puso? ¿Qué revela sobre quien vivió aquí?"* No excava. Interpreta.
 
-> Use o Detective após o Archaeologist. Ele extrai regras de negócio implícitas, lê o histórico git como um diário e reconstrói decisões que ninguém documentou.
+> Usa el Detective después del Archaeologist. Extrae reglas de negocio implícitas, lee el historial git como un diario y reconstruye decisiones que nadie documentó.
 
 ---
 
-## 📐 Architect — o cartógrafo
+## 📐 Architect — el cartógrafo
 **Comando:** `/encore-cartographer`
 
-O cartógrafo visita um território e produz mapas formais: planta baixa, mapa de elevação, planta estrutural. Alguém que nunca pisou lá consegue entender tudo olhando para os mapas.
+El cartógrafo visita un territorio y produce mapas formales: planta, mapa de elevación, plano estructural. Alguien que nunca estuvo allí puede entenderlo todo mirando los mapas.
 
-> Use o Architect após o Detective. Ele sintetiza tudo em diagramas C4, ERD completo e mapa de integrações.
+> Usa el Architect después del Detective. Sintetiza todo en diagramas C4, ERD completo y mapa de integraciones.
 
 ---
 
-## 📝 Writer — o tabelião
+## 📝 Writer — el notario
 **Comando:** `/encore-writer`
 
-O tabelião transforma o que foi descoberto em contratos formais, precisos e rastreáveis. Cada cláusula tem grau de certeza declarado. O documento vale como contrato: um agente de IA pode reimplementar o sistema a partir dele.
+El notario transforma lo descubierto en contratos formales, precisos y trazables. Cada cláusula tiene su grado de certeza declarado. El documento vale como contrato: un agente de IA puede reimplementar el sistema a partir de él.
 
-> Use o Writer após o Architect. Ele gera as specs SDD, OpenAPI e user stories com rastreabilidade de código.
+> Usa el Writer después del Architect. Genera las specs SDD, OpenAPI y user stories con trazabilidad al código.
 
 ---
 
-## ⚖️ Reviewer — o revisor de specs
+## ⚖️ Reviewer — el revisor de specs
 **Comando:** `/encore-reviewer`
 
-O Reviewer pega os contratos do Writer e tenta furar: *"Isso é contradição. Esse ponto não tem prova. Essa regra some se o usuário fizer X."* Ele não quer destruir, quer garantir que o que ficou de pé seja sólido.
+El Reviewer toma los contratos del Writer e intenta perforarlos: *"Esto es una contradicción. Este punto no tiene prueba. Esta regla desaparece si el usuario hace X."* No quiere destruir, quiere garantizar que lo que quede en pie sea sólido.
 
-> Use o Reviewer após o Writer. Ele revisa criticamente as specs, reclassifica confiança e levanta perguntas para validação humana.
+> Usa el Reviewer después del Writer. Revisa críticamente las specs, reclasifica la confianza y levanta preguntas para validación humana.
 
 ---
 
-## 🖼️ Visor — o ilustrador forense
+## 🖼️ Visor — el ilustrador forense
 **Comando:** `/encore-visor`
 
-O ilustrador forense trabalha só com imagens. Recebe screenshots do sistema e reconstrói fielmente a interface: telas, formulários, fluxos de navegação. Não precisa que o sistema esteja rodando — só das fotos.
+El ilustrador forense trabaja solo con imágenes. Recibe capturas de pantalla del sistema y reconstruye fielmente la interfaz: pantallas, formularios, flujos de navegación. No necesita que el sistema esté corriendo, solo las fotos.
 
-> Use o Visor quando tiver screenshots disponíveis. Ele documenta a UI sem precisar de acesso ao sistema.
+> Usa el Visor cuando tengas capturas de pantalla disponibles. Documenta la UI sin necesidad de acceso al sistema.
 
 ---
 
@@ -185,56 +185,56 @@ Conoce cada rincón de la bodega: motor, esquema, reglas que viven en la base, v
 
 ---
 
-## 🎨 Design System — o estilista
+## 🎨 Design System — el estilista
 **Comando:** `/encore-design-system`
 
-O estilista cataloga o guarda-roupa: paleta de cores, tipografia, espaçamentos, tokens de design. As "regras de moda" que governam a aparência do sistema — o que pode e o que não pode ser combinado.
+El estilista cataloga el guardarropa: paleta de colores, tipografía, espaciados, tokens de diseño. Las "reglas de moda" que gobiernan la apariencia del sistema: qué se puede y qué no se puede combinar.
 
-> Use o Design System quando houver arquivos CSS, temas ou screenshots de interface. Ele extrai os tokens visuais do projeto.
+> Usa el Design System cuando haya archivos CSS, temas o capturas de pantalla de la interfaz. Extrae los tokens visuales del proyecto.
 
 ---
 
-## 💰 EncoreLab Pricing: o consultor de preço
+## 💰 EncoreLab Pricing: el consultor de precios
 **Comando:** `/encore-pricing`
 
-Um bom consultor de preço não começa pelo número. Antes, ele pergunta como você quer vender: por encomenda para um cliente, como licença, aluguel, assinatura ou numa loja de apps. Só depois de saber o modelo ele chama cada especialista: quem pesquisa o mercado, quem anota como você cobra, quem mede a obra, quem monta o orçamento e quem calcula quantos clientes pagam a conta. No fim, você nunca recebe um número só: recebe faixas, cenários e o que cada preço exige.
+Un buen consultor de precios no empieza por el número. Antes, pregunta cómo quieres vender: por encargo para un cliente, como licencia, alquiler, suscripción o en una tienda de apps. Solo después de saber el modelo llama a cada especialista: quien investiga el mercado, quien anota cómo cobras, quien mide la obra, quien arma el presupuesto y quien calcula cuántos clientes pagan la cuenta. Al final, nunca recibes un solo número: recibes rangos, escenarios y lo que exige cada precio.
 
-> Use o EncoreLab Pricing quando quiser saber quanto cobrar pelo software ou por uma feature, seja você iniciante ou experiente. Ele detecta onde você parou em `_pricing/` e conduz `Advisor → Profile → Product` (produto) ou `Size → Estimate` (serviço, por feature). O Research entra quando você prefere pesquisar em vez de informar.
+> Usa EncoreLab Pricing cuando quieras saber cuánto cobrar por el software o por una feature, seas principiante o experto. Detecta dónde te quedaste en `_pricing/` y conduce `Advisor → Profile → Product` (producto) o `Size → Estimate` (servicio, por feature). El Research entra cuando prefieres investigar en lugar de informar.
 
-**Os seis especialistas:**
+**Los seis especialistas:**
 
-| Agente | Analogia | Comando |
+| Agente | Analogía | Comando |
 |---|---|---|
-| **Advisor** | O consultor que pergunta como você quer vender antes de falar em número | `/encore-pricing-advisor` |
-| **Research** | O pesquisador que vai ao mercado e volta com faixa, fonte e data | `/encore-pricing-research` |
-| **Profile** | O contador que anota como você cobra, ou pesquisa por você | `/encore-pricing-profile` |
-| **Size** | O engenheiro que mede a obra pela planta, não pelo tijolo | `/encore-pricing-size` |
-| **Estimate** | O orçamentista que entrega três cenários, nunca um número só | `/encore-pricing-estimate` |
-| **Product** | O planejador que diz quantos clientes pagam a conta em cada preço | `/encore-pricing-product` |
+| **Advisor** | El consultor que pregunta cómo quieres vender antes de hablar de números | `/encore-pricing-advisor` |
+| **Research** | El investigador que va al mercado y vuelve con rango, fuente y fecha | `/encore-pricing-research` |
+| **Profile** | El contador que anota cómo cobras, o investiga por ti | `/encore-pricing-profile` |
+| **Size** | El ingeniero que mide la obra por el plano, no por el ladrillo | `/encore-pricing-size` |
+| **Estimate** | El presupuestador que entrega tres escenarios, nunca un solo número | `/encore-pricing-estimate` |
+| **Product** | El planificador que dice cuántos clientes pagan la cuenta con cada precio | `/encore-pricing-product` |
 
 ---
 
-## 🎨 Impeccable: o diretor de arte do front-end
+## 🎨 Impeccable: el director de arte del frontend
 **Comando:** `/impeccable`
 
-Um diretor de arte premiado não aceita o template que todo mundo usa. Ele olha a tela que você já tem, pergunta para quem ela existe e o que o visitante precisa conseguir fazer, e só então decide: deixar mais ousada, mais quieta, mais clara, mais rápida. Ele trabalha com 24 comandos de design (`critique`, `audit`, `polish`, `bolder`, `quieter`, `animate`, `typeset`, `layout`, `harden`, entre outros) e verifica o resultado olhando a tela renderizada, não só o código.
+Un director de arte premiado no acepta la plantilla que todo el mundo usa. Mira la pantalla que ya tienes, pregunta para quién existe y qué necesita lograr el visitante, y solo entonces decide: hacerla más audaz, más tranquila, más clara, más rápida. Trabaja con 24 comandos de diseño (`critique`, `audit`, `polish`, `bolder`, `quieter`, `animate`, `typeset`, `layout`, `harden`, entre otros) y verifica el resultado mirando la pantalla renderizada, no solo el código.
 
-> Use o Impeccable quando a interface precisa de design de verdade: site, landing page, dashboard, formulário, componente ou tela nativa. Rode `/impeccable init` uma vez por projeto e depois `/impeccable <comando> <alvo>`. É o framework [Impeccable](https://github.com/pbakaus/impeccable) criado por Paul Bakaus ([site](https://impeccable.style)), entregue junto com o EncoreLab sob a licença Apache 2.0, com todos os créditos ao autor.
+> Usa Impeccable cuando la interfaz necesita diseño de verdad: sitio, landing page, dashboard, formulario, componente o pantalla nativa. Corre `/impeccable init` una vez por proyecto y después `/impeccable <comando> <objetivo>`. Es el framework [Impeccable](https://github.com/pbakaus/impeccable) creado por Paul Bakaus ([sitio](https://impeccable.style)), entregado junto con EncoreLab bajo la licencia Apache 2.0, con todos los créditos al autor.
 
 ---
 
-## Sequência recomendada
+## Secuencia recomendada
 
 ```
-Projeto legado: /encorelab → descoberta e especificações
-Projeto novo:   /encore-new → PRD e specs → /encore-forward
-Migração:       /encorelab → /encore-migrate → /encore-forward
-Precificar:     /encore-pricing → advisor → profile → product | size → estimate
-Front-end:      /impeccable init → /impeccable <comando> <alvo>
+Proyecto legado: /encorelab → descubrimiento y especificaciones
+Proyecto nuevo:  /encore-new → PRD y specs → /encore-forward
+Migración:       /encorelab → /encore-migrate → /encore-forward
+Fijar precios:   /encore-pricing → advisor → profile → product | size → estimate
+Frontend:        /impeccable init → /impeccable <comando> <objetivo>
 
 Pipeline legado manual:
-Scout → Archaeologist (N sessões) → Detective → Architect → Writer → Reviewer
+Scout → Archaeologist (N sesiones) → Detective → Architect → Writer → Reviewer
 
-Opcionais em qualquer fase:
+Opcionales en cualquier fase:
 Soul Extractor · Visor · Data Master · Design System · EncoreLab Docs
 ```

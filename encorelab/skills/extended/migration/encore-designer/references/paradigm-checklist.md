@@ -1,50 +1,50 @@
-# Checklist de honra ao paradigma alvo
+# Checklist de respeto al paradigma objetivo
 
-Lista de verificação rápida que o Designer aplica antes de fechar `target_architecture.md` e `target_domain_model.md`.
+Lista de verificación rápida que el Designer aplica antes de cerrar `target_architecture.md` y `target_domain_model.md`.
 
 ## Event-driven
 
-- [ ] Eventos têm nome no passado (`PedidoCriado`, não `CriarPedido`).
-- [ ] Cada evento tem schema explícito com versionamento.
-- [ ] Comandos e eventos são distintos.
-- [ ] Idempotência é garantida por construção (event ID, chave de deduplicação).
-- [ ] Ordem de mensagens é tratada por chave de particionamento.
-- [ ] Saga / orquestrador para transações distribuídas, com compensação.
-- [ ] Outbox table para garantia at-least-once entre BD e fila.
-- [ ] DLQ definida para falhas terminais.
+- [ ] Los eventos tienen nombre en pasado (`PedidoCriado`, no `CriarPedido`).
+- [ ] Cada evento tiene un schema explícito con versionado.
+- [ ] Los comandos y los eventos son distintos.
+- [ ] La idempotencia está garantizada por construcción (event ID, clave de deduplicación).
+- [ ] El orden de los mensajes se maneja mediante una clave de particionamiento.
+- [ ] Saga / orquestador para transacciones distribuidas, con compensación.
+- [ ] Outbox table para garantizar at-least-once entre la BD y la cola.
+- [ ] DLQ definida para fallas terminales.
 
-## OO com DI
+## OO con DI
 
-- [ ] Interfaces explícitas para dependências externas.
-- [ ] Container de injeção configurado por bounded context.
-- [ ] Aggregates não dependem de infra (sem persistência dentro do aggregate).
-- [ ] Repositórios concretos vivem na camada de infra.
-- [ ] Active Record explicitamente proibido.
+- [ ] Interfaces explícitas para las dependencias externas.
+- [ ] Contenedor de inyección configurado por bounded context.
+- [ ] Los aggregates no dependen de la infraestructura (sin persistencia dentro del aggregate).
+- [ ] Los repositorios concretos viven en la capa de infraestructura.
+- [ ] Active Record explícitamente prohibido.
 
 ## Funcional
 
-- [ ] Tipos imutáveis no domínio.
-- [ ] Funções puras no núcleo; side effects em borda.
-- [ ] Estado é sequência de transformações, não mutação.
-- [ ] Composição usada para construir fluxos.
-- [ ] Tipos algébricos (sum types) para estados disjuntos.
+- [ ] Tipos inmutables en el dominio.
+- [ ] Funciones puras en el núcleo; side effects en el borde.
+- [ ] El estado es una secuencia de transformaciones, no una mutación.
+- [ ] Se usa composición para construir los flujos.
+- [ ] Tipos algebraicos (sum types) para estados disjuntos.
 
 ## Actor model
 
-- [ ] Cada ator tem mailbox e estado isolado.
-- [ ] Supervisão hierárquica definida.
-- [ ] Mensagens entre atores são imutáveis.
-- [ ] Persistência via event sourcing ou snapshot.
+- [ ] Cada actor tiene su mailbox y un estado aislado.
+- [ ] Supervisión jerárquica definida.
+- [ ] Los mensajes entre actores son inmutables.
+- [ ] Persistencia mediante event sourcing o snapshot.
 
 ## Procedural / dataflow
 
-- [ ] Fluxo expresso como pipeline de transformações.
-- [ ] Sem mutação compartilhada.
-- [ ] Estágios independentes e testáveis isolados.
+- [ ] Flujo expresado como pipeline de transformaciones.
+- [ ] Sin mutación compartida.
+- [ ] Etapas independientes y testeables de forma aislada.
 
-## Geral (qualquer paradigma)
+## General (cualquier paradigma)
 
-- [ ] Cada elemento aponta para origem no legado ou para `discard_log.md`.
-- [ ] Bounded contexts justificados por coesão, não por estrutura legada.
-- [ ] Diagrama Mermaid renderiza sem erro.
-- [ ] Decisões arquiteturais documentadas no formato ADR resumido.
+- [ ] Cada elemento apunta a un origen en el legado o a `discard_log.md`.
+- [ ] Bounded contexts justificados por cohesión, no por la estructura legada.
+- [ ] El diagrama Mermaid se renderiza sin errores.
+- [ ] Decisiones arquitectónicas documentadas en formato ADR resumido.

@@ -1,101 +1,102 @@
-> **Additional context needed**: only the target element, when the request does not name one that resolves uniquely on the page.
+<!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
+> **Contexto adicional necesario**: solo el elemento objetivo, cuando la solicitud no nombra uno que se resuelva de forma única en la página.
 
-Generate is the fast lane into live mode: the user names an element, a direction, and a count in one sentence, and within a minute they are cycling through variants in their browser. One command boots the helper, hands the element to the overlay in the page your harness already shows (it scrolls to it, selects it, and fires the same Go a click fires) and returns the generate event; one edit writes the variants; one call replies and waits for the user's choice, which the helper bakes into source itself. This file owns the lane's plumbing; from the event onward the design work is [live.md](live.md)'s, unchanged, so read it in full now if you have not this session.
+Generate es la vía rápida hacia el modo live: el usuario nombra un elemento, una dirección y una cantidad en una sola frase, y en menos de un minuto está recorriendo variantes en su navegador. Un comando levanta el helper, le entrega el elemento al overlay en la página que tu harness ya muestra (se desplaza hasta él, lo selecciona y dispara el mismo Go que dispara un clic) y devuelve el evento generate; una edición escribe las variantes; una llamada responde y espera la elección del usuario, que el propio helper incorpora al código fuente. Este archivo es dueño de la plomería de la vía; desde el evento en adelante el trabajo de diseño es el de [live.md](live.md), sin cambios, así que léelo completo ahora si aún no lo has hecho en esta sesión.
 
-**Web only.** Live mode's browser overlay has no native equivalent; on `ios` / `android` / `adaptive` projects, decline this command and offer `bolder` or `quieter` on the source instead.
+**Solo web.** El overlay de navegador del modo live no tiene equivalente nativo; en proyectos `ios` / `android` / `adaptive`, rechaza este comando y ofrece `bolder` o `quieter` sobre el código fuente.
 
-The plumbing is where the lane saves time: one command starts the session around the page your harness already shows, one call replies and waits, and nothing here is a browser you have to babysit. The design work is not where it saves time. Setup runs as for any command (`impeccable context`, this reference, craft-floor.md before the edit), and the variants are planned, written, and accepted exactly the way a live session plans, writes, and accepts them.
+La plomería es donde la vía ahorra tiempo: un comando inicia la sesión alrededor de la página que tu harness ya muestra, una llamada responde y espera, y nada de esto es un navegador que tengas que vigilar. El trabajo de diseño no es donde ahorra tiempo. La preparación corre como en cualquier comando (`impeccable context`, esta referencia, craft-floor.md antes de la edición), y las variantes se planifican, se escriben y se aceptan exactamente como lo hace una sesión live.
 
-Three prohibitions cover the known ways this command goes wrong:
+Tres prohibiciones cubren las formas conocidas en que este comando sale mal:
 
-- **Never run init or document, and never ask for PRODUCT.md or DESIGN.md.** When they exist, the start command prints them under `boot` and you use them. When they do not, it says so (`contextMissing`, `contextNote`) and you extract the identity from the event (Step 3). A missing file is never a reason to interview the user inside this command; offer `init` in one line after the session ends.
-- **Never hand-write a variants wrapper or invent a session id.** Only the browser mints session ids (8 hex characters, at Go). A missing event is fixed by rerunning Step 2, never with a direct source edit.
-- **Do not act on hook findings while live markers are in the file**, and do not restyle variants to appease them; the accept verifies the file once the variant is permanent.
+- **Nunca ejecutes init ni document, y nunca pidas PRODUCT.md ni DESIGN.md.** Cuando existen, el comando de inicio los imprime bajo `boot` y los usas. Cuando no existen, lo dice (`contextMissing`, `contextNote`) y tú extraes la identidad del evento (Paso 3). Un archivo ausente nunca es motivo para entrevistar al usuario dentro de este comando; ofrece `init` en una línea cuando termine la sesión.
+- **Nunca escribas a mano un wrapper de variantes ni inventes un id de sesión.** Solo el navegador acuña ids de sesión (8 caracteres hex, en Go). Un evento faltante se arregla volviendo a ejecutar el Paso 2, nunca con una edición directa del código fuente.
+- **No actúes sobre los hallazgos de los hooks mientras haya marcadores live en el archivo**, y no reestilices las variantes para apaciguarlos; el accept verifica el archivo una vez que la variante es permanente.
 
-## Step 1: Parse the request
+## Paso 1: Interpretar la solicitud
 
-Three parts, all from the user's sentence:
+Tres partes, todas sacadas de la frase del usuario:
 
-- **A number in the request**: that is the count. **No number**: 3. The protocol caps count at 8.
-- **The direction wording** maps onto the live action vocabulary; never invent a new action value:
-  - **bold, bolder, stronger, punchier**: `bolder`
-  - **quiet, calmer, softer, toned down**: `quieter`
-  - **simpler, minimal, stripped**: `distill`
-  - **refined, tightened, polished**: `polish`
-  - **font and type words**: `typeset`
-  - **color words**: `colorize`
-  - **arrangement and spacing words**: `layout`
-  - **device and breakpoint words**: `adapt`
-  - **motion words**: `animate`
-  - **playful words**: `delight`
-  - **rule-breaking words**: `overdrive`
-  - **Wording that carries intent but no vocabulary word** ("make it feel like a bank", "warmer", "more premium"): `impeccable`, with the user's wording passed as the prompt.
-  - **An action fits AND extra intent rides along** ("bolder, but keep it monochrome"): that action, with the rest as the prompt.
-  - **The wording names no direction at all** ("better", "improve", "nicer", "different", "fresh", "new", "redesign", "fix", "some options", "ideas", "alternatives", or just "variants" with nothing else): Ask with the AskUserQuestion tool and wait for the answer before continuing. Ask one question, offering the vocabulary: *"Which direction should the variants take? bolder, quieter, simpler (distill), polished, typography (typeset), color (colorize), layout, motion (animate), playful (delight), or rule-breaking (overdrive)."* Map the answer with this list; an answer that is still open ("surprise me", "you pick") is `impeccable` with the user's original wording as the prompt, and Step 2 starts on that answer.
-- **The element description** ("the pricing cards", "the hero heading"): Step 2 resolves it to a selector.
+- **Un número en la solicitud**: esa es la cantidad. **Sin número**: 3. El protocolo limita la cantidad a 8.
+- **La redacción de la dirección** se mapea al vocabulario de acciones live; nunca inventes un valor de acción nuevo:
+  - **audaz, más audaz, más fuerte, con más impacto (bold, bolder, stronger, punchier)**: `bolder`
+  - **sobrio, más calmo, más suave, atenuado (quiet, calmer, softer, toned down)**: `quieter`
+  - **más simple, minimalista, depurado (simpler, minimal, stripped)**: `distill`
+  - **refinado, ajustado, pulido (refined, tightened, polished)**: `polish`
+  - **palabras de fuente y tipografía**: `typeset`
+  - **palabras de color**: `colorize`
+  - **palabras de disposición y espaciado**: `layout`
+  - **palabras de dispositivo y breakpoint**: `adapt`
+  - **palabras de movimiento**: `animate`
+  - **palabras de juego y simpatía (playful)**: `delight`
+  - **palabras de romper las reglas**: `overdrive`
+  - **Una redacción que expresa intención pero no usa ninguna palabra del vocabulario** ("que parezca de un banco", "más cálido", "más premium"): `impeccable`, pasando la redacción del usuario como prompt.
+  - **Una acción encaja Y viene intención adicional** ("más audaz, pero mantenlo monocromático"): esa acción, con el resto como prompt.
+  - **La redacción no nombra ninguna dirección** ("mejor", "mejóralo", "más bonito", "diferente", "fresco", "nuevo", "rediseña", "arregla", "algunas opciones", "ideas", "alternativas", o solo "variantes" sin nada más): Pregunta con la herramienta AskUserQuestion y espera la respuesta antes de continuar. Haz una sola pregunta, ofreciendo el vocabulario: *"¿Qué dirección deben tomar las variantes? más audaz (bolder), más sobria (quieter), más simple (distill), pulida (polish), tipografía (typeset), color (colorize), layout, movimiento (animate), lúdica (delight) o rompe-reglas (overdrive)."* Mapea la respuesta con esta lista; una respuesta que sigue abierta ("sorpréndeme", "elige tú") es `impeccable` con la redacción original del usuario como prompt, y el Paso 2 empieza con esa respuesta.
+- **La descripción del elemento** ("las tarjetas de precios", "el título del hero"): el Paso 2 la resuelve a un selector.
 
-Done when you hold an action from the vocabulary (asked for, when the request named no direction), a count from 1 to 8, and the element description.
+Listo cuando tengas una acción del vocabulario (preguntada, cuando la solicitud no nombró ninguna dirección), una cantidad del 1 al 8 y la descripción del elemento.
 
-## Step 2: Reuse the page, then start
+## Paso 2: Reutilizar la página y luego iniciar
 
-**Reuse** the dev server already running and the tab your harness already shows it in; a second server or a second browser window is the failure this step prevents.
+**Reutiliza** el servidor de desarrollo que ya está corriendo y la pestaña en la que tu harness ya lo muestra; un segundo servidor o una segunda ventana de navegador es la falla que este paso previene.
 
-1. **Find the dev server**, cheapest source first, and stop at the first hit: the user's message, a browser tab already on the app (Claude Code: an origin in `tabs_context`), a server your harness started (Claude Code: `preview_list`), a terminal that printed its URL. Its origin is your `--dev-url`. **No hit**: leave `--dev-url` off and run the start command with no wait; the boot probes for a running server and its verdict names the move. `browser_needed` carries the `devUrl` it found: open it as in 2, then rerun with `--dev-url <devUrl> --wait-for-browser 60000`. `no_dev_server` means nothing serves the app: start the dev script the way the verdict says (Claude Code: `preview_start`; Cursor: a background terminal; Codex: an exec you yield from), wait for its URL, then rerun with `--dev-url <url>`.
-2. **Open the page that renders the element in your browser, then start.** The route the request names, else the one `--target` serves; `--dev-url` takes only the origin.
-   - **Cursor** (`browser_navigate`) and **Claude Code** (`navigate`, which opens the Browser pane when it is closed and takes the `tabId` from `tabs_context` when a tab is already on that origin): open the URL, then run the start command with `--dev-url <url> --wait-for-browser 60000`. The boot injects the overlay and the page reloads into it while the command waits. Your browser tool is the only opener on these harnesses; the engine ignores `--open` there.
-   - **No browser tool** (Codex, others): run the start command with `--open --wait-for-browser 120000`; it opens the system browser, and the longer wait covers the user finding the tab. **`browser_open_failed` back**: tell the user the `url` in one line and rerun with `--wait-for-browser 120000`.
+1. **Encuentra el servidor de desarrollo**, empezando por la fuente más barata, y detente en la primera que lo dé: el mensaje del usuario, una pestaña de navegador ya abierta en la app (Claude Code: un origen en `tabs_context`), un servidor que tu harness inició (Claude Code: `preview_list`), una terminal que imprimió su URL. Su origen es tu `--dev-url`. **Sin resultado**: deja fuera `--dev-url` y ejecuta el comando de inicio sin espera; el boot busca un servidor en ejecución y su veredicto indica el siguiente movimiento. `browser_needed` trae el `devUrl` que encontró: ábrelo como en el punto 2 y vuelve a ejecutar con `--dev-url <devUrl> --wait-for-browser 60000`. `no_dev_server` significa que nada sirve la app: inicia el script de desarrollo como indica el veredicto (Claude Code: `preview_start`; Cursor: una terminal en segundo plano; Codex: un exec del que cedes el control), espera su URL y vuelve a ejecutar con `--dev-url <url>`.
+2. **Abre en tu navegador la página que renderiza el elemento y luego inicia.** La ruta que nombra la solicitud, o si no, la que sirve `--target`; `--dev-url` toma solo el origen.
+   - **Cursor** (`browser_navigate`) y **Claude Code** (`navigate`, que abre el panel Browser cuando está cerrado y toma el `tabId` de `tabs_context` cuando ya hay una pestaña en ese origen): abre la URL y luego ejecuta el comando de inicio con `--dev-url <url> --wait-for-browser 60000`. El boot inyecta el overlay y la página se recarga con él mientras el comando espera. Tu herramienta de navegador es el único que abre en estos harnesses; el motor ignora `--open` ahí.
+   - **Sin herramienta de navegador** (Codex, otros): ejecuta el comando de inicio con `--open --wait-for-browser 120000`; abre el navegador del sistema, y la espera más larga cubre el tiempo que el usuario tarda en encontrar la pestaña. **Si vuelve `browser_open_failed`**: dile al usuario la `url` en una línea y vuelve a ejecutar con `--wait-for-browser 120000`.
 
 ```bash
 .claude/skills/impeccable/scripts/impeccable live-generate --target src/App.jsx --dev-url http://127.0.0.1:5173/ --selector ".pricing-grid" --action bolder --count 3 --boot --wait-for-browser 60000
 ```
 
-Run it in the foreground in Cursor and Claude Code (it returns within the wait); on Codex, in an exec you yield from, the way Step 3 runs the poll.
+Ejecútalo en primer plano en Cursor y Claude Code (retorna dentro de la espera); en Codex, en un exec del que cedes el control, de la misma forma en que el Paso 3 ejecuta el poll.
 
-- `--target`: the file that renders the element when the request or the project makes it obvious; skip it otherwise.
-- `--dev-url`: the origin from 1; omit it and the boot probes.
-- `--selector`: a unique class first, then a landmark tag plus class, an id last (every variant mounts a copy of the element, so an id repeats in the DOM). **The request names a repeated component in plural** ("the pricing cards"): target the container that holds the set, so one scoped stylesheet restyles every instance. One read of the source file that renders the element is allowed when the selector is not obvious; `--dry-run` resolves and reports without starting anything when it is not certain.
-- `--boot`: runs the lane's boot (PRODUCT.md and DESIGN.md loaded again for the helper, missing files tolerated, dev URL found, bottom bar hidden for the helper's lifetime) and reuses a helper that is already running. Its result rides along as `boot`.
-- Also available: `--prompt`, `--text` (keep only matches whose visible text contains a snippet), `--index` (1-based pick among matches).
+- `--target`: el archivo que renderiza el elemento cuando la solicitud o el proyecto lo hacen obvio; omítelo en caso contrario.
+- `--dev-url`: el origen del punto 1; si lo omites, el boot lo busca.
+- `--selector`: primero una clase única, luego una etiqueta de landmark más clase, un id al final (cada variante monta una copia del elemento, así que un id se repite en el DOM). **La solicitud nombra un componente repetido en plural** ("las tarjetas de precios"): apunta al contenedor que guarda el conjunto, de modo que una hoja de estilos con alcance reestilice cada instancia. Se permite una lectura del archivo fuente que renderiza el elemento cuando el selector no es obvio; `--dry-run` resuelve e informa sin iniciar nada cuando no estás seguro.
+- `--boot`: ejecuta el boot de la vía (PRODUCT.md y DESIGN.md cargados de nuevo para el helper, archivos ausentes tolerados, dev URL encontrada, barra inferior oculta mientras viva el helper) y reutiliza un helper que ya esté corriendo. Su resultado viaja como `boot`.
+- También disponibles: `--prompt`, `--text` (conserva solo las coincidencias cuyo texto visible contiene un fragmento), `--index` (selección entre las coincidencias, empezando en 1).
 
-Read the output in this order: `boot` (or `boot.contextMissing` with `boot.contextNote`: the page is the source of truth, per the note), then `event`, the generate event for `sessionId`, with the same `_instructions` a user's Go gets. Every verdict carries `_instructions`, and they win over your recollection of this file; the ones whose move is a decision of yours:
+Lee la salida en este orden: `boot` (o `boot.contextMissing` con `boot.contextNote`: la página es la fuente de verdad, según la nota), luego `event`, el evento generate de `sessionId`, con las mismas `_instructions` que recibe un Go del usuario. Cada veredicto trae `_instructions`, y ganan sobre tu recuerdo de este archivo; los casos cuyo movimiento es decisión tuya:
 
-- **`ambiguous`**: the candidates are listed; target their common container, or rerun with `--text "<visible text>"` or `--index <n>`.
-- **`dev_server_gone`**: the dev server stopped answering while the command waited for the page (on Cursor, a server another chat started dies with that chat). Start it the way the verdict says, then rerun with `--dev-url <url>`.
-- **`no_match`**: the tab is on a route that does not render the element (navigate to the right route, rerun), or the selector is wrong (derive a better one from the source, or add `--text`).
-- **`config_missing` / `config_invalid`** under `bootError`: follow [live-setup.md](live-setup.md) first, then rerun.
-- **`event: null`** with `ok: true`: the event was slower than the wait; run `.claude/skills/impeccable/scripts/impeccable live-poll` once to collect it, then continue.
+- **`ambiguous`**: se listan los candidatos; apunta a su contenedor común, o vuelve a ejecutar con `--text "<texto visible>"` o `--index <n>`.
+- **`dev_server_gone`**: el servidor de desarrollo dejó de responder mientras el comando esperaba la página (en Cursor, un servidor que inició otro chat muere con ese chat). Inícialo como indica el veredicto y vuelve a ejecutar con `--dev-url <url>`.
+- **`no_match`**: la pestaña está en una ruta que no renderiza el elemento (navega a la ruta correcta y vuelve a ejecutar), o el selector es incorrecto (deriva uno mejor del código fuente, o agrega `--text`).
+- **`config_missing` / `config_invalid`** bajo `bootError`: sigue primero [live-setup.md](live-setup.md) y luego vuelve a ejecutar.
+- **`event: null`** con `ok: true`: el evento fue más lento que la espera; ejecuta `.claude/skills/impeccable/scripts/impeccable live-poll` una vez para recogerlo y continúa.
 
-Done when the output shows `ok: true`, a `sessionId`, and an `event`, reached with at most one server started and one tab opened by you.
+Listo cuando la salida muestre `ok: true`, un `sessionId` y un `event`, alcanzado con a lo sumo un servidor iniciado y una pestaña abierta por ti.
 
-## Step 3: Generate
+## Paso 3: Generar
 
-The event is a standard `generate` event: the picked element's context, a preflighted scaffold, and `_instructions` naming the action's reference, the planning section, and the exact splice. Handle it exactly per live.md's **Handle generate**, which owns everything from the identity lock to the done reply: read the action's reference and craft-floor.md as it says, plan per section 4 (identity first, then mode, then three different primary axes, then the squint test), declare knobs per section 7, and deliver per section 6 (a complete replacement of the element per variant, the preview CSS plus every variant in one edit at the scaffold's splice). The lane changes nothing about what a variant may be: the moves a live session would make on this element (a promoted tier, a restructured set, a reordered card, a different surface) are open here too. Never screenshot the page; the overlay preview is the review channel until accept.
+El evento es un evento `generate` estándar: el contexto del elemento elegido, un scaffold con preflight y `_instructions` que nombran la referencia de la acción, la sección de planificación y el splice exacto. Manéjalo exactamente según **Handle generate** de live.md, que es dueño de todo desde el bloqueo de identidad hasta la respuesta de done: lee la referencia de la acción y craft-floor.md como indica, planifica según la sección 4 (primero la identidad, luego el modo, luego tres ejes primarios distintos, luego la prueba de entrecerrar los ojos), declara los knobs según la sección 7 y entrega según la sección 6 (un reemplazo completo del elemento por variante, el CSS de preview más cada variante en una sola edición en el splice del scaffold). La vía no cambia nada sobre lo que puede ser una variante: los movimientos que haría una sesión live sobre este elemento (un nivel promovido, un conjunto reestructurado, una tarjeta reordenada, una superficie distinta) también están abiertos aquí. Nunca captures la pantalla de la página; el preview del overlay es el canal de revisión hasta el accept.
 
-**Reply and wait in one call**, with the file you wrote:
+**Responde y espera en una sola llamada**, con el archivo que escribiste:
 
 ```bash
 .claude/skills/impeccable/scripts/impeccable live-poll --reply EVENT_ID done --file src/App.jsx --then-poll
 ```
 
-This replies done (the browser mounts the variants) and then blocks until the user's choice arrives, so run it the way your harness runs a long wait: **Claude Code** in the foreground with your tool's longest timeout (600000 ms), so you are paused until the choice arrives; **Codex** in a yielded foreground exec; **Cursor** in a background terminal with notify on `"type":"(accept|discard|variant_mount_failed|exit)"`. Never pass a short `--timeout=`. While it runs there is nothing else to do: never sleep and never poll its output on a timer; a harness that backgrounds it wakes you when it returns. `{"type":"timeout"}` means the user has not chosen yet: run `live-poll` again and keep waiting. If the edit fails after the browser flipped to GENERATING, `--reply EVENT_ID error "Short reason"` (without `--then-poll`) so the bar resets.
+Esto responde done (el navegador monta las variantes) y luego se bloquea hasta que llega la elección del usuario, así que ejecútalo como tu harness ejecuta una espera larga: **Claude Code** en primer plano con el timeout más largo de tu herramienta (600000 ms), de modo que quedas en pausa hasta que llegue la elección; **Codex** en un exec en primer plano del que cedes el control; **Cursor** en una terminal en segundo plano con notificación en `"type":"(accept|discard|variant_mount_failed|exit)"`. Nunca pases un `--timeout=` corto. Mientras corre no hay nada más que hacer: nunca hagas sleep y nunca consultes su salida con un temporizador; un harness que lo manda a segundo plano te despierta cuando termina. `{"type":"timeout"}` significa que el usuario aún no ha elegido: vuelve a ejecutar `live-poll` y sigue esperando. Si la edición falla después de que el navegador pasó a GENERATING, usa `--reply EVENT_ID error "Motivo breve"` (sin `--then-poll`) para que la barra se reinicie.
 
-Then tell the user, in one line, where their variants are: *"Three [bolder] variants are live on [the pricing cards]: cycle with the floating bar's arrows, adjust the Tune knobs, and Accept the keeper."*
+Luego dile al usuario, en una línea, dónde están sus variantes: *"Tres variantes [más audaces] están en vivo sobre [las tarjetas de precios]: recórrelas con las flechas de la barra flotante, ajusta los knobs de Tune y acepta la que te guste."*
 
-Outside the replace path, read the matching live.md section before acting: `scaffold.previewMode: "svelte-component"` (Svelte previews are edited as components, and their accept is mechanical), `mode: "insert"`, `variant_mount_failed`, `steer`, `manual_edit_apply`, and any `fallback: "agent-driven"` wrap error.
+Fuera de la ruta de reemplazo, lee la sección correspondiente de live.md antes de actuar: `scaffold.previewMode: "svelte-component"` (los previews de Svelte se editan como componentes y su accept es mecánico), `mode: "insert"`, `variant_mount_failed`, `steer`, `manual_edit_apply` y cualquier error de wrap con `fallback: "agent-driven"`.
 
-## Step 4: Accept and close
+## Paso 4: Aceptar y cerrar
 
-The call from Step 3 returns the user's choice. **`discard`**: nothing to do. **`accept`**: `_acceptResult.carbonize: true` is the normal case, and the cleanup is live.md's **Required after accept**, unchanged: move the accepted variant's rules into the stylesheet that already owns the element with real selectors, bake the chosen knob values in, unwrap the element and drop every `data-impeccable-*` attribute, delete the inline `<style>` block and both `impeccable-carbonize` markers, then `.claude/skills/impeccable/scripts/impeccable live-complete --id SESSION_ID` and confirm `phase: "completed"`. (`baked: true` appears only when the accept was run with `--bake`; then the helper already made the variant permanent and no `live-complete` is owed.)
+La llamada del Paso 3 devuelve la elección del usuario. **`discard`**: no hay nada que hacer. **`accept`**: `_acceptResult.carbonize: true` es el caso normal, y la limpieza es **Required after accept** de live.md, sin cambios: mueve las reglas de la variante aceptada a la hoja de estilos que ya es dueña del elemento, con selectores reales, incorpora los valores de knob elegidos, desenvuelve el elemento y elimina todos los atributos `data-impeccable-*`, borra el bloque `<style>` en línea y los dos marcadores `impeccable-carbonize`, luego `.claude/skills/impeccable/scripts/impeccable live-complete --id SESSION_ID` y confirma `phase: "completed"`. (`baked: true` aparece solo cuando el accept se ejecutó con `--bake`; en ese caso el helper ya hizo permanente la variante y no se debe ningún `live-complete`.)
 
-Close without being asked, the moment the choice is handled:
+Cierra sin que te lo pidan, apenas la elección esté manejada:
 
 ```bash
 .claude/skills/impeccable/scripts/impeccable live-server stop
 ```
 
-Stopping removes the injected script and reloads the page once: the user sees the accepted design with no overlay chrome, still served by their dev server. **Never kill or restart the dev server**, including one you started in Step 2.
+Detenerlo elimina el script inyectado y recarga la página una vez: el usuario ve el diseño aceptado sin la cromática del overlay, servido todavía por su servidor de desarrollo. **Nunca mates ni reinicies el servidor de desarrollo**, incluido uno que iniciaste tú en el Paso 2.
 
-- **The user asks for more variants before you closed**: skip the close, run Step 2 again for the next element (the helper is reused), and close after the last choice.
-- **Interrupted or unsure of the state**: `.claude/skills/impeccable/scripts/impeccable live-status`, then `live-resume`; the journal under `.impeccable/live/sessions/` is canonical.
+- **El usuario pide más variantes antes de que cerraras**: omite el cierre, ejecuta de nuevo el Paso 2 para el siguiente elemento (el helper se reutiliza) y cierra tras la última elección.
+- **Interrumpido o sin certeza del estado**: `.claude/skills/impeccable/scripts/impeccable live-status`, luego `live-resume`; el journal bajo `.impeccable/live/sessions/` es el canónico.
 
-Done when the helper is stopped and the dev site still answers with the accepted design.
+Listo cuando el helper esté detenido y el sitio de desarrollo siga respondiendo con el diseño aceptado.

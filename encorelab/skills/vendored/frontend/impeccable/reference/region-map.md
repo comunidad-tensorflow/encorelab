@@ -1,26 +1,27 @@
-# Region map
+<!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
+# Mapa de regiones
 
-A region map names what is actually visible in the approved comp before asset production. It is not a page build or an asset approval.
+Un mapa de regiones nombra lo que realmente es visible en el comp aprobado antes de producir los assets. No es una construcción de página ni una aprobación de assets.
 
-1. Run `.claude/skills/impeccable/scripts/impeccable comp-spec --comp <comp.png> --grid` and open the original and gridded images.
-2. Run `.claude/skills/impeccable/scripts/impeccable comp-spec --schema` for the JSON fields. Write `regions.json` with a `regions` array. Each region needs a stable `id`, `kind`, `note`, and exactly one of `pixelBox`, normalized `box`, or `grid`. Use the original comp’s dimensions.
-3. Run `.claude/skills/impeccable/scripts/impeccable comp-spec --comp <comp.png> --regions regions.json --inspect-map`. The output points to a report, overlay, exact crops and `COMPARE` sheets of masked references. The default prints findings; `--json` prints the entire report, with sheet paths in `comparisonSheets`.
-4. Open the comparison sheets first to inspect affected crops together, then open individual crops where more detail is needed. Compare their bounds with the original. Inspect excluded foreground pixels as well as geometry errors. Every overlapping non-container code box is masked in full, including empty space inside it. Bound separate text elements separately so artwork in the gaps stays visible; a container describes their layout extent and never replaces its children. Correct the map and inspect again; use a new output directory each time. Zero errors does not certify crop accuracy. Coverage warnings are hints, not proof of completeness.
+1. Ejecuta `.claude/skills/impeccable/scripts/impeccable comp-spec --comp <comp.png> --grid` y abre las imágenes original y con cuadrícula.
+2. Ejecuta `.claude/skills/impeccable/scripts/impeccable comp-spec --schema` para ver los campos JSON. Escribe `regions.json` con un arreglo `regions`. Cada región necesita un `id` estable, `kind`, `note` y exactamente uno entre `pixelBox`, `box` normalizado o `grid`. Usa las dimensiones del comp original.
+3. Ejecuta `.claude/skills/impeccable/scripts/impeccable comp-spec --comp <comp.png> --regions regions.json --inspect-map`. La salida apunta a un informe, un overlay, recortes exactos y hojas `COMPARE` de referencias enmascaradas. Por defecto imprime los hallazgos; `--json` imprime el informe completo, con las rutas de las hojas en `comparisonSheets`.
+4. Abre primero las hojas de comparación para inspeccionar juntos los recortes afectados, y luego abre los recortes individuales donde haga falta más detalle. Compara sus límites con el original. Inspecciona los píxeles de primer plano excluidos además de los errores de geometría. Toda caja de código no contenedora que se superponga se enmascara por completo, incluido el espacio vacío dentro de ella. Delimita por separado los elementos de texto distintos para que el arte en los huecos permanezca visible; un contenedor describe la extensión de su layout y nunca reemplaza a sus hijos. Corrige el mapa e inspecciona de nuevo; usa un directorio de salida nuevo cada vez. Cero errores no certifica la exactitud de los recortes. Las advertencias de cobertura son pistas, no prueba de completitud.
 
-If the request ends at mapping, stop with the map, inspection report and unresolved findings. To continue a build, measure the inspected map with `comp-spec --comp <comp.png> --regions regions.json` and follow [new-work.md](new-work.md).
+Si la solicitud termina en el mapeo, detente con el mapa, el informe de inspección y los hallazgos sin resolver. Para continuar una construcción, mide el mapa inspeccionado con `comp-spec --comp <comp.png> --regions regions.json` y sigue [new-work.md](new-work.md).
 
-`--auto` produces horizontal band scaffolding, not element identification. It is optional and does not replace authoring a map.
+`--auto` produce un andamiaje de bandas horizontales, no una identificación de elementos. Es opcional y no reemplaza la redacción de un mapa.
 
-## Containment
+## Contención
 
-`parentId` identifies an enclosing `container: true` region. Parent and children keep separate IDs and crops. Containment never transfers approval.
+`parentId` identifica una región envolvente con `container: true`. El padre y los hijos mantienen IDs y recortes separados. La contención nunca transfiere la aprobación.
 
-## What varies independently
+## Qué varía de forma independiente
 
-Split regions by what varies independently: content the site swaps (room photos, products, people), moving parts (anything a hover or the signature interaction moves), and structure (frames, surrounds, ornament). A window with open shutters onto a room is three kinds of region: the surround as a plate with a transparent opening, the room as an image region beneath it, and each shutter as its own plate. Overlapping regions are composited in the page. `comp-spec` flags a raster region whose note names a frame and the view it opens onto (`baked-composite`), and the plan and asset review shows it to the user first.
+Divide las regiones según lo que varía de forma independiente: el contenido que el sitio intercambia (fotos de habitaciones, productos, personas), las partes móviles (todo lo que un hover o la interacción distintiva mueve) y la estructura (marcos, contornos, ornamento). Una ventana con postigos abiertos hacia una habitación son tres tipos de región: el contorno como un plate con una abertura transparente, la habitación como una región de imagen debajo, y cada postigo como su propio plate. Las regiones superpuestas se componen en la página. `comp-spec` marca una región raster cuya nota nombra un marco y la vista a la que abre (`baked-composite`), y el plan y la revisión de assets se la muestra primero al usuario.
 
-## Painted material
+## Material pintado
 
-When measuring, `comp-spec` flags a `text`, `control` or `chrome` region, containers included, whose crop looks painted (`painted-pixels`: many colours, soft gradients) and lists it in its summary. The plan and asset review shows flagged regions, and those marked `codeDrawn` (painted material you chose to draw in code), to the user first. Do not leave the catch to them: if a region is painted material (a figure, a photograph, a metal or paper surface), classify it `plate`, `image` or `texture` now.
+Al medir, `comp-spec` marca una región `text`, `control` o `chrome`, contenedores incluidos, cuyo recorte parece pintado (`painted-pixels`: muchos colores, degradados suaves) y la lista en su resumen. El plan y la revisión de assets muestran primero al usuario las regiones marcadas y las marcadas como `codeDrawn` (material pintado que elegiste dibujar en código). No dejes que la detección recaiga en ellos: si una región es material pintado (una figura, una fotografía, una superficie de metal o papel), clasifícala ahora como `plate`, `image` o `texture`.
 
-Comp crops are reference evidence only, never production assets. The map inspector marks its PNGs as comp-derived.
+Los recortes del comp son solo evidencia de referencia, nunca assets de producción. El inspector del mapa marca sus PNG como derivados del comp.

@@ -1,8 +1,8 @@
 # Schema — .encorelab/context/modules.json
 
-Arquivo gerado pelo Arqueólogo. Usado pelo Detetive, Arquiteto e Redator.
+Archivo generado por el Arqueólogo. Lo usan el Detective, el Arquitecto y el Redactor.
 
-## Estrutura completa
+## Estructura completa
 
 ```json
 {
@@ -11,7 +11,7 @@ Arquivo gerado pelo Arqueólogo. Usado pelo Detetive, Arquiteto e Redator.
     {
       "name": "auth",
       "path": "src/modules/auth",
-      "purpose": "Autenticação e autorização de usuários",
+      "purpose": "Autenticación y autorización de usuarios",
       "primary_files": [
         "src/modules/auth/auth.service.ts",
         "src/modules/auth/auth.controller.ts"
@@ -39,7 +39,7 @@ Arquivo gerado pelo Arqueólogo. Usado pelo Detetive, Arquiteto e Redator.
       ],
       "business_rules": [
         {
-          "description": "Senha deve ter mínimo 8 caracteres",
+          "description": "La contraseña debe tener mínimo 8 caracteres",
           "location": "src/modules/auth/auth.service.ts:45",
           "confidence": "confirmed"
         }
@@ -52,18 +52,18 @@ Arquivo gerado pelo Arqueólogo. Usado pelo Detetive, Arquiteto e Redator.
 }
 ```
 
-## Níveis de confiança
+## Niveles de confianza
 
 | Valor | Equivalente | Significado |
 |-------|-------------|-------------|
-| `"confirmed"` | 🟢 | Extraído diretamente do código |
-| `"inferred"` | 🟡 | Baseado em padrões |
-| `"unknown"` | 🔴 | Não determinável |
+| `"confirmed"` | 🟢 | Extraído directamente del código |
+| `"inferred"` | 🟡 | Basado en patrones |
+| `"unknown"` | 🔴 | No determinable |
 
-## Campos obrigatórios por módulo
+## Campos obligatorios por módulo
 
 `name`, `path`, `purpose`, `primary_files`
 
 ## Nota
 
-Salve o checkpoint em `.encorelab/state.json` após cada módulo analisado, antes de iniciar o próximo.
+Guarda el checkpoint en `.encorelab/state.json` después de cada módulo analizado, antes de iniciar el siguiente.

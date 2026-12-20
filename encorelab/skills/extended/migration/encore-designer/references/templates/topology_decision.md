@@ -5,78 +5,78 @@ reversa:
   version: "x.y.z"
 kind: topology_decision
 producedBy: designer
-hash: "sha256:<hash do corpo abaixo do front-matter>"
+hash: "sha256:<hash del cuerpo bajo el front-matter>"
 ---
 
 # Topology Decision
 
-> Decisão consciente sobre como organizar o sistema novo: preservar a topologia do legado, adotar uma topologia moderna ou aplicar um híbrido.
-> Este artefato é leitura obrigatória do próprio Designer (para decompor bounded contexts) e do agente de codificação (para criar a árvore de pastas).
+> Decisión consciente sobre cómo organizar el sistema nuevo: preservar la topología del legado, adoptar una topología moderna o aplicar un híbrido.
+> Este artefacto es lectura obligatoria del propio Designer (para descomponer bounded contexts) y del agente de codificación (para crear el árbol de carpetas).
 
-## Topologia do legado detectada
-- **Padrão organizacional**: <package-by-layer | package-by-feature | feature-sliced | módulos por domínio | DDD com bounded contexts | monorepo | monolito sem fronteiras claras | híbrido: ...>
-- **Confiança**: 🟢 FIRME | 🟡 AL OJÃMETRO | 🔴 LACUNA | ⚠️ AMBÍGUO
-- **Evidências**:
-  - <evidência 1, com referência a artefato do `_encore_sdd/` (architecture.md, inventory.md, dependencies.md)>
-  - <evidência 2>
-- **Mapa da árvore legada** (resumido):
+## Topología del legado detectada
+- **Patrón organizacional**: <package-by-layer | package-by-feature | feature-sliced | módulos por dominio | DDD con bounded contexts | monorepo | monolito sin fronteras claras | híbrido: ...>
+- **Confianza**: 🟢 FIRME | 🟡 AL OJÍMETRO | 🔴 CACHO | ⚠️ AMBIGUO
+- **Evidencias**:
+  - <evidencia 1, con referencia a un artefacto de `_encore_sdd/` (architecture.md, inventory.md, dependencies.md)>
+  - <evidencia 2>
+- **Mapa del árbol legado** (resumido):
   ```
-  <árvore curta com pastas/módulos principais>
-  ```
-
-## Diagnóstico estrutural
-- **Acoplamento**: <alto | médio | baixo, com evidência>
-- **Coesão por módulo**: <alta | média | baixa, com evidência>
-- **Módulos órfãos / mortos**: <lista, ou "nenhum">
-- **Camadas redundantes**: <lista, ou "nenhuma">
-- **Violações de fronteira**: <lista, ou "nenhuma">
-- **Mistura de paradigmas/estilos**: <descrição, ou "homogêneo">
-- **Avaliação geral**: <saudável | problemática | parcialmente problemática>
-
-## Topologia moderna proposta
-- **Padrão**: <hexagonal | vertical slices | feature-sliced | DDD com bounded contexts | package-by-feature | modularização por capability | monorepo com pnpm/turborepo | ...>
-- **Justificativa**: <por que esse padrão se encaixa no stack alvo, no domínio, no tamanho do time e na estratégia de migração escolhida>
-- **Ganhos concretos esperados**:
-  - <ganho 1: ex. testabilidade isolada por feature>
-  - <ganho 2: ex. deploy independente por bounded context>
-  - <ganho 3: ex. onboarding mais rápido>
-- **Custo / risco**:
-  - <custo 1: ex. curva de aprendizado da equipe>
-  - <custo 2: ex. esforço de reorganização>
-- **Esboço da árvore proposta**:
-  ```
-  <árvore curta com pastas/módulos no padrão moderno>
+  <árbol corto con las carpetas/módulos principales>
   ```
 
-## Opções apresentadas ao usuário
-1. **Preservar topologia legada** (conservador)
-   - Consequências: mantém mapa mental do time atual; perpetua eventuais débitos estruturais; reduz risco de migração.
-2. **Adotar topologia moderna proposta** (transformacional)
-   - Consequências: rompe com débito estrutural; exige aprendizado; maximiza ganhos do stack alvo.
+## Diagnóstico estructural
+- **Acoplamiento**: <alto | medio | bajo, con evidencia>
+- **Cohesión por módulo**: <alta | media | baja, con evidencia>
+- **Módulos huérfanos / muertos**: <lista, o "ninguno">
+- **Capas redundantes**: <lista, o "ninguna">
+- **Violaciones de frontera**: <lista, o "ninguna">
+- **Mezcla de paradigmas/estilos**: <descripción, o "homogéneo">
+- **Evaluación general**: <saludable | problemática | parcialmente problemática>
+
+## Topología moderna propuesta
+- **Patrón**: <hexagonal | vertical slices | feature-sliced | DDD con bounded contexts | package-by-feature | modularización por capability | monorepo con pnpm/turborepo | ...>
+- **Justificación**: <por qué este patrón encaja con el stack objetivo, el dominio, el tamaño del equipo y la estrategia de migración elegida>
+- **Ganancias concretas esperadas**:
+  - <ganancia 1: ej. testabilidad aislada por feature>
+  - <ganancia 2: ej. deploy independiente por bounded context>
+  - <ganancia 3: ej. onboarding más rápido>
+- **Costo / riesgo**:
+  - <costo 1: ej. curva de aprendizaje del equipo>
+  - <costo 2: ej. esfuerzo de reorganización>
+- **Esbozo del árbol propuesto**:
+  ```
+  <árbol corto con carpetas/módulos en el patrón moderno>
+  ```
+
+## Opciones presentadas al usuario
+1. **Preservar la topología legada** (conservador)
+   - Consecuencias: mantiene el mapa mental del equipo actual; perpetúa eventuales deudas estructurales; reduce el riesgo de migración.
+2. **Adoptar la topología moderna propuesta** (transformacional)
+   - Consecuencias: rompe con la deuda estructural; exige aprendizaje; maximiza las ganancias del stack objetivo.
 3. **Híbrido** (equilibrado)
-   - Consequências: <descrever quais bordas preservam o legado e quais adotam o moderno, com justificativa por borda>
+   - Consecuencias: <describir qué bordes preservan el legado y cuáles adoptan lo moderno, con justificación por borde>
 
-## Decisão do usuário
-- **Escolha**: <1 | 2 | 3>
-- **Justificativa do usuário**: <texto livre>
-- **Decidido em**: <ISO-8601>
+## Decisión del usuario
+- **Elección**: <1 | 2 | 3>
+- **Justificación del usuario**: <texto libre>
+- **Decidido en**: <ISO-8601>
 
-## Mapeamento legado → novo
-| Módulo / pasta legada | Bounded context novo | Tipo | Observações |
+## Mapeo legado → nuevo
+| Módulo / carpeta legada | Bounded context nuevo | Tipo | Observaciones |
 |---|---|---|---|
-| <legado A> | <novo X> | preservado | <obs> |
-| <legado B + C> | <novo Y> | fundido | <justificativa> |
-| <legado D> | <novo Y1, Y2> | dividido | <justificativa> |
-| (vazio) | <novo Z> | novo | <justificativa> |
-| <legado E> | (descartado) | removido | ver `discard_log.md` |
+| <legado A> | <nuevo X> | preservado | <obs> |
+| <legado B + C> | <nuevo Y> | fusionado | <justificación> |
+| <legado D> | <nuevo Y1, Y2> | dividido | <justificación> |
+| (vacío) | <nuevo Z> | nuevo | <justificación> |
+| <legado E> | (descartado) | eliminado | ver `discard_log.md` |
 
-## Implicações pendentes para próximos passos do Designer
-| Etapa do Designer | Implicação | Como honrar |
+## Implicaciones pendientes para los próximos pasos del Designer
+| Etapa del Designer | Implicación | Cómo respetarla |
 |---|---|---|
-| Bounded contexts | <implicação> | <ação esperada> |
-| target_architecture | <implicação> | <ação esperada> |
-| target_domain_model | <implicação> | <ação esperada> |
-| target_data_model | <implicação> | <ação esperada> |
+| Bounded contexts | <implicación> | <acción esperada> |
+| target_architecture | <implicación> | <acción esperada> |
+| target_domain_model | <implicación> | <acción esperada> |
+| target_data_model | <implicación> | <acción esperada> |
 
 ## Notas
-<Qualquer ponto adicional que o agente de codificação precisa saber para criar a árvore de pastas e respeitar a topologia escolhida.>
+<Cualquier punto adicional que el agente de codificación necesite saber para crear el árbol de carpetas y respetar la topología elegida.>

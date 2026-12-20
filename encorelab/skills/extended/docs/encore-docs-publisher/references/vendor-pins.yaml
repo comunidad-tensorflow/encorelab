@@ -1,23 +1,23 @@
 # vendor-pins.yaml
 #
-# Matriz oficial de bibliotecas de terceiros usadas pelas páginas geradas pelo
-# Time EncoreLab Docs. O Publisher consome este arquivo no passo "Bundle vendor
-# local" para baixar cada lib em assets/vendor/ antes de renderizar qualquer
-# página, garantindo que o mini-site funcione 100% offline e via file://.
+# Matriz oficial de bibliotecas de terceros usadas por las páginas generadas por el
+# Equipo EncoreLab Docs. El Publisher consume este archivo en el paso "Bundle vendor
+# local" para descargar cada lib en assets/vendor/ antes de renderizar cualquier
+# página, garantizando que el mini-sitio funcione 100% offline y vía file://.
 #
-# Regras:
-#  - "version" é o pin canônico. Não mude major/minor sem revisar todas as
-#    skills que dependem da combinação (Code City, force-directed, dashboards).
-#  - "format" pode ser "iife" (compatível com <script src>) ou "esm" (precisa
-#    de importmap + <script type=module>). Hoje fixamos tudo em IIFE para que
-#    duplo clique no Windows funcione sem dependência de bundler.
-#  - "compatible_with" declara dependências entre libs. Use para detectar
-#    combinações inválidas (ex: OrbitControls de r158 não roda como IIFE).
-#  - "files[].url" é a primeira tentativa. Se ela falhar (HEAD != 200), o
-#    Publisher percorre "fallbacks" na ordem. Sempre prefira pelo menos 2
-#    CDNs por arquivo: unpkg + jsdelivr cobrem 99% das falhas observadas.
-#  - "local" é o caminho relativo dentro de _encore_docs/. Os
-#    templates HTML referenciam exatamente esse caminho via <script src>.
+# Reglas:
+#  - "version" es el pin canónico. No cambies major/minor sin revisar todas las
+#    skills que dependen de la combinación (Code City, force-directed, dashboards).
+#  - "format" puede ser "iife" (compatible con <script src>) o "esm" (necesita
+#    importmap + <script type=module>). Hoy fijamos todo en IIFE para que
+#    el doble clic en Windows funcione sin dependencia de bundler.
+#  - "compatible_with" declara dependencias entre libs. Úsalo para detectar
+#    combinaciones inválidas (ej: OrbitControls de r158 no corre como IIFE).
+#  - "files[].url" es el primer intento. Si falla (HEAD != 200), el
+#    Publisher recorre "fallbacks" en orden. Prefiere siempre al menos 2
+#    CDNs por archivo: unpkg + jsdelivr cubren el 99% de las fallas observadas.
+#  - "local" es la ruta relativa dentro de _encore_docs/. Las
+#    plantillas HTML referencian exactamente esa ruta vía <script src>.
 
 schema_version: 1
 
@@ -27,10 +27,10 @@ libs:
     version: "0.147.0"
     format: iife
     notes: >
-      Travado em 0.147 porque é a última release que ainda publica OrbitControls
-      em formato IIFE (examples/js/controls/). A partir de 0.150 só existe a
-      versão ES module em examples/jsm/, que exige importmap. Migrar para 0.158+
-      com importmap é trabalho futuro e está documentado no Erro 3 do relatório
+      Fijado en 0.147 porque es la última release que aún publica OrbitControls
+      en formato IIFE (examples/js/controls/). A partir de 0.150 solo existe la
+      versión ES module en examples/jsm/, que exige importmap. Migrar a 0.158+
+      con importmap es trabajo futuro y está documentado en el Error 3 del informe
       de campo (specs/erros_em_docs.md).
     files:
       - url: "https://unpkg.com/three@0.147.0/build/three.min.js"
@@ -44,9 +44,9 @@ libs:
     format: iife
     compatible_with: ["three@0.147.0"]
     notes: >
-      Versão IIFE de OrbitControls, descontinuada a partir de three@0.150.
-      Mantida via raw.githubusercontent (mais estável que mirrors de CDN para
-      arquivos que não fazem parte do bundle oficial npm).
+      Versión IIFE de OrbitControls, descontinuada a partir de three@0.150.
+      Se mantiene vía raw.githubusercontent (más estable que los mirrors de CDN para
+      archivos que no forman parte del bundle oficial de npm).
     files:
       - url: "https://raw.githubusercontent.com/mrdoob/three.js/r147/examples/js/controls/OrbitControls.js"
         local: "assets/vendor/OrbitControls.js"
@@ -67,8 +67,8 @@ libs:
     version: "11.4.8"
     format: iife
     notes: >
-      Core do Highcharts. Os módulos (treemap, sankey, etc) devem ser da MESMA
-      versão para não disparar warning de compat no console.
+      Core de Highcharts. Los módulos (treemap, sankey, etc) deben ser de la MISMA
+      versión para no disparar warnings de compatibilidad en la consola.
     files:
       - url: "https://code.highcharts.com/11.4.8/highcharts.js"
         local: "assets/vendor/highcharts.js"
@@ -121,26 +121,26 @@ libs:
     format: iife
     compatible_with: ["highcharts@11.4.8"]
     notes: >
-      Usado pelo Analyst quando há chronicle.md para gerar timeline.html.
+      Usado por el Analyst cuando hay chronicle.md para generar timeline.html.
     files:
       - url: "https://code.highcharts.com/11.4.8/modules/timeline.js"
         local: "assets/vendor/highcharts-timeline.js"
         fallbacks:
           - "https://cdn.jsdelivr.net/npm/highcharts@11.4.8/modules/timeline.js"
 
-# Combinações declaradamente inválidas. O Publisher rejeita estas combinações
-# se alguém tentar mudar via override.
+# Combinaciones declaradamente inválidas. El Publisher rechaza estas combinaciones
+# si alguien intenta cambiarlas vía override.
 invalid_combinations:
   - three: "0.158.0"
     orbit_controls: "0.147.0"
-    reason: "OrbitControls IIFE foi removido em three@0.150+. Use three@0.147 com OrbitControls r147 ou migre tudo para ESM com importmap."
+    reason: "OrbitControls IIFE fue removido en three@0.150+. Usa three@0.147 con OrbitControls r147 o migra todo a ESM con importmap."
   - three: "0.147.0"
     orbit_controls: "0.158.0"
-    reason: "API de OrbitControls mudou na trilha ESM-only; r158 não roda como IIFE."
+    reason: "La API de OrbitControls cambió en la vía ESM-only; r158 no corre como IIFE."
 
-# Tabela de uso: qual skill usa qual lib. Mantenha sincronizada quando
-# adicionar/remover skills ou libs. O Publisher usa isso para decidir o que
-# baixar mesmo quando uma página específica é regenerada isolada.
+# Tabla de uso: qué skill usa qué lib. Mantenla sincronizada cuando
+# agregues/quites skills o libs. El Publisher usa esto para decidir qué
+# descargar incluso cuando una página específica se regenera de forma aislada.
 usage:
   encore-arquitectura-3d: [three, orbit_controls]
   encore-especialista-d3: [d3]

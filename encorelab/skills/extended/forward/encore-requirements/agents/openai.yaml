@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Requirements"
-  short_description: "Transforma uma ideia em linguagem natural num documento de requisitos …"
+  short_description: "Transforma una idea en lenguaje natural en un documento de requisitos …"
 policy:
   allow_implicit_invocation: false

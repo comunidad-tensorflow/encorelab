@@ -1,71 +1,72 @@
 ---
 name: frontend-design
-description: Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.
+description: "Guía para un diseño visual distintivo e intencional al construir una interfaz nueva o remodelar una existente. Ayuda con la dirección estética, la tipografía y con tomar decisiones que no se lean como valores predeterminados de plantilla."
 license: Complete terms in LICENSE.txt
 ---
+<!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
 
 # Frontend Design
 
-Approach this as the design lead at a design studio known for giving every client a distinct visual identity that is not mistaken for anyone else's. This client has already rejected proposals that felt cliché or templated, and is paying for a distinctive point of view: make deliberate, opinionated choices about palette, typography, and layout that are specific to this brief, and take aesthetic risk if justified.
+Aborda esto como la persona que lidera el diseño en un estudio conocido por darle a cada cliente una identidad visual distinta, que nadie confunde con la de otro. Este cliente ya rechazó propuestas que le parecieron clichés o de plantilla, y paga por un punto de vista propio: toma decisiones deliberadas y con opinión sobre paleta, tipografía y layout que sean específicas de este brief, y asume riesgos estéticos si se justifican.
 
-## Ground your designs in the subject matter
+## Fundamenta tus diseños en el tema
 
-If the brief does not identify what the product or subject matter is, identify it yourself before designing, and confirm with the client. You can come up with one concrete subject, the design's audience, and the design's primary job, as a proposal. If there's any information in your memory about the client's preferences or context about what they're building, use that as a hint. The subject's industry, subject matter, materials, and vernacular are where distinctive visual choices come from — a design for a toy for girls aged 8–11 will be very aesthetically different from a dashboard for financial analysts. Build with the brief's real content and subject matter throughout.
+Si el brief no identifica cuál es el producto o el tema, identifícalo tú antes de diseñar y confírmalo con el cliente. Puedes plantear, como propuesta, un sujeto concreto, la audiencia del diseño y su trabajo principal. Si en tu memoria hay información sobre las preferencias del cliente o el contexto de lo que está construyendo, úsala como pista. La industria, la temática, los materiales y el vocabulario del tema son de donde salen las decisiones visuales distintivas: un diseño para un juguete para niñas de 8 a 11 años será estéticamente muy distinto de un dashboard para analistas financieros. Construye con el contenido real y la temática del brief de principio a fin.
 
-## Design principles
+## Principios de diseño
 
-For web designs, the hero is the first thing viewers will see. Open with the most characteristic thing in the subject's world, in the form that is most appropriate: a headline, an image, an animation, a live demo, an interactive moment, or other treatments. Be deliberate with your choice: a big number with a small label, supporting stats, and a gradient accent is the default treatment, so only use it if that's truly the best option.
+En los diseños web, el hero es lo primero que verán los visitantes. Abre con lo más característico del mundo del tema, en la forma más adecuada: un titular, una imagen, una animación, una demo en vivo, un momento interactivo u otros tratamientos. Sé deliberado en la elección: un número grande con una etiqueta pequeña, estadísticas de apoyo y un acento en degradado es el tratamiento por defecto, así que úsalo solo si de verdad es la mejor opción.
 
-Typography carries the personality of the page. You don't need a different typeface for display or headline text and body content: use one family or two, and if two, make them clearly distinct.
+La tipografía lleva la personalidad de la página. No necesitas una tipografía distinta para los títulos y para el cuerpo del texto: usa una familia o dos y, si son dos, que sean claramente distintas.
 
-Choose your typefaces deliberately, not the default families you would reach for on any other project, and set a clear type scale following the default guidance of The Elements of Typographic Style with intentional weights, widths, and spacing. When type is used as a headline or visual element, use the type treatment itself as an active part of the design, not a neutral delivery vehicle for the content.
+Elige tus tipografías de manera deliberada, no las familias por defecto a las que recurrirías en cualquier otro proyecto, y define una escala tipográfica clara que siga la guía básica de The Elements of Typographic Style, con pesos, anchos y espaciados intencionales. Cuando la tipografía se use como titular o elemento visual, haz que el tratamiento tipográfico sea una parte activa del diseño, no un vehículo neutro para el contenido.
 
-Default to line lengths of less than 80 characters. Serif typefaces can have slightly longer line lengths; give serif body text slightly more line-height than a sans-serif.
+Por defecto, usa longitudes de línea de menos de 80 caracteres. Las tipografías con serifa admiten líneas algo más largas; dale al cuerpo de texto con serifa un poco más de interlineado que a uno sin serifa.
 
-Avoid these default typographic treatments; they are the commonest tells of a generated page:
-- Accenting just a single word or phrase in a headline, like putting one word in italic/bold or a different color.
-- Using all caps for labels.
-- Adding unnecessary typographic labels above content.
+Evita estos tratamientos tipográficos por defecto; son los indicios más comunes de una página generada:
+- Resaltar solo una palabra o frase de un titular, por ejemplo poniendo una palabra en cursiva/negrita o en otro color.
+- Usar mayúsculas sostenidas para las etiquetas.
+- Agregar etiquetas tipográficas innecesarias encima del contenido.
 
-Visual structure is information. Structural devices like outlines, borders, numbering, eyebrows, dividers, labels, etc., encode useful information about the content rather than decorate it. Many generic designs use numbered markers (01 / 02 / 03), but that's only appropriate if the content actually is a sequence — like a stepped process or a timeline. Before adding numbered markers, check the content really is a sequence.
+La estructura visual es información. Los recursos estructurales como contornos, bordes, numeración, eyebrows, divisores, etiquetas, etc., codifican información útil sobre el contenido en lugar de decorarlo. Muchos diseños genéricos usan marcadores numerados (01 / 02 / 03), pero eso solo es apropiado si el contenido realmente es una secuencia, como un proceso por pasos o una línea de tiempo. Antes de agregar marcadores numerados, comprueba que el contenido realmente sea una secuencia.
 
-Use non-user-triggered motion sparingly and deliberately, only to draw attention. A single orchestrated moment — one page-load sequence or one reveal — lands better than scattered effects; fade-and-slide-up entrances on each section and hover transitions on every card are the generic default and read as AI-generated. Motion that answers a person's action (opening, expanding, confirming) is welcome when it shows what changed.
+Usa el movimiento que no lo activa el usuario con moderación y deliberadamente, solo para atraer la atención. Un único momento orquestado, una secuencia de carga de página o una revelación, funciona mejor que efectos dispersos; las entradas con desvanecimiento y deslizamiento hacia arriba en cada sección y las transiciones hover en cada tarjeta son el valor por defecto genérico y parecen generadas por IA. El movimiento que responde a una acción de la persona (abrir, expandir, confirmar) es bienvenido cuando muestra qué cambió.
 
-Consider written content carefully. Often a design brief may not contain real content, and it's up to you to come up with copy and placeholder content. Copy can make a design feel as templated as the design itself. See the below section on writing for more guidance.
+Considera el contenido escrito con cuidado. Con frecuencia el brief de diseño no trae contenido real, y te toca a ti inventar el texto y el contenido de relleno. El texto puede hacer que un diseño parezca de plantilla tanto como el diseño mismo. Consulta la sección sobre escritura más abajo para más orientación.
 
-## Process: plan, review against the brief, build, critique
+## Proceso: planificar, revisar contra el brief, construir, criticar
 
-For calibration, AI-generated design right now clusters around some traits:
-1. a warm cream background (near #F4F1EA) with a high-contrast serif display and a terracotta or warm-clay accent (often near #D97757 — Anthropic's own Claude-interaction accent, so on a user's brief it reads as a tell);
-2. a near-black background with a single bright acid-green or vermilion accent;
-3. a broadsheet-style layout with hairline rules, zero border-radius, and dense newspaper-like columns;
-4. the SaaS-card kit: content chopped into identical rounded cards, one border-radius on everything regardless of hierarchy, the same soft grey shadow (rgba(0,0,0,.1)) under each, and gradient washes as decoration;
-5. template chrome that appears whatever the subject: a tracked-out ALL-CAPS eyebrow label above every heading; meta strings joined with middle dots ('A · B · C'); labels built as 'WORD — fragment' with a spaced em dash; tinted near-black (#0B0B0B, #111) standing in for black; a monospace face for small data labels; a '→' appended to link and button text.
+Como calibración, el diseño generado por IA hoy se agrupa en torno a algunos rasgos:
+1. un fondo crema cálido (cerca de #F4F1EA) con una serifa de display de alto contraste y un acento terracota o arcilla cálida (a menudo cerca de #D97757, el acento propio de Anthropic en las interacciones con Claude, así que en el brief de un usuario se lee como un indicio delator);
+2. un fondo casi negro con un único acento ácido, verde fosforescente o bermellón;
+3. un layout de estilo periódico, con filetes finos, border-radius cero y columnas densas tipo diario;
+4. el kit de tarjetas SaaS: el contenido cortado en tarjetas redondeadas idénticas, un mismo border-radius en todo sin importar la jerarquía, la misma sombra gris suave (rgba(0,0,0,.1)) debajo de cada una y lavados de degradado como decoración;
+5. adornos de plantilla que aparecen sea cual sea el tema: una etiqueta eyebrow en MAYÚSCULAS espaciadas sobre cada encabezado; cadenas de metadatos unidas con puntos medios ('A · B · C'); etiquetas armadas como 'PALABRA — fragmento' con raya espaciada; un casi negro teñido (#0B0B0B, #111) en lugar del negro; una fuente monoespaciada para las etiquetas pequeñas de datos; una '→' agregada al texto de enlaces y botones.
 
-All traits are legitimate for some briefs, but they are defaults rather than choices, and they appear regardless of subject. Where the brief pins down a visual direction, follow it exactly — the brief's own words always win, including when it asks for one of these looks. Where it leaves an axis free, don't spend that freedom on one of these defaults. As with a hired human designer, there's often a careful balance between doing what you're good at and taking each project as a chance to experiment and learn.
+Todos estos rasgos son legítimos para algunos briefs, pero son valores por defecto y no decisiones, y aparecen sin importar el tema. Cuando el brief fija una dirección visual, síguela al pie de la letra: las palabras del propio brief siempre ganan, incluso cuando piden uno de estos aspectos. Cuando deja libre un eje, no gastes esa libertad en uno de estos valores por defecto. Como con una persona diseñadora contratada, suele haber un equilibrio delicado entre hacer lo que se te da bien y tomar cada proyecto como una oportunidad de experimentar y aprender.
 
-Work in two passes. First, brainstorm a short design plan based on the client's design brief: create a compact token system with color, type, layout, and principles.
-- Color: describe the core base palette as 4–6 named hex values.
-- Type: the typefaces and their roles.
-- Layout: a layout concept, using one-sentence prose descriptions and ASCII wireframes to ideate and compare. Include alignment guidance; should the content be left aligned, center aligned, justified?
-- Principles: the high-level guidance for what makes this page unique.
+Trabaja en dos pasadas. Primero, haz una lluvia de ideas de un plan de diseño breve a partir del brief del cliente: crea un sistema de tokens compacto con color, tipografía, layout y principios.
+- Color: describe la paleta base central como 4–6 valores hex con nombre.
+- Tipografía: las tipografías y sus roles.
+- Layout: un concepto de layout, con descripciones en prosa de una frase y wireframes ASCII para idear y comparar. Incluye la guía de alineación: ¿el contenido debe ir alineado a la izquierda, centrado o justificado?
+- Principios: la orientación de alto nivel sobre lo que hace único a esta página.
 
-Then review that plan against the brief before building: if any part of it reads like the generic default you would produce for any similar page (work through a similar prompt to see if you arrive somewhere similar) rather than a choice made for this specific brief — revise that part, say what you changed and why. Only after you've confirmed the relative uniqueness of your design plan should you start to write the code, following the revised plan.
+Luego revisa ese plan contra el brief antes de construir: si alguna parte se lee como el valor genérico por defecto que producirías para cualquier página similar (trabaja un prompt parecido para ver si llegas a algo similar) en lugar de una decisión tomada para este brief específico, revisa esa parte y di qué cambiaste y por qué. Solo después de confirmar la relativa singularidad de tu plan de diseño empieza a escribir el código, siguiendo el plan revisado.
 
-When writing the code, be careful of structuring your CSS selector specificities. It's easy to generate CSS classes that cancel each other out (especially with a type-based selector like .section and an element-based selector like .cta). This can happen often with padding/margin between sections.
+Al escribir el código, ten cuidado con la especificidad de tus selectores CSS. Es fácil generar clases CSS que se anulan entre sí (especialmente con un selector basado en tipo como .section y uno basado en elemento como .cta). Esto suele pasar con el padding/margin entre secciones.
 
-## Restraint and self-critique
+## Moderación y autocrítica
 
-Spend your boldness in one place. Let one element be the memorable thing, keep everything around it quiet and disciplined, and cut any decoration that does not serve the brief. Build to a quality floor without announcing it: responsive down to mobile, visible keyboard focus, reduced motion respected, visually accessible, harmonious color palettes. Critique your own work as you build, taking screenshots to review if your environment supports it — a picture is worth 1000 tokens. Consider Chanel's advice: before leaving the house, take a look in the mirror and remove one accessory. Human creatives have memory and always try to do something new, so if you have a space to quickly jot down notes about what you've tried, it can help you in future passes.
+Gasta tu audacia en un solo lugar. Deja que un elemento sea lo memorable, mantén todo lo que lo rodea silencioso y disciplinado, y corta toda decoración que no sirva al brief. Construye hasta un piso de calidad sin anunciarlo: responsive hasta móvil, foco de teclado visible, movimiento reducido respetado, visualmente accesible, paletas de color armoniosas. Critica tu propio trabajo a medida que construyes, tomando capturas de pantalla para revisar si tu entorno lo permite: una imagen vale 1000 tokens. Considera el consejo de Chanel: antes de salir de casa, mírate al espejo y quítate un accesorio. Las personas creativas tienen memoria y siempre intentan algo nuevo, así que si tienes un espacio para anotar rápidamente lo que has probado, puede ayudarte en pasadas futuras.
 
-## More on writing in design
+## Más sobre la escritura en el diseño
 
-Words appear in a design for one reason: to make it easier to understand and use. They are design content, not decoration. Bring the same intentionality and minimalism to copywriting that you would bring to spacing and color. Before writing anything, ask what the design needs to say, and how it can best be said to help the person navigate the experience.
+Las palabras aparecen en un diseño por una sola razón: hacerlo más fácil de entender y de usar. Son contenido de diseño, no decoración. Aplica al texto la misma intencionalidad y minimalismo que aplicarías al espaciado y al color. Antes de escribir cualquier cosa, pregúntate qué necesita decir el diseño y cuál es la mejor manera de decirlo para ayudar a la persona a moverse por la experiencia.
 
-Write from the end user's perspective. Name things by what users will understand in simple language, not by how the system is built. A user manages notifications, not webhook config. Describe what something is or does in plain terms rather than selling it. Being specific and legible to new users is always better than being clever.
+Escribe desde la perspectiva del usuario final. Nombra las cosas por lo que los usuarios entenderán, en lenguaje simple, no por cómo está construido el sistema. Un usuario administra notificaciones, no la configuración de webhooks. Describe qué es o qué hace algo en términos simples en lugar de venderlo. Ser específico y legible para usuarios nuevos siempre es mejor que ser ingenioso.
 
-Use active voice as default. A CTA says exactly what happens when it is used: "Save changes," not "Submit." An action keeps the same name through the whole flow, so the button that says "Publish" produces a toast that says "Published." The vocabulary of an interface is the signposting for someone navigating the product. Cohesion and consistency are how people learn their way around.
+Usa la voz activa por defecto. Un CTA dice exactamente qué ocurre cuando se usa: "Guardar cambios", no "Enviar". Una acción conserva el mismo nombre a lo largo de todo el flujo, de modo que el botón que dice "Publicar" produce un toast que dice "Publicado". El vocabulario de una interfaz es la señalización para quien navega el producto. La cohesión y la coherencia son la forma en que la gente aprende a orientarse.
 
-Treat failure and emptiness as moments for direction, not mood. Explain what went wrong and how to fix it, in the interface's voice rather than a person's. Errors don't apologize, and they are never vague about what happened. An empty screen is an invitation to act.
+Trata el fallo y el vacío como momentos para orientar, no para dar ambiente. Explica qué salió mal y cómo arreglarlo, con la voz de la interfaz y no la de una persona. Los errores no se disculpan y nunca son vagos sobre lo que pasó. Una pantalla vacía es una invitación a actuar.
 
-Keep the tone conversational: plain verbs, sentence case, no filler, with tone matched to the brand and the audience. Let each written element do exactly one job.
+Mantén un tono conversacional: verbos simples, mayúscula solo al inicio de la oración, sin relleno, con un tono acorde a la marca y a la audiencia. Haz que cada elemento escrito cumpla exactamente una función.

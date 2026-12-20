@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Debugger Debate"
-  short_description: "Debate multiagente do time Bugs: N solvers em R rodadas com juiz isola…"
+  short_description: "Debate multiagente del equipo Bugs: N solvers en R rondas con juez aisl…"
 policy:
   allow_implicit_invocation: false

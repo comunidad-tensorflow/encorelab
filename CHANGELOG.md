@@ -2,6 +2,14 @@
 
 ## 1.4.0 · 2026-12-20
 
+- **Todo en español.** Las 63 skills heredadas de Reversa (portugués) y las skills de diseño Impeccable y
+  frontend-design (inglés) están traducidas: instrucciones, referencias, plantillas, schemas y prompts de agentes.
+  - Carpetas y archivos renombrados: `encore-arquitectura-3d`, `encore-sello-generativo`, `interactividad.md`,
+    `layouts-complejos.md`.
+  - Marcadores y valores internos unificados en español: `[DUDA]`, `🟡 PLANIFICADO`, la escala 🟢 FIRME ·
+    🟡 AL OJÍMETRO · 🔴 CACHO, etapas (`coding-en-progreso`), estados y los campos del equipo de precios
+    (`precio_minimo`, `costo_directo`, `suscripcion`…).
+  - Las skills vendorizadas indican al inicio de cada archivo que fueron traducidas (Apache-2.0); su código no cambia.
 - **Hipótesis verificables** (Método Encore, tiempo 2): `encorelab hypothesis add|list|check|close`.
   - Cada cambio importante se declara como "si hacemos X, entonces Y", con una métrica y un objetivo.
   - El kernel mide solo `quality.*` (con objetivo relativo al legado, como `-30%`), `parity.ratio`,

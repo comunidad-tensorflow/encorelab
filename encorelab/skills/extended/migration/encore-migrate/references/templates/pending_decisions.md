@@ -5,32 +5,32 @@ reversa:
   version: "x.y.z"
 kind: pending_decisions
 producedBy: orchestrator
-hash: "sha256:<hash do corpo abaixo do front-matter>"
+hash: "sha256:<hash del cuerpo debajo del front-matter>"
 ---
 
 # Pending Decisions
 
-> Arquivo transitório usado durante pausas humanas. Cada item descreve uma decisão aberta com contexto e opções.
-> Após o usuário responder, o item é movido para `ambiguity_log.md` (ou para o artefato dono da decisão) e este arquivo pode ser apagado.
+> Archivo transitorio usado durante las pausas humanas. Cada ítem describe una decisión abierta con contexto y opciones.
+> Después de que el usuario responda, el ítem se mueve a `ambiguity_log.md` (o al artefacto dueño de la decisión) y este archivo puede borrarse.
 
-## Decisões abertas
+## Decisiones abiertas
 
 ### PD-001
-- **Agente que solicitou**: paradigm_advisor | curator | strategist | designer | screen_translator | inspector
-- **Tópico**: <título curto>
+- **Agente que la solicitó**: paradigm_advisor | curator | strategist | designer | screen_translator | inspector
+- **Tema**: <título corto>
 - **Contexto**:
-  <texto explicando por que essa decisão é necessária aqui>
-- **Opções**:
-  1. <opção 1>
-  2. <opção 2>
-  3. <opção 3>
-- **Default proposto** (usado em `--auto`): <opção número>
-- **Impacto se decidido errado**: <texto>
-- **Onde a decisão será gravada**: <ex: `paradigm_decision.md § Decisão do usuário`>
+  <texto que explica por qué esta decisión es necesaria aquí>
+- **Opciones**:
+  1. <opción 1>
+  2. <opción 2>
+  3. <opción 3>
+- **Default propuesto** (usado en `--auto`): <número de opción>
+- **Impacto si se decide mal**: <texto>
+- **Dónde se grabará la decisión**: <ej.: `paradigm_decision.md § Decisión del usuario`>
 
-<repetir por decisão>
+<repetir por decisión>
 
-## Como responder
+## Cómo responder
 
-- No chat: respondendo direto ao agente com o número da opção e justificativa.
-- Em arquivo: editando este `pending_decisions.md`, adicionando um campo `Resposta:` em cada item.
+- En el chat: respondiendo directamente al agente con el número de la opción y la justificación.
+- En archivo: editando este `pending_decisions.md`, agregando un campo `Respuesta:` en cada ítem.

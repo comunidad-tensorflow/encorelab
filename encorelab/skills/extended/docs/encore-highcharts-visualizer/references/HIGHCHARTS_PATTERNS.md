@@ -1,22 +1,22 @@
-# Padrões Highcharts.js
+# Patrones de Highcharts.js
 
-Referência de padrões de código testados para gerar gráficos Highcharts profissionais.
+Referencia de patrones de código probados para generar gráficos Highcharts profesionales.
 
 ---
 
-## Template HTML Completo
+## Plantilla HTML completa
 
 ```html
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>[Título do Gráfico]</title>
+    <title>[Título del gráfico]</title>
     
-    <!-- Highcharts Core (obrigatório) -->
+    <!-- Highcharts Core (obligatorio) -->
     <script src="https://code.highcharts.com/highcharts.js"></script>
-    <!-- Módulos extras conforme necessidade (ver tabela no SKILL.md) -->
+    <!-- Módulos extra según la necesidad (ver tabla en SKILL.md) -->
     <script src="https://code.highcharts.com/modules/exporting.js"></script>
     <script src="https://code.highcharts.com/modules/export-data.js"></script>
     <script src="https://code.highcharts.com/modules/accessibility.js"></script>
@@ -36,7 +36,7 @@ Referência de padrões de código testados para gerar gráficos Highcharts prof
             box-shadow: 0 2px 20px rgba(0,0,0,0.08);
             padding: 10px;
         }
-        /* Para múltiplos gráficos (dashboard) */
+        /* Para múltiples gráficos (dashboard) */
         .chart-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
@@ -56,55 +56,55 @@ Referência de padrões de código testados para gerar gráficos Highcharts prof
     <div id="container"></div>
     <script>
         Highcharts.chart('container', {
-            // Opções do gráfico aqui
+            // Opciones del gráfico aquí
         });
     </script>
 </body>
 </html>
 ```
 
-## Opções Globais Recomendadas
+## Opciones globales recomendadas
 
-Aplicar antes de criar qualquer gráfico:
+Aplicar antes de crear cualquier gráfico:
 
 ```javascript
 Highcharts.setOptions({
     lang: {
-        months: ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
-                 'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'],
-        shortMonths: ['Jan','Fev','Mar','Abr','Mai','Jun',
-                      'Jul','Ago','Set','Out','Nov','Dez'],
-        weekdays: ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'],
+        months: ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
+                 'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'],
+        shortMonths: ['Ene','Feb','Mar','Abr','May','Jun',
+                      'Jul','Ago','Sep','Oct','Nov','Dic'],
+        weekdays: ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'],
         decimalPoint: ',',
         thousandsSep: '.',
-        loading: 'Carregando...',
-        noData: 'Sem dados para exibir',
-        downloadPNG: 'Baixar como PNG',
-        downloadJPEG: 'Baixar como JPEG',
-        downloadPDF: 'Baixar como PDF',
-        downloadSVG: 'Baixar como SVG',
-        downloadCSV: 'Baixar como CSV',
-        downloadXLS: 'Baixar como XLS',
-        viewData: 'Ver tabela de dados',
+        loading: 'Cargando...',
+        noData: 'Sin datos para mostrar',
+        downloadPNG: 'Descargar como PNG',
+        downloadJPEG: 'Descargar como JPEG',
+        downloadPDF: 'Descargar como PDF',
+        downloadSVG: 'Descargar como SVG',
+        downloadCSV: 'Descargar como CSV',
+        downloadXLS: 'Descargar como XLS',
+        viewData: 'Ver tabla de datos',
         printChart: 'Imprimir gráfico',
-        viewFullscreen: 'Tela cheia',
-        exitFullscreen: 'Sair da tela cheia',
-        contextButtonTitle: 'Menu do gráfico'
+        viewFullscreen: 'Pantalla completa',
+        exitFullscreen: 'Salir de pantalla completa',
+        contextButtonTitle: 'Menú del gráfico'
     }
 });
 ```
 
-## Paletas de Cores Profissionais
+## Paletas de colores profesionales
 
 ```javascript
-// Paleta padrão Highcharts (boa para maioria dos casos)
-// É a padrão, não precisa definir
+// Paleta predeterminada de Highcharts (buena para la mayoría de los casos)
+// Es la predeterminada, no hace falta definirla
 
-// Paleta Corporate Blue
+// Paleta Corporate Blue (azul corporativo)
 colors: ['#2f7ed8','#0d233a','#8bbc21','#910000','#1aadce',
          '#492970','#f28f43','#77a1e5','#c42525','#a6c96a']
 
-// Paleta Vibrante Moderna
+// Paleta vibrante moderna
 colors: ['#6366f1','#8b5cf6','#ec4899','#f43f5e','#f97316',
          '#eab308','#22c55e','#06b6d4','#3b82f6','#a855f7']
 
@@ -112,12 +112,12 @@ colors: ['#6366f1','#8b5cf6','#ec4899','#f43f5e','#f97316',
 colors: ['#7cb5ec','#90ed7d','#f7a35c','#8085e9','#f15c80',
          '#e4d354','#2b908f','#f45b5b','#91e8e1','#b2e87e']
 
-// Paleta Earth Tones
+// Paleta Earth Tones (tonos tierra)
 colors: ['#8c564b','#e377c2','#7f7f7f','#bcbd22','#17becf',
          '#d62728','#1f77b4','#ff7f0e','#2ca02c','#9467bd']
 ```
 
-## Tema Dark Mode Completo
+## Tema Dark Mode completo
 
 ```javascript
 const darkTheme = {
@@ -156,26 +156,26 @@ const darkTheme = {
     credits: { style: { color: '#555' } }
 };
 
-// Aplicar tema globalmente
+// Aplicar el tema globalmente
 Highcharts.setOptions(darkTheme);
 ```
 
-## Tooltip Formatado (Padrões Úteis)
+## Tooltip formateado (patrones útiles)
 
 ```javascript
-// Tooltip com moeda brasileira
+// Tooltip con moneda (R$)
 tooltip: {
     pointFormat: '{series.name}: <b>R$ {point.y:,.2f}</b><br/>',
     shared: true,
     useHTML: true
 }
 
-// Tooltip com percentual
+// Tooltip con porcentaje
 tooltip: {
     pointFormat: '{series.name}: <b>{point.y:.1f}%</b><br/>'
 }
 
-// Tooltip customizado com HTML
+// Tooltip personalizado con HTML
 tooltip: {
     useHTML: true,
     formatter: function() {
@@ -187,7 +187,7 @@ tooltip: {
     }
 }
 
-// Tooltip compartilhado (múltiplas séries)
+// Tooltip compartido (múltiples series)
 tooltip: {
     shared: true,
     crosshairs: true,
@@ -196,12 +196,12 @@ tooltip: {
 }
 ```
 
-## Formatação de Eixos
+## Formato de ejes
 
 ```javascript
-// Eixo Y com moeda
+// Eje Y con moneda
 yAxis: {
-    title: { text: 'Receita' },
+    title: { text: 'Ingresos' },
     labels: {
         formatter: function() {
             return 'R$ ' + Highcharts.numberFormat(this.value, 0, ',', '.');
@@ -209,7 +209,7 @@ yAxis: {
     }
 }
 
-// Eixo X temporal
+// Eje X temporal
 xAxis: {
     type: 'datetime',
     dateTimeLabelFormats: {
@@ -218,17 +218,17 @@ xAxis: {
     }
 }
 
-// Eixo com categorias rotacionadas
+// Eje con categorías rotadas
 xAxis: {
     categories: [...],
     labels: { rotation: -45, style: { fontSize: '11px' } }
 }
 ```
 
-## Animações
+## Animaciones
 
 ```javascript
-// Animação de entrada
+// Animación de entrada
 plotOptions: {
     series: {
         animation: {
@@ -238,17 +238,17 @@ plotOptions: {
     }
 }
 
-// Animação staggered (cada série com delay)
+// Animación escalonada (cada serie con retraso)
 plotOptions: {
     series: {
         animation: { duration: 1000 },
-        // cada ponto aparece com delay
+        // cada punto aparece con retraso
         dataSorting: { enabled: true }
     }
 }
 ```
 
-## Responsividade
+## Responsividad
 
 ```javascript
 responsive: {
@@ -263,7 +263,7 @@ responsive: {
 }
 ```
 
-## Dashboard com Múltiplos Gráficos
+## Dashboard con múltiples gráficos
 
 ```html
 <div class="chart-grid">
@@ -273,39 +273,39 @@ responsive: {
     <div class="chart-card" id="chart4"></div>
 </div>
 <script>
-    // KPI cards + gráficos em grid
-    Highcharts.chart('chart1', { /* opções */ });
-    Highcharts.chart('chart2', { /* opções */ });
-    Highcharts.chart('chart3', { /* opções */ });
-    Highcharts.chart('chart4', { /* opções */ });
+    // Tarjetas KPI + gráficos en grid
+    Highcharts.chart('chart1', { /* opciones */ });
+    Highcharts.chart('chart2', { /* opciones */ });
+    Highcharts.chart('chart3', { /* opciones */ });
+    Highcharts.chart('chart4', { /* opciones */ });
 </script>
 ```
 
-## Dados Grandes (Boost Module)
+## Datos grandes (módulo Boost)
 
 ```javascript
-// Para séries com >10.000 pontos
+// Para series con >10.000 puntos
 // Incluir: <script src="https://code.highcharts.com/modules/boost.js"></script>
 {
     boost: { useGPUTranslations: true },
     series: [{
-        boostThreshold: 5000, // ativar boost acima de 5k pontos
+        boostThreshold: 5000, // activar boost por encima de 5k puntos
         data: massiveDataArray
     }]
 }
 ```
 
-## Eventos Úteis
+## Eventos útiles
 
 ```javascript
 chart: {
     events: {
         load: function() {
-            // Executar após gráfico renderizar
-            console.log('Gráfico carregado');
+            // Ejecutar después de que el gráfico se renderice
+            console.log('Gráfico cargado');
         },
         redraw: function() {
-            // Após resize ou update
+            // Tras un resize o update
         }
     }
 },
@@ -327,14 +327,14 @@ plotOptions: {
 }
 ```
 
-## Anotações
+## Anotaciones
 
 ```javascript
-// Requer: modules/annotations.js
+// Requiere: modules/annotations.js
 annotations: [{
     labels: [{
         point: { x: 3, y: 150, xAxis: 0, yAxis: 0 },
-        text: 'Ponto importante!',
+        text: '¡Punto importante!',
         backgroundColor: 'rgba(255,255,255,0.9)',
         borderColor: '#666',
         shape: 'callout'

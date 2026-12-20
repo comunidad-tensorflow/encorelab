@@ -1,111 +1,113 @@
-Strip a design to its essence. Remove anything that doesn't earn its place: redundant elements, repeated information, decorative noise, cosmetic complexity.
+<!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
+
+Reduce un diseño a su esencia. Elimina todo lo que no se gana su lugar: elementos redundantes, información repetida, ruido decorativo, complejidad cosmética.
 
 
 ---
 
-## Assess Current State
+## Evalúa el estado actual
 
-Analyze what makes the design feel complex or cluttered:
+Analiza qué hace que el diseño se sienta complejo o recargado:
 
-1. **Identify complexity sources**:
-   - **Too many elements**: Competing buttons, redundant information, visual clutter
-   - **Excessive variation**: Too many colors, fonts, sizes, styles without purpose
-   - **Information overload**: Everything visible at once, no progressive disclosure
-   - **Visual noise**: Unnecessary borders, shadows, backgrounds, decorations
-   - **Confusing hierarchy**: Unclear what matters most
-   - **Feature creep**: Too many options, actions, or paths forward
+1. **Identifica las fuentes de complejidad**:
+   - **Demasiados elementos**: botones que compiten, información redundante, desorden visual
+   - **Variación excesiva**: demasiados colores, fuentes, tamaños y estilos sin propósito
+   - **Sobrecarga de información**: todo visible a la vez, sin progressive disclosure
+   - **Ruido visual**: bordes, sombras, fondos y decoraciones innecesarios
+   - **Jerarquía confusa**: no está claro qué importa más
+   - **Feature creep**: demasiadas opciones, acciones o caminos a seguir
 
-2. **Find the essence**:
-   - What's the primary user goal? (There should be ONE)
-   - What's actually necessary vs nice-to-have?
-   - What can be removed, hidden, or combined?
-   - What's the 20% that delivers 80% of value?
+2. **Encuentra la esencia**:
+   - ¿Cuál es el objetivo principal del usuario? (Debería haber UNO)
+   - ¿Qué es realmente necesario y qué es deseable pero prescindible?
+   - ¿Qué se puede eliminar, ocultar o combinar?
+   - ¿Cuál es el 20% que entrega el 80% del valor?
 
-If any of these are unclear from the codebase, do not guess. Ask with the AskUserQuestion tool and wait for the answer before continuing.
+Si algo de esto no queda claro a partir del código, no adivines. Pregunta con la herramienta AskUserQuestion y espera la respuesta antes de continuar.
 
-Simplicity is not about removing features. It's about removing obstacles between users and their goals. Every element should justify its existence.
+La simplicidad no consiste en quitar funcionalidades. Consiste en quitar los obstáculos entre los usuarios y sus objetivos. Cada elemento debe justificar su existencia.
 
-## Plan Simplification
+## Planifica la simplificación
 
-Create a ruthless editing strategy:
+Crea una estrategia de edición despiadada:
 
-- **Core purpose**: What's the ONE thing this should accomplish?
-- **Essential elements**: What's truly necessary to achieve that purpose?
-- **Progressive disclosure**: What can be hidden until needed?
-- **Consolidation opportunities**: What can be combined or integrated?
+- **Propósito central**: ¿Cuál es la ÚNICA cosa que esto debe lograr?
+- **Elementos esenciales**: ¿Qué es realmente necesario para lograr ese propósito?
+- **Progressive disclosure**: ¿Qué se puede ocultar hasta que se necesite?
+- **Oportunidades de consolidación**: ¿Qué se puede combinar o integrar?
 
-Expect to say no to good ideas to make room for great execution.
+Espera tener que decirle que no a buenas ideas para hacer lugar a una gran ejecución.
 
-## Simplify the Design
+## Simplifica el diseño
 
-Systematically remove complexity across these dimensions:
+Elimina la complejidad de forma sistemática en estas dimensiones:
 
-### Information Architecture
-- **Reduce scope**: Remove secondary actions, optional features, redundant information
-- **Progressive disclosure**: Hide complexity behind clear entry points (accordions, modals, step-through flows)
-- **Combine related actions**: Merge similar buttons, consolidate forms, group related content
-- **Clear hierarchy**: ONE primary action, few secondary actions, everything else tertiary or hidden
-- **Remove redundancy**: If it's said elsewhere, don't repeat it here
+### Arquitectura de la información
+- **Reduce el alcance**: quita acciones secundarias, funciones opcionales e información redundante
+- **Progressive disclosure**: oculta la complejidad tras puntos de entrada claros (acordeones, modales, flujos paso a paso)
+- **Combina acciones relacionadas**: fusiona botones similares, consolida formularios, agrupa contenido relacionado
+- **Jerarquía clara**: UNA acción primaria, pocas acciones secundarias, todo lo demás terciario u oculto
+- **Elimina la redundancia**: si ya se dijo en otro lado, no lo repitas aquí
 
-### Visual Simplification
-- **Reduce color palette**: Use 1-2 colors plus neutrals, not 5-7 colors
-- **Limit typography**: One font family, 3-4 sizes maximum, 2-3 weights
-- **Remove decorations**: Eliminate borders, shadows, backgrounds that don't serve hierarchy or function
-- **Flatten structure**: Reduce nesting, remove unnecessary containers; never nest cards inside cards
-- **Remove unnecessary cards**: Cards aren't needed for basic layout; use spacing and alignment instead
-- **Consistent spacing**: Use one spacing scale, remove arbitrary gaps
+### Simplificación visual
+- **Reduce la paleta de colores**: usa 1-2 colores más neutros, no 5-7 colores
+- **Limita la tipografía**: una sola familia tipográfica, 3-4 tamaños como máximo, 2-3 pesos
+- **Elimina decoraciones**: quita bordes, sombras y fondos que no sirvan a la jerarquía ni a la función
+- **Aplana la estructura**: reduce el anidamiento, quita contenedores innecesarios; nunca anides cards dentro de cards
+- **Quita las cards innecesarias**: las cards no hacen falta para un layout básico; usa espaciado y alineación en su lugar
+- **Espaciado consistente**: usa una sola escala de espaciado, elimina los huecos arbitrarios
 
-### Layout Simplification
-- **Linear flow**: Replace complex grids with simple vertical flow where possible
-- **Remove sidebars**: Move secondary content inline or hide it
-- **Full-width**: Use available space generously instead of complex multi-column layouts
-- **Consistent alignment**: Pick left or center, stick with it
-- **Generous white space**: Let content breathe, don't pack everything tight
+### Simplificación del layout
+- **Flujo lineal**: reemplaza grillas complejas por un flujo vertical simple donde sea posible
+- **Quita las sidebars**: mueve el contenido secundario al flujo o escóndelo
+- **Ancho completo**: usa el espacio disponible con generosidad en lugar de layouts complejos de varias columnas
+- **Alineación consistente**: elige izquierda o centro y mantenla
+- **Espacio en blanco generoso**: deja respirar el contenido, no apretes todo
 
-### Interaction Simplification
-- **Reduce choices**: Fewer buttons, fewer options, clearer path forward (paradox of choice is real)
-- **Smart defaults**: Make common choices automatic, only ask when necessary
-- **Inline actions**: Replace modal flows with inline editing where possible
-- **Remove steps**: Can the flow lose a step?
-- **Clear next action**: ONE obvious next action, not five competing ones
+### Simplificación de la interacción
+- **Reduce las opciones**: menos botones, menos opciones, un camino más claro (la paradoja de la elección es real)
+- **Defaults inteligentes**: haz automáticas las elecciones comunes, pregunta solo cuando sea necesario
+- **Acciones inline**: reemplaza los flujos modales por edición inline donde sea posible
+- **Quita pasos**: ¿puede el flujo perder un paso?
+- **Siguiente acción clara**: UNA siguiente acción obvia, no cinco compitiendo
 
-### Content Simplification
-- **Shorter copy**: Cut every sentence in half, then do it again
-- **Active voice**: "Save changes" not "Changes will be saved"
-- **Remove jargon**: Plain language always wins
-- **Scannable structure**: Short paragraphs, bullet points, clear headings
-- **Essential information only**: Remove marketing fluff, legalese, hedging
-- **Remove redundant copy**: No headers restating intros, no repeated explanations, say it once
+### Simplificación del contenido
+- **Copy más corto**: corta cada frase a la mitad y luego hazlo de nuevo
+- **Voz activa**: "Guardar cambios" y no "Los cambios serán guardados"
+- **Elimina la jerga**: el lenguaje llano siempre gana
+- **Estructura escaneable**: párrafos cortos, viñetas, encabezados claros
+- **Solo información esencial**: quita el relleno de marketing, el lenguaje legalista, las vacilaciones
+- **Quita el copy redundante**: sin encabezados que repitan las introducciones, sin explicaciones repetidas, dilo una sola vez
 
-### Code Simplification
-- **Remove unused code**: Dead CSS, unused components, orphaned files
-- **Flatten component trees**: Reduce nesting depth
-- **Consolidate styles**: Merge similar styles, use utilities consistently
-- **Reduce variants**: Does that component need 12 variations, or can 3 cover 90% of cases?
+### Simplificación del código
+- **Elimina el código sin uso**: CSS muerto, componentes sin usar, archivos huérfanos
+- **Aplana los árboles de componentes**: reduce la profundidad de anidamiento
+- **Consolida estilos**: fusiona estilos similares, usa utilidades de forma consistente
+- **Reduce las variantes**: ¿ese componente necesita 12 variaciones, o 3 cubren el 90% de los casos?
 
-**Avoid**:
-- Remove necessary functionality (simplicity ≠ feature-less)
-- Sacrifice accessibility for simplicity (clear labels and ARIA still required)
-- Make things so simple they're unclear (mystery ≠ minimalism)
-- Remove information users need to make decisions
-- Eliminate hierarchy completely (some things should stand out)
-- Oversimplify complex domains (match complexity to actual task complexity)
+**Evita**:
+- Quitar funcionalidad necesaria (simplicidad ≠ carecer de funciones)
+- Sacrificar la accesibilidad por la simplicidad (siguen siendo necesarias las etiquetas claras y ARIA)
+- Hacer las cosas tan simples que resulten poco claras (misterio ≠ minimalismo)
+- Quitar la información que los usuarios necesitan para tomar decisiones
+- Eliminar por completo la jerarquía (algunas cosas deben destacar)
+- Simplificar en exceso dominios complejos (ajusta la complejidad a la complejidad real de la tarea)
 
-## Verify Simplification
+## Verifica la simplificación
 
-Ensure simplification improves usability:
+Asegúrate de que la simplificación mejore la usabilidad:
 
-- **Faster task completion**: Can users accomplish goals more quickly?
-- **Reduced cognitive load**: Is it easier to understand what to do?
-- **Still complete**: Are all necessary features still accessible?
-- **Clearer hierarchy**: Is it obvious what matters most?
-- **Better performance**: Does simpler design load faster?
+- **Tareas completadas más rápido**: ¿pueden los usuarios lograr sus objetivos con mayor rapidez?
+- **Menor carga cognitiva**: ¿es más fácil entender qué hacer?
+- **Sigue estando completo**: ¿siguen siendo accesibles todas las funciones necesarias?
+- **Jerarquía más clara**: ¿es obvio qué importa más?
+- **Mejor rendimiento**: ¿carga más rápido el diseño más simple?
 
-## Document Removed Complexity
+## Documenta la complejidad eliminada
 
-If you removed features or options:
-- Document why they were removed
-- Consider if they need alternative access points
-- Note any user feedback to monitor
+Si eliminaste funciones u opciones:
+- Documenta por qué se eliminaron
+- Considera si necesitan puntos de acceso alternativos
+- Anota cualquier feedback de usuarios que convenga monitorear
 
-When the cuts feel right, hand off to `/impeccable polish` for the final pass. As Antoine de Saint-Exupéry put it: "Perfection is achieved not when there is nothing more to add, but when there is nothing left to take away."
+Cuando los recortes se sientan correctos, pasa a `/impeccable polish` para la pasada final. Como lo expresó Antoine de Saint-Exupéry: "La perfección se alcanza no cuando no hay nada más que añadir, sino cuando no queda nada más que quitar."

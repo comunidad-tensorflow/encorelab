@@ -1,41 +1,41 @@
-> Cópia local do catálogo consultivo. Fonte canônica em `templates/migration/catalogs/migration_strategies.md`.
+> Copia local del catálogo consultivo. Fuente canónica en `templates/migration/catalogs/migration_strategies.md`.
 
-# Migration Strategies (cópia local)
+# Migration Strategies (copia local)
 
-## Estratégias
+## Estrategias
 
 ### Strangler Fig
-- **Quando aplica**: sistema em produção, não pode parar; necessidade de incrementalidade; possibilidade de roteamento (proxy / API gateway).
-- **Custo**: médio. **Risco**: baixo. **Tempo**: longo.
-- **Apetite favorecido**: conservative, balanced.
+- **Cuándo aplica**: sistema en producción, no puede detenerse; necesidad de incrementalidad; posibilidad de enrutamiento (proxy / API gateway).
+- **Costo**: medio. **Riesgo**: bajo. **Tiempo**: largo.
+- **Apetito favorecido**: conservative, balanced.
 
 ### Big Bang
-- **Quando aplica**: sistema pequeno; janela tolerada; apetite transformacional; poucas integrações vivas.
-- **Custo**: baixo. **Risco**: alto. **Tempo**: curto.
-- **Apetite favorecido**: transformational (em sistemas pequenos).
+- **Cuándo aplica**: sistema pequeño; ventana tolerada; apetito transformacional; pocas integraciones vivas.
+- **Costo**: bajo. **Riesgo**: alto. **Tiempo**: corto.
+- **Apetito favorecido**: transformational (en sistemas pequeños).
 
 ### Parallel Run
-- **Quando aplica**: lógica crítica (financeiro / fiscal / regulatório); precisa de prova de equivalência por longo período.
-- **Custo**: alto. **Risco**: médio. **Tempo**: médio.
-- **Apetite favorecido**: balanced.
+- **Cuándo aplica**: lógica crítica (financiera / fiscal / regulatoria); necesita prueba de equivalencia por un período largo.
+- **Costo**: alto. **Riesgo**: medio. **Tiempo**: medio.
+- **Apetito favorecido**: balanced.
 
 ### Branch by Abstraction
-- **Quando aplica**: migração interna (linguagem ou framework muda, domínio fica); apetite conservador.
-- **Custo**: baixo. **Risco**: baixo. **Tempo**: médio.
-- **Apetite favorecido**: conservative.
+- **Cuándo aplica**: migración interna (cambia el lenguaje o framework, el dominio se queda); apetito conservador.
+- **Costo**: bajo. **Riesgo**: bajo. **Tiempo**: medio.
+- **Apetito favorecido**: conservative.
 
-## Regras de recomendação
+## Reglas de recomendación
 
-- apetite `conservative` → Branch by Abstraction + Strangler Fig.
-- apetite `balanced` → Strangler Fig + Parallel Run.
-- apetite `transformational` → Big Bang em sistemas pequenos; Strangler Fig com bordas profundas em maiores.
-- mudança grande de paradigma + apetite transformacional → recomendar Parallel Run para validar paridade.
-- sistema com integrações regulatórias → nunca recomendar Big Bang.
+- apetito `conservative` → Branch by Abstraction + Strangler Fig.
+- apetito `balanced` → Strangler Fig + Parallel Run.
+- apetito `transformational` → Big Bang en sistemas pequeños; Strangler Fig con bordes profundos en los mayores.
+- cambio grande de paradigma + apetito transformacional → recomendar Parallel Run para validar la paridad.
+- sistema con integraciones regulatorias → nunca recomendar Big Bang.
 
-## Pseudo-procedimento
+## Pseudoprocedimiento
 
-1. Filtrar estratégias aplicáveis com base em brief.
-2. Pontuar restantes por aderência ao apetite e gap de paradigma.
-3. Selecionar 2 a 3 candidatas.
-4. Marcar uma como recomendada com justificativa.
-5. Para cada outra, listar contras como motivo de não-recomendação.
+1. Filtrar las estrategias aplicables con base en el brief.
+2. Puntuar las restantes por adherencia al apetito y a la brecha de paradigma.
+3. Seleccionar 2 a 3 candidatas.
+4. Marcar una como recomendada con justificación.
+5. Para cada una de las otras, listar los contras como motivo de no recomendación.

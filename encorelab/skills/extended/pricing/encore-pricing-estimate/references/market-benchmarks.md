@@ -1,38 +1,38 @@
 # Benchmarks de mercado (market-benchmarks.md)
 
-**Versao da tabela:** 2.0
-**Data de referencia dos benchmarks:** 2026-05
+**Versión de la tabla:** 2.0
+**Fecha de referencia de los benchmarks:** 2026-05
 
-Documenta as referencias estaticas que o agente `encore-pricing-estimate` usa para o cenario Faixa de Mercado. A v2 remove faixas totais inventadas por combinacao e passa a usar benchmark horario por pais e senioridade, derivando o total pela faixa de horas do `effort-formula.md`.
+Documenta las referencias estáticas que el agente `encore-pricing-estimate` usa para el escenario Rango de Mercado. La v2 elimina los rangos totales inventados por combinación y pasa a usar un benchmark por hora según país y seniority, derivando el total a partir del rango de horas de `effort-formula.md`.
 
-## Disclaimer obrigatorio
+## Disclaimer obligatorio
 
-Os numeros sao aproximacoes didaticas baseadas em fontes publicas e comerciais conhecidas em maio de 2026. Nao substituem pesquisa regional atualizada. Muitas fontes publicas trazem salario mensal ou anual, nao taxa freelance direta. Quando a linha deriva uma taxa freelance a partir de salario, o campo `source_kind` deve dizer isso explicitamente.
+Los números son aproximaciones didácticas basadas en fuentes públicas y comerciales conocidas en mayo de 2026. No sustituyen una investigación regional actualizada. Muchas fuentes públicas traen salario mensual o anual, no una tarifa freelance directa. Cuando la fila deriva una tarifa freelance a partir de un salario, el campo `source_kind` debe decirlo explícitamente.
 
-## Como calcular o cenario Mercado
+## Cómo calcular el escenario Mercado
 
-Cada linha tem:
+Cada fila tiene:
 
 ```
 country | seniority | currency | min_hourly | max_hourly | source_kind | source_year | sources
 ```
 
-O total por feature e derivado assim:
+El total por feature se deriva así:
 
 ```
 market_min = horas_min[complexity_class][seniority] * min_hourly
 market_max = horas_max[complexity_class][seniority] * max_hourly
 ```
 
-`pricing_model` muda apenas a apresentacao:
+`pricing_model` cambia solo la presentación:
 
-- `time_and_materials`: mostrar taxa hora e total estimado por horas
-- `escopo_fechado`, `sprint`, `valor_fixo_por_entrega`: mostrar total por feature derivado por horas
-- `retainer`: mostrar "faixa equivalente por feature dentro de retainer"
+- `time_and_materials`: mostrar la tarifa por hora y el total estimado por horas
+- `alcance_cerrado`, `sprint`, `valor_fijo_por_entrega`: mostrar el total por feature derivado por horas
+- `retainer`: mostrar "rango equivalente por feature dentro de retainer"
 
-`client_profile` nao altera o numero na v2. Sem dataset por perfil, multiplicadores por cliente seriam invencao. O estimate.md pode adicionar alerta qualitativo para microempresa, pequena empresa ou enterprise.
+`client_profile` no altera el número en la v2. Sin un dataset por perfil, los multiplicadores por cliente serían una invención. El estimate.md puede agregar una alerta cualitativa para microempresa, pequeña empresa o enterprise.
 
-## Tabela v2
+## Tabla v2
 
 | country | seniority | currency | min_hourly | max_hourly | source_kind | source_year | sources |
 |---|---|---:|---:|---:|---|---:|---|
@@ -57,7 +57,7 @@ market_max = horas_max[complexity_class][seniority] * max_hourly
 | MX | staff_lead | MXN | 900 | 1500 | salary_derived_freelance_estimate | 2025 | Glassdoor Mexico, Computrabajo Mexico |
 | MX | principal | MXN | 1200 | 2000 | salary_derived_freelance_estimate | 2025 | Glassdoor Mexico, Computrabajo Mexico |
 
-## Aliases de senioridade
+## Aliases de seniority
 
 ```
 pleno -> mid
@@ -66,37 +66,37 @@ staff -> staff_lead
 lead -> staff_lead
 ```
 
-## Fontes
+## Fuentes
 
-- Portal Salario, Programador de Sistemas de Informacao, CBO 317110, dados CAGED/eSocial/Empregador Web, atualizado em 2026: https://www.salario.com.br/profissao/programador-de-sistemas-de-informacao-cbo-317110/
-- Glassdoor Brasil, Software Developer, faixa mensal, atualizado em 2025: https://www.glassdoor.com/Salaries/br%C3%A9sil-software-developer-salary-SRCH_IL.0%2C6_IN36_KO7%2C25.htm
-- O*NET Online, Software Developers 15-1252.00, salarios locais com fonte BLS 2024: https://www.onetonline.org/link/localwages/15-1252.00
-- Upwork, Software Developer hourly cost guide, faixas entry, intermediate e expert: https://www.upwork.com/hire/software-developers/cost/
+- Portal Salario, Programador de Sistemas de Informação, CBO 317110, datos CAGED/eSocial/Empregador Web, actualizado en 2026: https://www.salario.com.br/profissao/programador-de-sistemas-de-informacao-cbo-317110/
+- Glassdoor Brasil, Software Developer, rango mensual, actualizado en 2025: https://www.glassdoor.com/Salaries/br%C3%A9sil-software-developer-salary-SRCH_IL.0%2C6_IN36_KO7%2C25.htm
+- O*NET Online, Software Developers 15-1252.00, salarios locales con fuente BLS 2024: https://www.onetonline.org/link/localwages/15-1252.00
+- Upwork, guía de costo por hora de Software Developer, rangos entry, intermediate y expert: https://www.upwork.com/hire/software-developers/cost/
 - Landing.Jobs Global Tech Talent Trends 2024: https://campaign.landing.jobs/gttt-2024
 - Hays Portugal Salary Guide 2026: https://www.hays.pt/en/salary-guide/overview
-- Glassdoor Mexico, Software Developer, faixa mensal, atualizado em 2025: https://www.glassdoor.com/Salaries/mexico-software-developer-salary-SRCH_IL.0%2C6_IN169_KO7%2C25.htm
-- Computrabajo Mexico, salarios de Developer e Desarrollador IT, atualizado em 2025: https://mx.computrabajo.com/salarios/desarrollador-it
+- Glassdoor Mexico, Software Developer, rango mensual, actualizado en 2025: https://www.glassdoor.com/Salaries/mexico-software-developer-salary-SRCH_IL.0%2C6_IN169_KO7%2C25.htm
+- Computrabajo Mexico, salarios de Developer y Desarrollador IT, actualizado en 2025: https://mx.computrabajo.com/salarios/desarrollador-it
 
-## Regras de fallback
+## Reglas de fallback
 
-1. Se `country` nao estiver na tabela, Mercado fica `unavailable: true`
-2. Se `seniority` vier em alias, normalize e calcule
-3. Se `pricing_model` nao estiver entre os modelos conhecidos, use apresentacao de `escopo_fechado` e registre fallback
-4. `client_profile` nao altera preco na v2
-5. `complexity_class` sempre deve existir no size; se ausente, falhe com mensagem pedindo recalculo do Sizer
+1. Si `country` no está en la tabla, Mercado queda `unavailable: true`
+2. Si `seniority` viene como alias, normaliza y calcula
+3. Si `pricing_model` no está entre los modelos conocidos, usa la presentación de `alcance_cerrado` y registra el fallback
+4. `client_profile` no altera el precio en la v2
+5. `complexity_class` siempre debe existir en el size; si falta, falla con un mensaje que pida recalcular el Sizer
 
-## Paises nao cobertos na v2
+## Países no cubiertos en la v2
 
-Para `country` fora de `[BR, US, PT, MX]`, o cenario Mercado fica indisponivel com explicacao:
+Para `country` fuera de `[BR, US, PT, MX]`, el escenario Mercado queda no disponible con la explicación:
 
-"Faixa de mercado para `<country>` ainda nao esta documentada nesta versao do EncoreLab. Cobertos na v2: BR, US, PT, MX."
+"El rango de mercado para `<country>` aún no está documentado en esta versión de EncoreLab. Cubiertos en la v2: BR, US, PT, MX."
 
-## Como estender
+## Cómo extender
 
-Para adicionar pais:
+Para agregar un país:
 
-1. Prefira fonte publica de taxa freelance direta
-2. Se usar salario, registre `source_kind = salary_derived_freelance_estimate`
-3. Cite fonte e ano por linha
-4. Nao adicione multiplicadores por `client_profile` sem dataset
-5. Bump em `market` formula_version
+1. Prefiere una fuente pública de tarifa freelance directa
+2. Si usas un salario, registra `source_kind = salary_derived_freelance_estimate`
+3. Cita la fuente y el año por fila
+4. No agregues multiplicadores por `client_profile` sin dataset
+5. Sube la `formula_version` de `market`

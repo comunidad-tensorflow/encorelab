@@ -1,16 +1,16 @@
-# Cenários de Erro e Tratamento
+# Escenarios de Error y Tratamiento
 
-Catálogo de erros comuns na skill `arquitectura-3d` e como tratá-los para preservar a experiência do usuário.
+Catálogo de errores comunes en la skill `arquitectura-3d` y cómo tratarlos para preservar la experiencia del usuario.
 
 ---
 
-## ERR-01: Three.js indisponível (CDN inacessível)
+## ERR-01: Three.js no disponible (CDN inaccesible)
 
-**Causa**: usuário está offline na primeira execução, ou CDN bloqueado por firewall corporativo.
+**Causa**: el usuario está sin conexión en la primera ejecución, o el CDN está bloqueado por un firewall corporativo.
 
-**Detecção**: o script `<script type="module">` falha ao importar, ou `THREE` fica `undefined` após o carregamento.
+**Detección**: el script `<script type="module">` falla al importar, o `THREE` queda `undefined` después de la carga.
 
-**Tratamento**:
+**Tratamiento**:
 
 ```javascript
 try {
@@ -19,48 +19,48 @@ try {
 } catch (e) {
     document.getElementById("loader").innerHTML = `
         <div class="error-panel">
-            <h2>Não foi possível carregar a biblioteca 3D</h2>
-            <p>Esta visualização requer acesso à internet para baixar o Three.js uma vez.
-               Conecte-se à internet e recarregue a página.</p>
-            <p>Detalhe técnico: ${e.message}</p>
+            <h2>No se pudo cargar la biblioteca 3D</h2>
+            <p>Esta visualización requiere acceso a internet para descargar Three.js una vez.
+               Conéctate a internet y recarga la página.</p>
+            <p>Detalle técnico: ${e.message}</p>
         </div>`;
     return;
 }
 ```
 
-Texto sempre em pt-br, sem travessão.
+Texto siempre en español, sin guion largo.
 
 ---
 
-## ERR-02: WebGL não suportado
+## ERR-02: WebGL no soportado
 
-**Causa**: browser sem WebGL (raríssimo hoje, mas possível em VMs antigas ou ambientes corporativos restritos).
+**Causa**: navegador sin WebGL (rarísimo hoy, pero posible en VMs antiguas o entornos corporativos restringidos).
 
-**Detecção**: `new THREE.WebGLRenderer()` lança exceção ou retorna `null`.
+**Detección**: `new THREE.WebGLRenderer()` lanza una excepción o devuelve `null`.
 
-**Tratamento**:
+**Tratamiento**:
 
 ```javascript
 let renderer;
 try {
     renderer = new THREE.WebGLRenderer({ antialias: true });
 } catch (e) {
-    showFallback("WebGL não está disponível no seu browser. Use Chrome, Firefox ou Edge atualizados.");
+    showFallback("WebGL no está disponible en tu navegador. Usa Chrome, Firefox o Edge actualizados.");
     return;
 }
 ```
 
-Fallback exibe uma versão estática da cena (screenshot pré-renderizado se houver, ou ASCII art simbólico) com mensagem clara.
+El fallback muestra una versión estática de la escena (screenshot prerrenderizado si existe, o ASCII art simbólico) con un mensaje claro.
 
 ---
 
 ## ERR-03: JSON malformado
 
-**Causa**: `modules.json` ou `deps.json` com sintaxe inválida, ou campos esperados ausentes.
+**Causa**: `modules.json` o `deps.json` con sintaxis inválida, o con campos esperados ausentes.
 
-**Detecção**: `JSON.parse` falha, ou validação de schema indica campos ausentes.
+**Detección**: `JSON.parse` falla, o la validación del schema indica campos ausentes.
 
-**Tratamento**:
+**Tratamiento**:
 
 ```javascript
 function loadData() {
@@ -69,18 +69,18 @@ function loadData() {
     try {
         data = JSON.parse(raw);
     } catch (e) {
-        showError("Dados de entrada inválidos: arquivo JSON malformado. " + e.message);
+        showError("Datos de entrada inválidos: archivo JSON malformado. " + e.message);
         return null;
     }
 
     if (!Array.isArray(data.modules)) {
-        showError("Dados de entrada inválidos: 'modules' deve ser uma lista.");
+        showError("Datos de entrada inválidos: 'modules' debe ser una lista.");
         return null;
     }
 
     data.modules = data.modules.filter((m) => {
         if (!m.name) {
-            console.warn("Módulo sem 'name' descartado:", m);
+            console.warn("Módulo sin 'name' descartado:", m);
             return false;
         }
         return true;
@@ -90,60 +90,60 @@ function loadData() {
 }
 ```
 
-Erros não-fatais (módulo individual ruim) descartam o item com aviso. Erros fatais (estrutura raiz inválida) mostram mensagem clara.
+Los errores no fatales (un módulo individual defectuoso) descartan el ítem con un aviso. Los errores fatales (estructura raíz inválida) muestran un mensaje claro.
 
 ---
 
-## ERR-04: Projeto vazio ou sem dados visualizáveis
+## ERR-04: Proyecto vacío o sin datos visualizables
 
-**Causa**: `modules.json` tem 0 itens, ou `deps.json` tem 0 arestas, ou ambos.
+**Causa**: `modules.json` tiene 0 ítems, o `deps.json` tiene 0 aristas, o ambos.
 
-**Detecção**: após `loadData()`, contagem dos itens.
+**Detección**: después de `loadData()`, conteo de los ítems.
 
-**Tratamento**:
+**Tratamiento**:
 
 ```javascript
 if (data.modules.length === 0) {
     showEmptyState({
-        title: "Nada para visualizar ainda",
-        message: "O projeto não tem módulos detectados. Rode `/encorelab` para extrair a estrutura primeiro.",
+        title: "Aún no hay nada para visualizar",
+        message: "El proyecto no tiene módulos detectados. Ejecuta `/encorelab` para extraer primero la estructura.",
         actions: [
-            { label: "Voltar à documentação", href: "index.html" }
+            { label: "Volver a la documentación", href: "index.html" }
         ]
     });
     return;
 }
 ```
 
-Empty state amigável, nunca cena vazia silenciosa.
+Empty state amigable, nunca una escena vacía y silenciosa.
 
 ---
 
-## ERR-05: Projeto muito grande (>5.000 módulos sem agrupamento)
+## ERR-05: Proyecto muy grande (>5.000 módulos sin agrupamiento)
 
-**Causa**: o usuário força modo Code City sem agrupamento em um projeto enorme.
+**Causa**: el usuario fuerza el modo Code City sin agrupamiento en un proyecto enorme.
 
-**Detecção**: `data.modules.length > 5000` e nenhuma estratégia de agrupamento ativada.
+**Detección**: `data.modules.length > 5000` y ninguna estrategia de agrupamiento activada.
 
-**Tratamento**: aplicar agrupamento automaticamente e avisar.
+**Tratamiento**: aplicar el agrupamiento automáticamente y avisar.
 
 ```javascript
 if (data.modules.length > 5000) {
-    showToast("Projeto grande detectado (" + data.modules.length + " arquivos). Agrupando por pasta para manter performance.");
+    showToast("Proyecto grande detectado (" + data.modules.length + " archivos). Agrupando por carpeta para mantener el rendimiento.");
     data.modules = groupByFolder(data.modules);
     config.grouped = true;
 }
 ```
 
-O agrupamento e seu impacto aparecem no rodapé permanente da página: "Visualização agrupada por pasta. Cada bloco representa N arquivos."
+El agrupamiento y su impacto aparecen en el pie permanente de la página: "Visualización agrupada por carpeta. Cada bloque representa N archivos."
 
 ---
 
-## ERR-06: Performance degradada (fps < 30)
+## ERR-06: Rendimiento degradado (fps < 30)
 
-**Causa**: hardware fraco, projeto no limite superior, sombras pesadas.
+**Causa**: hardware débil, proyecto en el límite superior, sombras pesadas.
 
-**Detecção**: medir `requestAnimationFrame` delta.
+**Detección**: medir el delta de `requestAnimationFrame`.
 
 ```javascript
 let frameTimes = [];
@@ -159,55 +159,55 @@ function measureFps(time) {
 }
 ```
 
-**Tratamento progressivo** (`degradeQuality`):
+**Tratamiento progresivo** (`degradeQuality`):
 
-1. Desativar sombras.
-2. Reduzir pixelRatio para 1.
-3. Reduzir contagem de partículas em tours.
-4. Mostrar toast "Modo de performance ativado".
+1. Desactivar las sombras.
+2. Reducir el pixelRatio a 1.
+3. Reducir la cantidad de partículas en los tours.
+4. Mostrar el toast "Modo de rendimiento activado".
 
 ---
 
-## ERR-07: InstancedMesh limit excedido
+## ERR-07: Límite de InstancedMesh excedido
 
-**Causa**: tentativa de criar InstancedMesh com mais instâncias do que o hardware suporta (limite de ~65k em hardwares antigos via Uint16, mas raro).
+**Causa**: intento de crear un InstancedMesh con más instancias de las que soporta el hardware (límite de ~65k en hardware antiguo vía Uint16, pero raro).
 
-**Detecção**: console error do Three.js após `setMatrixAt` para índices altos.
+**Detección**: error de consola de Three.js tras `setMatrixAt` con índices altos.
 
-**Tratamento**:
+**Tratamiento**:
 
 ```javascript
 const MAX_INSTANCES = 32768;
 if (modules.length > MAX_INSTANCES) {
-    showWarning("Limite de instâncias excedido. Mostrando apenas os " + MAX_INSTANCES + " maiores.");
+    showWarning("Límite de instancias excedido. Mostrando solo los " + MAX_INSTANCES + " más grandes.");
     modules = modules.sort((a, b) => b.loc - a.loc).slice(0, MAX_INSTANCES);
 }
 ```
 
 ---
 
-## ERR-08: Ciclo de dependências infinito durante layout
+## ERR-08: Ciclo de dependencias infinito durante el layout
 
-**Causa**: grafo com ciclo fechado e layout iterativo sem critério de parada.
+**Causa**: grafo con un ciclo cerrado y layout iterativo sin criterio de parada.
 
-**Detecção**: medir iterações de simulação; se passar `MAX_SIM_FRAMES` sem convergir, abortar.
+**Detección**: medir las iteraciones de la simulación; si supera `MAX_SIM_FRAMES` sin converger, abortar.
 
-**Tratamento**: parar simulação no frame limite, mostrar aviso "Layout não convergiu, posições podem não refletir estabilidade ideal", desenhar mesmo assim.
+**Tratamiento**: detener la simulación en el frame límite, mostrar el aviso "El layout no convergió, las posiciones pueden no reflejar una estabilidad ideal", y dibujar de todos modos.
 
 ---
 
 ## ERR-09: WebGL context lost
 
-**Causa**: aba inativa por muito tempo, troca de driver gráfico, GPU sobrecarregada.
+**Causa**: pestaña inactiva por mucho tiempo, cambio de driver gráfico, GPU sobrecargada.
 
-**Detecção**: evento `webglcontextlost` no canvas.
+**Detección**: evento `webglcontextlost` en el canvas.
 
-**Tratamento**:
+**Tratamiento**:
 
 ```javascript
 renderer.domElement.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
-    showToast("Contexto 3D foi perdido. Tentando recuperar...");
+    showToast("Se perdió el contexto 3D. Intentando recuperarlo...");
 });
 
 renderer.domElement.addEventListener("webglcontextrestored", () => {
@@ -216,17 +216,17 @@ renderer.domElement.addEventListener("webglcontextrestored", () => {
 });
 ```
 
-Em vez de recarregar a página, reconstruir a cena no mesmo canvas. Importante chamar `rebuildScene()` que recria texturas e buffers.
+En lugar de recargar la página, reconstruye la escena en el mismo canvas. Es importante llamar a `rebuildScene()`, que recrea las texturas y los buffers.
 
 ---
 
-## ERR-10: Sidebar localStorage corrompido
+## ERR-10: localStorage de la sidebar corrupto
 
-**Causa**: dados antigos de localStorage com formato incompatível após atualização da skill.
+**Causa**: datos antiguos de localStorage con un formato incompatible tras actualizar la skill.
 
-**Detecção**: `JSON.parse` falha ao restaurar estado, ou valor está fora do range esperado de um slider.
+**Detección**: `JSON.parse` falla al restaurar el estado, o el valor está fuera del rango esperado de un slider.
 
-**Tratamento**: silencioso, descarta e usa default.
+**Tratamiento**: silencioso, descarta y usa el valor por defecto.
 
 ```javascript
 function loadSliderState(slider) {
@@ -239,20 +239,20 @@ function loadSliderState(slider) {
             }
         }
     } catch (e) {
-        // ignora e mantém valor padrão
+        // ignora y mantiene el valor por defecto
     }
 }
 ```
 
 ---
 
-## Função utilitária: showError + showWarning + showToast
+## Función utilitaria: showError + showWarning + showToast
 
 ```javascript
 function showError(message) {
     const panel = document.createElement("div");
     panel.className = "encore-error-panel";
-    panel.innerHTML = `<h2>Erro</h2><p>${escapeHtml(message)}</p>`;
+    panel.innerHTML = `<h2>Error</h2><p>${escapeHtml(message)}</p>`;
     document.body.appendChild(panel);
 }
 
@@ -277,10 +277,10 @@ function escapeHtml(s) {
 }
 ```
 
-Estilos `encore-error-panel`, `encore-warning-banner`, `encore-toast` ficam no CSS compartilhado do mini-site.
+Los estilos `encore-error-panel`, `encore-warning-banner`, `encore-toast` viven en el CSS compartido del mini-sitio.
 
 ---
 
-## Princípio geral
+## Principio general
 
-Nenhum erro deve resultar em **tela branca silenciosa**. Sempre mostrar mensagem clara em pt-br com instrução acionável ou indicação clara de limitação. Mensagens curtas, sem jargão de framework, sem travessão.
+Ningún error debe resultar en una **pantalla en blanco silenciosa**. Muestra siempre un mensaje claro en español con una instrucción accionable o una indicación clara de la limitación. Mensajes cortos, sin jerga de framework, sin guion largo.

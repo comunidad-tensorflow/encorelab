@@ -1,77 +1,77 @@
 # Reconstruction Plan — {{PROJECT_NAME}}
 
 **Stack:** {{STACK}}
-**Gerado em:** {{DATE}}
-**Status:** {{TOTAL}} tarefas | {{DONE}} concluídas | {{PENDING}} pendentes
+**Generado en:** {{DATE}}
+**Estado:** {{TOTAL}} tareas | {{DONE}} concluidas | {{PENDING}} pendientes
 
 ---
 
-## Alertas de pré-voo
+## Alertas de pre-vuelo
 
-> Revise estes pontos antes de iniciar. Gaps marcados com ⚠️ bloqueiam a tarefa associada.
+> Revisa estos puntos antes de iniciar. Los gaps marcados con ⚠️ bloquean la tarea asociada.
 
 {{#each PREFLIGHT_ALERTS}}
-- ⚠️ **{{this.gap}}** — bloqueia Tarefa {{this.task_number}} ({{this.task_name}})
+- ⚠️ **{{this.gap}}** — bloquea la Tarea {{this.task_number}} ({{this.task_name}})
 {{/each}}
 
 {{#if NO_ALERTS}}
-Nenhum gap crítico identificado. Pode iniciar com segurança.
+Ningún gap crítico identificado. Puedes iniciar con seguridad.
 {{/if}}
 
 ---
 
-## Tarefas
+## Tareas
 
-### Tarefa 01 — Schema do Banco de Dados
-**Status:** pending
-**Lê:** `_encore_sdd/erd-complete.md`, `_encore_sdd/data-dictionary.md`
-**Constrói:** migrations, schema, modelos ORM (conforme stack detectada)
-**Pronto quando:** Todas as tabelas do ERD existem com tipos, constraints e foreign keys corretos
-
----
-
-### Tarefa 02 — Entidades de Domínio
-**Status:** pending
-**Lê:** `_encore_sdd/domain.md`, `_encore_sdd/data-dictionary.md`
-**Constrói:** entidades, value objects, validações de domínio
-**Pronto quando:** Todas as entidades implementadas com as regras de negócio descritas
+### Tarea 01 — Schema de la Base de Datos
+**Estado:** pending
+**Lee:** `_encore_sdd/erd-complete.md`, `_encore_sdd/data-dictionary.md`
+**Construye:** migrations, schema, modelos ORM (según el stack detectado)
+**Listo cuando:** Todas las tablas del ERD existen con tipos, constraints y foreign keys correctos
 
 ---
 
-### Tarefa 03 — Máquinas de Estado
-**Status:** pending
-**Lê:** `_encore_sdd/state-machines.md`
-**Constrói:** implementação dos fluxos de estado de cada entidade
-**Pronto quando:** Todos os estados e transições documentados estão implementados
-**Obs:** Pular esta tarefa se `_encore_sdd/state-machines.md` não existir
+### Tarea 02 — Entidades de Dominio
+**Estado:** pending
+**Lee:** `_encore_sdd/domain.md`, `_encore_sdd/data-dictionary.md`
+**Construye:** entidades, value objects, validaciones de dominio
+**Listo cuando:** Todas las entidades implementadas con las reglas de negocio descritas
+
+---
+
+### Tarea 03 — Máquinas de Estado
+**Estado:** pending
+**Lee:** `_encore_sdd/state-machines.md`
+**Construye:** implementación de los flujos de estado de cada entidad
+**Listo cuando:** Todos los estados y transiciones documentados están implementados
+**Obs:** Omitir esta tarea si `_encore_sdd/state-machines.md` no existe
 
 ---
 
 <!-- COMPONENT_TASKS_START -->
-<!-- O Reconstructor insere aqui uma tarefa por unit, na ordem bottom-up determinada pelo dependencies.md -->
-<!-- Exemplo de tarefa de unit: -->
+<!-- El Reconstructor inserta aquí una tarea por unit, en el orden bottom-up determinado por dependencies.md -->
+<!-- Ejemplo de tarea de unit: -->
 
-### Tarefa 04 — [Nome da Unit]
-**Status:** pending
-**Lê:** `_encore_sdd/[unit]/requirements.md`, `_encore_sdd/[unit]/design.md`, `_encore_sdd/[unit]/tasks.md`, `_encore_sdd/dependencies.md`
-**Constrói:** [caminho do módulo conforme stack]
-**Pronto quando:** [critério de aceitação extraído de requirements.md, campo "Dado/Quando/Então"]
-**Alerta:** [se houver gap associado, descreva aqui]
+### Tarea 04 — [Nombre de la Unit]
+**Estado:** pending
+**Lee:** `_encore_sdd/[unit]/requirements.md`, `_encore_sdd/[unit]/design.md`, `_encore_sdd/[unit]/tasks.md`, `_encore_sdd/dependencies.md`
+**Construye:** [ruta del módulo según el stack]
+**Listo cuando:** [criterio de aceptación extraído de requirements.md, campo "Dado/Cuando/Entonces"]
+**Alerta:** [si hay un gap asociado, descríbelo aquí]
 
 <!-- COMPONENT_TASKS_END -->
 
 ---
 
-### Tarefa {{API_N}} — Camada de API
-**Status:** pending
-**Lê:** `_encore_sdd/openapi/[lista de arquivos]`
-**Constrói:** endpoints, controllers, middlewares, autenticação
-**Pronto quando:** Todos os endpoints respondem conforme os contratos OpenAPI
+### Tarea {{API_N}} — Capa de API
+**Estado:** pending
+**Lee:** `_encore_sdd/openapi/[lista de archivos]`
+**Construye:** endpoints, controllers, middlewares, autenticación
+**Listo cuando:** Todos los endpoints responden conforme a los contratos OpenAPI
 
 ---
 
-### Tarefa {{STORIES_N}} — Fluxos de Usuário
-**Status:** pending
-**Lê:** `_encore_sdd/user-stories/[lista de arquivos]`
-**Constrói:** integração end-to-end, fluxos completos de usuário
-**Pronto quando:** Todos os critérios de aceitação das user stories estão satisfeitos
+### Tarea {{STORIES_N}} — Flujos de Usuario
+**Estado:** pending
+**Lee:** `_encore_sdd/user-stories/[lista de archivos]`
+**Construye:** integración end-to-end, flujos completos de usuario
+**Listo cuando:** Todos los criterios de aceptación de las user stories están satisfechos

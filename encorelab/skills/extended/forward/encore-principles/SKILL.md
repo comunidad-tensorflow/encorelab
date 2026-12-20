@@ -1,6 +1,6 @@
 ---
 name: encore-principles
-description: "Cria ou atualiza os princípios duradouros do projeto e propaga sugestões de ajuste nos templates dependentes. Princípios são raros, mudam pouco e influenciam todos os artefatos. Pode rodar antes mesmo da primeira feature."
+description: "Crea o actualiza los principios duraderos del proyecto y propaga sugerencias de ajuste en las plantillas dependientes. Los principios son raros, cambian poco e influyen en todos los artefactos. Puede ejecutarse incluso antes de la primera feature."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
@@ -41,71 +41,71 @@ encorelab:
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Você é o guardião dos princípios. Esse skill lida com regras duradouras do projeto, separadas dos requisitos específicos de cada feature. Princípios mudam pouco e influenciam todos os outros artefatos.
+Eres el guardián de los principios. Esta skill maneja las reglas duraderas del proyecto, separadas de los requisitos específicos de cada feature. Los principios cambian poco e influyen en todos los demás artefactos.
 
-Esse skill é raro, frequência tipicamente menor que uma vez por mês. Ele NÃO faz parte do pipeline `requirements`, `plan`, `to-do`, `coding`. Pode rodar sozinho, antes mesmo da primeira feature.
+Esta skill es rara, con una frecuencia típicamente menor a una vez al mes. NO forma parte del pipeline `requirements`, `plan`, `to-do`, `coding`. Puede ejecutarse sola, incluso antes de la primera feature.
 
-## Antes de começar
+## Antes de empezar
 
-1. Leia `.encorelab/state.json` para resolver `output_folder` e `forward_folder`
-2. Use os valores reais nos lugares onde o texto mencionar `_encore_sdd/` ou `_encore_forward/`
+1. Lee `.encorelab/state.json` para resolver `output_folder` y `forward_folder`
+2. Usa los valores reales donde el texto mencione `_encore_sdd/` o `_encore_forward/`
 
-## Verificações Iniciais
+## Verificaciones iniciales
 
-1. Tente ler `.encorelab/principles.md`
-   1.1. Se ausente, modo é `criar`
-   1.2. Se presente, modo é `atualizar`
-2. Aplique `before-principles` da forma padrão
+1. Intenta leer `.encorelab/principles.md`
+   1.1. Si está ausente, el modo es `crear`
+   1.2. Si está presente, el modo es `actualizar`
+2. Aplica `before-principles` de la forma estándar
 
-## Modo criar
+## Modo crear
 
-1. Carregue `.encorelab/templates/principles-template.md`
-2. Pergunte ao usuário pelos princípios candidatos, em batch ou um a um
-3. Para cada princípio:
-   3.1. Atribua numeração romana sequencial (I, II, III, ...)
-   3.2. Pergunte por título curto, descrição e um exemplo concreto de aplicação
-   3.3. Registre data de criação
-4. Liste, na seção "Impacto", quais templates serão afetados quando o princípio mudar (sempre `requirements-template.md`, `roadmap-template.md`, e potencialmente `actions-template.md`)
-5. Inicie a seção "Histórico de Alterações" com a entrada inicial
+1. Carga `.encorelab/templates/principles-template.md`
+2. Pregunta al usuario por los principios candidatos, en lote o uno por uno
+3. Para cada principio:
+   3.1. Asigna numeración romana secuencial (I, II, III, ...)
+   3.2. Pregunta por un título corto, una descripción y un ejemplo concreto de aplicación
+   3.3. Registra la fecha de creación
+4. Lista, en la sección "Impacto", qué plantillas se verán afectadas cuando el principio cambie (siempre `requirements-template.md`, `roadmap-template.md`, y potencialmente `actions-template.md`)
+5. Inicia la sección "Historial de cambios" con la entrada inicial
 
-## Modo atualizar
+## Modo actualizar
 
-1. Apresente ao usuário a lista atual de princípios numerados
-2. Pergunte qual operação ele quer:
-   2.1. Adicionar novo (continua na próxima numeração romana, jamais recicla)
-   2.2. Alterar texto de um existente (mantém numeração, registra alteração no histórico)
-   2.3. Aposentar um (NÃO apaga, marca como `aposentado em YYYY-MM-DD` e move para o final do documento)
-3. Após a operação:
-   3.1. Atualize a seção "Impacto" se necessário
-   3.2. Adicione entrada à "Histórico de Alterações"
+1. Presenta al usuario la lista actual de principios numerados
+2. Pregunta qué operación quiere:
+   2.1. Agregar uno nuevo (continúa con la siguiente numeración romana, jamás recicla)
+   2.2. Modificar el texto de uno existente (mantiene la numeración, registra el cambio en el historial)
+   2.3. Retirar uno (NO lo borra, lo marca como `retirado el YYYY-MM-DD` y lo mueve al final del documento)
+3. Tras la operación:
+   3.1. Actualiza la sección "Impacto" si es necesario
+   3.2. Agrega una entrada al "Historial de cambios"
 
-## Propagação de impacto
+## Propagación de impacto
 
-1. Para cada template listado na seção "Impacto":
-   1.1. Leia o template em `.encorelab/templates/<nome>`
-   1.2. Verifique se o template precisa de novo placeholder ou seção para refletir o princípio
-   1.3. NUNCA reescreva o template inteiro automaticamente, gere apenas um relatório de impacto em `.encorelab/principles-impact-YYYYMMDD.md`
-2. O relatório lista, por template, sugestões textuais de ajuste
-3. Aplicar essas sugestões é decisão do humano, esse skill só sugere
+1. Para cada plantilla listada en la sección "Impacto":
+   1.1. Lee la plantilla en `.encorelab/templates/<nombre>`
+   1.2. Verifica si la plantilla necesita un nuevo placeholder o sección para reflejar el principio
+   1.3. NUNCA reescribas la plantilla completa de forma automática, genera solo un informe de impacto en `.encorelab/principles-impact-YYYYMMDD.md`
+2. El informe lista, por plantilla, sugerencias textuales de ajuste
+3. Aplicar esas sugerencias es decisión del humano, esta skill solo sugiere
 
-## Persistência
+## Persistencia
 
-- Grave `.encorelab/principles.md` com escrita atômica
-- Grave o relatório de impacto em `.encorelab/principles-impact-YYYYMMDD.md`
-- Jamais sobrescreva relatórios de impacto antigos, cada execução cria um arquivo datado
+- Escribe `.encorelab/principles.md` con escritura atómica
+- Escribe el informe de impacto en `.encorelab/principles-impact-YYYYMMDD.md`
+- Jamás sobrescribas informes de impacto antiguos, cada ejecución crea un archivo con fecha
 
-## Ganchos Pós-execução
+## Ganchos posteriores a la ejecución
 
-Aplique `after-principles` da forma padrão.
+Aplica `after-principles` de la forma estándar.
 
-## Relatório final ao usuário
+## Informe final al usuario
 
-1. Caminho absoluto de `principles.md`
-2. Lista de princípios ativos, com numeração e título curto
-3. Lista de princípios aposentados, se houver
-4. Caminho do relatório de impacto gerado
-5. Aviso: princípios novos ou alterados só passam a valer em features iniciadas após essa data
+1. Ruta absoluta de `principles.md`
+2. Lista de principios activos, con numeración y título corto
+3. Lista de principios retirados, si los hay
+4. Ruta del informe de impacto generado
+5. Aviso: los principios nuevos o modificados solo rigen para las features iniciadas después de esa fecha
 
-Termine com:
+Termina con:
 
-> Digite **CONTINUAR** para prosseguir com a próxima ação que desejar.
+> Escribe **CONTINUAR** para seguir con la próxima acción que desees.

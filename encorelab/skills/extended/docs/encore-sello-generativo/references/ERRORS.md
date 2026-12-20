@@ -1,16 +1,16 @@
-# Cenários de Erro e Tratamento
+# Escenarios de error y su tratamiento
 
-Cenários comuns na skill `sello-generativo` e como tratá-los.
+Escenarios comunes en la skill `sello-generativo` y cómo tratarlos.
 
 ---
 
-## ERR-01: p5.js indisponível (CDN inacessível)
+## ERR-01: p5.js no disponible (CDN inaccesible)
 
-**Causa**: usuário offline na primeira execução, ou CDN bloqueado.
+**Causa**: el usuario está sin conexión en la primera ejecución, o el CDN está bloqueado.
 
-**Detecção**: variável `p5` global não definida após o `<script>` do CDN.
+**Detección**: la variable global `p5` no está definida después del `<script>` del CDN.
 
-**Tratamento**:
+**Tratamiento**:
 
 ```javascript
 window.addEventListener("load", () => {
@@ -19,86 +19,86 @@ window.addEventListener("load", () => {
             <div class="seal-fallback" style="width: ${SIZE}px; height: ${SIZE}px;
                  background: ${palette.bg}; display: flex; align-items: center;
                  justify-content: center; border-radius: 50%; color: ${palette.fg};">
-                <span>Selo indisponível</span>
+                <span>Sello no disponible</span>
             </div>`;
         return;
     }
-    // setup normal aqui
+    // setup normal aquí
 });
 ```
 
-Fallback: SVG mínimo (círculo + cor de fundo da paleta) inline, sem dependência de p5.
+Respaldo (fallback): SVG mínimo (círculo + color de fondo de la paleta) inline, sin dependencia de p5.
 
 ---
 
-## ERR-02: Canvas não suportado pelo browser
+## ERR-02: Canvas no soportado por el navegador
 
-**Causa**: browser muito antigo sem suporte a `<canvas>` (caso raríssimo hoje).
+**Causa**: navegador muy antiguo sin soporte para `<canvas>` (caso rarísimo hoy).
 
-**Detecção**: `canvas.getContext("2d")` retorna `null`.
+**Detección**: `canvas.getContext("2d")` devuelve `null`.
 
-**Tratamento**: cair para SVG inline com `crystal-lattice` (que é o padrão mais compatível com SVG real).
+**Tratamiento**: caer a un SVG inline con `crystal-lattice` (que es el patrón más compatible con SVG real).
 
 ---
 
-## ERR-03: Seed inválido ou ausente
+## ERR-03: Seed inválido o ausente
 
-**Causa**: agente chamou a skill sem seed, ou passou string vazia.
+**Causa**: el agente llamó a la skill sin seed, o pasó una cadena vacía.
 
-**Detecção**: validação na entrada.
+**Detección**: validación en la entrada.
 
-**Tratamento**: fallback seguro.
+**Tratamiento**: fallback seguro.
 
 ```javascript
 function resolveSeed(rawSeed) {
     if (!rawSeed || typeof rawSeed !== "string" || rawSeed.length === 0) {
         const timestamp = Date.now().toString();
-        console.warn("Seed ausente, usando timestamp como fallback. Selo não será reprodutível.");
+        console.warn("Seed ausente, usando timestamp como fallback. El sello no será reproducible.");
         return timestamp;
     }
     return rawSeed;
 }
 ```
 
-Quando timestamp é usado, exibir aviso no rodapé da página (apenas se for hero grande): "Selo não-reprodutível (sem seed)".
+Cuando se usa el timestamp, muestra un aviso en el pie de la página (solo si es un hero grande): "Sello no reproducible (sin seed)".
 
 ---
 
-## ERR-04: Tamanho extremo
+## ERR-04: Tamaño extremo
 
-**Causa**: requisição de canvas muito grande (>4096) ou muito pequeno (<16).
+**Causa**: solicitud de un canvas muy grande (>4096) o muy pequeño (<16).
 
-**Detecção**: validação do parâmetro `size`.
+**Detección**: validación del parámetro `size`.
 
-**Tratamento**:
+**Tratamiento**:
 
 ```javascript
 function clampSize(requested) {
     const MIN = 16;
     const MAX = 4096;
     if (requested < MIN) {
-        console.warn(`Tamanho ${requested} abaixo do mínimo (${MIN}). Ajustando.`);
+        console.warn(`Tamaño ${requested} por debajo del mínimo (${MIN}). Ajustando.`);
         return MIN;
     }
     if (requested > MAX) {
-        console.warn(`Tamanho ${requested} acima do máximo (${MAX}). Ajustando.`);
+        console.warn(`Tamaño ${requested} por encima del máximo (${MAX}). Ajustando.`);
         return MAX;
     }
     return requested;
 }
 ```
 
-Acima de 1024, padrões de pixel-loop como `wave-interference` ficam pesados. A skill deve avisar e oferecer `noLoop()` obrigatório com cache do canvas.
+Por encima de 1024, los patrones de pixel-loop como `wave-interference` se vuelven pesados. La skill debe avisar y ofrecer `noLoop()` obligatorio con caché del canvas.
 
 ---
 
-## ERR-05: Paleta com cores inválidas
+## ERR-05: Paleta con colores inválidos
 
-**Causa**: paleta recebida com hex malformado ou campo ausente.
+**Causa**: paleta recibida con un hex mal formado o un campo ausente.
 
-**Detecção**: regex de validação em cada cor.
+**Detección**: regex de validación en cada color.
 
-**Tratamento**:
+**Tratamiento**:
 
 ```javascript
 function validatePalette(palette) {
@@ -106,32 +106,32 @@ function validatePalette(palette) {
     const required = ["bg", "foreground", "accent", "fg"];
     for (const field of required) {
         if (!(field in palette)) {
-            throw new Error(`Paleta inválida: campo '${field}' ausente.`);
+            throw new Error(`Paleta inválida: falta el campo '${field}'.`);
         }
     }
     if (!Array.isArray(palette.foreground) || palette.foreground.length === 0) {
-        throw new Error("Paleta inválida: 'foreground' deve ser lista não-vazia.");
+        throw new Error("Paleta inválida: 'foreground' debe ser una lista no vacía.");
     }
     [palette.bg, palette.accent, palette.fg].forEach((c) => {
-        if (!HEX_RX.test(c)) throw new Error(`Cor inválida: ${c}`);
+        if (!HEX_RX.test(c)) throw new Error(`Color inválido: ${c}`);
     });
     palette.foreground.forEach((c) => {
-        if (!HEX_RX.test(c)) throw new Error(`Cor inválida em foreground: ${c}`);
+        if (!HEX_RX.test(c)) throw new Error(`Color inválido en foreground: ${c}`);
     });
 }
 ```
 
-Se a paleta é inválida, cair para `palettes.sober` (paleta de fallback mais conservadora) e logar a falha.
+Si la paleta es inválida, caer a `palettes.sober` (la paleta de respaldo más conservadora) y registrar la falla en el log.
 
 ---
 
 ## ERR-06: Contraste insuficiente
 
-**Causa**: paleta com `accent` e `bg` muito próximos, gerando elemento central invisível.
+**Causa**: paleta con `accent` y `bg` muy parecidos, lo que vuelve invisible el elemento central.
 
-**Detecção**: `contrastRatio(accent, bg) < 4.5` (ver PALETTE_BY_STYLE.md).
+**Detección**: `contrastRatio(accent, bg) < 4.5` (ver PALETTE_BY_STYLE.md).
 
-**Tratamento**: derivar `accent` ajustado automaticamente.
+**Tratamiento**: derivar un `accent` ajustado automáticamente.
 
 ```javascript
 function ensureContrast(palette) {
@@ -145,13 +145,13 @@ function ensureContrast(palette) {
 
 ---
 
-## ERR-07: Padrão escolhido incompatível com estilo
+## ERR-07: Patrón elegido incompatible con el estilo
 
-**Causa**: derivação por seed resultou em padrão visualmente incompatível com o estilo escolhido (ex: `crystal-lattice` em estilo `exploratory`).
+**Causa**: la derivación por seed resultó en un patrón visualmente incompatible con el estilo elegido (ej.: `crystal-lattice` en estilo `exploratory`).
 
-**Detecção**: tabela de compatibilidade declarada em `GENERATIVE_PATTERNS.md`.
+**Detección**: tabla de compatibilidad declarada en `GENERATIVE_PATTERNS.md`.
 
-**Tratamento**: re-rolar dentro dos padrões compatíveis.
+**Tratamiento**: volver a sortear dentro de los patrones compatibles.
 
 ```javascript
 const STYLE_COMPATIBLE = {
@@ -171,21 +171,21 @@ function pickCompatible(seedHex, styleHint) {
 
 ---
 
-## ERR-08: Performance muito ruim em mini-selo
+## ERR-08: Rendimiento muy malo en mini-sello
 
-**Causa**: padrão pesado em canvas pequeno consumindo CPU desproporcional.
+**Causa**: un patrón pesado en un canvas pequeño consume una CPU desproporcionada.
 
-**Detecção**: medir tempo entre `setup` e `draw` final.
+**Detección**: medir el tiempo entre `setup` y el `draw` final.
 
-**Tratamento**: se canvas é mini (<200px) e padrão escolhido é `wave-interference` (pixel loop), trocar automaticamente para `crystal-lattice` (geometria simples) com mensagem no console.
+**Tratamiento**: si el canvas es mini (<200px) y el patrón elegido es `wave-interference` (pixel loop), cambiar automáticamente a `crystal-lattice` (geometría simple) con un mensaje en la consola.
 
 ---
 
-## ERR-09: Múltiplas instâncias do mesmo selo na mesma página
+## ERR-09: Múltiples instancias del mismo sello en la misma página
 
-**Causa**: o mini-selo aparece em todas as páginas do mini-site. Recarregar p5.js e gerar canvas em cada uma é desperdício.
+**Causa**: el mini-sello aparece en todas las páginas del mini-sitio. Recargar p5.js y generar un canvas en cada una es un desperdicio.
 
-**Tratamento**: gerar o selo uma vez como SVG (para `crystal-lattice`) ou PNG dataURI (para outros padrões) e embutir inline em todas as páginas. A skill aceita parâmetro `mode: "svg" | "dataURI" | "html"` para retornar formato apropriado.
+**Tratamiento**: generar el sello una vez como SVG (para `crystal-lattice`) o como PNG dataURI (para otros patrones) e incrustarlo inline en todas las páginas. La skill acepta el parámetro `mode: "svg" | "dataURI" | "html"` para devolver el formato apropiado.
 
 ```javascript
 function exportAs(mode) {
@@ -197,16 +197,16 @@ function exportAs(mode) {
 
 ---
 
-## ERR-10: localStorage de seed corrompido
+## ERR-10: localStorage del seed corrupto
 
-Não aplicável diretamente, porque a skill não persiste estado entre execuções. O seed sempre vem do invocador (agente orquestrador), e a reprodutibilidade depende apenas dele.
+No aplica directamente, porque la skill no persiste estado entre ejecuciones. El seed siempre viene del invocador (agente orquestador), y la reproducibilidad depende solo de él.
 
-Se o invocador perdeu o seed, o agente deve recalcular do soul.md (sha256). Esta skill não é responsável por isso.
+Si el invocador perdió el seed, el agente debe recalcularlo a partir de soul.md (sha256). Esta skill no es responsable de eso.
 
 ---
 
-## Princípio geral
+## Principio general
 
-O selo é um elemento **decorativo**. Falha de selo nunca deve quebrar a página inteira. Em todos os cenários acima, há fallback que sempre renderiza algo: um círculo colorido, um SVG mínimo, uma versão simplificada. Nada de tela branca.
+El sello es un elemento **decorativo**. Que el sello falle nunca debe romper la página completa. En todos los escenarios anteriores existe un fallback que siempre renderiza algo: un círculo de color, un SVG mínimo, una versión simplificada. Nada de pantalla en blanco.
 
-Mensagens em pt-br, sem travessão.
+Mensajes en español, sin guion largo.

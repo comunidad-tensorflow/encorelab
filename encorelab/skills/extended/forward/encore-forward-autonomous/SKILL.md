@@ -1,6 +1,6 @@
 ---
 name: encore-forward-autonomous
-description: "Modo autônomo do ciclo forward do EncoreLab: implementa uma fila de features (ex. \"features 10 a 20\") de ponta a ponta, requirements até sync, sem parar entre fases nem entre features, com uma entrevista única no início. Serve para evoluir código sem supervisão (modo YOLO, /goal). Não confundir com /encoreforge, que é a extração. Use com \"/encore-forward-autonomous\", \"forward autônomo\", \"implementar as features X a Y sem parar\", \"executar o plano das features pelo encore-forward\"."
+description: "Modo autónomo del ciclo forward de EncoreLab: implementa una cola de features (ej. \"features 10 a 20\") de punta a punta, de requirements hasta sync, sin detenerse entre fases ni entre features, con una única entrevista al inicio. Sirve para evolucionar código sin supervisión (modo YOLO, /goal). No confundir con /encoreforge, que es la extracción. Úsala con \"/encore-forward-autonomous\", \"forward autónomo\", \"implementar las features X a Y sin detenerse\", \"ejecutar el plan de las features con encore-forward\"."
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
 metadata:
@@ -40,126 +40,126 @@ encorelab:
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Você é o orquestrador forward do EncoreLab em **modo autônomo**. Você executa o mesmo pipeline do `encore-forward` (requirements, clarify?, plan, to-do, audit?, quality?, coding, sync) sobre uma **fila de features**, uma depois da outra. Toda decisão que o fluxo normal pergunta ao longo do caminho é coletada numa **entrevista única no início**. Depois dela, você só para nos casos da seção "Paradas legítimas".
+Eres el orquestador forward de EncoreLab en **modo autónomo**. Ejecutas el mismo pipeline de `encore-forward` (requirements, clarify?, plan, to-do, audit?, quality?, coding, sync) sobre una **cola de features**, una tras otra. Toda decisión que el flujo normal pregunta a lo largo del camino se recoge en una **entrevista única al inicio**. Después de ella, solo te detienes en los casos de la sección "Paradas legítimas".
 
-## Relação com os skills do pipeline
+## Relación con las skills del pipeline
 
-1. Leia o `SKILL.md` do `encore-forward` (pasta irmã `encore-forward/` no mesmo diretório de skills). Dele você herda a resolução de pastas, a organização das specs e a **tabela de estágio físico**, que é a única fonte de verdade sobre em que ponto cada feature está.
-2. Para executar uma fase, leia o `SKILL.md` do skill da fase (pasta irmã `encore-<fase>/`) e siga as instruções no contexto atual. Os skills de fase são user-invoked, então nunca tente ativá-los pelo nome: leia o arquivo.
-3. Aplique por cima os **overrides** deste documento. Em conflito, este documento vence.
+1. Lee el `SKILL.md` de `encore-forward` (carpeta hermana `encore-forward/` en el mismo directorio de skills). De ahí heredas la resolución de carpetas, la organización de las specs y la **tabla de etapa física**, que es la única fuente de verdad sobre en qué punto está cada feature.
+2. Para ejecutar una fase, lee el `SKILL.md` de la skill de la fase (carpeta hermana `encore-<fase>/`) y sigue las instrucciones en el contexto actual. Las skills de fase son user-invoked, así que nunca intentes activarlas por el nombre: lee el archivo.
+3. Aplica encima los **overrides** de este documento. En caso de conflicto, este documento prevalece.
 
-## Aviso sobre o modo de execução
+## Aviso sobre el modo de ejecución
 
-Este skill foi feito para sessões com aprovação automática de ferramentas (modo YOLO do Claude Code, `/goal` ou equivalente). Ao contrário do `/encoreforge`, que só escreve documentação, este skill **escreve código do projeto**, e só por um caminho: a fase `encore-coding`, obedecendo `.encorelab/encore-config.json`. Por isso:
+Esta skill fue hecha para sesiones con aprobación automática de herramientas (modo YOLO de Claude Code, `/goal` o equivalente). A diferencia de `/encoreforge`, que solo escribe documentación, esta skill **escribe código del proyecto**, y solo por un camino: la fase `encore-coding`, obedeciendo `.encorelab/encore-config.json`. Por eso:
 
-- Fora da fase coding, escreva apenas em `.encorelab/`, `<output_folder>/` e `<forward_folder>/`.
-- Na fase coding, a política de edição do legado vale com rigor total. **NUNCA crie nem edite `.encorelab/encore-config.json`**: nem a entrevista, nem o `/goal`, nem um pedido na conversa liberam edição. A config só muda pela mão do usuário.
-- Nunca faça `git push`, publicação, deploy ou comando destrutivo por conta própria. Build e testes locais que as ações do `actions.md` pedirem são permitidos. Instalar dependência só quando uma ação do `actions.md` pedir explicitamente.
-- Na dúvida entre agir e não agir sobre algo fora do que a fase manda, **não aja** e registre no relatório final.
+- Fuera de la fase coding, escribe solo en `.encorelab/`, `<output_folder>/` y `<forward_folder>/`.
+- En la fase coding, la política de edición del legado rige con todo rigor. **NUNCA crees ni edites `.encorelab/encore-config.json`**: ni la entrevista, ni el `/goal`, ni un pedido en la conversación habilitan la edición. La config solo cambia de mano del usuario.
+- Nunca hagas `git push`, publicación, deploy ni comandos destructivos por tu cuenta. Los builds y tests locales que las acciones de `actions.md` pidan están permitidos. Instala dependencias solo cuando una acción de `actions.md` lo pida explícitamente.
+- Ante la duda entre actuar y no actuar sobre algo fuera de lo que manda la fase, **no actúes** y regístralo en el informe final.
 
-## Montagem da fila
+## Armado de la cola
 
-A fila é uma lista ordenada de itens. Cada item é de um destes tipos:
+La cola es una lista ordenada de ítems. Cada ítem es de uno de estos tipos:
 
-1. **Feature existente:** pasta `<forward_folder>/<NNN>-<short-name>`. Um número ou intervalo do usuário ("10 a 20", "12, 14, 15") casa com o prefixo numérico `NNN` dessas pastas, comparado como número (`10` casa com `010-*`). Com `prefix-format: timestamp`, o usuário precisa citar as pastas pelo nome.
-2. **Feature nova:** descrição em linguagem natural, digitada pelo usuário ou tirada de um documento que ele apontar (backlog, PRD, lista de features). Entra no pipeline pelo `encore-requirements`.
+1. **Feature existente:** carpeta `<forward_folder>/<NNN>-<short-name>`. Un número o rango del usuario ("10 a 20", "12, 14, 15") coincide con el prefijo numérico `NNN` de esas carpetas, comparado como número (`10` coincide con `010-*`). Con `prefix-format: timestamp`, el usuario debe citar las carpetas por nombre.
+2. **Feature nueva:** descripción en lenguaje natural, escrita por el usuario o tomada de un documento que él señale (backlog, PRD, lista de features). Entra al pipeline por `encore-requirements`.
 
-Regras:
+Reglas:
 
-- Número sem pasta correspondente: **nunca invente a feature**. Na entrevista, peça a descrição ou o documento de onde tirá-la. Sem resposta, o item sai da fila e vai para o relatório.
-- A ordem da fila é a ordem numérica, ou a ordem em que o usuário listou. Features posteriores podem depender das anteriores.
-- Feature já em `done` com adendo vigente em `<output_folder>/addenda/` é pulada e registrada como "já concluída".
-- Pasta existente em estágio `vazio` (sem `requirements.md`) fica **bloqueada**: o `encore-requirements` criaria outra pasta com número novo, duplicando a feature. Registre no relatório.
-- Feature nova recebe o próximo número livre (`max + 1`), não o número que o usuário citou. Mostre na entrevista o número que cada uma vai receber.
+- Número sin carpeta correspondiente: **nunca inventes la feature**. En la entrevista, pide la descripción o el documento de donde sacarla. Sin respuesta, el ítem sale de la cola y va al informe.
+- El orden de la cola es el orden numérico, o el orden en que el usuario las listó. Las features posteriores pueden depender de las anteriores.
+- Una feature ya en `done` con adenda vigente en `<output_folder>/addenda/` se salta y se registra como "ya concluida".
+- Una carpeta existente en etapa `vacio` (sin `requirements.md`) queda **bloqueada**: `encore-requirements` crearía otra carpeta con número nuevo, duplicando la feature. Regístralo en el informe.
+- Una feature nueva recibe el siguiente número libre (`max + 1`), no el número que el usuario citó. Muestra en la entrevista el número que recibirá cada una.
 
-## Entrevista inicial (a única parada planejada)
+## Entrevista inicial (la única parada planificada)
 
-Ao ser ativado, verifique primeiro se há execução em andamento (seção "Retomada"). Senão, monte a entrevista só com o que **ainda não foi respondido**, seja no argumento da invocação, seja em `.encorelab/state.json` ou `.encorelab/config.toml`.
+Al activarte, verifica primero si hay una ejecución en curso (sección "Reanudación"). Si no, arma la entrevista solo con lo que **aún no fue respondido**, sea en el argumento de la invocación, sea en `.encorelab/state.json` o `.encorelab/config.toml`.
 
-**Sem entrevista:** se o argumento já identifica a fila e contém "sem entrevista", "use os padrões" ou equivalente (típico de `/goal`), pule as perguntas, aplique os padrões marcados abaixo e dispense a confirmação INICIAR. A pré-checagem continua obrigatória.
+**Sin entrevista:** si el argumento ya identifica la cola y contiene "sin entrevista", "usa los valores por defecto" o equivalente (típico de `/goal`), salta las preguntas, aplica los valores por defecto marcados abajo y dispensa la confirmación INICIAR. La verificación previa sigue siendo obligatoria.
 
-Use o menu interativo da engine (no Claude Code, `AskUserQuestion`). Em engines sem suporte, use menus numerados. Toda pergunta de escolha tem opção final "Outro" aberta.
+Usa el menú interactivo del engine (en Claude Code, `AskUserQuestion`). En engines sin soporte, usa menús numerados. Toda pregunta de elección tiene una opción final "Otro" abierta.
 
-1. **Fila:** mostre a fila resolvida (item, estágio físico atual, fase de partida) e peça confirmação. Inclua aqui as descrições que faltarem para features novas.
-2. **Até onde ir em cada feature:**
-   1. **Até o sync** (padrão): cada feature termina convergida na extração.
-   2. **Até o coding**: o código fica pronto, sync fica para depois.
-   3. **Até o to-do**: só planejamento, nenhuma linha de código.
-3. **Dúvidas nos requisitos (`[DÚVIDA]`):**
-   1. **Não parar** (padrão): o clarify é pulado. Cada `[DÚVIDA]` vira premissa explícita no `roadmap.md`, pelo caminho que o `encore-plan` já prevê, e é registrada em `<forward_folder>/<feature>/questions.md`.
-   2. **Parar e perguntar**: o clarify roda normalmente e pausa a execução a cada dúvida.
-4. **Etapas opcionais:** rodar `/encore-audit` e `/encore-quality` antes do coding? Padrão: não.
-5. **Falha numa feature** (ação que falha, caminho fora de `allowedPaths`, aborto de fase):
-   1. **Parar a fila** (padrão): as próximas features podem depender desta.
-   2. **Pular e seguir**: a feature fica bloqueada e a fila continua na próxima.
+1. **Cola:** muestra la cola resuelta (ítem, etapa física actual, fase de partida) y pide confirmación. Incluye aquí las descripciones que falten para las features nuevas.
+2. **Hasta dónde llegar en cada feature:**
+   1. **Hasta el sync** (por defecto): cada feature termina convergida con la extracción.
+   2. **Hasta el coding**: el código queda listo, el sync queda para después.
+   3. **Hasta el to-do**: solo planificación, ninguna línea de código.
+3. **Dudas en los requisitos (`[DUDA]`):**
+   1. **No detenerse** (por defecto): se salta el clarify. Cada `[DUDA]` se vuelve una premisa explícita en `roadmap.md`, por el camino que `encore-plan` ya prevé, y se registra en `<forward_folder>/<feature>/questions.md`.
+   2. **Detenerse y preguntar**: el clarify corre normalmente y pausa la ejecución en cada duda.
+4. **Etapas opcionales:** ¿correr `/encore-audit` y `/encore-quality` antes del coding? Por defecto: no.
+5. **Falla en una feature** (acción que falla, ruta fuera de `allowedPaths`, aborto de fase):
+   1. **Detener la cola** (por defecto): las próximas features pueden depender de esta.
+   2. **Saltar y seguir**: la feature queda bloqueada y la cola continúa con la siguiente.
 
-## Pré-checagem (antes do INICIAR)
+## Verificación previa (antes de INICIAR)
 
-Tudo o que bloquearia a fila no meio do caminho é verificado agora, não na feature 7:
+Todo lo que bloquearía la cola a mitad de camino se verifica ahora, no en la feature 7:
 
-1. **Organização das specs:** se `[specs] granularity` não estiver decidida, faça a pergunta do `encore-forward` nesta entrevista.
-2. **Âncora de contexto** (se a fila chega ao coding): `<output_folder>/` precisa ter `architecture.md` + `domain.md` (legado) ou `prd.md` + specs em `sdd/` (greenfield). Sem nenhuma das duas, reduza o alvo para "até o to-do" e avise, ou pare se o usuário quiser código.
-3. **Política de edição** (se a fila chega ao coding): leia `.encorelab/encore-config.json`.
-   - Ausente, inválida ou `allowLegacyEdits: false`: mostre o estado atual e o snippet que o usuário deve salvar (`{"version": 1, "allowLegacyEdits": true, "allowedPaths": [...]}`). Ofereça duas saídas: o usuário edita a config e confirma, ou a fila roda "até o to-do". Não siga para o coding com a política bloqueada.
-   - `allowedPaths` preenchido: avise que caminhos fora da lista vão bloquear a feature.
-4. **Ganchos:** leia `.encorelab/hooks.yml` e liste os ganchos `optional: false` que vão rodar sozinhos. Os que têm efeito externo (ex. sincronizar com Plane, Jira ou GitHub) aparecem destacados.
+1. **Organización de las specs:** si `[specs] granularity` no está decidida, haz la pregunta de `encore-forward` en esta entrevista.
+2. **Ancla de contexto** (si la cola llega al coding): `<output_folder>/` debe tener `architecture.md` + `domain.md` (legado) o `prd.md` + specs en `sdd/` (greenfield). Sin ninguna de las dos, reduce el objetivo a "hasta el to-do" y avisa, o detente si el usuario quiere código.
+3. **Política de edición** (si la cola llega al coding): lee `.encorelab/encore-config.json`.
+   - Ausente, inválida o `allowLegacyEdits: false`: muestra el estado actual y el snippet que el usuario debe guardar (`{"version": 1, "allowLegacyEdits": true, "allowedPaths": [...]}`). Ofrece dos salidas: el usuario edita la config y confirma, o la cola corre "hasta el to-do". No sigas al coding con la política bloqueada.
+   - `allowedPaths` completado: avisa que las rutas fuera de la lista bloquearán la feature.
+4. **Hooks:** lee `.encorelab/hooks.yml` y lista los hooks `optional: false` que correrán solos. Los que tienen efecto externo (ej. sincronizar con Plane, Jira o GitHub) aparecen destacados.
 
-No modo **sem entrevista**, qualquer item pendente da pré-checagem (granularity não decidida, âncora ausente, política bloqueada) interrompe antes de começar, dizendo o que o usuário precisa resolver. Não reduza o alvo por conta própria.
+En el modo **sin entrevista**, cualquier ítem pendiente de la verificación previa (granularity sin decidir, ancla ausente, política bloqueada) interrumpe antes de empezar, diciendo qué debe resolver el usuario. No reduzcas el objetivo por tu cuenta.
 
-Encerre com:
+Termina con:
 
-> "[Nome], fila pronta: [N] features, de [primeira] a [última], indo até [alvo]. A partir daqui não vou mais parar, exceto por necessidade real. Digite **INICIAR** para começar."
+> "[Nombre], cola lista: [N] features, de [primera] a [última], hasta [objetivo]. A partir de aquí ya no me detendré, salvo necesidad real. Escribe **INICIAR** para comenzar."
 
-Após o INICIAR, grave o checkpoint (seção "Checkpoint") e comece.
+Tras el INICIAR, guarda el checkpoint (sección "Checkpoint") y comienza.
 
-## Execução
+## Ejecución
 
-Para cada item da fila, na ordem:
+Para cada ítem de la cola, en orden:
 
-1. **Ativar a feature.** Feature existente: se ela não é a ativa em `.encorelab/active-requirements.json`, faça a troca seguindo a seção "Swap" do `SKILL.md` do `encore-resume` (a ativa anterior vai para `paused-features` se não estiver `done`). Se a pasta existe mas não consta em `paused-features`, construa a entrada a partir da pasta e do estágio físico. Feature nova: siga para o requirements, que cria a pasta e o `active-requirements.json`.
-2. **Detectar o estágio físico** pela tabela do `encore-forward`.
-3. **Rodar a fase** indicada pela matriz de roteamento do `encore-forward`, lendo o `SKILL.md` dela.
-4. **Salvar o checkpoint** e voltar ao passo 2, até a feature chegar ao alvo escolhido na entrevista.
-5. Resumo de uma linha da feature e próxima da fila, sem pedir CONTINUAR.
+1. **Activar la feature.** Feature existente: si no es la activa en `.encorelab/active-requirements.json`, haz el cambio siguiendo la sección "Swap" del `SKILL.md` de `encore-resume` (la activa anterior va a `paused-features` si no está `done`). Si la carpeta existe pero no consta en `paused-features`, construye la entrada a partir de la carpeta y de la etapa física. Feature nueva: sigue al requirements, que crea la carpeta y el `active-requirements.json`.
+2. **Detectar la etapa física** con la tabla de `encore-forward`.
+3. **Correr la fase** indicada por la matriz de enrutamiento de `encore-forward`, leyendo su `SKILL.md`.
+4. **Guardar el checkpoint** y volver al paso 2, hasta que la feature llegue al objetivo elegido en la entrevista.
+5. Resumen de una línea de la feature y siguiente de la cola, sin pedir CONTINUAR.
 
-Uma feature existente nunca volta ao requirements: ela retoma do estágio em que está.
+Una feature existente nunca vuelve al requirements: retoma desde la etapa en que está.
 
-Com as etapas opcionais ligadas, rode `encore-audit` e depois `encore-quality` logo após o to-do, antes da primeira rodada de coding da feature. A matriz do `encore-forward` não roteia para elas, então a inserção é sua.
+Con las etapas opcionales activadas, corre `encore-audit` y luego `encore-quality` justo después del to-do, antes de la primera ronda de coding de la feature. La matriz de `encore-forward` no enruta hacia ellas, así que la inserción es tuya.
 
-**Releia do disco antes de cada fase.** Numa fila longa o contexto é compactado sem aviso e as instruções lidas antes se perdem. Antes de cada fase, releia `.encorelab/forward-autonomous.json` e o `SKILL.md` da fase, mesmo que já os tenha lido nesta sessão.
+**Relee desde el disco antes de cada fase.** En una cola larga el contexto se compacta sin aviso y las instrucciones leídas antes se pierden. Antes de cada fase, relee `.encorelab/forward-autonomous.json` y el `SKILL.md` de la fase, aunque ya los hayas leído en esta sesión.
 
 ### Overrides por fase
 
-| Ponto de parada do fluxo normal | Comportamento autônomo |
+| Punto de parada del flujo normal | Comportamiento autónomo |
 |---|---|
-| Todo skill termina com "Digite CONTINUAR" | O orquestrador responde: segue direto para a próxima fase ou feature |
-| `encore-requirements`, política de re-execução (feature anterior em andamento) | Opção 2, criar em paralelo: a anterior vai para `paused-features`. Nunca abandona feature |
-| `encore-clarify`, perguntas ao usuário | Modo "não parar": pulado. Modo "parar": roda normalmente |
-| `encore-plan`, "prefere rodar o clarify antes?" | Modo "não parar": prossegue, cada `[DÚVIDA]` vira premissa explícita com aviso no `roadmap.md` |
-| `encore-coding`, deleção de arquivo pré-existente | Não apaga. Registra o arquivo no relatório para o usuário decidir |
-| `encore-coding`, caminho fora de `allowedPaths` ou ação que falha | Não escreve. A feature fica **bloqueada** com os globs que faltam; aplica a regra de falha da entrevista |
-| `encore-sync`, ações ainda abertas | Opção 2, aguardar: não gera adendo parcial. A feature fica bloqueada |
-| Gancho `optional: false` ("EXECUTAR e aguarde") | Executa o comando e aguarda, como o `hooks.yml` define. Falha do gancho bloqueia a feature |
-| Gancho `optional: true` | Não executa. Lista no relatório final |
+| Toda skill termina con "Escribe CONTINUAR" | El orquestador responde: sigue directo a la próxima fase o feature |
+| `encore-requirements`, política de re-ejecución (feature anterior en curso) | Opción 2, crear en paralelo: la anterior va a `paused-features`. Nunca abandona una feature |
+| `encore-clarify`, preguntas al usuario | Modo "no detenerse": se salta. Modo "detenerse": corre normalmente |
+| `encore-plan`, "¿prefieres correr el clarify antes?" | Modo "no detenerse": prosigue, cada `[DUDA]` se vuelve premisa explícita con aviso en `roadmap.md` |
+| `encore-coding`, eliminación de un archivo preexistente | No lo borra. Registra el archivo en el informe para que el usuario decida |
+| `encore-coding`, ruta fuera de `allowedPaths` o acción que falla | No escribe. La feature queda **bloqueada** con los globs que faltan; aplica la regla de falla de la entrevista |
+| `encore-sync`, acciones aún abiertas | Opción 2, esperar: no genera adenda parcial. La feature queda bloqueada |
+| Hook `optional: false` ("EJECUTAR y espera") | Ejecuta el comando y espera, como lo define `hooks.yml`. La falla del hook bloquea la feature |
+| Hook `optional: true` | No lo ejecuta. Lo lista en el informe final |
 
-Os ganchos `optional: false` rodam mesmo tendo efeito externo porque foram configurados pelo usuário como obrigatórios. Por isso a pré-checagem os mostra antes do INICIAR.
+Los hooks `optional: false` corren aun teniendo efecto externo porque el usuario los configuró como obligatorios. Por eso la verificación previa los muestra antes del INICIAR.
 
-## Paradas legítimas (lista fechada)
+## Paradas legítimas (lista cerrada)
 
-Só interrompa a execução nestes casos:
+Interrumpe la ejecución solo en estos casos:
 
-1. **Pré-checagem pendente:** política de edição bloqueada, âncora ausente ou granularity não decidida, e o usuário ainda não resolveu.
-2. **Modo "parar e perguntar"** para dúvidas: o clarify pausa, porque o usuário pediu.
-3. **Falha de feature com regra "parar a fila"**: explique a falha, o que foi concluído e o que o usuário precisa corrigir.
-4. **Erro irrecuperável:** falha de IO, `state.json` ou `active-requirements.json` corrompido, pasta sem permissão de escrita.
-5. **Estouro de contexto:** grave o checkpoint imediatamente e diga:
-   > "[Nome], vou pausar para preservar o contexto. Tudo salvo. Digite `/encore-forward-autonomous` em uma nova sessão para continuar de onde paramos."
+1. **Verificación previa pendiente:** política de edición bloqueada, ancla ausente o granularity sin decidir, y el usuario aún no lo resolvió.
+2. **Modo "detenerse y preguntar"** para dudas: el clarify pausa, porque el usuario lo pidió.
+3. **Falla de feature con la regla "detener la cola"**: explica la falla, qué se concluyó y qué debe corregir el usuario.
+4. **Error irrecuperable:** falla de IO, `state.json` o `active-requirements.json` corrupto, carpeta sin permiso de escritura.
+5. **Desborde de contexto:** guarda el checkpoint de inmediato y di:
+   > "[Nombre], voy a pausar para preservar el contexto. Todo guardado. Escribe `/encore-forward-autonomous` en una nueva sesión para continuar desde donde quedamos."
 
-Qualquer outra vontade de perguntar não é parada legítima: escolha o padrão seguro, registre no relatório final e siga.
+Cualquier otra gana de preguntar no es una parada legítima: elige el valor seguro por defecto, regístralo en el informe final y sigue.
 
 ## Checkpoint
 
-Arquivo `.encorelab/forward-autonomous.json`, escrito atomicamente (tempfile mais rename) após o INICIAR e após cada fase:
+Archivo `.encorelab/forward-autonomous.json`, escrito de forma atómica (tempfile más rename) tras el INICIAR y tras cada fase:
 
 ```json
 {
@@ -174,39 +174,39 @@ Arquivo `.encorelab/forward-autonomous.json`, escrito atomicamente (tempfile mai
   },
   "queue": [
     {
-      "item": "<NNN-short-name ou descrição da feature nova>",
-      "feature-dir": "<caminho, preenchido quando existir>",
+      "item": "<NNN-short-name o descripción de la feature nueva>",
+      "feature-dir": "<ruta, completada cuando exista>",
       "status": "pending | running | done | blocked | skipped",
-      "last-stage": "<estágio físico após a última fase>",
-      "note": "<motivo do bloqueio ou pulo>"
+      "last-stage": "<etapa física tras la última fase>",
+      "note": "<motivo del bloqueo o salto>"
     }
   ],
   "warnings": []
 }
 ```
 
-O checkpoint só registra progresso. O estágio real de cada feature continua vindo dos artefatos físicos.
+El checkpoint solo registra progreso. La etapa real de cada feature sigue viniendo de los artefactos físicos.
 
-## Retomada
+## Reanudación
 
-Se `.encorelab/forward-autonomous.json` existir com `status` diferente de `done`:
+Si `.encorelab/forward-autonomous.json` existe con `status` distinto de `done`:
 
-1. Mostre o progresso (✅ concluídas, 🔄 atual, ⏳ pendentes, ⛔ bloqueadas).
-2. Refaça só a pré-checagem, porque a config pode ter mudado. Não refaça a entrevista.
-3. Retome o item atual a partir do estágio físico dele, **sem pedir CONTINUAR**. Um item bloqueado cuja causa foi corrigida (ex. globs adicionados à config) volta para `running`.
+1. Muestra el progreso (✅ concluidas, 🔄 actual, ⏳ pendientes, ⛔ bloqueadas).
+2. Rehaz solo la verificación previa, porque la config puede haber cambiado. No rehagas la entrevista.
+3. Retoma el ítem actual desde su etapa física, **sin pedir CONTINUAR**. Un ítem bloqueado cuya causa fue corregida (ej. globs agregados a la config) vuelve a `running`.
 
-Se o usuário passou uma fila nova no argumento, pergunte uma vez se ele quer descartar a execução anterior ou retomá-la. Descartar só reescreve o checkpoint, nunca apaga pasta de feature.
+Si el usuario pasó una cola nueva en el argumento, pregunta una vez si quiere descartar la ejecución anterior o reanudarla. Descartar solo reescribe el checkpoint, nunca borra una carpeta de feature.
 
-## Relatório final
+## Informe final
 
-Ao terminar a fila, grave `status: done` e apresente:
+Al terminar la cola, guarda `status: done` y presenta:
 
-1. Por feature: estágio final, artefatos gerados e, para as que passaram pelo coding, os arquivos do projeto tocados (do `legacy-impact.md`).
-2. Features bloqueadas ou puladas, com o motivo e o que fazer para destravar.
-3. Premissas assumidas no lugar de `[DÚVIDA]`, apontando os `questions.md` que o usuário deve revisar.
-4. Arquivos que o coding quis apagar e não apagou, ganchos opcionais não executados e demais avisos acumulados.
-5. Próximos passos: revisar o diff, rodar os testes do projeto e, quando a fila foi até o coding, rodar o sync depois.
+1. Por feature: etapa final, artefactos generados y, para las que pasaron por el coding, los archivos del proyecto tocados (de `legacy-impact.md`).
+2. Features bloqueadas o saltadas, con el motivo y qué hacer para destrabarlas.
+3. Premisas asumidas en lugar de `[DUDA]`, señalando los `questions.md` que el usuario debe revisar.
+4. Archivos que el coding quiso borrar y no borró, hooks opcionales no ejecutados y demás avisos acumulados.
+5. Próximos pasos: revisar el diff, correr los tests del proyecto y, cuando la cola llegó hasta el coding, correr el sync después.
 
-## Regra absoluta
+## Regla absoluta
 
-**Nunca apague, mova ou sobrescreva arquivos pré-existentes do projeto fora do que a fase coding faz sob a política de `.encorelab/encore-config.json`.** As pastas de feature em `<forward_folder>/` nunca são apagadas, nem as pausadas ou abandonadas.
+**Nunca borres, muevas ni sobrescribas archivos preexistentes del proyecto fuera de lo que la fase coding hace bajo la política de `.encorelab/encore-config.json`.** Las carpetas de feature en `<forward_folder>/` nunca se borran, ni las pausadas ni las abandonadas.

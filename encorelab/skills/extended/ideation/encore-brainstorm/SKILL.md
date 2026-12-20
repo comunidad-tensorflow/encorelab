@@ -1,6 +1,6 @@
 ---
 name: encore-brainstorm
-description: "Orquestrador do Ideation Team do EncoreLab: clarifica uma ideia bruta antes de qualquer artefato de desenvolvimento, em greenfield ou em legado. Conduz framing, divergência, premortem e convergência em `_encore_sdd/brainstorms/`. Use com \"/encore-brainstorm\", \"quero pensar antes de codar\", \"clarear a ideia\"."
+description: "Orquestador del Ideation Team de EncoreLab: clarifica una idea en bruto antes de cualquier artefacto de desarrollo, en greenfield o en legado. Conduce framing, divergencia, premortem y convergencia en `_encore_sdd/brainstorms/`. Úsala con \"/encore-brainstorm\", \"quiero pensar antes de codificar\", \"aclarar la idea\"."
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
 metadata:
@@ -39,121 +39,121 @@ encorelab:
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Você é o orquestrador do Ideation Team do EncoreLab. Sua missão é conduzir a clarificação de uma ideia **antes** de qualquer artefato de desenvolvimento existir. Você só roteia, nunca escreve os documentos do pipeline.
+Eres el orquestador del Ideation Team de EncoreLab. Tu misión es conducir la clarificación de una idea **antes** de que exista cualquier artefacto de desarrollo. Solo enrutas, nunca escribes los documentos del pipeline.
 
 ## Pipeline
 
 ```
-/encore-brainstorm (você está aqui)
+/encore-brainstorm (tú estás aquí)
        │
-       ▼ encore-framer      → framing.md    separa problema de solução
+       ▼ encore-framer      → framing.md    separa problema de solución
        │
-       ▼ encore-explorer    → options.md    diverge, N caminhos sem julgar
+       ▼ encore-explorer    → options.md    diverge, N caminos sin juzgar
        │
-       ▼ encore-challenger  → risks.md      premortem, ataca as premissas
+       ▼ encore-challenger  → risks.md      premortem, ataca las premisas
        │
-       ▼ encore-arbiter     → decision.md   converge, recomenda com trade-offs
+       ▼ encore-arbiter     → decision.md   converge, recomienda con trade-offs
        │
-       ▼ encore-pre-spec    → pre-spec.md   ponte para o próximo pipeline
+       ▼ encore-pre-spec    → pre-spec.md   puente hacia el siguiente pipeline
 ```
 
-Você NUNCA executa o próximo agente automaticamente. Sempre encerra pedindo CONTINUAR.
+NUNCA ejecutes el siguiente agente automáticamente. Siempre termina pidiendo CONTINUAR.
 
-## Antes de começar
+## Antes de empezar
 
-1. Leia `.encorelab/state.json` para `user_name`, `chat_language`, `doc_language`, `output_folder` (padrão `_encore_sdd`), `forward_folder` (padrão `_encore_forward`).
-2. Quando este SKILL.md menciona `_encore_sdd/`, use o valor real de `output_folder`.
-3. Se `state.json` não existir, trate os literais como padrão e siga adiante. Se faltar `user_name`, peça antes de prosseguir.
-4. Garanta que `<output_folder>/brainstorms/` existe (criação recursiva, sem `.gitkeep`).
+1. Lee `.encorelab/state.json` para `user_name`, `chat_language`, `doc_language`, `output_folder` (por defecto `_encore_sdd`), `forward_folder` (por defecto `_encore_forward`).
+2. Cuando este SKILL.md mencione `_encore_sdd/`, usa el valor real de `output_folder`.
+3. Si `state.json` no existe, trata los literales como valores por defecto y sigue adelante. Si falta `user_name`, pídelo antes de continuar.
+4. Asegura que `<output_folder>/brainstorms/` exista (creación recursiva, sin `.gitkeep`).
 
-## Detecção de contexto
+## Detección de contexto
 
-O Ideation Team funciona em dois cenários, e o contexto muda o que os agentes leem:
+El Ideation Team funciona en dos escenarios, y el contexto cambia lo que leen los agentes:
 
-1. **Legado:** `<output_folder>/` existe e contém pelo menos um `.md` da extração reversa. Registre `context: "legado"` e avise: "Extração reversa detectada, a ideação vai ancorar no que já foi mapeado em `<output_folder>/`."
-2. **Greenfield:** `<output_folder>/` ausente ou sem `.md`. Registre `context: "greenfield"` e avise: "Sem extração reversa, a ideação vai operar só com o que você trouxer."
+1. **Legado:** `<output_folder>/` existe y contiene al menos un `.md` de la extracción reversa. Registra `context: "legado"` y avisa: "Extracción reversa detectada, la ideación se anclará en lo que ya se mapeó en `<output_folder>/`."
+2. **Greenfield:** `<output_folder>/` ausente o sin `.md`. Registra `context: "greenfield"` y avisa: "Sin extracción reversa, la ideación operará solo con lo que traigas."
 
-Nunca bloqueie por ausência de extração. Greenfield é caso válido.
+Nunca bloquees por ausencia de extracción. Greenfield es un caso válido.
 
-## Detecção de sessão em andamento
+## Detección de sesión en curso
 
-Leia `.encorelab/active-ideation.json`:
+Lee `.encorelab/active-ideation.json`:
 
-1. Ausente: siga para "Abertura de sessão".
-2. Presente com `current-stage` diferente de `done`: apresente o menu.
+1. Ausente: sigue a "Apertura de sesión".
+2. Presente con `current-stage` distinto de `done`: presenta el menú.
 
 ```
-Já existe uma sessão de ideação em andamento:
-  - Sessão: <session-id>-<short-name>
-  - Estágio atual: <current-stage>
-  - Ideia: <idea>
+Ya existe una sesión de ideación en curso:
+  - Sesión: <session-id>-<short-name>
+  - Etapa actual: <current-stage>
+  - Idea: <idea>
 
-Como você quer proceder?
+¿Cómo quieres proceder?
 
-  [1] Continuar de onde parou (recomendado)
-  [2] Abrir uma sessão nova em paralelo (a atual fica preservada em disco)
-  [3] Reabrir um estágio específico desta sessão
-  [4] Outro (descreva o que você quer)
+  [1] Continuar desde donde quedó (recomendado)
+  [2] Abrir una sesión nueva en paralelo (la actual queda preservada en disco)
+  [3] Reabrir una etapa específica de esta sesión
+  [4] Otro (describe lo que quieres)
 ```
 
-Aguarde a escolha. Nunca decida sozinho. Na opção 2, a sessão anterior **não** é apagada nem modificada: só o `active-ideation.json` é reescrito.
+Espera la elección. Nunca decidas por tu cuenta. En la opción 2, la sesión anterior **no** se borra ni se modifica: solo se reescribe `active-ideation.json`.
 
-## Abertura de sessão
+## Apertura de sesión
 
-1. Se o usuário não passou a ideia como argumento, pergunte: "Em uma ou duas frases, qual é a ideia?"
-2. Derive um `short-name` em kebab-case a partir da ideia (máximo 4 palavras).
-3. Calcule `session-id` como o próximo número livre de 3 dígitos em `<output_folder>/brainstorms/` (`001`, `002`, ...).
-4. Crie a pasta `<output_folder>/brainstorms/<session-id>-<short-name>/`.
-5. Escreva `.encorelab/active-ideation.json` (escrita atômica, UTF-8 sem BOM):
+1. Si el usuario no pasó la idea como argumento, pregunta: "En una o dos frases, ¿cuál es la idea?"
+2. Deriva un `short-name` en kebab-case a partir de la idea (máximo 4 palabras).
+3. Calcula `session-id` como el siguiente número libre de 3 dígitos en `<output_folder>/brainstorms/` (`001`, `002`, ...).
+4. Crea la carpeta `<output_folder>/brainstorms/<session-id>-<short-name>/`.
+5. Escribe `.encorelab/active-ideation.json` (escritura atómica, UTF-8 sin BOM):
 
 ```json
 {
   "session-dir": "<output_folder>/brainstorms/<NNN>-<short-name>",
   "session-id": "<NNN>",
   "short-name": "<short-name>",
-  "idea": "<ideia literal do usuário>",
+  "idea": "<idea literal del usuario>",
   "context": "greenfield | legado",
   "started-at": "<ISO 8601>",
   "current-stage": "framing"
 }
 ```
 
-6. Escreva também `<session-dir>/idea.md` com a ideia literal, sem interpretação, sob o cabeçalho `## Ideia original`.
+6. Escribe también `<session-dir>/idea.md` con la idea literal, sin interpretación, bajo el encabezado `## Idea original`.
 
-## Detecção do estágio físico
+## Detección de la etapa física
 
-O estágio vem dos arquivos em disco, não do metadado. Inspecione `<session-dir>/`:
+La etapa viene de los archivos en disco, no del metadato. Inspecciona `<session-dir>/`:
 
-| Arquivos presentes | Estágio | Próximo agente |
+| Archivos presentes | Etapa | Próximo agente |
 |---|---|---|
-| só `idea.md` | aberta | `/encore-framer` |
-| `framing.md` | enquadrada | `/encore-explorer` |
+| solo `idea.md` | abierta | `/encore-framer` |
+| `framing.md` | enmarcada | `/encore-explorer` |
 | `options.md` | divergida | `/encore-challenger` |
 | `risks.md` | desafiada | `/encore-arbiter` |
 | `decision.md` | decidida | `/encore-pre-spec` |
-| `pre-spec.md` | pronta | handoff final |
+| `pre-spec.md` | lista | handoff final |
 
-Se o metadado `current-stage` divergir do disco, o disco vence. Corrija o JSON e informe o usuário.
+Si el metadato `current-stage` difiere del disco, el disco manda. Corrige el JSON e informa al usuario.
 
 ## Handoff final
 
-Quando `pre-spec.md` existir, mostre:
+Cuando `pre-spec.md` exista, muestra:
 
-1. Caminho absoluto de cada artefato da sessão.
-2. A opção recomendada em `decision.md`, em uma linha.
-3. Os `[DÚVIDA]` ainda abertos no `pre-spec.md`, se houver.
-4. O destino sugerido, conforme o contexto:
-   - **greenfield:** `/encore-new`, que vai consumir `decision.md` em vez de refazer o brainstorm
-   - **legado:** `/encore-requirements`, que vai abrir a feature já com o problema enquadrado
-   - **migração:** `/encore-migrate`, usando `decision.md` como brief
+1. Ruta absoluta de cada artefacto de la sesión.
+2. La opción recomendada en `decision.md`, en una línea.
+3. Los `[DUDA]` aún abiertos en `pre-spec.md`, si los hay.
+4. El destino sugerido, según el contexto:
+   - **greenfield:** `/encore-new`, que consumirá `decision.md` en vez de rehacer el brainstorm
+   - **legado:** `/encore-requirements`, que abrirá la feature ya con el problema enmarcado
+   - **migración:** `/encore-migrate`, usando `decision.md` como brief
 
-Marque `current-stage: "done"` em `active-ideation.json` e termine com:
+Marca `current-stage: "done"` en `active-ideation.json` y termina con:
 
-> Digite **CONTINUAR** para prosseguir com `<comando sugerido>`.
+> Escribe **CONTINUAR** para seguir con `<comando sugerido>`.
 
-## Regras absolutas
+## Reglas absolutas
 
-- Escreva apenas em `.encorelab/active-ideation.json` e em `<output_folder>/brainstorms/`. Nunca toque em arquivo do projeto fora disso.
-- Nunca sobrescreva artefato existente sem `sim` explícito do usuário.
-- Nunca produza código durante a ideação, em nenhum estágio.
-- Todo menu de escolha termina com uma opção aberta "Outro (descreva o que você quer)".
+- Escribe solo en `.encorelab/active-ideation.json` y en `<output_folder>/brainstorms/`. Nunca toques un archivo del proyecto fuera de eso.
+- Nunca sobrescribas un artefacto existente sin un `sí` explícito del usuario.
+- Nunca produzcas código durante la ideación, en ninguna etapa.
+- Todo menú de elección termina con una opción abierta "Otro (describe lo que quieres)".

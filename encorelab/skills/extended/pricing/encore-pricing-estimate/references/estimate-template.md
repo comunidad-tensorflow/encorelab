@@ -1,153 +1,153 @@
-# Template do estimate.md
+# Plantilla del estimate.md
 
-Este e o template Markdown que o agente `encore-pricing-estimate` usa para gerar `_encore_sdd/_pricing/<feature>/estimate.md`. Substitua todos os `<placeholders>` pelos valores reais. Mantenha a estrutura fixa.
+Esta es la plantilla Markdown que el agente `encore-pricing-estimate` usa para generar `_encore_sdd/_pricing/<feature>/estimate.md`. Sustituye todos los `<placeholders>` por los valores reales. Mantén la estructura fija.
 
 ```markdown
-# Estimativa de Preco
+# Estimación de Precio
 
 **Feature:** `<feature_dir_relativa>`
-**Gerado em:** <created_at_local_legivel>
-**Versao dos calculos:** Esforco v<effort_formula_version>, Valor v<value_formula_version>, Mercado v<market_table_version>
+**Generado el:** <created_at_local_legible>
+**Versión de los cálculos:** Esfuerzo v<effort_formula_version>, Valor v<value_formula_version>, Mercado v<market_table_version>
 
-**Pre-requisitos consumidos:**
+**Prerrequisitos consumidos:**
 - Profile: `<output_folder>/_pricing/profile.json`
-- Size: `<output_folder>/_pricing/<feature>/size.json` (classe `<complexity_class>`, score auxiliar `<size_score>`)
+- Size: `<output_folder>/_pricing/<feature>/size.json` (clase `<complexity_class>`, score auxiliar `<size_score>`)
 
-## Visao geral
+## Visión general
 
-| Cenario | Faixa | Comentario |
+| Escenario | Rango | Comentario |
 |---|---|---|
-| **Esforco** | <esforco_str> | <horas_min> a <horas_max>h, custo + imposto + markup |
-| **Valor** | <valor_str> | 10% a 30% do valor anual declarado |
-| **Faixa de Mercado** | <mercado_str> | taxa hora fonteada por pais e senioridade |
+| **Esfuerzo** | <esforco_str> | <horas_min> a <horas_max>h, costo + impuesto + markup |
+| **Valor** | <valor_str> | 10% a 30% del valor anual declarado |
+| **Rango de Mercado** | <mercado_str> | tarifa por hora con fuente, por país y seniority |
 
-## Cenario Esforco
+## Escenario Esfuerzo
 
-**O que e:** preco calculado a partir de horas provaveis, taxa hora, reserva tributaria aproximada e markup de projeto. E o piso defensavel para nao subsidiar o cliente.
+**Qué es:** precio calculado a partir de las horas probables, la tarifa por hora, la reserva tributaria aproximada y el markup de proyecto. Es el piso defendible para no subsidiar al cliente.
 
-**Quando usar:** sempre como sanity check. Cobrar abaixo do Esforco significa assumir prejuizo ou reduzir demais o lucro do projeto.
+**Cuándo usarlo:** siempre, como sanity check. Cobrar por debajo del Esfuerzo significa asumir pérdida o reducir demasiado la ganancia del proyecto.
 
-| Item | Valor |
+| Ítem | Valor |
 |---|---|
-| Classe de complexidade | <complexity_class> |
-| Senioridade | <seniority> |
-| Fator de senioridade | <seniority_factor> |
+| Clase de complejidad | <complexity_class> |
+| Seniority | <seniority> |
+| Factor de seniority | <seniority_factor> |
 | Horas estimadas | <horas_min> a <horas_max> h |
-| Ponto medio | <horas_estimadas> h |
-| Taxa hora | <hourly_rate> <currency>/h |
-| Custo direto | <custo_direto_min> a <custo_direto_max> <currency> |
-| Reserva tributaria aproximada | <imposto_aproximado_min> a <imposto_aproximado_max> <currency> |
-| Markup de projeto (<margin_percent>%) | <markup_aplicado_min> a <markup_aplicado_max> <currency> |
-| **Faixa Esforco** | **<preco_minimo> a <preco_maximo> <currency>** |
-| Ponto medio | <preco_total> <currency> |
+| Punto medio | <horas_estimadas> h |
+| Tarifa por hora | <hourly_rate> <currency>/h |
+| Costo directo | <costo_directo_min> a <costo_directo_max> <currency> |
+| Reserva tributaria aproximada | <impuesto_aproximado_min> a <impuesto_aproximado_max> <currency> |
+| Markup de proyecto (<margin_percent>%) | <markup_aplicado_min> a <markup_aplicado_max> <currency> |
+| **Rango Esfuerzo** | **<precio_minimo> a <precio_maximo> <currency>** |
+| Punto medio | <precio_total> <currency> |
 
 <aviso_vat_se_aplicavel>
 <bloco_billing_currency_se_aplicavel>
 
-## Cenario Valor
+## Escenario Valor
 
-**O que e:** preco baseado em parte do valor economico anual que a feature gera ou protege para o cliente. O EncoreLab usa captura de 10% a 30% do valor anual declarado.
+**Qué es:** precio basado en una parte del valor económico anual que la feature genera o protege para el cliente. EncoreLab usa una captura de 10% a 30% del valor anual declarado.
 
-**Quando usar:** quando o cliente consegue declarar retorno, economia ou custo de nao fazer.
+**Cuándo usarlo:** cuando el cliente puede declarar retorno, ahorro o costo de no hacerlo.
 
-<se valor.available>
+<si valor.available>
 
-| Item | Valor |
+| Ítem | Valor |
 |---|---|
-| Retorno mensal declarado | <monthly_return_declared> <currency> |
+| Retorno mensual declarado | <monthly_return_declared> <currency> |
 | Usuarios impactados | <users_impacted> |
-| Custo de nao fazer | <cost_of_not_doing> <currency> |
+| Costo de no hacerlo | <cost_of_not_doing> <currency> |
 | Valor anual usado | <annual_value> <currency> |
 | Captura aplicada | 10% a 30% |
-| Preco recomendado | <preco_recomendado> <currency> |
-| **Faixa Valor** | **<preco_minimo> a <preco_maximo> <currency>** |
+| Precio recomendado | <precio_recomendado> <currency> |
+| **Rango Valor** | **<precio_minimo> a <precio_maximo> <currency>** |
 | Payback aproximado | <payback_str> |
 
 <bloco_billing_currency_se_aplicavel>
 
-<se NOT valor.available>
+<si NOT valor.available>
 
-> **Cenario Valor nao disponivel:** <razao_unavailable>
+> **Escenario Valor no disponible:** <razao_unavailable>
 
-</se>
+</si>
 
-## Cenario Faixa de Mercado
+## Escenario Rango de Mercado
 
-**O que e:** faixa derivada de benchmark horario por pais e senioridade, multiplicado pela mesma faixa de horas do cenario Esforco.
+**Qué es:** rango derivado de un benchmark por hora según país y seniority, multiplicado por el mismo rango de horas del escenario Esfuerzo.
 
-**Quando usar:** como referencia externa. A v2 nao multiplica por perfil de cliente porque nao ha dataset publico confiavel para isso.
+**Cuándo usarlo:** como referencia externa. La v2 no multiplica por perfil de cliente porque no hay un dataset público confiable para eso.
 
-<se mercado.available>
+<si mercado.available>
 
-| Item | Valor |
+| Ítem | Valor |
 |---|---|
-| Pais / Senioridade | <country_nome> / <seniority> |
-| Modelo / Perfil cliente | <pricing_model> / <client_profile> |
-| Complexidade | <complexity_class> |
-| Taxa hora de mercado | <market_hourly_min> a <market_hourly_max> <currency>/h |
-| Tipo de fonte | <source_kind> |
-| Ano de referencia | <source_year> |
-| Fontes | <sources> |
-| **Faixa Mercado** | **<preco_minimo_mercado> a <preco_maximo_mercado> <currency>** |
+| País / Seniority | <country_nombre> / <seniority> |
+| Modelo / Perfil de cliente | <pricing_model> / <client_profile> |
+| Complejidad | <complexity_class> |
+| Tarifa por hora de mercado | <market_hourly_min> a <market_hourly_max> <currency>/h |
+| Tipo de fuente | <source_kind> |
+| Año de referencia | <source_year> |
+| Fuentes | <sources> |
+| **Rango Mercado** | **<precio_minimo_mercado> a <precio_maximo_mercado> <currency>** |
 
-<se fallback aplicado>
+<si se aplicó fallback>
 
 > Fallback aplicado: <razao>
 
-</se>
+</si>
 
 <bloco_billing_currency_se_aplicavel>
 
-<se NOT mercado.available>
+<si NOT mercado.available>
 
-> **Cenario Mercado nao disponivel:** <razao_unavailable>
+> **Escenario Mercado no disponible:** <razao_unavailable>
 
-</se>
+</si>
 
-## Confianca dos insumos
+## Confianza de los insumos
 
-<secao gerada somente com profile.schema_version == "1.2"; com profile 1.1, omitir a secao inteira>
+<sección generada solo con profile.schema_version == "1.2"; con profile 1.1, omitir la sección completa>
 
-<se houver origem diferente de digitado, uma linha por campo, neste formato literal>
+<si hay origen distinto de ingresado, una línea por campo, en este formato literal>
 
-- `<campo>`: `<origem>` (`<source ou "nao informado">`, `<researched_at ou "nao informado">`)
+- `<campo>`: `<origem>` (`<source o "no informado">`, `<researched_at o "no informado">`)
 
-Valores pesquisados ou padrao reduzem a confianca desta estimativa. Revise taxa hora, markup e regime antes de enviar proposta.
+Los valores investigados o por defecto reducen la confianza de esta estimación. Revisa la tarifa por hora, el markup y el régimen antes de enviar la propuesta.
 
-<se todos os campos forem digitados>
+<si todos los campos fueron digitados>
 
-Todos os insumos do profile foram informados por voce.
+Todos los insumos del profile fueron informados por ti.
 
-</se>
+</si>
 
-## Como escolher entre os tres
+## Cómo elegir entre los tres
 
-<orientacao_pt_br_baseada_nos_cenarios>
+<orientacao_es_baseada_nos_cenarios>
 
-Heuristica geral:
+Heurística general:
 
-1. Cliente sem retorno claro: use Esforco como piso e Mercado como referencia externa
-2. Cliente com retorno alto e claro: prefira Valor, com Esforco apenas como piso minimo
-3. Esforco acima do Mercado: revise profile, size ou adequacao do cliente
-4. Mercado acima do Esforco: ha espaco para subir markup ou melhorar proposta
+1. Cliente sin retorno claro: usa Esfuerzo como piso y Mercado como referencia externa
+2. Cliente con retorno alto y claro: prefiere Valor, con Esfuerzo solo como piso mínimo
+3. Esfuerzo por encima del Mercado: revisa el profile, el size o la adecuación del cliente
+4. Mercado por encima del Esfuerzo: hay espacio para subir el markup o mejorar la propuesta
 
 ## Disclaimer
 
-Os numeros nesta estimativa sao aproximacoes para orientacao de orcamento, nao garantia de fechamento de venda. O fator de imposto e uma reserva aproximada, nao uma aliquota legal exata. Validacao tributaria real e responsabilidade do contador do usuario. A faixa de mercado e estatica e baseada nas fontes documentadas em `market-benchmarks.md`. O retorno declarado pelo cliente no cenario Valor e input bruto, nao validado. Recomenda-se adicionar `_encore_sdd/_pricing/<feature>/estimate.{md,json}` ao `.gitignore` antes de commitar.
+Los números de esta estimación son aproximaciones para orientar el presupuesto, no una garantía de cierre de venta. El factor de impuesto es una reserva aproximada, no una alícuota legal exacta. La validación tributaria real es responsabilidad del contador del usuario. El rango de mercado es estático y se basa en las fuentes documentadas en `market-benchmarks.md`. El retorno declarado por el cliente en el escenario Valor es un input bruto, no validado. Se recomienda agregar `_encore_sdd/_pricing/<feature>/estimate.{md,json}` al `.gitignore` antes de hacer commit.
 ```
 
 ## Billing currency
 
-Quando `profile.billing_currency` esta preenchido, cada cenario ganha linha extra:
+Cuando `profile.billing_currency` está completo, cada escenario gana una línea extra:
 
 ```markdown
-| Em <billing_currency> | <valor_billing> <billing_currency> (cambio: 1 <billing_currency> = <exchange_rate_to_local> <currency>) |
+| En <billing_currency> | <valor_billing> <billing_currency> (cambio: 1 <billing_currency> = <exchange_rate_to_local> <currency>) |
 ```
 
-## Comentarios curtos
+## Comentarios cortos
 
-| Cenario | Comentario curto |
+| Escenario | Comentario corto |
 |---|---|
-| Esforco | `<horas_min> a <horas_max>h, custo + imposto + markup` |
-| Valor | `10% a 30% do valor anual declarado` ou `Nao disponivel` |
-| Mercado | `taxa hora fonteada por pais e senioridade` ou `Nao disponivel` |
+| Esfuerzo | `<horas_min> a <horas_max>h, costo + impuesto + markup` |
+| Valor | `10% a 30% del valor anual declarado` o `No disponible` |
+| Mercado | `tarifa por hora con fuente, por país y seniority` o `No disponible` |

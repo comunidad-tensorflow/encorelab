@@ -1,231 +1,231 @@
 # Spec Template — RFC Pragmático
 
-> Instruções de uso: substitua todo texto entre `[colchetes]` pelo conteúdo real.
-> Remova as instruções em itálico ao finalizar.
-> Marque itens em aberto com `⚠️ ABERTO:` para não esquecer de resolver.
+> Instrucciones de uso: sustituye todo texto entre `[corchetes]` por el contenido real.
+> Elimina las instrucciones en cursiva al terminar.
+> Marca los ítems abiertos con `⚠️ ABIERTO:` para no olvidar resolverlos.
 
 ---
 
-# Spec: [Nome da Feature]
+# Spec: [Nombre de la Feature]
 
-**Versão:** 1.0
-**Status:** Rascunho | Em Revisão | Aprovada | Implementada
-**Autor:** [Nome]
-**Data:** [YYYY-MM-DD]
-**Reviewers:** [Nomes ou "N/A"]
-
----
-
-## 1. Resumo
-
-> *1–3 frases. O que é essa feature e por que ela existe? Leia isso e já entenda o objetivo.*
-
-[Descrição concisa da feature e seu propósito.]
+**Versión:** 1.0
+**Estado:** Borrador | En Revisión | Aprobada | Implementada
+**Autor:** [Nombre]
+**Fecha:** [YYYY-MM-DD]
+**Reviewers:** [Nombres o "N/A"]
 
 ---
 
-## 2. Contexto e Motivação
+## 1. Resumen
 
-> *Por que estamos construindo isso agora? Qual problema ou oportunidade motivou a decisão?*
+> *1–3 frases. ¿Qué es esta feature y por qué existe? Léelo y entiende el objetivo de inmediato.*
+
+[Descripción concisa de la feature y su propósito.]
+
+---
+
+## 2. Contexto y Motivación
+
+> *¿Por qué la construimos ahora? ¿Qué problema u oportunidad motivó la decisión?*
 
 **Problema:**
-[Descreva o problema que existe hoje. Seja específico — inclua exemplos reais se possível.]
+[Describe el problema que existe hoy. Sé específico — incluye ejemplos reales si es posible.]
 
-**Evidências:**
-[Dados, feedbacks, métricas ou observações que justificam a prioridade.]
+**Evidencias:**
+[Datos, feedbacks, métricas u observaciones que justifican la prioridad.]
 
-**Por que agora:**
-[O que mudou que torna isso urgente ou oportuno.]
+**Por qué ahora:**
+[Qué cambió que lo vuelve urgente u oportuno.]
 
 ---
 
 ## 3. Goals (Objetivos)
 
-> *O que essa feature precisa entregar para ser considerada um sucesso?*
-> *Cada goal deve ser verificável — se você não consegue medir, reformule.*
+> *¿Qué debe entregar esta feature para considerarse un éxito?*
+> *Cada goal debe ser verificable — si no puedes medirlo, reformúlalo.*
 
 - [ ] G-01: [Objetivo 1]
 - [ ] G-02: [Objetivo 2]
 - [ ] G-03: [Objetivo 3]
 
-**Métricas de sucesso:**
-| Métrica | Baseline atual | Target | Prazo |
+**Métricas de éxito:**
+| Métrica | Baseline actual | Target | Plazo |
 |---------|---------------|--------|-------|
-| [Ex: Taxa de conversão] | [X%] | [Y%] | [data] |
+| [Ej: Tasa de conversión] | [X%] | [Y%] | [fecha] |
 
 ---
 
-## 4. Non-Goals (Fora do Escopo)
+## 4. Non-Goals (Fuera del Alcance)
 
-> *Explícito é melhor que implícito. Diga o que NÃO vai ser feito nessa versão.*
-> *Isso previne scope creep e alinha expectativas.*
+> *Lo explícito es mejor que lo implícito. Di lo que NO se hará en esta versión.*
+> *Esto previene el scope creep y alinea expectativas.*
 
-- NG-01: [O que não será feito]
-- NG-02: [O que não será feito]
-- NG-03: [Versões futuras podem incluir X, mas não agora]
-
----
-
-## 5. Usuários e Personas
-
-> *Quem vai usar isso? Qual o contexto deles?*
-
-**Usuário primário:** [Descrição — ex: "Usuário logado com plano Pro, familiarizado com a plataforma"]
-**Usuário secundário:** [Se houver — ex: "Admin que configura as permissões"]
-
-**Jornada atual (sem a feature):**
-[Descreva em 2–4 passos o que o usuário faz hoje para resolver o mesmo problema, ou por que não consegue.]
-
-**Jornada futura (com a feature):**
-[Descreva em 2–4 passos o que o usuário fará com a feature pronta.]
+- NG-01: [Lo que no se hará]
+- NG-02: [Lo que no se hará]
+- NG-03: [Versiones futuras podrían incluir X, pero no ahora]
 
 ---
 
-## 6. Requisitos Funcionais
+## 5. Usuarios y Personas
 
-> *O coração da spec. Cada requisito deve ser: atômico, testável e sem ambiguidade.*
-> *Formato: RF-XX — [O sistema / usuário] deve [verbo concreto] [complemento].*
+> *¿Quién va a usar esto? ¿Cuál es su contexto?*
 
-### 6.1 Requisitos Principais
+**Usuario primario:** [Descripción — ej: "Usuario con sesión iniciada y plan Pro, familiarizado con la plataforma"]
+**Usuario secundario:** [Si lo hay — ej: "Admin que configura los permisos"]
 
-| ID | Requisito | Prioridade | Critério de Aceite |
+**Jornada actual (sin la feature):**
+[Describe en 2–4 pasos lo que el usuario hace hoy para resolver el mismo problema, o por qué no puede.]
+
+**Jornada futura (con la feature):**
+[Describe en 2–4 pasos lo que hará el usuario con la feature lista.]
+
+---
+
+## 6. Requisitos Funcionales
+
+> *El corazón de la spec. Cada requisito debe ser: atómico, testeable y sin ambigüedad.*
+> *Formato: RF-XX — [El sistema / usuario] debe [verbo concreto] [complemento].*
+
+### 6.1 Requisitos Principales
+
+| ID | Requisito | Prioridad | Criterio de Aceptación |
 |----|-----------|-----------|-------------------|
-| RF-01 | [O sistema deve...] | Must | [Como testar que isso está funcionando] |
-| RF-02 | [O usuário deve poder...] | Must | [Condição verificável] |
-| RF-03 | [O sistema deve...] | Should | [Condição verificável] |
-| RF-04 | [O sistema deve...] | Could | [Condição verificável] |
+| RF-01 | [El sistema debe...] | Must | [Cómo probar que esto funciona] |
+| RF-02 | [El usuario debe poder...] | Must | [Condición verificable] |
+| RF-03 | [El sistema debe...] | Should | [Condición verificable] |
+| RF-04 | [El sistema debe...] | Could | [Condición verificable] |
 
-> Prioridades: **Must** (obrigatório no MVP) / **Should** (importante, mas negociável) / **Could** (nice-to-have)
+> Prioridades: **Must** (obligatorio en el MVP) / **Should** (importante, pero negociable) / **Could** (nice-to-have)
 
-### 6.2 Fluxo Principal (Happy Path)
+### 6.2 Flujo Principal (Happy Path)
 
-> *Descreva o fluxo mais comum, passo a passo.*
+> *Describe el flujo más común, paso a paso.*
 
-1. O usuário [ação 1]
-2. O sistema [resposta 1]
-3. O usuário [ação 2]
-4. O sistema [resposta 2]
+1. El usuario [acción 1]
+2. El sistema [respuesta 1]
+3. El usuario [acción 2]
+4. El sistema [respuesta 2]
 5. Resultado: [estado final]
 
-### 6.3 Fluxos Alternativos
+### 6.3 Flujos Alternativos
 
-> *Variações do fluxo principal que também devem funcionar.*
+> *Variaciones del flujo principal que también deben funcionar.*
 
-**Fluxo Alternativo A — [Nome]:**
-1. [Passo divergente do fluxo principal]
-2. [Comportamento específico]
+**Flujo Alternativo A — [Nombre]:**
+1. [Paso que diverge del flujo principal]
+2. [Comportamiento específico]
 
 ---
 
-## 7. Requisitos Não-Funcionais
+## 7. Requisitos No Funcionales
 
-| ID | Requisito | Valor alvo | Observação |
+| ID | Requisito | Valor objetivo | Observación |
 |----|-----------|-----------|------------|
-| RNF-01 | Performance | [ex: P95 < 300ms] | [contexto] |
-| RNF-02 | Disponibilidade | [ex: 99,9% uptime] | [contexto] |
-| RNF-03 | Segurança | [ex: autenticação obrigatória] | [contexto] |
-| RNF-04 | Acessibilidade | [ex: WCAG 2.1 AA] | [contexto] |
+| RNF-01 | Performance | [ej: P95 < 300ms] | [contexto] |
+| RNF-02 | Disponibilidad | [ej: 99,9% uptime] | [contexto] |
+| RNF-03 | Seguridad | [ej: autenticación obligatoria] | [contexto] |
+| RNF-04 | Accesibilidad | [ej: WCAG 2.1 AA] | [contexto] |
 
 ---
 
-## 8. Design e Interface
+## 8. Diseño e Interfaz
 
-> *Descreva o comportamento da UI/UX, não o visual. Wireframes podem ser referenciados.*
+> *Describe el comportamiento de la UI/UX, no lo visual. Se pueden referenciar wireframes.*
 
-**Componentes afetados:** [Lista de telas, componentes ou endpoints tocados]
+**Componentes afectados:** [Lista de pantallas, componentes o endpoints tocados]
 
-**Comportamento esperado:**
-[Descreva o que o usuário vê e como os elementos respondem às ações.]
+**Comportamiento esperado:**
+[Describe lo que el usuario ve y cómo responden los elementos a las acciones.]
 
-**Estados da UI:**
-- Estado vazio: [o que mostrar quando não há dados]
-- Estado de carregamento: [o que mostrar enquanto processa]
-- Estado de erro: [o que mostrar em caso de falha]
-- Estado de sucesso: [o que mostrar após completar]
+**Estados de la UI:**
+- Estado vacío: [qué mostrar cuando no hay datos]
+- Estado de carga: [qué mostrar mientras se procesa]
+- Estado de error: [qué mostrar en caso de falla]
+- Estado de éxito: [qué mostrar tras completar]
 
 ---
 
-## 9. Modelo de Dados
+## 9. Modelo de Datos
 
-> *Apenas se a feature cria ou modifica dados persistidos.*
+> *Solo si la feature crea o modifica datos persistidos.*
 
-**Entidades novas ou modificadas:**
+**Entidades nuevas o modificadas:**
 
 ```
-[NomeEntidade] {
-  campo_1: tipo        // descrição
-  campo_2: tipo        // descrição
+[NombreEntidad] {
+  campo_1: tipo        // descripción
+  campo_2: tipo        // descripción
 }
 ```
 
-**Migrações necessárias:** [Sim / Não — se sim, descreva o impacto]
+**Migraciones necesarias:** [Sí / No — si es sí, describe el impacto]
 
 ---
 
-## 10. Integrações e Dependências
+## 10. Integraciones y Dependencias
 
-| Dependência | Tipo | Impacto se indisponível |
+| Dependencia | Tipo | Impacto si no está disponible |
 |-------------|------|------------------------|
-| [API externa / Serviço / Biblioteca] | [Obrigatória / Opcional] | [Comportamento de fallback] |
+| [API externa / Servicio / Biblioteca] | [Obligatoria / Opcional] | [Comportamiento de fallback] |
 
 ---
 
-## 11. Edge Cases e Tratamento de Erros
+## 11. Edge Cases y Manejo de Errores
 
-> *Esta seção é onde specs costumam falhar. Pense nos casos difíceis.*
+> *Esta sección es donde las specs suelen fallar. Piensa en los casos difíciles.*
 
-| Cenário | Trigger | Comportamento esperado |
+| Escenario | Trigger | Comportamiento esperado |
 |---------|---------|----------------------|
-| EC-01: [Nome do edge case] | [O que causa esse cenário] | [O que o sistema deve fazer] |
-| EC-02: [Input inválido] | [Condição] | [Mensagem de erro / fallback] |
-| EC-03: [Timeout / falha externa] | [Condição] | [Retry / degradação / erro claro] |
-| EC-04: [Limite de rate/quota atingido] | [Condição] | [Comportamento] |
+| EC-01: [Nombre del edge case] | [Qué causa este escenario] | [Qué debe hacer el sistema] |
+| EC-02: [Input inválido] | [Condición] | [Mensaje de error / fallback] |
+| EC-03: [Timeout / falla externa] | [Condición] | [Retry / degradación / error claro] |
+| EC-04: [Límite de rate/cuota alcanzado] | [Condición] | [Comportamiento] |
 
 ---
 
-## 12. Segurança e Privacidade
+## 12. Seguridad y Privacidad
 
-- **Autenticação:** [Quem pode acessar essa feature?]
-- **Autorização:** [Quais permissões são necessárias?]
-- **Dados sensíveis:** [A feature processa PII, dados financeiros ou confidenciais? Como são protegidos?]
-- **Auditoria:** [É necessário log de auditoria? O quê deve ser logado?]
+- **Autenticación:** [¿Quién puede acceder a esta feature?]
+- **Autorización:** [¿Qué permisos se necesitan?]
+- **Datos sensibles:** [¿La feature procesa PII, datos financieros o confidenciales? ¿Cómo se protegen?]
+- **Auditoría:** [¿Se necesita un log de auditoría? ¿Qué debe registrarse?]
 
 ---
 
-## 13. Plano de Rollout
+## 13. Plan de Rollout
 
-- **Estratégia:** [Big bang / Feature flag / Rollout gradual / Canário]
-- **Como reverter (rollback):** [Passos para desfazer se algo der errado]
-- **Monitoramento pós-deploy:** [O que observar nas primeiras 24–48h]
+- **Estrategia:** [Big bang / Feature flag / Rollout gradual / Canario]
+- **Cómo revertir (rollback):** [Pasos para deshacer si algo sale mal]
+- **Monitoreo post-deploy:** [Qué observar en las primeras 24–48h]
 
 ---
 
 ## 14. Open Questions
 
-> *Dúvidas ainda não resolvidas que podem impactar o design. Cada item deve ter um dono e prazo.*
+> *Dudas aún no resueltas que pueden impactar el diseño. Cada ítem debe tener un responsable y un plazo.*
 
-| # | Pergunta | Impacto | Dono | Prazo |
+| # | Pregunta | Impacto | Responsable | Plazo |
 |---|---------|---------|------|-------|
-| OQ-01 | [Pergunta em aberto] | [Alto/Médio/Baixo] | [Nome] | [data] |
+| OQ-01 | [Pregunta abierta] | [Alto/Medio/Bajo] | [Nombre] | [fecha] |
 
 ---
 
-## 15. Decisões Tomadas (Decision Log)
+## 15. Decisiones Tomadas (Decision Log)
 
-> *Registre decisões importantes e o racional — útil para futuras revisões.*
+> *Registra las decisiones importantes y su fundamento — útil para futuras revisiones.*
 
-| Decisão | Alternativas consideradas | Racional |
+| Decisión | Alternativas consideradas | Fundamento |
 |---------|--------------------------|---------|
-| [O que foi decidido] | [O que foi descartado] | [Por que essa opção] |
+| [Qué se decidió] | [Qué se descartó] | [Por qué esta opción] |
 
 ---
 
-## Apêndice
+## Apéndice
 
-### Referências
-- [Links para docs, tickets, designs, pesquisas relacionadas]
+### Referencias
+- [Enlaces a docs, tickets, diseños, investigaciones relacionadas]
 
-### Histórico de Revisões
-| Versão | Data | Autor | Mudanças |
+### Historial de Revisiones
+| Versión | Fecha | Autor | Cambios |
 |--------|------|-------|---------|
-| 1.0 | [data] | [autor] | Criação inicial |
+| 1.0 | [fecha] | [autor] | Creación inicial |

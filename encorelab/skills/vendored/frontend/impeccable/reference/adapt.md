@@ -1,248 +1,249 @@
-> **Additional context needed**: target platforms/devices and usage contexts.
+<!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
+> **Contexto adicional necesario**: plataformas/dispositivos objetivo y contextos de uso.
 
-Adapt an existing design to a different context: another screen size, device, platform, or use case. The trap is treating adaptation as scaling. The job is rethinking the experience for the new context.
+Adapta un diseño existente a un contexto distinto: otro tamaño de pantalla, dispositivo, plataforma o caso de uso. La trampa es tratar la adaptación como un escalado. El trabajo consiste en repensar la experiencia para el nuevo contexto.
 
-**Web only** (mobile web included). Native platforms (`ios` / `android` / `adaptive`) route to [adapt.native.md](adapt.native.md) instead; if the project is native, switch to it now.
+**Solo web** (incluida la web móvil). Las plataformas nativas (`ios` / `android` / `adaptive`) se enrutan a [adapt.native.md](adapt.native.md); si el proyecto es nativo, cambia a ese archivo ahora.
 
 ---
 
-## Assess Adaptation Challenge
+## Evalúa el desafío de adaptación
 
-Understand what needs adaptation and why:
+Entiende qué necesita adaptarse y por qué:
 
-1. **Identify the source context**:
-   - What was it designed for originally? (Desktop web? Mobile app?)
-   - What assumptions were made? (Large screen? Mouse input? Fast connection?)
-   - What works well in current context?
+1. **Identifica el contexto de origen**:
+   - ¿Para qué se diseñó originalmente? (¿Web de escritorio? ¿App móvil?)
+   - ¿Qué supuestos se hicieron? (¿Pantalla grande? ¿Entrada con mouse? ¿Conexión rápida?)
+   - ¿Qué funciona bien en el contexto actual?
 
-2. **Understand target context**:
-   - **Device**: Mobile, tablet, desktop, TV, watch, print?
-   - **Input method**: Touch, mouse, keyboard, voice, gamepad?
-   - **Screen constraints**: Size, resolution, orientation?
-   - **Connection**: Fast wifi, slow 3G, offline?
-   - **Usage context**: On-the-go vs desk, quick glance vs focused reading?
-   - **User expectations**: What do users expect on this platform?
+2. **Entiende el contexto de destino**:
+   - **Dispositivo**: ¿móvil, tablet, escritorio, TV, reloj, impresión?
+   - **Método de entrada**: ¿táctil, mouse, teclado, voz, gamepad?
+   - **Restricciones de pantalla**: ¿tamaño, resolución, orientación?
+   - **Conexión**: ¿wifi rápido, 3G lento, sin conexión?
+   - **Contexto de uso**: ¿en movimiento o en el escritorio, vistazo rápido o lectura concentrada?
+   - **Expectativas del usuario**: ¿qué espera la gente en esta plataforma?
 
-3. **Identify adaptation challenges**:
-   - What won't fit? (Content, navigation, features)
-   - What won't work? (Hover states on touch, tiny touch targets)
-   - What's inappropriate? (Desktop patterns on mobile, mobile patterns on desktop)
+3. **Identifica los desafíos de adaptación**:
+   - ¿Qué no cabrá? (contenido, navegación, funciones)
+   - ¿Qué no funcionará? (estados hover en táctil, áreas táctiles diminutas)
+   - ¿Qué es inapropiado? (patrones de escritorio en móvil, patrones móviles en escritorio)
 
-Adaptation is rethinking the experience for the new context, not scaling pixels.
+Adaptar es repensar la experiencia para el nuevo contexto, no escalar píxeles.
 
-## Plan Adaptation Strategy
+## Planifica la estrategia de adaptación
 
-Create context-appropriate strategy:
+Crea una estrategia adecuada al contexto:
 
-### Mobile Adaptation (Desktop → Mobile)
+### Adaptación a móvil (escritorio → móvil)
 
-**Layout Strategy**:
-- Single column instead of multi-column
-- Vertical stacking instead of side-by-side
-- Full-width components instead of fixed widths
-- Bottom navigation instead of top/side navigation
+**Estrategia de layout**:
+- Una sola columna en lugar de varias
+- Apilado vertical en lugar de lado a lado
+- Componentes de ancho completo en lugar de anchos fijos
+- Navegación inferior en lugar de navegación superior/lateral
 
-**Interaction Strategy**:
-- Touch targets 44x44px minimum (not hover-dependent)
-- Swipe gestures where appropriate (lists, carousels)
-- Bottom sheets instead of dropdowns
-- Thumbs-first design (controls within thumb reach)
-- Larger tap areas with more spacing
+**Estrategia de interacción**:
+- Áreas táctiles de 44x44px como mínimo (sin depender del hover)
+- Gestos de deslizamiento cuando corresponda (listas, carruseles)
+- Bottom sheets en lugar de menús desplegables
+- Diseño pensado para los pulgares (controles al alcance del pulgar)
+- Áreas de toque más grandes con más espaciado
 
-**Content Strategy**:
-- Progressive disclosure (don't show everything at once)
-- Prioritize primary content (secondary content in tabs/accordions)
-- Shorter text (more concise)
-- Larger text (16px minimum)
+**Estrategia de contenido**:
+- Divulgación progresiva (no mostrar todo a la vez)
+- Priorizar el contenido principal (el secundario en pestañas/acordeones)
+- Texto más corto (más conciso)
+- Texto más grande (16px como mínimo)
 
-**Navigation Strategy**:
-- Hamburger menu or bottom navigation
-- Reduce navigation complexity
-- Sticky headers for context
-- Back button in navigation flow
+**Estrategia de navegación**:
+- Menú hamburguesa o navegación inferior
+- Reducir la complejidad de la navegación
+- Encabezados fijos para dar contexto
+- Botón de retroceso en el flujo de navegación
 
-### Tablet Adaptation (Hybrid Approach)
+### Adaptación a tablet (enfoque híbrido)
 
-**Layout Strategy**:
-- Two-column layouts (not single or three-column)
-- Side panels for secondary content
-- Master-detail views (list + detail)
-- Adaptive based on orientation (portrait vs landscape)
+**Estrategia de layout**:
+- Layouts de dos columnas (ni una sola ni tres)
+- Paneles laterales para el contenido secundario
+- Vistas maestro-detalle (lista + detalle)
+- Adaptable según la orientación (vertical vs horizontal)
 
-**Interaction Strategy**:
-- Support both touch and pointer
-- Touch targets 44x44px but allow denser layouts than phone
-- Side navigation drawers
-- Multi-column forms where appropriate
+**Estrategia de interacción**:
+- Admitir tanto táctil como puntero
+- Áreas táctiles de 44x44px, pero permitiendo layouts más densos que en el teléfono
+- Cajones de navegación lateral
+- Formularios de varias columnas cuando corresponda
 
-### Desktop Adaptation (Mobile → Desktop)
+### Adaptación a escritorio (móvil → escritorio)
 
-**Layout Strategy**:
-- Multi-column layouts (use horizontal space)
-- Side navigation always visible
-- Multiple information panels simultaneously
-- Fixed widths with max-width constraints (don't stretch to 4K)
+**Estrategia de layout**:
+- Layouts de varias columnas (aprovechar el espacio horizontal)
+- Navegación lateral siempre visible
+- Varios paneles de información a la vez
+- Anchos fijos con restricciones de max-width (no estirar a 4K)
 
-**Interaction Strategy**:
-- Hover states for additional information
-- Keyboard shortcuts
-- Right-click context menus
-- Drag and drop where helpful
-- Multi-select with Shift/Cmd
+**Estrategia de interacción**:
+- Estados hover para información adicional
+- Atajos de teclado
+- Menús contextuales con clic derecho
+- Arrastrar y soltar donde ayude
+- Selección múltiple con Shift/Cmd
 
-**Content Strategy**:
-- Show more information upfront (less progressive disclosure)
-- Data tables with many columns
-- Richer visualizations
-- More detailed descriptions
+**Estrategia de contenido**:
+- Mostrar más información de entrada (menos divulgación progresiva)
+- Tablas de datos con muchas columnas
+- Visualizaciones más ricas
+- Descripciones más detalladas
 
-### Print Adaptation (Screen → Print)
+### Adaptación a impresión (pantalla → impresión)
 
-**Layout Strategy**:
-- Page breaks at logical points
-- Remove navigation, footer, interactive elements
-- Black and white (or limited color)
-- Proper margins for binding
+**Estrategia de layout**:
+- Saltos de página en puntos lógicos
+- Quitar navegación, pie de página y elementos interactivos
+- Blanco y negro (o color limitado)
+- Márgenes adecuados para encuadernación
 
-**Content Strategy**:
-- Expand shortened content (show full URLs, hidden sections)
-- Add page numbers, headers, footers
-- Include metadata (print date, page title)
-- Convert charts to print-friendly versions
+**Estrategia de contenido**:
+- Expandir el contenido abreviado (mostrar URL completas, secciones ocultas)
+- Agregar números de página, encabezados y pies de página
+- Incluir metadatos (fecha de impresión, título de la página)
+- Convertir los gráficos a versiones aptas para impresión
 
-### Email Adaptation (Web → Email)
+### Adaptación a correo electrónico (web → email)
 
-**Layout Strategy**:
-- Narrow width (600px max)
-- Single column only
-- Inline CSS (no external stylesheets)
-- Table-based layouts (for email client compatibility)
+**Estrategia de layout**:
+- Ancho estrecho (600px máximo)
+- Solo una columna
+- CSS en línea (sin hojas de estilo externas)
+- Layouts basados en tablas (por compatibilidad con los clientes de correo)
 
-**Interaction Strategy**:
-- Large, obvious CTAs (buttons not text links)
-- No hover states (not reliable)
-- Deep links to web app for complex interactions
+**Estrategia de interacción**:
+- CTA grandes y evidentes (botones, no enlaces de texto)
+- Sin estados hover (no son confiables)
+- Enlaces profundos a la app web para interacciones complejas
 
-## Implement Adaptations
+## Implementa las adaptaciones
 
-Apply changes systematically:
+Aplica los cambios de forma sistemática:
 
-### Responsive Breakpoints
+### Breakpoints responsivos
 
-Choose appropriate breakpoints:
-- Mobile: 320px-767px
+Elige breakpoints apropiados:
+- Móvil: 320px-767px
 - Tablet: 768px-1023px
-- Desktop: 1024px+
-- Or content-driven breakpoints (where design breaks)
+- Escritorio: 1024px+
+- O breakpoints guiados por el contenido (donde el diseño se rompe)
 
-### Layout Adaptation Techniques
+### Técnicas de adaptación de layout
 
-- **CSS Grid/Flexbox**: Reflow layouts automatically
-- **Container Queries**: Adapt based on container, not viewport
-- **`clamp()`**: Fluid sizing between min and max
-- **Media queries**: Different styles for different contexts
-- **Display properties**: Show/hide elements per context
+- **CSS Grid/Flexbox**: reorganizan los layouts automáticamente
+- **Container Queries**: se adaptan según el contenedor, no el viewport
+- **`clamp()`**: tamaño fluido entre un mínimo y un máximo
+- **Media queries**: estilos distintos para contextos distintos
+- **Propiedades display**: mostrar/ocultar elementos según el contexto
 
-### Touch Adaptation
+### Adaptación táctil
 
-- Increase touch target sizes (44x44px minimum)
-- Add more spacing between interactive elements
-- Remove hover-dependent interactions
-- Add touch feedback (ripples, highlights)
-- Consider thumb zones (easier to reach bottom than top)
+- Aumenta el tamaño de las áreas táctiles (44x44px como mínimo)
+- Agrega más espacio entre los elementos interactivos
+- Elimina las interacciones que dependen del hover
+- Agrega retroalimentación táctil (ondas, resaltados)
+- Considera las zonas del pulgar (es más fácil llegar a la parte inferior que a la superior)
 
-### Content Adaptation
+### Adaptación del contenido
 
-- Use `display: none` sparingly (still downloads)
-- Progressive enhancement (core content first, enhancements on larger screens)
-- Lazy loading for off-screen content
-- Responsive images (`srcset`, `picture` element)
+- Usa `display: none` con moderación (igual se descarga)
+- Mejora progresiva (primero el contenido esencial, las mejoras en pantallas más grandes)
+- Carga diferida (lazy loading) para el contenido fuera de pantalla
+- Imágenes responsivas (`srcset`, elemento `picture`)
 
-### Navigation Adaptation
+### Adaptación de la navegación
 
-- Transform complex nav to hamburger/drawer on mobile
-- Bottom nav bar for mobile apps
-- Persistent side navigation on desktop
-- Breadcrumbs on smaller screens for context
+- Transforma la navegación compleja en hamburguesa/cajón en móvil
+- Barra de navegación inferior para apps móviles
+- Navegación lateral persistente en escritorio
+- Migas de pan (breadcrumbs) en pantallas pequeñas para dar contexto
 
-Test on real devices. DevTools emulation is a useful first pass but misses real touch, performance, and browser chrome.
+Prueba en dispositivos reales. La emulación de DevTools es una buena primera pasada, pero no capta el toque real, el rendimiento ni el chrome del navegador.
 
-**Avoid**:
-- Hide core functionality on mobile (if it matters, make it work)
-- Assume desktop = powerful device (consider accessibility, older machines)
-- Use different information architecture across contexts (confusing)
-- Break user expectations for platform (mobile users expect mobile patterns)
-- Forget landscape orientation on mobile/tablet
-- Use generic breakpoints blindly (use content-driven breakpoints)
-- Ignore touch on desktop (many desktop devices have touch)
+**Evita**:
+- Ocultar funcionalidad esencial en móvil (si importa, haz que funcione)
+- Suponer que escritorio = dispositivo potente (considera la accesibilidad y los equipos antiguos)
+- Usar una arquitectura de información distinta entre contextos (confunde)
+- Romper las expectativas de la plataforma (los usuarios móviles esperan patrones móviles)
+- Olvidar la orientación horizontal en móvil/tablet
+- Usar breakpoints genéricos a ciegas (usa breakpoints guiados por el contenido)
+- Ignorar el táctil en escritorio (muchos dispositivos de escritorio lo tienen)
 
-## Verify Adaptations
+## Verifica las adaptaciones
 
-Test thoroughly across contexts:
+Prueba a fondo en todos los contextos:
 
-- **Real devices**: Test on actual phones, tablets, desktops
-- **Different orientations**: Portrait and landscape
-- **Different browsers**: Safari, Chrome, Firefox, Edge
-- **Different OS**: iOS, Android, Windows, macOS
-- **Different input methods**: Touch, mouse, keyboard
-- **Edge cases**: Very small screens (320px), very large screens (4K)
-- **Slow connections**: Test on throttled network
+- **Dispositivos reales**: prueba en teléfonos, tablets y equipos de escritorio reales
+- **Distintas orientaciones**: vertical y horizontal
+- **Distintos navegadores**: Safari, Chrome, Firefox, Edge
+- **Distintos sistemas operativos**: iOS, Android, Windows, macOS
+- **Distintos métodos de entrada**: táctil, mouse, teclado
+- **Casos extremos**: pantallas muy pequeñas (320px), pantallas muy grandes (4K)
+- **Conexiones lentas**: prueba con la red limitada
 
-**Custom controls** (sliders, drag surfaces, scrollable control strips): a before/after slider can pass every width check above and still refuse to drag on iOS, so exercise each one in scope in the same batched round as the checks above:
+**Controles personalizados** (sliders, superficies de arrastre, tiras de control desplazables): un slider de antes/después puede pasar todas las verificaciones de ancho anteriores y aun así negarse a arrastrarse en iOS, así que ejercita cada uno de los que estén en el alcance en la misma ronda por lotes que las verificaciones anteriores:
 
-- **Primary gesture**: Tap it and confirm it responds as designed, then drag it with the target input method; the drag must complete, not just start
-- **Scroll across it**: A swipe along the page's scroll axis across the control scrolls the page or container without activating it; a drag that starts on the control along its axis moves the control, not the page. Neither failure throws an error, so try both
-- **Evidence**: Say what produced the evidence: an emulated viewport, synthesized touch input through a browser tool, which engine ran it (Chromium is not Safari), or a physical device. Screenshots and resized viewports verify layout, never a gesture. Name what stayed untested and move on; unreachable hardware is a reported gap, not a blocker
+- **Gesto principal**: tócalo y confirma que responde como se diseñó; luego arrástralo con el método de entrada objetivo; el arrastre debe completarse, no solo iniciarse
+- **Desplazamiento sobre el control**: un deslizamiento a lo largo del eje de scroll de la página que cruce el control desplaza la página o el contenedor sin activarlo; un arrastre que empiece sobre el control a lo largo de su eje mueve el control, no la página. Ninguna de las dos fallas lanza un error, así que prueba ambas
+- **Evidencia**: indica qué produjo la evidencia: un viewport emulado, entrada táctil sintetizada mediante una herramienta de navegador, qué motor la ejecutó (Chromium no es Safari) o un dispositivo físico. Las capturas de pantalla y los viewports redimensionados verifican el layout, nunca un gesto. Nombra lo que quedó sin probar y continúa; el hardware inalcanzable es una brecha que se reporta, no un bloqueo
 
-When the adaptation feels native to each context, hand off to `/impeccable polish` for the final pass.
+Cuando la adaptación se sienta nativa en cada contexto, pasa a `/impeccable polish` para la pasada final.
 
 ---
 
-## Reference Material
+## Material de referencia
 
-The sections below were previously `responsive-design.md` and live inline now so the adapt flow has its deep responsive reference in one place.
+Las secciones siguientes antes eran `responsive-design.md` y ahora viven en línea para que el flujo de adaptación tenga su referencia responsiva profunda en un solo lugar.
 
-### Responsive Design
+### Diseño responsivo
 
-#### Mobile-First: Write It Right
+#### Mobile-first: hazlo bien
 
-Start with base styles for mobile, use `min-width` queries to layer complexity. Desktop-first (`max-width`) means mobile loads unnecessary styles first.
+Parte de estilos base para móvil y usa consultas `min-width` para sumar complejidad. El enfoque desktop-first (`max-width`) hace que el móvil cargue primero estilos innecesarios.
 
-#### Breakpoints: Content-Driven
+#### Breakpoints: guiados por el contenido
 
-Don't chase device sizes; let content tell you where to break. Start narrow, stretch until design breaks, add breakpoint there. Three breakpoints usually suffice (640, 768, 1024px). Use `clamp()` for fluid values without breakpoints.
+No persigas tamaños de dispositivos; deja que el contenido te diga dónde cortar. Empieza angosto, estira hasta que el diseño se rompa y agrega el breakpoint ahí. Normalmente bastan tres breakpoints (640, 768, 1024px). Usa `clamp()` para valores fluidos sin breakpoints.
 
-#### Detect Input Method, Not Just Screen Size
+#### Detecta el método de entrada, no solo el tamaño de pantalla
 
-**Screen size doesn't tell you input method.** A laptop with touchscreen, a tablet with keyboard. Use pointer and hover queries:
+**El tamaño de pantalla no te dice el método de entrada.** Hay laptops con pantalla táctil y tablets con teclado. Usa las consultas de pointer y hover:
 
 ```css
-/* Fine pointer (mouse, trackpad) */
+/* Puntero fino (mouse, trackpad) */
 @media (pointer: fine) {
   .button { padding: 8px 16px; }
 }
 
-/* Coarse pointer (touch, stylus) */
+/* Puntero grueso (táctil, stylus) */
 @media (pointer: coarse) {
-  .button { padding: 12px 20px; }  /* Larger touch target */
+  .button { padding: 12px 20px; }  /* Área táctil más grande */
 }
 
-/* Device supports hover */
+/* El dispositivo admite hover */
 @media (hover: hover) {
   .card:hover { transform: translateY(-2px); }
 }
 
-/* Device doesn't support hover (touch) */
+/* El dispositivo no admite hover (táctil) */
 @media (hover: none) {
-  .card { /* No hover state - use active instead */ }
+  .card { /* Sin estado hover: usa active en su lugar */ }
 }
 ```
 
-**Critical**: Don't rely on hover for functionality. Touch users can't hover.
+**Crítico**: no dependas del hover para la funcionalidad. Los usuarios táctiles no pueden hacer hover.
 
-#### Safe Areas: Handle the Notch
+#### Áreas seguras: maneja el notch
 
-Modern phones have notches, rounded corners, and home indicators. Use `env()`:
+Los teléfonos modernos tienen notch, esquinas redondeadas e indicadores de inicio. Usa `env()`:
 
 ```css
 body {
@@ -252,20 +253,20 @@ body {
   padding-right: env(safe-area-inset-right);
 }
 
-/* With fallback */
+/* Con valor de respaldo */
 .footer {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 ```
 
-**Enable viewport-fit** in your meta tag:
+**Activa viewport-fit** en tu etiqueta meta:
 ```html
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 ```
 
-#### Responsive Images: Get It Right
+#### Imágenes responsivas: hazlo bien
 
-##### srcset with Width Descriptors
+##### srcset con descriptores de ancho
 
 ```html
 <img
@@ -276,18 +277,18 @@ body {
     hero-1200.jpg 1200w
   "
   sizes="(max-width: 768px) 100vw, 50vw"
-  alt="Hero image"
+  alt="Imagen principal"
 >
 ```
 
-**How it works**:
-- `srcset` lists available images with their actual widths (`w` descriptors)
-- `sizes` tells the browser how wide the image will display
-- Browser picks the best file based on viewport width AND device pixel ratio
+**Cómo funciona**:
+- `srcset` enumera las imágenes disponibles con sus anchos reales (descriptores `w`)
+- `sizes` le dice al navegador qué ancho tendrá la imagen al mostrarse
+- El navegador elige el mejor archivo según el ancho del viewport Y la densidad de píxeles del dispositivo
 
-##### Picture Element for Art Direction
+##### Elemento picture para dirección de arte
 
-When you need different crops/compositions (not just resolutions):
+Cuando necesitas recortes/composiciones distintos (no solo resoluciones):
 
 ```html
 <picture>
@@ -297,22 +298,22 @@ When you need different crops/compositions (not just resolutions):
 </picture>
 ```
 
-#### Layout Adaptation Patterns
+#### Patrones de adaptación de layout
 
-**Navigation**: Three stages: hamburger + drawer on mobile, horizontal compact on tablet, full with labels on desktop. **Tables**: Transform to cards on mobile using `display: block` and `data-label` attributes. **Progressive disclosure**: Use `<details>/<summary>` for content that can collapse on mobile.
+**Navegación**: tres etapas: hamburguesa + cajón en móvil, horizontal compacta en tablet y completa con etiquetas en escritorio. **Tablas**: transfórmalas en tarjetas en móvil usando `display: block` y atributos `data-label`. **Divulgación progresiva**: usa `<details>/<summary>` para el contenido que puede colapsarse en móvil.
 
-#### Testing: Don't Trust DevTools Alone
+#### Pruebas: no confíes solo en DevTools
 
-DevTools device emulation is useful for layout but misses:
+La emulación de dispositivos de DevTools es útil para el layout, pero no capta:
 
-- Actual touch interactions
-- Real CPU/memory constraints
-- Network latency patterns
-- Font rendering differences
-- Browser chrome/keyboard appearances
+- Las interacciones táctiles reales
+- Las restricciones reales de CPU/memoria
+- Los patrones de latencia de red
+- Las diferencias de renderizado de fuentes
+- El chrome del navegador y la aparición del teclado
 
-**Test on at least**: One real iPhone, one real Android, a tablet if relevant. Cheap Android phones reveal performance issues you'll never see on simulators.
+**Prueba al menos en**: un iPhone real, un Android real y una tablet si corresponde. Los Android baratos revelan problemas de rendimiento que nunca verás en simuladores.
 
 ---
 
-**Avoid**: Desktop-first design. Device detection instead of feature detection. Separate mobile/desktop codebases. Ignoring tablet and landscape. Assuming all mobile devices are powerful.
+**Evita**: el diseño desktop-first. La detección de dispositivo en lugar de la detección de funcionalidades. Bases de código separadas para móvil/escritorio. Ignorar la tablet y la orientación horizontal. Suponer que todos los dispositivos móviles son potentes.

@@ -1,19 +1,21 @@
-Generate a `DESIGN.md` file at the project root that captures the current visual design system, so AI agents generating new screens stay on-brand.
+<!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
 
-DESIGN.md follows the [official DESIGN.md format spec](https://raw.githubusercontent.com/google-labs-code/design.md/main/docs/spec.md): optional YAML frontmatter carrying machine-readable design tokens, followed by up to eight markdown sections in a fixed order. **Tokens are normative; prose provides context for how to apply them.** Sections may be omitted when not relevant, but those present stay in the specified order. Use the canonical headings below so the file remains portable across DESIGN.md-aware tools.
+Genera un archivo `DESIGN.md` en la raíz del proyecto que capture el design system visual actual, para que los agentes de IA que generen pantallas nuevas se mantengan fieles a la marca.
 
-## The frontmatter: token schema
+DESIGN.md sigue la [especificación oficial del formato DESIGN.md](https://raw.githubusercontent.com/google-labs-code/design.md/main/docs/spec.md): un frontmatter YAML opcional con design tokens legibles por máquina, seguido de hasta ocho secciones markdown en un orden fijo. **Los tokens son normativos; la prosa aporta contexto sobre cómo aplicarlos.** Se pueden omitir secciones cuando no son relevantes, pero las presentes conservan el orden especificado. Usa los encabezados canónicos de abajo (se conservan en inglés a propósito) para que el archivo siga siendo portable entre herramientas compatibles con DESIGN.md.
 
-The YAML frontmatter is the machine-readable layer. It's what Stitch's linter validates and what the live panel renders tiles from. Keep it tight; every entry should correspond to a token the project actually uses.
+## El frontmatter: schema de tokens
+
+El frontmatter YAML es la capa legible por máquina. Es lo que valida el linter de Stitch y a partir de lo cual el panel live renderiza los tiles. Mantenlo ajustado; cada entrada debe corresponder a un token que el proyecto realmente use.
 
 ```yaml
 ---
-name: <project title>
-description: <one-line tagline>
+name: <título del proyecto>
+description: <eslogan de una línea>
 colors:
   primary: "#b8422e"
   neutral-bg: "#faf7f2"
-  # ...one entry per extracted color; key = descriptive slug
+  # ...una entrada por cada color extraído; clave = slug descriptivo
 typography:
   display:
     fontFamily: "Cormorant Garamond, Georgia, serif"
@@ -40,15 +42,15 @@ components:
 ---
 ```
 
-Rules that matter:
+Reglas que importan:
 
-- **Token refs** use `{path.to.token}` (e.g. `{colors.primary}`, `{rounded.md}`). Components may reference primitives; primitives may not reference each other.
-- **Colors accept any valid CSS color string.** Hex is the recommended default for portability, but preserve an incumbent `rgb()`, `hsl()`, `oklch()`, wide-gamut, or mixed-color value when it is the project's normative source. Never split the source of truth without explicit reason.
-- **Component sub-tokens** are limited to 8 props: `backgroundColor`, `textColor`, `typography`, `rounded`, `padding`, `size`, `height`, `width`. Shadows, motion, focus rings, backdrop-filter: none of those fit. Carry them in the sidecar (Step 4b).
-- **Scale keys are open-ended.** Use whatever names the project already uses (`oxblood-deep`, `surface-container-low`). Don't rename to Material defaults.
-- **Variants are naming convention, not schema.** `button-primary` / `button-primary-hover` / `button-primary-active` as sibling keys.
+- **Las referencias a tokens** usan `{path.to.token}` (p. ej. `{colors.primary}`, `{rounded.md}`). Los componentes pueden referenciar primitivas; las primitivas no pueden referenciarse entre sí.
+- **Los colores aceptan cualquier string de color CSS válido.** Hex es el valor por defecto recomendado por portabilidad, pero preserva un valor vigente `rgb()`, `hsl()`, `oklch()`, wide-gamut o de color mixto cuando sea la fuente normativa del proyecto. Nunca dividas la fuente de verdad sin una razón explícita.
+- **Los sub-tokens de componente** se limitan a 8 props: `backgroundColor`, `textColor`, `typography`, `rounded`, `padding`, `size`, `height`, `width`. Sombras, movimiento, anillos de foco, backdrop-filter: nada de eso cabe. Llévalos en el sidecar (Paso 4b).
+- **Las claves de escala son abiertas.** Usa los nombres que el proyecto ya use (`oxblood-deep`, `surface-container-low`). No los renombres a los valores por defecto de Material.
+- **Las variantes son una convención de nombres, no schema.** `button-primary` / `button-primary-hover` / `button-primary-active` como claves hermanas.
 
-## The markdown body: eight sections (canonical order)
+## El cuerpo markdown: ocho secciones (orden canónico)
 
 1. `## Overview`
 2. `## Colors`
@@ -59,221 +61,221 @@ Rules that matter:
 7. `## Components`
 8. `## Do's and Don'ts`
 
-Omit irrelevant sections rather than filling them with invented rules. Put responsive layout in Layout, depth in Elevation & Depth, radius and form language in Shapes, and per-component behavior in Components. Unknown sections are preserved by the format, but new visual guidance should use the canonical structure whenever it fits.
+Omite las secciones irrelevantes en lugar de llenarlas con reglas inventadas. Pon el layout responsivo en Layout, la profundidad en Elevation & Depth, el radio y el lenguaje de formas en Shapes, y el comportamiento por componente en Components. El formato preserva las secciones desconocidas, pero la nueva guía visual debe usar la estructura canónica siempre que encaje.
 
-## When to run
+## Cuándo ejecutarlo
 
-- New-work found a coherent incumbent visual system but no `DESIGN.md`.
-- The first implementation of a new world is complete and its provisional decisions need to be carbonized.
-- An existing `DESIGN.md` is stale (the design has drifted).
-- Before a large redesign, to capture the current state as a reference.
+- New-work encontró un sistema visual vigente coherente pero ningún `DESIGN.md`.
+- La primera implementación de un mundo nuevo está completa y sus decisiones provisionales necesitan carbonizarse (quedar fijadas).
+- Un `DESIGN.md` existente está desactualizado (el diseño derivó).
+- Antes de un gran rediseño, para capturar el estado actual como referencia.
 
-If a `DESIGN.md` already exists, **do not silently overwrite it**. Show the user the existing file first. Ask with the AskUserQuestion tool and wait for the answer before continuing. The choice is refresh, overwrite, or merge.
+Si ya existe un `DESIGN.md`, **no lo sobrescribas en silencio**. Muestra primero el archivo existente al usuario. Pregunta con la herramienta AskUserQuestion y espera la respuesta antes de continuar. La elección es refrescar, sobrescribir o fusionar.
 
-## Two paths
+## Dos caminos
 
-- **Scan mode** (default): the project has design tokens, components, or rendered output. Extract, then confirm descriptive language. Use when there's code to analyze.
-- **Seed mode**: the project is pre-implementation. Ensure PRODUCT.md exists, then reuse new-work's visual-world workshop and write its directional DESIGN.md seed. Re-run in scan mode once there's code.
+- **Modo scan** (por defecto): el proyecto tiene design tokens, componentes o salida renderizada. Extrae y luego confirma el lenguaje descriptivo. Úsalo cuando haya código que analizar.
+- **Modo seed**: el proyecto está en preimplementación. Asegura que PRODUCT.md exista, luego reutiliza el workshop de mundo visual de new-work y escribe su seed direccional de DESIGN.md. Vuelve a ejecutar en modo scan cuando haya código.
 
-Decide by scanning first (Scan mode Step 1). If the scan finds no tokens, no component files, and no rendered site, offer seed mode; don't silently switch. `/impeccable document --seed` requests new-work's world workshop, but it does not authorize replacing coherent code: when an incumbent system exists, offer scan mode or route an explicit identity-replacement request through new-work.
+Decide escaneando primero (Paso 1 del modo scan). Si el escaneo no encuentra tokens, ni archivos de componentes, ni un sitio renderizado, ofrece el modo seed; no cambies en silencio. `/impeccable document --seed` solicita el workshop de mundo de new-work, pero no autoriza reemplazar código coherente: cuando existe un sistema vigente, ofrece el modo scan o enruta una petición explícita de reemplazo de identidad a través de new-work.
 
-## Scan mode (approach C: auto-extract, then confirm descriptive language)
+## Modo scan (enfoque C: extraer automáticamente y luego confirmar el lenguaje descriptivo)
 
-### Step 1: Find the design assets
+### Paso 1: Encontrar los assets de diseño
 
-Search the codebase in priority order:
+Busca en el código en orden de prioridad:
 
-1. **CSS custom properties**: grep for `--color-`, `--font-`, `--spacing-`, `--radius-`, `--shadow-`, `--ease-`, `--duration-` declarations in CSS files (usually `src/styles/`, `public/css/`, `app/globals.css`, etc.). Record name, value, and the file it's defined in.
-2. **Tailwind config**: if `tailwind.config.{js,ts,mjs}` exists, read the `theme.extend` block for colors, fontFamily, spacing, borderRadius, boxShadow.
-3. **CSS-in-JS theme files**: styled-components, emotion, vanilla-extract, stitches; look for `theme.ts`, `tokens.ts`, or equivalent.
-4. **Design token files**: `tokens.json`, `design-tokens.json`, Style Dictionary output, W3C token community group format.
-5. **Component library**: scan the main button, card, input, navigation, dialog components. Note their variant APIs and default styles.
-6. **Global stylesheet**: the root CSS file usually has the base typography and color assignments.
-7. **Visible rendered output**: if browser automation tools are available, load the live site and sample computed styles from key elements (body, h1, a, button, .card). This catches values that tokens miss.
+1. **CSS custom properties**: haz grep de las declaraciones `--color-`, `--font-`, `--spacing-`, `--radius-`, `--shadow-`, `--ease-`, `--duration-` en archivos CSS (normalmente `src/styles/`, `public/css/`, `app/globals.css`, etc.). Registra el nombre, el valor y el archivo donde está definido.
+2. **Config de Tailwind**: si existe `tailwind.config.{js,ts,mjs}`, lee el bloque `theme.extend` en busca de colors, fontFamily, spacing, borderRadius, boxShadow.
+3. **Archivos de tema CSS-in-JS**: styled-components, emotion, vanilla-extract, stitches; busca `theme.ts`, `tokens.ts` o equivalente.
+4. **Archivos de design tokens**: `tokens.json`, `design-tokens.json`, salida de Style Dictionary, formato del W3C token community group.
+5. **Biblioteca de componentes**: escanea los componentes principales de botón, tarjeta, input, navegación y diálogo. Anota sus APIs de variantes y estilos por defecto.
+6. **Hoja de estilo global**: el archivo CSS raíz suele tener la tipografía base y las asignaciones de color.
+7. **Salida renderizada visible**: si hay herramientas de automatización de navegador disponibles, carga el sitio en vivo y muestrea los estilos calculados de elementos clave (body, h1, a, button, .card). Esto captura valores que los tokens no recogen.
 
-### Step 2: Auto-extract what can be auto-extracted
+### Paso 2: Extraer automáticamente lo que se pueda extraer
 
-Build a structured draft from the discovered tokens. For each token class:
+Construye un borrador estructurado a partir de los tokens descubiertos. Para cada clase de token:
 
-- **Colors**: Group into Primary / Secondary / Tertiary / Neutral (the Material-derived roles Stitch uses). If the project only has one accent, express it as Primary + Neutral; omit Secondary and Tertiary rather than inventing them.
-- **Typography**: Map observed sizes and weights to the Material hierarchy (display / headline / title / body / label). Note font-family stacks and the scale ratio.
-- **Elevation**: Catalogue the shadow vocabulary. If the project is flat and uses tonal layering instead, that's a valid answer; state it explicitly.
-- **Components**: For each common component (button, card, input, chip, list item, tooltip, nav), extract shape (radius), color assignment, hover/focus treatment, internal padding.
-- **Layout + spacing**: Extract grid, container, breakpoint, rhythm, and density behavior into Layout.
-- **Shapes**: Extract radius, corner, border, clipping, and recurring form behavior into Shapes.
+- **Colores**: agrúpalos en Primary / Secondary / Tertiary / Neutral (los roles derivados de Material que usa Stitch). Si el proyecto solo tiene un acento, exprésalo como Primary + Neutral; omite Secondary y Tertiary en lugar de inventarlos.
+- **Tipografía**: mapea los tamaños y pesos observados a la jerarquía de Material (display / headline / title / body / label). Anota los stacks de font-family y la razón de la escala.
+- **Elevación**: cataloga el vocabulario de sombras. Si el proyecto es plano y usa capas tonales en su lugar, es una respuesta válida; decláralo explícitamente.
+- **Componentes**: para cada componente común (botón, tarjeta, input, chip, ítem de lista, tooltip, nav), extrae la forma (radio), la asignación de color, el tratamiento de hover/focus y el padding interno.
+- **Layout + espaciado**: extrae la grilla, el contenedor, los breakpoints, el ritmo y el comportamiento de densidad hacia Layout.
+- **Formas**: extrae el radio, las esquinas, los bordes, el recorte y el comportamiento de formas recurrentes hacia Shapes.
 
-### Step 2b: Stage the frontmatter
+### Paso 2b: Preparar el frontmatter
 
-From the auto-extracted tokens, draft the YAML frontmatter now (you'll write it at the top of DESIGN.md in Step 4). This is the machine-readable layer: what the live panel and Stitch's linter consume.
+A partir de los tokens extraídos automáticamente, redacta ahora el frontmatter YAML (lo escribirás al inicio de DESIGN.md en el Paso 4). Esta es la capa legible por máquina: lo que consumen el panel live y el linter de Stitch.
 
-- **Colors**: one entry per extracted color. Key = descriptive slug (`oxblood-deep`, `editorial-magenta`, not `blue-800`). Value = whichever format the project treats as canonical (OKLCH or hex; see the frontmatter rules above). Don't split the source of truth: one format in the frontmatter, don't redefine the same token in prose with a different value.
-- **Typography**: one entry per role (`display`, `headline`, `title`, `body`, `label`). Typography is an object; include only the props that are real for the project (`fontFamily`, `fontSize`, `fontWeight`, `lineHeight`, `letterSpacing`, `fontFeature`, `fontVariation`).
-- **Rounded / Spacing**: whatever scale steps the project actually uses, keyed by whatever scale name the project uses (`sm` / `md` / `lg`, or `surface-sm`, or numeric steps).
-- **Components**: one entry per variant (`button-primary`, `button-primary-hover`, `button-ghost`). Reference primitives via `{colors.X}`, `{rounded.Y}`. If a variant needs a property Stitch's 8-prop set doesn't cover (shadow, focus ring, backdrop-filter), carry the full snippet in the sidecar instead.
+- **Colores**: una entrada por cada color extraído. Clave = slug descriptivo (`oxblood-deep`, `editorial-magenta`, no `blue-800`). Valor = el formato que el proyecto trate como canónico (OKLCH o hex; ver las reglas del frontmatter arriba). No dividas la fuente de verdad: un solo formato en el frontmatter, no redefinas el mismo token en la prosa con otro valor.
+- **Tipografía**: una entrada por rol (`display`, `headline`, `title`, `body`, `label`). La tipografía es un objeto; incluye solo las props que sean reales para el proyecto (`fontFamily`, `fontSize`, `fontWeight`, `lineHeight`, `letterSpacing`, `fontFeature`, `fontVariation`).
+- **Rounded / Spacing**: los pasos de escala que el proyecto realmente use, con las claves del nombre de escala que el proyecto use (`sm` / `md` / `lg`, o `surface-sm`, o pasos numéricos).
+- **Componentes**: una entrada por variante (`button-primary`, `button-primary-hover`, `button-ghost`). Referencia las primitivas con `{colors.X}`, `{rounded.Y}`. Si una variante necesita una propiedad que el conjunto de 8 props de Stitch no cubre (sombra, anillo de foco, backdrop-filter), lleva el snippet completo en el sidecar.
 
-Skip anything the project doesn't have. Empty scale keys or fabricated tokens pollute the spec.
+Omite todo lo que el proyecto no tenga. Las claves de escala vacías o los tokens fabricados contaminan la spec.
 
-### Step 3: Ask the user for qualitative language
+### Paso 3: Pedir al usuario el lenguaje cualitativo
 
-The following require creative input that cannot be auto-extracted. Ask them in two structured rounds of no more than three questions each (or the harness's lower limit), waiting between rounds:
+Lo siguiente requiere aporte creativo que no se puede extraer automáticamente. Pregúntalo en dos rondas estructuradas de no más de tres preguntas cada una (o el límite menor del harness), esperando entre rondas:
 
-- **Creative North Star**: a single named metaphor for the whole system ("The Editorial Sanctuary", "The Golden State Curator", "The Lab Notebook"). Offer 2-3 options that honor PRODUCT.md's brand personality.
-- **Overview voice**: mood adjectives, aesthetic philosophy in 2-3 sentences, and any confirmed visual anti-reference.
-- **Color character** (for auto-extracted colors): descriptive names ("Deep Muted Teal-Navy", not "blue-800"). Suggest 2-3 options per key color based on hue/saturation.
-- **Elevation philosophy**: flat/layered/lifted. If shadows exist, is their role ambient or structural?
-- **Component philosophy**: the feel of buttons, cards, inputs in one phrase ("tactile and confident" vs. "refined and restrained").
+- **Creative North Star**: una única metáfora con nombre para todo el sistema ("The Editorial Sanctuary", "The Golden State Curator", "The Lab Notebook"). Ofrece 2-3 opciones que respeten la personalidad de marca de PRODUCT.md.
+- **Voz del Overview**: adjetivos de ánimo, filosofía estética en 2-3 oraciones y cualquier anti-referencia visual confirmada.
+- **Carácter del color** (para los colores extraídos automáticamente): nombres descriptivos ("Deep Muted Teal-Navy", no "blue-800"). Sugiere 2-3 opciones por cada color clave según el tono/saturación.
+- **Filosofía de elevación**: plana/en capas/elevada. Si hay sombras, ¿su rol es ambiental o estructural?
+- **Filosofía de componentes**: la sensación de botones, tarjetas e inputs en una frase ("tactile and confident" vs. "refined and restrained").
 
-Carry a line from PRODUCT.md only when it is a durable brand commitment that actually constrains the visual system. Page strategy and surface concepts do not belong here.
+Lleva una línea de PRODUCT.md solo cuando sea un compromiso de marca duradero que realmente restrinja el sistema visual. La estrategia de página y los conceptos de superficie no pertenecen aquí.
 
-### Step 4: Write DESIGN.md
+### Paso 4: Escribir DESIGN.md
 
-The file opens with the YAML frontmatter staged in Step 2b (schema documented at the top of this reference), then the markdown body using the canonical structure below.
+El archivo abre con el frontmatter YAML preparado en el Paso 2b (schema documentado al inicio de esta referencia), y luego el cuerpo markdown con la estructura canónica de abajo.
 
 ```markdown
 ---
-name: [Project Title]
-description: [one-line tagline]
+name: [Título del proyecto]
+description: [eslogan de una línea]
 colors:
-  # ... staged frontmatter from Step 2b
+  # ... frontmatter preparado en el Paso 2b
 ---
 
-# Design System: [Project Title]
+# Design System: [Título del proyecto]
 
 ## Overview
 
-**Creative North Star: "[Named metaphor in quotes]"**
+**Creative North Star: "[Metáfora con nombre entre comillas]"**
 
-[2-3 paragraph holistic description: personality, density, and aesthetic philosophy. Start from the North Star and work outward. State only confirmed visual rejections. End with a short **Key Characteristics:** bullet list.]
+[Descripción holística de 2-3 párrafos: personalidad, densidad y filosofía estética. Parte del North Star y avanza hacia afuera. Declara solo rechazos visuales confirmados. Termina con una lista breve de viñetas **Key Characteristics:**.]
 
 ## Colors
 
-[Describe the palette character in one sentence.]
+[Describe el carácter de la paleta en una oración.]
 
 ### Primary
-- **[Descriptive Name]** (#HEX / oklch(...)): [Where and why this color is used. Be specific about context, not just role.]
+- **[Nombre descriptivo]** (#HEX / oklch(...)): [Dónde y por qué se usa este color. Sé específico sobre el contexto, no solo el rol.]
 
-### Secondary (optional; omit if the project has only one accent)
-- **[Descriptive Name]** (#HEX): [Role.]
+### Secondary (opcional; omítela si el proyecto solo tiene un acento)
+- **[Nombre descriptivo]** (#HEX): [Rol.]
 
-### Tertiary (optional)
-- **[Descriptive Name]** (#HEX): [Role.]
+### Tertiary (opcional)
+- **[Nombre descriptivo]** (#HEX): [Rol.]
 
 ### Neutral
-- **[Descriptive Name]** (#HEX): [Text / background / border / divider role.]
+- **[Nombre descriptivo]** (#HEX): [Rol de texto / fondo / borde / divisor.]
 - [...]
 
-### Named Rules (optional, powerful)
-**The [Rule Name] Rule.** [Short, forceful prohibition or doctrine, e.g. "The One Voice Rule. The primary accent is used on ≤10% of any given screen. Its rarity is the point."]
+### Named Rules (opcional, poderoso)
+**The [Nombre de la regla] Rule.** [Prohibición o doctrina corta y contundente, p. ej. "The One Voice Rule. The primary accent is used on ≤10% of any given screen. Its rarity is the point."]
 
 ## Typography
 
-**Display Font:** [Family] (with [fallback])
-**Body Font:** [Family] (with [fallback])
-**Label/Mono Font:** [Family, if distinct]
+**Display Font:** [Familia] (con [fallback])
+**Body Font:** [Familia] (con [fallback])
+**Label/Mono Font:** [Familia, si es distinta]
 
-**Character:** [1-2 sentence personality description of the pairing.]
+**Character:** [Descripción de la personalidad del par en 1-2 oraciones.]
 
 ### Hierarchy
-- **Display** ([weight], [size/clamp], [line-height]): [Purpose; where it appears.]
-- **Headline** ([weight], [size], [line-height]): [Purpose.]
-- **Title** ([weight], [size], [line-height]): [Purpose.]
-- **Body** ([weight], [size], [line-height]): [Purpose. Include max line length like 65–75ch if relevant.]
-- **Label** ([weight], [size], [letter-spacing], [case if uppercase]): [Purpose.]
+- **Display** ([peso], [tamaño/clamp], [line-height]): [Propósito; dónde aparece.]
+- **Headline** ([peso], [tamaño], [line-height]): [Propósito.]
+- **Title** ([peso], [tamaño], [line-height]): [Propósito.]
+- **Body** ([peso], [tamaño], [line-height]): [Propósito. Incluye la longitud máxima de línea, como 65–75ch, si es relevante.]
+- **Label** ([peso], [tamaño], [letter-spacing], [mayúsculas si aplica]): [Propósito.]
 
-### Named Rules (optional)
-**The [Rule Name] Rule.** [Short doctrine about type use.]
+### Named Rules (opcional)
+**The [Nombre de la regla] Rule.** [Doctrina corta sobre el uso de la tipografía.]
 
 ## Layout
 
-[Describe the grid or spatial model, container behavior, density, responsive changes, and the spacing rhythm. Include exact values only when observed.]
+[Describe la grilla o el modelo espacial, el comportamiento del contenedor, la densidad, los cambios responsivos y el ritmo de espaciado. Incluye valores exactos solo cuando se hayan observado.]
 
 ## Elevation & Depth
 
-[One paragraph: does this system use shadows, tonal layering, or a hybrid? If "no shadows", say so explicitly and describe how depth is conveyed instead.]
+[Un párrafo: ¿este sistema usa sombras, capas tonales o un híbrido? Si es "sin sombras", dilo explícitamente y describe cómo se transmite la profundidad en su lugar.]
 
-### Shadow Vocabulary (if applicable)
-- **[Role name]** (`box-shadow: [exact value]`): [When to use it.]
+### Shadow Vocabulary (si aplica)
+- **[Nombre del rol]** (`box-shadow: [valor exacto]`): [Cuándo usarla.]
 - [...]
 
-### Named Rules (optional)
-**The [Rule Name] Rule.** [e.g. "The Flat-By-Default Rule. Surfaces are flat at rest. Shadows appear only as a response to state (hover, elevation, focus)."]
+### Named Rules (opcional)
+**The [Nombre de la regla] Rule.** [p. ej. "The Flat-By-Default Rule. Surfaces are flat at rest. Shadows appear only as a response to state (hover, elevation, focus)."]
 
 ## Shapes
 
-[Describe the form language: corner/radius strategy, borders, clipping, and any recurring silhouette or geometry.]
+[Describe el lenguaje de formas: estrategia de esquinas/radio, bordes, recorte y cualquier silueta o geometría recurrente.]
 
 ## Components
 
-For each component, lead with a short character line, then specify shape, color assignment, states, and any distinctive behavior.
+Para cada componente, abre con una línea breve de carácter y luego especifica la forma, la asignación de color, los estados y cualquier comportamiento distintivo.
 
 ### Buttons
-- **Shape:** [radius described, exact value in parens]
-- **Primary:** [color assignment + padding, in semantic + exact terms]
-- **Hover / Focus:** [transitions, treatments]
-- **Secondary / Ghost / Tertiary (if applicable):** [brief description]
+- **Shape:** [radio descrito, valor exacto entre paréntesis]
+- **Primary:** [asignación de color + padding, en términos semánticos y exactos]
+- **Hover / Focus:** [transiciones, tratamientos]
+- **Secondary / Ghost / Tertiary (si aplica):** [descripción breve]
 
-### Chips (if used)
-- **Style:** [background, text color, border treatment]
-- **State:** [selected / unselected, filter / action variants]
+### Chips (si se usan)
+- **Style:** [fondo, color de texto, tratamiento del borde]
+- **State:** [seleccionado / no seleccionado, variantes de filtro / acción]
 
 ### Cards / Containers
-- **Corner Style:** [radius]
-- **Background:** [colors used]
-- **Shadow Strategy:** [reference Elevation section]
-- **Border:** [if any]
-- **Internal Padding:** [scale]
+- **Corner Style:** [radio]
+- **Background:** [colores usados]
+- **Shadow Strategy:** [referencia a la sección Elevation]
+- **Border:** [si lo hay]
+- **Internal Padding:** [escala]
 
 ### Inputs / Fields
-- **Style:** [stroke, background, radius]
-- **Focus:** [treatment, e.g. glow, border shift, etc.]
-- **Error / Disabled:** [if applicable]
+- **Style:** [trazo, fondo, radio]
+- **Focus:** [tratamiento, p. ej. glow, cambio de borde, etc.]
+- **Error / Disabled:** [si aplica]
 
 ### Navigation
-- **Style, typography, default/hover/active states, mobile treatment.**
+- **Estilo, tipografía, estados default/hover/active, tratamiento en móvil.**
 
-### [Signature Component] (optional; if the project has a distinctive custom component worth documenting)
-[Description.]
+### [Componente distintivo] (opcional; si el proyecto tiene un componente personalizado distintivo que valga la pena documentar)
+[Descripción.]
 
 ## Do's and Don'ts
 
-Concrete visual guardrails grounded in the incumbent implementation or the user's chosen world. Lead each with "Do" or "Don't" and include exact values only when established. Do not turn a task-specific concept or surface strategy into a system-wide prohibition.
+Guardarraíles visuales concretos, basados en la implementación vigente o en el mundo elegido por el usuario. Abre cada uno con "Do" o "Don't" e incluye valores exactos solo cuando estén establecidos. No conviertas un concepto específico de una tarea ni una estrategia de superficie en una prohibición de todo el sistema.
 
 ### Do:
-- **Do** [specific prescription with exact values / named rule].
+- **Do** [prescripción específica con valores exactos / regla con nombre].
 - **Do** [...]
 
 ### Don't:
-- **Don't** [specific prohibition confirmed by the incumbent system or the user].
+- **Don't** [prohibición específica confirmada por el sistema vigente o por el usuario].
 - **Don't** [...]
 - **Don't** [...]
 ```
 
-### Step 4b: Write .impeccable/design.json sidecar (extensions only)
+### Paso 4b: Escribir el sidecar .impeccable/design.json (solo extensiones)
 
-The frontmatter owns token primitives (colors, typography, rounded, spacing, components). The sidecar at `.impeccable/design.json` carries **what Stitch's schema can't hold**: tonal ramps per color, shadow/elevation tokens, motion tokens, breakpoints, full component HTML/CSS snippets (the panel renders these into a shadow DOM), and narrative (north star, rules, do's/don'ts). It extends the frontmatter, it doesn't duplicate it.
+El frontmatter es dueño de las primitivas de tokens (colors, typography, rounded, spacing, components). El sidecar en `.impeccable/design.json` lleva **lo que el schema de Stitch no puede contener**: rampas tonales por color, tokens de sombra/elevación, tokens de movimiento, breakpoints, snippets completos de HTML/CSS de componentes (el panel los renderiza dentro de un shadow DOM) y narrativa (north star, reglas, do's/don'ts). Extiende el frontmatter, no lo duplica.
 
-Regenerate the sidecar whenever you regenerate root `DESIGN.md`. If the user only asks to refresh the sidecar (e.g., from the live panel's stale-hint), preserve `DESIGN.md` and write only `.impeccable/design.json`.
+Regenera el sidecar cada vez que regeneres el `DESIGN.md` raíz. Si el usuario solo pide refrescar el sidecar (p. ej., desde la pista de desactualizado del panel live), preserva `DESIGN.md` y escribe solo `.impeccable/design.json`.
 
 #### Schema
 
 ```json
 {
   "schemaVersion": 2,
-  "generatedAt": "ISO-8601 string",
-  "title": "Design System: [Project Title]",
+  "generatedAt": "string ISO-8601",
+  "title": "Design System: [Título del proyecto]",
   "extensions": {
     "colorMeta": {
       "primary":        { "role": "primary",  "displayName": "Editorial Magenta", "canonical": "oklch(60% 0.25 350)", "tonalRamp": ["...", "...", "..."] },
       "cool-paper": { "role": "neutral",  "displayName": "Cool Paper",    "canonical": "oklch(96% 0.005 230)", "tonalRamp": ["...", "...", "..."] }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "Hero headlines only." }
+      "display": { "displayName": "Display", "purpose": "Solo titulares hero." }
     },
     "shadows": [
-      { "name": "ambient-low", "value": "0 4px 24px rgba(0,0,0,0.12)", "purpose": "Diffuse hover glow under accent elements." }
+      { "name": "ambient-low", "value": "0 4px 24px rgba(0,0,0,0.12)", "purpose": "Resplandor difuso en hover bajo los elementos de acento." }
     ],
     "motion": [
-      { "name": "ease-standard", "value": "cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Default easing for state transitions." }
+      { "name": "ease-standard", "value": "cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Easing por defecto para las transiciones de estado." }
     ],
     "breakpoints": [
       { "name": "sm", "value": "640px" }
@@ -284,14 +286,14 @@ Regenerate the sidecar whenever you regenerate root `DESIGN.md`. If the user onl
       "name": "Primary Button",
       "kind": "button | input | nav | chip | card | custom",
       "refersTo": "button-primary",
-      "description": "One-line what and when.",
+      "description": "Qué es y cuándo, en una línea.",
       "html": "<button class=\"ds-btn-primary\">SAVE CHANGES</button>",
       "css": ".ds-btn-primary { background: #191c1d; color: #fff; padding: 16px 48px; letter-spacing: 0.05em; text-transform: uppercase; font-weight: 500; border: none; border-radius: 0; transition: background 0.2s, transform 0.2s; } .ds-btn-primary:hover { background: oklch(60% 0.25 350); transform: translateY(-2px); }"
     }
   ],
   "narrative": {
     "northStar": "The Editorial Sanctuary",
-    "overview": "2-3 paragraphs of the philosophy, pulled from DESIGN.md Overview section.",
+    "overview": "2-3 párrafos de la filosofía, tomados de la sección Overview de DESIGN.md.",
     "keyCharacteristics": ["...", "..."],
     "rules": [{ "name": "The One Voice Rule", "body": "...", "section": "colors|typography|elevation" }],
     "dos":   ["Do use ..."],
@@ -300,117 +302,101 @@ Regenerate the sidecar whenever you regenerate root `DESIGN.md`. If the user onl
 }
 ```
 
-**What changed from schemaVersion 1.** The old sidecar carried token primitive arrays (`tokens.colors[]`, `tokens.typography[]`, etc.). Those values now live in the frontmatter. The sidecar only carries metadata that can't live in the frontmatter (tonal ramps, canonical OKLCH when the hex is an approximation, display names, role hints), keyed by the frontmatter token name (`colorMeta.<token-name>`, `typographyMeta.<token-name>`). Components still carry full HTML/CSS because Stitch's 8-prop set can't hold them.
+**Qué cambió respecto de schemaVersion 1.** El sidecar antiguo llevaba arrays de primitivas de tokens (`tokens.colors[]`, `tokens.typography[]`, etc.). Esos valores ahora viven en el frontmatter. El sidecar solo lleva metadatos que no caben en el frontmatter (rampas tonales, OKLCH canónico cuando el hex es una aproximación, nombres de visualización, pistas de rol), con la clave del nombre del token del frontmatter (`colorMeta.<token-name>`, `typographyMeta.<token-name>`). Los componentes siguen llevando HTML/CSS completo porque el conjunto de 8 props de Stitch no puede contenerlos.
 
-#### Component translation rules
+#### Reglas de traducción de componentes
 
-The `html` and `css` fields must be **self-contained, drop-in snippets** that render correctly when injected into a shadow DOM. The panel applies them directly: no post-processing, no framework runtime.
+Los campos `html` y `css` deben ser **snippets autocontenidos y listos para insertar** que se rendericen correctamente al inyectarse en un shadow DOM. El panel los aplica directamente: sin posprocesamiento, sin runtime de framework.
 
-1. **Tailwind expansion.** If the source uses Tailwind (className="bg-primary text-white rounded-lg px-6 py-3"), expand every utility to literal CSS properties in the `css` string. Do **not** reference Tailwind classes; do **not** assume a Tailwind CSS bundle is loaded. Each component is self-contained.
-2. **Token resolution.** If the project exposes tokens as CSS custom properties on `:root` (e.g. `--color-primary`, `--radius-md`), reference them via `var(--color-primary)`; they inherit through the shadow DOM and stay live-bound. If tokens live only in JS theme objects (styled-components, CSS-in-JS), resolve to literal values at generation time.
-3. **Icons.** Inline as SVG. Do not reference Lucide/Heroicons packages, icon fonts, or `<img src="...">`. A typical icon is 16-24px; copy the SVG path data directly.
-4. **States.** Include `:hover`, `:focus-visible`, and (if meaningful) `:active` rules inline. A static default-only snapshot makes the panel feel dead. Hover + focus rules in the CSS make it feel alive.
-5. **Reset bloat.** Extract only the component's *distinctive* CSS (background, color, padding, border-radius, typography, transition). Skip universal resets (`box-sizing: border-box`, `line-height: inherit`, `-webkit-font-smoothing`). The panel already has a neutral canvas; don't re-ship resets.
-6. **Scoped class names.** Prefix every class with `ds-` (e.g. `ds-btn-primary`, `ds-input-search`) so component CSS doesn't collide with other components' CSS in the same shadow DOM.
+1. **Expansión de Tailwind.** Si la fuente usa Tailwind (className="bg-primary text-white rounded-lg px-6 py-3"), expande cada utilidad a propiedades CSS literales en el string `css`. **No** referencies clases de Tailwind; **no** asumas que hay un bundle CSS de Tailwind cargado. Cada componente es autocontenido.
+2. **Resolución de tokens.** Si el proyecto expone tokens como CSS custom properties en `:root` (p. ej. `--color-primary`, `--radius-md`), referéncialos con `var(--color-primary)`; se heredan a través del shadow DOM y se mantienen enlazados en vivo. Si los tokens viven solo en objetos de tema JS (styled-components, CSS-in-JS), resuélvelos a valores literales al momento de generar.
+3. **Íconos.** En línea como SVG. No referencies paquetes Lucide/Heroicons, fuentes de íconos ni `<img src="...">`. Un ícono típico mide 16-24px; copia directamente los datos del path del SVG.
+4. **Estados.** Incluye reglas `:hover`, `:focus-visible` y (si es significativo) `:active` en línea. Un snapshot estático solo del estado por defecto hace que el panel se sienta muerto. Las reglas de hover + focus en el CSS lo hacen sentir vivo.
+5. **Exceso de resets.** Extrae solo el CSS *distintivo* del componente (background, color, padding, border-radius, typography, transition). Omite los resets universales (`box-sizing: border-box`, `line-height: inherit`, `-webkit-font-smoothing`). El panel ya tiene un lienzo neutro; no vuelvas a enviar resets.
+6. **Nombres de clase con alcance.** Prefija cada clase con `ds-` (p. ej. `ds-btn-primary`, `ds-input-search`) para que el CSS del componente no colisione con el CSS de otros componentes en el mismo shadow DOM.
 
-#### What to include
+#### Qué incluir
 
-Aim for a tight set of **5-10 components** that best represent the visual system:
+Apunta a un conjunto ajustado de **5-10 componentes** que mejor representen el sistema visual:
 
-- **Canonical primitives (always include if the project has them):** button (each variant as a separate component entry), input/text field, navigation, chip/tag, card.
-- **Signature components (include if distinctive):** the recurring custom patterns that actually define the implemented system.
-- **Skip the rest.** Utility components, form building blocks, wrapper layouts: not worth documenting unless visually distinctive.
+- **Primitivas canónicas (inclúyelas siempre que el proyecto las tenga):** botón (cada variante como una entrada de componente separada), input/campo de texto, navegación, chip/tag, tarjeta.
+- **Componentes distintivos (inclúyelos si son distintivos):** los patrones personalizados recurrentes que realmente definen el sistema implementado.
+- **Omite el resto.** Componentes utilitarios, bloques de construcción de formularios, layouts contenedores: no vale la pena documentarlos salvo que sean visualmente distintivos.
 
-If the project has **no component library yet** (bare landing page, new project), synthesize canonical primitives from the tokens using best-practice defaults consistent with the DESIGN.md's rules. Every `.impeccable/design.json` has *something* to render, even on day zero.
+Si el proyecto **aún no tiene biblioteca de componentes** (landing page básica, proyecto nuevo), sintetiza las primitivas canónicas a partir de los tokens usando valores por defecto de buenas prácticas, coherentes con las reglas del DESIGN.md. Todo `.impeccable/design.json` tiene *algo* que renderizar, incluso el día cero.
 
-#### Tonal ramps
+#### Rampas tonales
 
-For each color token, generate an 8-step `tonalRamp` array: dark to light, same hue and chroma, stepped lightness from ~15% to ~95%. The panel renders this as a strip under the swatch. If the project already defines a tonal scale (Material `surface-container-low` family, Tailwind-style `blue-50..blue-900`), use those values. Otherwise synthesize in OKLCH.
+Para cada token de color, genera un array `tonalRamp` de 8 pasos: de oscuro a claro, mismo tono y croma, con luminosidad escalonada de ~15% a ~95%. El panel lo renderiza como una tira bajo la muestra. Si el proyecto ya define una escala tonal (la familia `surface-container-low` de Material, `blue-50..blue-900` al estilo Tailwind), usa esos valores. Si no, sintetiza en OKLCH.
 
-#### Narrative mapping
+#### Mapeo de la narrativa
 
-Pull directly from the DESIGN.md you just wrote:
+Toma directamente del DESIGN.md que acabas de escribir:
 
-- `narrative.northStar` → the `**Creative North Star: "..."**` line from Overview
-- `narrative.overview` → the philosophy paragraphs from Overview
-- `narrative.keyCharacteristics` → the bulleted `**Key Characteristics:**` list
-- `narrative.rules` → every `**The [Name] Rule.** [body]` across all sections, tagged with `section`
-- `narrative.dos` / `narrative.donts` → the bullet lists from Do's and Don'ts verbatim
+- `narrative.northStar` → la línea `**Creative North Star: "..."**` del Overview
+- `narrative.overview` → los párrafos de filosofía del Overview
+- `narrative.keyCharacteristics` → la lista de viñetas `**Key Characteristics:**`
+- `narrative.rules` → cada `**The [Name] Rule.** [body]` de todas las secciones, etiquetada con `section`
+- `narrative.dos` / `narrative.donts` → las listas de viñetas de Do's and Don'ts textualmente
 
-Do not reword. The panel shows these as secondary collapsible context; the same voice that's in the Markdown carries through.
+No reformules. El panel las muestra como contexto secundario plegable; la misma voz que está en el Markdown se mantiene.
 
-### Step 5: Confirm and refine
+### Paso 5: Confirmar y refinar
 
-1. Show the user the full DESIGN.md you wrote. Briefly highlight the non-obvious creative choices (descriptive color names, atmosphere language, named rules).
-2. Mention that `.impeccable/design.json` was also written alongside; the live panel will now render this project's actual button/input/nav primitives instead of generic approximations.
-3. Offer to refine any section: "Want me to revise a section, add component patterns I missed, or adjust the atmosphere language?"
+1. Muestra al usuario el DESIGN.md completo que escribiste. Destaca brevemente las decisiones creativas no obvias (nombres descriptivos de color, lenguaje de atmósfera, reglas con nombre).
+2. Menciona que también se escribió `.impeccable/design.json` junto a él; el panel live ahora renderizará las primitivas reales de botón/input/nav de este proyecto en lugar de aproximaciones genéricas.
+3. Ofrece refinar cualquier sección: "¿Quieres que revise una sección, agregue patrones de componentes que se me pasaron o ajuste el lenguaje de atmósfera?"
 
-Your own write is the freshest source; subsequent commands in this session don't need a reload.
+Tu propia escritura es la fuente más fresca; los comandos posteriores de esta sesión no necesitan recargar.
 
-## Seed mode
+## Modo seed
 
-For projects with no visual system to extract yet. Produces a user-chosen visual-world scaffold, not a fabricated token spec.
+Para proyectos que aún no tienen un sistema visual que extraer. Produce un andamiaje de mundo visual elegido por el usuario, no una spec de tokens fabricada.
 
-### Step 1: Route through new-work's workshop
+### Paso 1: Pasar por el workshop de new-work
 
-PRODUCT.md is the prerequisite. If it is missing, load [init.md](init.md) and complete its product interview first. Do not create a visual identity without durable product context.
+PRODUCT.md es el prerrequisito. Si falta, carga [init.md](init.md) y completa primero su entrevista de producto. No crees una identidad visual sin contexto de producto duradero.
 
-If PRODUCT.md exists, load [new-work.md](new-work.md) and resolve visual authority. Seed mode requires a concrete first surface: use the target the user named, or ask what they want to make first. Run new-work's **Create or replace the visual world** flow, then **Commit the world**, so the visual world and its first expression are chosen together. Stop after the directional DESIGN.md seed and surface brief; do not implement. A structured simulated user counts as the user and must get the same choice.
+Si PRODUCT.md existe, carga [new-work.md](new-work.md) y resuelve la autoridad visual. El modo seed requiere una primera superficie concreta: usa el objetivo que nombró el usuario, o pregunta qué quiere hacer primero. Ejecuta el flujo **Create or replace the visual world** de new-work y luego **Commit the world**, de modo que el mundo visual y su primera expresión se elijan juntos. Detente después del seed direccional de DESIGN.md y el brief de superficie; no implementes. Un usuario simulado estructurado cuenta como el usuario y debe recibir la misma elección.
 
-If new-work already completed the workshop in this session, use its chosen direction directly. Do not ask again.
+Si new-work ya completó el workshop en esta sesión, usa directamente su dirección elegida. No vuelvas a preguntar.
 
-### Step 2: Write seed DESIGN.md
+### Paso 2: Escribir el DESIGN.md seed
 
-Use the canonical section order from Scan mode. Populate the selected workshop direction and leave unresolved implementation facts as honest placeholders. The seed commits a world and its invariants; it does not pretend implementation tokens already exist.
+Usa el orden canónico de secciones del modo scan. Completa la dirección elegida en el workshop y deja los hechos de implementación sin resolver como placeholders honestos. El seed compromete un mundo y sus invariantes; no finge que ya existen tokens de implementación.
 
-Lead the file with:
+Abre el archivo con:
 
 ```markdown
-<!-- SEED: established with the user before implementation; re-run /impeccable document once there's code to capture the actual tokens and components. -->
+<!-- SEED: establecido con el usuario antes de la implementación; vuelve a ejecutar /impeccable document cuando haya código para capturar los tokens y componentes reales. -->
 ```
 
-Per-section guidance in seed mode:
+Guía por sección en modo seed:
 
-- **Overview**: the chosen design thesis, layout behavior, material character, imagery stance, motion grammar, and reusable signature. Keep the selected first-surface expression in its surface brief; do not promote its composition into the global world.
-- **Colors**: the selected palette strategy and roles. Include values only when the user, an existing asset, or new-work's exploration established them; otherwise mark them `[to be resolved during implementation]`.
-- **Typography**: the selected type character and role relationship. Include font names only when established; otherwise mark the pairing `[to be resolved during implementation]`.
-- **Layout**: the selected spatial grammar and responsive behavior, without pretending exact measurements are settled.
-- **Elevation & Depth**: the selected material and depth behavior, stated as an invariant rather than inferred from a generic preset.
-- **Shapes**: the selected form and corner language.
-- **Components**: omit entirely; no components exist yet.
-- **Do's and Don'ts**: record the durable guardrails confirmed during the world choice, not task-local refusals.
+- **Overview**: la tesis de diseño elegida, el comportamiento del layout, el carácter del material, la postura sobre la imaginería, la gramática de movimiento y la firma reutilizable. Mantén la expresión de la primera superficie elegida en su brief de superficie; no promuevas su composición al mundo global.
+- **Colors**: la estrategia de paleta elegida y los roles. Incluye valores solo cuando los hayan establecido el usuario, un asset existente o la exploración de new-work; si no, márcalos `[por resolver durante la implementación]`.
+- **Typography**: el carácter tipográfico elegido y la relación entre roles. Incluye nombres de fuentes solo cuando estén establecidos; si no, marca el par `[por resolver durante la implementación]`.
+- **Layout**: la gramática espacial elegida y el comportamiento responsivo, sin fingir que las medidas exactas están resueltas.
+- **Elevation & Depth**: el material y el comportamiento de profundidad elegidos, enunciados como un invariante y no inferidos de un preset genérico.
+- **Shapes**: el lenguaje de formas y esquinas elegido.
+- **Components**: omítela por completo; aún no existen componentes.
+- **Do's and Don'ts**: registra los guardarraíles duraderos confirmados durante la elección del mundo, no los rechazos locales de la tarea.
 
-Seed mode writes a minimal frontmatter with `name` and `description` only; no colors, typography, rounded, spacing, or components yet. Real tokens land on the next Scan-mode run. Skip the `.impeccable/design.json` sidecar in seed mode for the same reason: nothing to render.
+El modo seed escribe un frontmatter mínimo con solo `name` y `description`; aún sin colors, typography, rounded, spacing ni components. Los tokens reales llegan en la siguiente ejecución en modo scan. Omite el sidecar `.impeccable/design.json` en modo seed por la misma razón: no hay nada que renderizar.
 
-### Step 3: Confirm
+### Paso 3: Confirmar
 
-1. Show the seed DESIGN.md. Call out that it is a seed (the marker is the literal commitment).
-2. Tell the user: "Re-run `/impeccable document` once you have some code. That pass will extract real tokens and generate the sidecar."
+1. Muestra el DESIGN.md seed. Señala que es un seed (el marcador es el compromiso literal).
+2. Dile al usuario: "Vuelve a ejecutar `/impeccable document` cuando tengas algo de código. Esa pasada extraerá los tokens reales y generará el sidecar."
 
-Your own write is the freshest source; no reload needed.
+Tu propia escritura es la fuente más fresca; no hace falta recargar.
 
-## Style guidelines
+## Guías de estilo
 
-- **Frontmatter first, prose second.** Tokens go in the YAML frontmatter; prose contextualizes them. Don't redefine a token value in two places; the frontmatter is normative.
-- **Carry only durable product constraints.** A binding logo, identity asset, accessibility need, or brand commitment from PRODUCT.md may constrain DESIGN.md. Surface strategy stays in its surface brief.
-- **Match the spec.** Use its eight canonical sections in order and omit any that are irrelevant. Put motion guidance with the world or component it affects rather than creating a token group the schema does not support.
-- **Descriptive > technical**: "Gently curved edges (8px radius)" > "rounded-lg". Include the technical value in parens, lead with the description.
-- **Functional > decorative**: for each token, explain WHERE and WHY it's used, not just WHAT it is.
-- **Exact values in parens**: hex codes, px/rem values, font weights; always the number in parens alongside the description.
-- **Use Named Rules**: `**The [Name] Rule.** [short doctrine]`. These are memorable, citable, and much stickier for AI consumers than bullet lists. Stitch's own outputs use them heavily ("The No-Line Rule", "The Ghost Border Fallback"). Aim for 1-3 per section.
-- **Be decisive where evidence is decisive.** Use hard language for actual invariants and softer language for provisional guidance.
-- **Use concrete audit tests only when they are grounded in the observed system or a confirmed user decision.** A one-sentence test beats a paragraph of principle.
-- **Reference PRODUCT.md selectively.** Product truth explains why the world fits; it does not supply page composition or a visual don't-list by default.
-- **Group colors by role**, not by hex-order or hue-order. Primary / Secondary / Tertiary / Neutral is the spec ordering.
-
-## Pitfalls
-
-- Don't paste raw CSS class names. Translate to descriptive language.
-- Don't extract every token. Stop at what's actually reused; one-offs pollute the system.
-- Don't invent components that don't exist. If the project only has buttons and cards, only document those.
-- Don't overwrite an existing DESIGN.md without asking.
-- Don't duplicate content from PRODUCT.md. DESIGN.md is strictly visual.
-- Don't replace canonical sections with near-synonyms. Put layout and responsive behavior in `Layout`; put motion with the affected world or component.
-- Don't rename sections even slightly. "Colors" not "Color Palette & Roles". "Typography" not "Typography Rules". Tooling parsing depends on exact headers.
-- Don't duplicate token values between frontmatter and prose. If a color is in `colors.primary` as hex, the prose can name it and describe its role but should not reassert a different hex. The frontmatter is normative.
-- Don't invent frontmatter token groups outside Stitch's schema (no `motion:`, `breakpoints:`, `shadows:` at the top level). Stitch's Zod schema only accepts `colors`, `typography`, `rounded`, `spacing`, `components`. Anything else belongs in the sidecar's `extensions`.
+- **Frontmatter primero, prosa después.** Los tokens van en el frontmatter YAML; la prosa los contextualiza. No redefinas el valor de un token en dos lugares; el frontmatter es normativo.
+- **Lleva solo restricciones de producto duraderas.** Un logo vinculante, un asset de identidad, una necesidad de accesibilidad o un compromiso de marca de PRODUCT.md pueden restringir DESIGN.md. La estrategia de superficie se queda en su brief de superficie.
+- **Respeta la spec.** Usa sus ocho secciones canónicas en orden y omite las que sean irrelevantes. Pon la guía de movimiento junto al mundo o componente al que afecta en lugar de crear un grupo de tokens que el schema no soporta.
+- **Descriptivo > técnico**: "Gently curved edges (8px radius)" > "rounded-lg". Incluye el valor técnico entre paréntesis, abre con la descripción.
+- **Funcional > decorativo**: para cada token, explica DÓNDE y POR QUÉ se usa, no solo QUÉ es.
+- **Valores exactos entre paréntesis**: códigos hex, valores px/rem, pesos de fuente; siempre el número entre paréntesis junto a la descripción.
+- **Usa Named Rules**: `**The [Name] Rule.** [doctrina corta]`. Son memorables, citables y mucho más pegajosas para los consumidores de IA que las listas de viñetas. Las propias salidas de Stitch las usan mucho ("The No-Line Rule", "The Ghost Border Fallback"). Apunta a 1-3 por sección.

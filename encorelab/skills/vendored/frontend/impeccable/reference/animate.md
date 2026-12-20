@@ -1,89 +1,90 @@
-> **Additional context needed**: performance constraints.
+<!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
+> **Contexto adicional necesario**: restricciones de rendimiento.
 
-Use motion to explain state, relationship, and hierarchy, or to create one authored moment the surface has earned. Decoration without purpose is animation debt.
+Usa el movimiento para explicar estado, relación y jerarquía, o para crear un momento de autor que la superficie se haya ganado. La decoración sin propósito es deuda de animación.
 
 ---
 
-## Visitor mode
+## Modo de visitante
 
-- **Persuade + Experience:** motion may carry the voice. Prefer one rehearsed focal sequence to repeated section reveals.
-- **Operate + Read:** motion serves feedback, state, and continuity. Keep routine transitions fast and do not make users wait through page-load choreography.
-- **Native (`ios` / `android` / `adaptive`):** follow the Motion section of [ios.md](ios.md) or [android.md](android.md), including the platform's Reduce Motion behavior. Do not apply the web tooling below.
+- **Persuadir + Experiencia:** el movimiento puede llevar la voz. Prefiere una secuencia focal ensayada a revelaciones repetidas en cada sección.
+- **Operar + Leer:** el movimiento sirve a la retroalimentación, el estado y la continuidad. Mantén rápidas las transiciones rutinarias y no hagas esperar a los usuarios a través de coreografías de carga de página.
+- **Nativo (`ios` / `android` / `adaptive`):** sigue la sección Motion de [ios.md](ios.md) o [android.md](android.md), incluido el comportamiento de Reduce Motion de la plataforma. No apliques las herramientas web de abajo.
 
-## Find the job
+## Encuentra el trabajo
 
-Inspect the existing motion language, interaction states, target devices, and performance budget. Find only the places where motion would:
+Inspecciona el lenguaje de movimiento existente, los estados de interacción, los dispositivos objetivo y el presupuesto de rendimiento. Encuentra solo los lugares donde el movimiento:
 
-- acknowledge an action;
-- make a state change or spatial relationship legible;
-- preserve continuity through navigation or layout change;
-- direct attention at a meaningful moment;
-- embody the selected visual world.
+- reconozca una acción;
+- haga legible un cambio de estado o una relación espacial;
+- preserve la continuidad durante la navegación o un cambio de layout;
+- dirija la atención en un momento significativo;
+- encarne el mundo visual elegido.
 
-Ask only when a material constraint cannot be inferred. Do not animate a static area merely because it exists.
+Pregunta solo cuando no se pueda inferir una restricción material. No animes un área estática solo porque existe.
 
-## Set the motion thesis
+## Define la tesis de movimiento
 
-Write a short plan before implementation:
+Escribe un plan breve antes de implementar:
 
-- **Focal moment:** the one sequence or interaction that deserves authorship, if any.
-- **Continuity:** the state, layout, or navigation changes that need explanation.
-- **Feedback:** the controls and outcomes that need acknowledgment.
-- **Budget:** which effects may be expensive and how often they run.
+- **Momento focal:** la única secuencia o interacción que merece autoría, si la hay.
+- **Continuidad:** los cambios de estado, layout o navegación que necesitan explicación.
+- **Retroalimentación:** los controles y resultados que necesitan un acuse.
+- **Presupuesto:** qué efectos pueden ser costosos y con qué frecuencia se ejecutan.
 
-The focal moment must come from this product and surface concept. A generic fade-and-rise, hover lift, parallax layer, or scroll reveal is not a thesis.
+El momento focal debe nacer de este producto y del concepto de esta superficie. Un fundido con ascenso genérico, un levantamiento al pasar el cursor, una capa de parallax o una revelación al hacer scroll no son una tesis.
 
-## Choose material by meaning
+## Elige el material según el significado
 
-Transform and opacity are reliable foundations, not the entire palette. Choose properties for what the transition communicates:
+Transform y opacity son bases confiables, no toda la paleta. Elige las propiedades según lo que comunica la transición:
 
-- **Continuity and relationship:** shared-element motion, FLIP-style transforms, view transitions, or deliberate spatial movement.
-- **Focus and depth:** bounded blur, filter, backdrop, light, or shadow changes.
-- **Reveal and composition:** masks, clip paths, cropping, or controlled occlusion.
-- **Material and energy:** color, gradient position, texture, distortion, or shader effects when the world and runtime support them.
-- **State and feedback:** the smallest change that makes cause and result unmistakable.
+- **Continuidad y relación:** movimiento de elementos compartidos, transformaciones estilo FLIP, view transitions o desplazamiento espacial deliberado.
+- **Foco y profundidad:** cambios acotados de blur, filter, backdrop, luz o sombra.
+- **Revelación y composición:** máscaras, clip paths, recortes u oclusión controlada.
+- **Material y energía:** color, posición del gradiente, textura, distorsión o efectos de shader cuando el mundo y el runtime los admiten.
+- **Estado y retroalimentación:** el cambio más pequeño que haga inconfundibles la causa y el resultado.
 
-Do not stack techniques for spectacle. One strong material idea, carried through the focal sequence and quiet supporting states, is usually enough.
+No apiles técnicas por espectáculo. Una idea material sólida, llevada a través de la secuencia focal y de estados de apoyo discretos, suele bastar.
 
-Sibling stagger is appropriate when a list appears as a list. Cap the total delay, and never reinterpret every scrolled section as a staggered list.
+El stagger entre hermanos es apropiado cuando una lista aparece como lista. Limita el retraso total y nunca reinterpretes cada sección desplazada como una lista con stagger.
 
-## Timing and easing
+## Tiempos y easing
 
-Timing should express distance and consequence:
+El tiempo debe expresar distancia y consecuencia:
 
-| Duration | Typical use |
+| Duración | Uso típico |
 |---|---|
-| 100–150 ms | immediate feedback |
-| 150–300 ms | routine state change |
-| 300–500 ms | layout, overlay, or view transition |
-| 500–800 ms | a deliberately authored focal entrance |
+| 100–150 ms | retroalimentación inmediata |
+| 150–300 ms | cambio de estado rutinario |
+| 300–500 ms | transición de layout, overlay o vista |
+| 500–800 ms | una entrada focal deliberadamente de autor |
 
-Exit faster than entrance. Use natural deceleration such as `cubic-bezier(0.16, 1, 0.3, 1)` for confident arrivals; do not use bounce or elastic curves by reflex. Long feedback feels like latency.
+Sal más rápido de lo que entras. Usa una desaceleración natural como `cubic-bezier(0.16, 1, 0.3, 1)` para llegadas seguras; no uses curvas de rebote o elásticas por reflejo. La retroalimentación larga se siente como latencia.
 
-## Implement to the runtime
+## Implementa según el runtime
 
-- Use CSS transitions and keyframes for declarative state and bounded sequences.
-- Use Web Animations API or the project's existing motion library for interruption, sequencing, and dynamic values.
-- Use View Transitions or shared-element techniques when continuity across states is the point.
-- Use scroll-driven motion only when the scroll relationship itself carries meaning, with a robust fallback.
-- Do not add a dependency for an effect the existing stack can express cleanly.
+- Usa transiciones y keyframes de CSS para estados declarativos y secuencias acotadas.
+- Usa la Web Animations API o la biblioteca de movimiento que ya tenga el proyecto para interrupción, secuenciación y valores dinámicos.
+- Usa View Transitions o técnicas de elementos compartidos cuando la continuidad entre estados sea el objetivo.
+- Usa movimiento guiado por scroll solo cuando la relación con el scroll lleve significado, con un respaldo robusto.
+- No agregues una dependencia para un efecto que el stack existente puede expresar limpiamente.
 
-Keep content visible in the default state so failed scripts do not hide the page. Avoid casually animating layout-driving properties such as `width`, `height`, `top`, `left`, and margins; use FLIP, transforms, or grid techniques when appropriate. Bound blur, filter, shadow, canvas, and shader work to isolated regions. Apply `will-change` only during known animation. Measure on target viewports and devices rather than assuming transform means fast.
+Mantén el contenido visible en el estado por defecto para que los scripts que fallen no oculten la página. Evita animar a la ligera propiedades que dirigen el layout como `width`, `height`, `top`, `left` y los márgenes; usa FLIP, transforms o técnicas de grid cuando corresponda. Limita el trabajo de blur, filter, sombras, canvas y shaders a regiones aisladas. Aplica `will-change` solo durante una animación conocida. Mide en los viewports y dispositivos objetivo en lugar de suponer que transform significa rápido.
 
-## Accessibility and control
+## Accesibilidad y control
 
-Respect autoplay and sound preferences. Any nonessential loop must stop when offscreen or hidden.
+Respeta las preferencias de reproducción automática y de sonido. Todo bucle no esencial debe detenerse cuando está fuera de pantalla u oculto.
 
-Every web animation needs a `prefers-reduced-motion` path with an intentional alternative. Remove or reduce spatial movement while preserving opacity, color, and state transitions that carry meaning. Reduced motion means fewer and gentler animations, not disabling all motion; feedback that confirms an action should remain legible.
+Toda animación web necesita una ruta `prefers-reduced-motion` con una alternativa intencional. Elimina o reduce el movimiento espacial conservando las transiciones de opacidad, color y estado que llevan significado. Reducir el movimiento significa animaciones menos numerosas y más suaves, no desactivar todo movimiento; la retroalimentación que confirma una acción debe seguir siendo legible.
 
-## Verify
+## Verifica
 
-- The focal motion is specific to the selected world and surface.
-- Every supporting animation explains feedback, state, or relationship.
-- Interruption and repeated use behave correctly.
-- Desktop, mobile, and keyboard paths remain usable.
-- The `prefers-reduced-motion` path reduces movement without erasing meaningful feedback or state changes.
-- Expensive effects stay smooth on the target device.
-- Removing an animation would lose meaning or authored character, not merely decoration.
+- El movimiento focal es específico del mundo y la superficie elegidos.
+- Cada animación de apoyo explica retroalimentación, estado o relación.
+- La interrupción y el uso repetido se comportan correctamente.
+- Las rutas de escritorio, móvil y teclado siguen siendo utilizables.
+- La ruta `prefers-reduced-motion` reduce el movimiento sin borrar la retroalimentación ni los cambios de estado significativos.
+- Los efectos costosos se mantienen fluidos en el dispositivo objetivo.
+- Quitar una animación haría perder significado o carácter de autor, no solo decoración.
 
-When motion earns its place, hand off to `/impeccable polish` for the final pass.
+Cuando el movimiento se haya ganado su lugar, pasa a `/impeccable polish` para la pasada final.

@@ -1,74 +1,74 @@
-# Template — _encore_sdd/questions.md
+# Plantilla — _encore_sdd/questions.md
 
-Este arquivo é gerado pelo Revisor e preenchido pelo usuário.
+Este archivo lo genera el Revisor y lo completa el usuario.
 
 ---
 
-## Como o Revisor cria este arquivo
+## Cómo crea el Revisor este archivo
 
-Para cada lacuna 🔴 que só o usuário pode resolver, crie uma entrada:
+Para cada laguna 🔴 que solo el usuario puede resolver, crea una entrada:
 
 ```markdown
-## Pergunta [N]
+## Pregunta [N]
 
-**Contexto:** [Onde no sistema surgiu esta dúvida — módulo, função, linha]
-**Spec afetada:** [`_encore_sdd/<unit>/{requirements|design|tasks}.md`]
-**Pergunta:** [Pergunta direta, sem ambiguidade]
-**Impacto:** [O que muda na spec dependendo da resposta]
+**Contexto:** [Dónde del sistema surgió esta duda — módulo, función, línea]
+**Spec afectada:** [`_encore_sdd/<unit>/{requirements|design|tasks}.md`]
+**Pregunta:** [Pregunta directa, sin ambigüedad]
+**Impacto:** [Qué cambia en la spec según la respuesta]
 
-**Resposta:** <!-- preencha aqui -->
+**Respuesta:** <!-- completa aquí -->
 ```
 
 ---
 
-## Como o usuário responde
+## Cómo responde el usuario
 
-O usuário deve:
-1. Preencher o campo `**Resposta:**` de cada pergunta
-2. Avisar ao Revisor quando terminar (digitar `encorelab` ou "respondi as perguntas")
-
----
-
-## Como o Revisor processa as respostas
-
-Após receber aviso do usuário:
-1. Leia o arquivo completo
-2. Para cada pergunta com resposta preenchida:
-   - Atualize a spec correspondente
-   - Reclassifique o item conforme a resposta (🔴→🟢 ou 🔴→🟡)
-   - Marque a pergunta como `✅ Respondida` acima do campo Resposta
-3. Para perguntas sem resposta: mantenha como 🔴 no relatório final
-4. Atualize `confidence-report.md` com os novos percentuais
+El usuario debe:
+1. Completar el campo `**Respuesta:**` de cada pregunta
+2. Avisar al Revisor cuando termine (escribir `encorelab` o "respondí las preguntas")
 
 ---
 
-## Exemplo de arquivo gerado
+## Cómo procesa el Revisor las respuestas
+
+Después de recibir el aviso del usuario:
+1. Lee el archivo completo
+2. Para cada pregunta con respuesta completada:
+   - Actualiza la spec correspondiente
+   - Reclasifica el elemento según la respuesta (🔴→🟢 o 🔴→🟡)
+   - Marca la pregunta como `✅ Respondida` encima del campo Respuesta
+3. Para las preguntas sin respuesta: mantenlas como 🔴 en el informe final
+4. Actualiza `confidence-report.md` con los nuevos porcentajes
+
+---
+
+## Ejemplo de archivo generado
 
 ```markdown
-# Perguntas para Validação — [Nome do Projeto]
+# Preguntas para Validación — [Nombre del Proyecto]
 
-> Gerado pelo Revisor em [data]
-> Responda cada pergunta e me avise quando terminar.
-
----
-
-## Pergunta 1
-
-**Contexto:** Módulo `auth` — função `validateSession()` em `src/auth/session.ts:47`
-**Spec afetada:** [`_encore_sdd/auth/requirements.md`]
-**Pergunta:** A sessão expira por inatividade ou apenas por tempo absoluto? O código usa `lastActivity` mas não há lógica de expiração visível.
-**Impacto:** Se for por inatividade, a spec precisa incluir o tempo máximo de idle e o comportamento ao renovar a sessão.
-
-**Resposta:** <!-- preencha aqui -->
+> Generado por el Revisor el [fecha]
+> Responde cada pregunta y avísame cuando termines.
 
 ---
 
-## Pergunta 2
+## Pregunta 1
 
-**Contexto:** Módulo `orders` — constante `MAX_ITEMS_PER_ORDER = 50` em `src/orders/constants.ts:12`
-**Spec afetada:** [`_encore_sdd/orders/requirements.md`]
-**Pergunta:** O limite de 50 itens por pedido é uma regra de negócio ou um limite técnico temporário? Há planos de aumentar?
-**Impacto:** Se for regra de negócio, precisa constar como 🟢 nas restrições. Se for técnico, deve ser 🟡 com nota de revisão futura.
+**Contexto:** Módulo `auth` — función `validateSession()` en `src/auth/session.ts:47`
+**Spec afectada:** [`_encore_sdd/auth/requirements.md`]
+**Pregunta:** ¿La sesión expira por inactividad o solo por tiempo absoluto? El código usa `lastActivity`, pero no hay lógica de expiración visible.
+**Impacto:** Si es por inactividad, la spec debe incluir el tiempo máximo de idle y el comportamiento al renovar la sesión.
 
-**Resposta:** <!-- preencha aqui -->
+**Respuesta:** <!-- completa aquí -->
+
+---
+
+## Pregunta 2
+
+**Contexto:** Módulo `orders` — constante `MAX_ITEMS_PER_ORDER = 50` en `src/orders/constants.ts:12`
+**Spec afectada:** [`_encore_sdd/orders/requirements.md`]
+**Pregunta:** ¿El límite de 50 ítems por pedido es una regla de negocio o un límite técnico temporal? ¿Hay planes de aumentarlo?
+**Impacto:** Si es una regla de negocio, debe constar como 🟢 en las restricciones. Si es técnico, debe ser 🟡 con una nota de revisión futura.
+
+**Respuesta:** <!-- completa aquí -->
 ```

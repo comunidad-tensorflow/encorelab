@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Standardize"
-  short_description: "Padronização: aplica convenções de nomenclatura, formatação e organiza…"
+  short_description: "Estandarización: aplica convenciones de nomenclatura, formato y organiza…"
 policy:
   allow_implicit_invocation: false

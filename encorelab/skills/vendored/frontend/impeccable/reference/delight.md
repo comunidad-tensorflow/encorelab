@@ -1,70 +1,71 @@
-> **Additional context needed**: the brand's emotional range.
+<!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
+> **Contexto adicional necesario**: el rango emocional de la marca.
 
-Make the experience memorable at moments that earn it. Delight is not a layer of generic whimsy; it is product character revealed through a useful interaction, a humane response, or an unexpectedly considered detail.
+Haz la experiencia memorable en los momentos que lo merecen. El deleite no es una capa de ocurrencias genéricas; es el carácter del producto revelado a través de una interacción útil, una respuesta humana o un detalle inesperadamente cuidado.
 
 ---
 
-## Visitor mode
+## Modo de visitante
 
-- **Persuade + Experience:** personality may run through voice, composition, motion, and discovery, provided the artifact remains the focus.
-- **Operate + Read:** concentrate delight at meaningful moments such as first use, completion, recovery, or mastery. Reliability carries everything else.
+- **Persuadir + Experiencia:** la personalidad puede recorrer la voz, la composición, el movimiento y el descubrimiento, siempre que el artefacto siga siendo el foco.
+- **Operar + Leer:** concentra el deleite en momentos significativos como el primer uso, la finalización, la recuperación o el dominio. La confiabilidad sostiene todo lo demás.
 
-## Find the opportunity
+## Encuentra la oportunidad
 
-Inspect the target, DESIGN.md, product voice, repeated-use frequency, and emotional context. Look for:
+Inspecciona el objetivo, DESIGN.md, la voz del producto, la frecuencia de uso repetido y el contexto emocional. Busca:
 
-- effort worth acknowledging;
-- waiting that can become informative;
-- an empty or first-use state that can orient;
-- an error or recovery moment that needs empathy;
-- an interaction whose physical or verbal response could express the brand;
-- a useful capability people might enjoy discovering.
+- esfuerzo que merece ser reconocido;
+- esperas que pueden volverse informativas;
+- un estado vacío o de primer uso que pueda orientar;
+- un momento de error o recuperación que necesite empatía;
+- una interacción cuya respuesta física o verbal pueda expresar la marca;
+- una capacidad útil que la gente podría disfrutar descubrir.
 
-Do not manufacture a celebration for an ordinary click. Ask only when the brand's emotional range or the stakes cannot be inferred.
+No fabriques una celebración para un clic ordinario. Pregunta solo cuando no se pueda inferir el rango emocional de la marca o lo que está en juego.
 
-## Define one delight thesis
+## Define una tesis de deleite
 
-State in one sentence what the user should feel and why that feeling belongs to this product. Then choose the smallest system that can deliver it:
+Enuncia en una frase qué debería sentir el usuario y por qué esa sensación pertenece a este producto. Luego elige el sistema más pequeño capaz de lograrlo:
 
-- a distinctive response to a meaningful action;
-- product-specific language that clarifies while carrying voice;
-- an interaction or transition with a recognizable material behavior;
-- an illustration, sound, haptic, or environmental detail grounded in the product world;
-- a discovery reward that reveals real utility.
+- una respuesta distintiva a una acción significativa;
+- lenguaje propio del producto que aclare mientras lleva la voz;
+- una interacción o transición con un comportamiento material reconocible;
+- una ilustración, sonido, háptico o detalle ambiental arraigado en el mundo del producto;
+- una recompensa de descubrimiento que revele utilidad real.
 
-Derive the treatment from product mechanism and visual world, not a stock catalog.
+Deriva el tratamiento del mecanismo del producto y de su mundo visual, no de un catálogo genérico.
 
-## Build for the emotional moment
+## Construye para el momento emocional
 
-- **Success:** match the response to the effort and consequence. Major milestones can expand; routine saves should simply feel certain.
-- **Waiting:** show truthful progress, useful context, or product-specific activity. Never fake work or delay completion to stage a flourish.
-- **Empty and first use:** make the next action clear before adding personality.
-- **Error and recovery:** lead with the problem and recovery. Warmth may reduce stress; jokes must not trivialize loss, money, privacy, or blocked work.
-- **Repeated interaction:** keep the response satisfying after the hundredth use. Variation is useful only when it remains coherent and predictable enough to trust.
-- **Discovery:** reward curiosity without hiding required functionality.
+- **Éxito:** ajusta la respuesta al esfuerzo y la consecuencia. Los grandes hitos pueden expandirse; los guardados rutinarios simplemente deben sentirse seguros.
+- **Espera:** muestra progreso veraz, contexto útil o actividad propia del producto. Nunca finjas trabajo ni retrases la finalización para montar un lucimiento.
+- **Vacío y primer uso:** deja clara la siguiente acción antes de añadir personalidad.
+- **Error y recuperación:** empieza por el problema y la recuperación. La calidez puede reducir el estrés; las bromas no deben banalizar la pérdida, el dinero, la privacidad ni el trabajo bloqueado.
+- **Interacción repetida:** mantén la respuesta satisfactoria después de la centésima vez. La variación solo es útil cuando sigue siendo coherente y lo bastante predecible para inspirar confianza.
+- **Descubrimiento:** recompensa la curiosidad sin esconder funcionalidad obligatoria.
 
-Copy must use the product's language. Generic whimsy is worse than neutral clarity.
+El copy debe usar el lenguaje del producto. La ocurrencia genérica es peor que la claridad neutra.
 
-## Protect the experience
+## Protege la experiencia
 
-Delight must not:
+El deleite no debe:
 
-- delay, block, or obscure the primary task;
-- override platform conventions or accessibility;
-- add unrequested factual claims;
-- play sound without consent or ignore mute settings;
-- become mandatory, unskippable, or exhausting on repeat;
-- add a dependency or asset cost disproportionate to the moment.
+- retrasar, bloquear ni oscurecer la tarea principal;
+- anular las convenciones de la plataforma ni la accesibilidad;
+- añadir afirmaciones factuales no solicitadas;
+- reproducir sonido sin consentimiento ni ignorar los ajustes de silencio;
+- volverse obligatorio, imposible de omitir o agotador al repetirse;
+- añadir una dependencia o un costo de assets desproporcionado para el momento.
 
-For authored motion, load [animate.md](animate.md). Respect screen readers, keyboard use, touch, localization, and cultural context. Nonessential loops stop when hidden. Make celebration intensity proportional to frequency and consequence.
+Para el movimiento de autor, carga [animate.md](animate.md). Respeta los lectores de pantalla, el uso del teclado, el táctil, la localización y el contexto cultural. Los bucles no esenciales se detienen cuando están ocultos. Haz que la intensidad de la celebración sea proporcional a la frecuencia y la consecuencia.
 
-## Verify
+## Verifica
 
-- The moment is specific enough that a neighboring product could not use it unchanged.
-- It improves comprehension, confidence, motivation, or emotional recovery.
-- The interface remains fast and obvious without the flourish.
-- Repetition does not turn charm into friction.
-- Muted, keyboard, touch, and localized paths work.
-- The result feels like the selected world, not a generic “delight” treatment.
+- El momento es lo bastante específico como para que un producto vecino no pudiera usarlo sin cambios.
+- Mejora la comprensión, la confianza, la motivación o la recuperación emocional.
+- La interfaz sigue siendo rápida y evidente sin el lucimiento.
+- La repetición no convierte el encanto en fricción.
+- Funcionan las rutas en silencio, con teclado, táctil y localizadas.
+- El resultado se siente como el mundo elegido, no como un tratamiento genérico de "deleite".
 
-When the personality feels earned, hand off to `/impeccable polish` for the final pass.
+Cuando la personalidad se sienta ganada, pasa a `/impeccable polish` para la pasada final.

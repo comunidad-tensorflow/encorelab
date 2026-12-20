@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Pricing Profile"
-  short_description: "Conduz uma entrevista guiada de ate dez perguntas e gera o perfil de c…"
+  short_description: "Conduce una entrevista guiada de hasta diez preguntas y genera el perfil de c…"
 policy:
   allow_implicit_invocation: false

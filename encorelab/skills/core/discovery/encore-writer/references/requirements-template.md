@@ -1,62 +1,62 @@
-# [Nome da Unit]
+# [Nombre de la unit]
 
-> Template do arquivo `requirements.md`. Foca no QUE a unit faz, não no como.
+> Plantilla del archivo `requirements.md`. Se centra en el QUÉ hace la unit, no en el cómo.
 
-## Visão Geral
-[O que é, qual problema resolve, 2 a 3 linhas]
+## Visión general
+[Qué es, qué problema resuelve, 2 a 3 líneas]
 
 ## Responsabilidades
-- [Responsabilidade 1]
-- [Responsabilidade 2]
+- [Responsabilidad 1]
+- [Responsabilidad 2]
 
-## Regras de Negócio
-- [Regra 1] 🟢
-- [Regra 2] 🟡
-- [Comportamento desconhecido] 🔴
+## Reglas de negocio
+- [Regla 1] 🟢
+- [Regla 2] 🟡
+- [Comportamiento desconocido] 🔴
 
-## Requisitos Funcionais
+## Requisitos funcionales
 
-| ID | Requisito | Prioridade | Critério de Aceite |
-|----|-----------|-----------|-------------------|
-| RF-01 | [Descrição] | Must | [Como validar] |
-| RF-02 | [Descrição] | Should | [Como validar] |
+| ID | Requisito | Prioridad | Criterio de aceptación |
+|----|-----------|-----------|------------------------|
+| RF-01 | [Descripción] | Must | [Cómo validar] |
+| RF-02 | [Descripción] | Should | [Cómo validar] |
 
-## Requisitos Não Funcionais
+## Requisitos no funcionales
 
-| Tipo | Requisito inferido | Evidência no código | Confiança |
-|------|--------------------|---------------------|-----------|
-| Performance | [ex: timeout de 30s em chamadas externas] | `caminho/arquivo.ext:linha` | 🟢 |
-| Segurança | [ex: autenticação obrigatória na rota] | `caminho/arquivo.ext:linha` | 🟡 |
-| Escalabilidade | [ex: uso de cache Redis] | `caminho/arquivo.ext:linha` | 🟢 |
-| Disponibilidade | [ex: retry automático em falha] | `caminho/arquivo.ext:linha` | 🟡 |
+| Tipo | Requisito inferido | Evidencia en el código | Confianza |
+|------|--------------------|------------------------|-----------|
+| Rendimiento | [ej.: timeout de 30 s en llamadas externas] | `ruta/archivo.ext:línea` | 🟢 |
+| Seguridad | [ej.: autenticación obligatoria en la ruta] | `ruta/archivo.ext:línea` | 🟡 |
+| Escalabilidad | [ej.: uso de caché Redis] | `ruta/archivo.ext:línea` | 🟢 |
+| Disponibilidad | [ej.: reintento automático ante fallas] | `ruta/archivo.ext:línea` | 🟡 |
 
-> Inferido a partir do código. Validar com equipe de operações.
+> Inferido a partir del código. Validar con el equipo de operaciones.
 
-## Critérios de Aceitação
+## Criterios de aceptación
 
 ```gherkin
-Dado [pré-condição]
-Quando [ação]
-Então [resultado esperado]
+Dado [precondición]
+Cuando [acción]
+Entonces [resultado esperado]
 
-Dado [condição de erro]
-Quando [ação inválida]
-Então [comportamento de falha esperado]
+Dado [condición de error]
+Cuando [acción inválida]
+Entonces [comportamiento de falla esperado]
 ```
 
-## Prioridade (MoSCoW)
+## Prioridad (MoSCoW)
 
-| Requisito | MoSCoW | Justificativa |
+| Requisito | MoSCoW | Justificación |
 |-----------|--------|---------------|
-| [Responsabilidade principal] | Must | Caminho crítico, chamado em todo fluxo |
-| [Regra de negócio central] | Must | Regra de negócio sem fallback |
-| [Funcionalidade secundária] | Should | Importante mas com alternativa |
-| [Caso de borda] | Could | Raramente acionado |
+| [Responsabilidad principal] | Must | Ruta crítica, invocada en todo flujo |
+| [Regla de negocio central] | Must | Regla de negocio sin fallback |
+| [Funcionalidad secundaria] | Should | Importante, pero con alternativa |
+| [Caso límite] | Could | Se activa rara vez |
 
-> Prioridade inferida por frequência de chamada e posição na cadeia de dependências.
+> Prioridad inferida por frecuencia de llamada y posición en la cadena de dependencias.
 
-## Rastreabilidade de Código
+## Trazabilidad del código
 
-| Arquivo | Função / Classe | Cobertura |
+| Archivo | Función / Clase | Cobertura |
 |---------|-----------------|-----------|
-| `caminho/arquivo.ext` | `NomeDaClasse` | 🟢 |
+| `ruta/archivo.ext` | `NombreDeLaClase` | 🟢 |

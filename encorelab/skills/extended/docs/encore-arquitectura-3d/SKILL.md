@@ -1,6 +1,6 @@
 ---
 name: encore-arquitectura-3d
-description: "Cria visualizações 3D interativas de arquitetura de software com Three.js, gerando HTML standalone navegável por câmera livre a partir de JSON de módulos e dependências."
+description: "Crea visualizaciones 3D interactivas de arquitectura de software con Three.js, generando HTML standalone navegable con cámara libre a partir de JSON de módulos y dependencias."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
@@ -40,31 +40,31 @@ encorelab:
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-# Arquitetura 3D
+# Arquitectura 3D
 
-Cria visualizações 3D de **arquitetura de software** usando Three.js. Gera sempre **HTML standalone** (arquivo único, self-contained) com cena 3D interativa, controles de câmera (mouse, touch, teclado), sidebar de parâmetros e botão de exportar a viewport como PNG.
+Crea visualizaciones 3D de **arquitectura de software** usando Three.js. Genera siempre **HTML standalone** (archivo único, autocontenido) con escena 3D interactiva, controles de cámara (mouse, touch, teclado), sidebar de parámetros y botón para exportar la viewport como PNG.
 
-A skill cobre cinco modos visuais consagrados em visualização de software, cada um com referência dedicada em `references/`:
+La skill cubre cinco modos visuales consagrados en la visualización de software, cada uno con una referencia dedicada en `references/`:
 
-| Modo | Quando usar | Referência |
-|------|-------------|------------|
-| **Code City** | Visão geral de tamanho/complexidade de cada arquivo, padrão "cidade de código" | `references/CODE_CITY.md` |
-| **Dependency Graph 3D** | Grafo de dependências com força repulsiva, nós em 3D | `references/DEPENDENCY_GRAPH_3D.md` |
-| **Layer Stack** | Camadas arquiteturais (UI / Domain / Infra) empilhadas com setas de fluxo | `references/LAYER_STACK.md` |
-| **Call Graph 3D** | Árvore de chamadas explorável em profundidade | `references/CALL_GRAPH_3D.md` |
-| **Architecture Tour** | Câmera animada percorrendo a cena com overlay narrativo | `references/ARCH_TOUR.md` |
+| Modo | Cuándo usarlo | Referencia |
+|------|---------------|------------|
+| **Code City** | Visión general del tamaño/complejidad de cada archivo, patrón "ciudad de código" | `references/CODE_CITY.md` |
+| **Dependency Graph 3D** | Grafo de dependencias con fuerza repulsiva, nodos en 3D | `references/DEPENDENCY_GRAPH_3D.md` |
+| **Layer Stack** | Capas arquitectónicas (UI / Domain / Infra) apiladas con flechas de flujo | `references/LAYER_STACK.md` |
+| **Call Graph 3D** | Árbol de llamadas explorable en profundidad | `references/CALL_GRAPH_3D.md` |
+| **Architecture Tour** | Cámara animada que recorre la escena con overlay narrativo | `references/ARCH_TOUR.md` |
 
-Padrões compartilhados de Three.js, lighting, controles e performance vivem em `references/THREE_PATTERNS.md`. Cenários de erro e tratamento em `references/ERRORS.md`.
+Los patrones compartidos de Three.js, iluminación, controles y rendimiento viven en `references/THREE_PATTERNS.md`. Los escenarios de error y su tratamiento, en `references/ERRORS.md`.
 
-## Fluxo de Trabalho
+## Flujo de Trabajo
 
-### 1. Receber os dados
+### 1. Recibir los datos
 
-Os dados podem vir de:
+Los datos pueden venir de:
 
-- **JSON inline**: usuário fornece `modules.json` (lista de módulos) e/ou `deps.json` (grafo de dependências).
-- **Caminho de arquivo**: usuário aponta para JSONs em `_encore_docs/assets/data/` (gerados pelo agente `/encore-documentation`).
-- **Solicitado ao usuário**: se a skill é invocada sem dados, perguntar caminho ou pedir colagem inline.
+- **JSON inline**: el usuario entrega `modules.json` (lista de módulos) y/o `deps.json` (grafo de dependencias).
+- **Ruta de archivo**: el usuario apunta a JSONs en `_encore_docs/assets/data/` (generados por el agente `/encore-documentation`).
+- **Solicitados al usuario**: si la skill se invoca sin datos, pregunta la ruta o pide que los pegue inline.
 
 **Schema esperado de `modules.json`**:
 
@@ -80,7 +80,7 @@ Os dados podem vir de:
 ]
 ```
 
-**Schema esperado de `deps.json`** (orientado):
+**Schema esperado de `deps.json`** (dirigido):
 
 ```json
 {
@@ -89,45 +89,45 @@ Os dados podem vir de:
 }
 ```
 
-### 2. Escolher o modo
+### 2. Elegir el modo
 
-Se o usuário especificou o modo, usar aquele. Se não, **sugerir 2 ou 3 opções** com base nos dados:
+Si el usuario especificó el modo, usa ese. Si no, **sugiere 2 o 3 opciones** según los datos:
 
-| Tipo de dado | Modos recomendados |
+| Tipo de dato | Modos recomendados |
 |--------------|--------------------|
-| `modules.json` com LOC + complexidade | Code City (padrão), Layer Stack se houver pastas/camadas claras |
-| `deps.json` com muitas arestas | Dependency Graph 3D, Code City colorindo hot path |
-| Trace de execução ou call graph | Call Graph 3D |
-| Pedido explícito de apresentação | Architecture Tour combinando duas das anteriores |
+| `modules.json` con LOC + complejidad | Code City (por defecto), Layer Stack si hay carpetas/capas claras |
+| `deps.json` con muchas aristas | Dependency Graph 3D, Code City coloreando el hot path |
+| Traza de ejecución o call graph | Call Graph 3D |
+| Pedido explícito de presentación | Architecture Tour combinando dos de las anteriores |
 
-Quando o número de nós ultrapassa **500**, aplicar **agrupamento por pasta** automaticamente e avisar o usuário (registrar a decisão no rodapé do HTML gerado).
+Cuando el número de nodos supere **500**, aplica **agrupamiento por carpeta** automáticamente y avisa al usuario (registra la decisión en el pie del HTML generado).
 
-### 3. Gerar o código
+### 3. Generar el código
 
-Consultar `references/THREE_PATTERNS.md` para setup base (renderer, cena, câmera, iluminação, OrbitControls). Consultar a referência específica do modo escolhido para o algoritmo de layout e materiais.
+Consulta `references/THREE_PATTERNS.md` para el setup base (renderer, escena, cámara, iluminación, OrbitControls). Consulta la referencia específica del modo elegido para el algoritmo de layout y los materiales.
 
-**Regras fundamentais**:
+**Reglas fundamentales**:
 
-1. **HTML standalone**: arquivo único `.html` com tudo embutido (CSS, JS, dados inline em `<script id="data">`). Quando rodada pelo Time EncoreLab Docs, os dados vêm de `window.RV_DATA.modules` e `window.RV_DATA.deps` (carregados pelo `assets/js/data.js` que o Publisher gera) e o `<script id="data">` fica vazio ou ausente. Páginas finais **nunca** fazem `fetch()` para arquivos locais (quebra via `file://`).
-2. **Three.js local**: usar `<script src="assets/vendor/three.min.js"></script>` apontando para o arquivo baixado pelo Publisher (versão pinada em `agents/encore-docs-publisher/references/vendor-pins.yaml`, hoje `three@0.147.0` IIFE). Em modo invocação isolada fora do time Docs, aceite CDN como fallback (`https://unpkg.com/three@0.147.0/build/three.min.js`), mas **nunca** misture versões.
-3. **OrbitControls local**: usar `<script src="assets/vendor/OrbitControls.js"></script>` (também IIFE, compatível com `three@0.147`). Não use `examples/jsm/...` enquanto a skill não migrar para importmap + ESM.
-4. **Renderer**: WebGLRenderer com antialiasing, pixelRatio do device.
-5. **Iluminação**: HemisphereLight + DirectionalLight com sombras suaves. Para Code City, AmbientLight extra para preencher.
-6. **Câmera**: PerspectiveCamera, posição inicial olhando o centro da cena de cima e levemente angulada. Distância derivada do tamanho da cena.
-7. **Performance**: usar `InstancedMesh` quando há mais de 200 elementos do mesmo tipo. Limite máximo de 5.000 prédios no Code City sem agrupamento.
-8. **Responsividade**: handler de resize redimensiona renderer e ajusta aspect ratio da câmera.
-9. **Sidebar**: lado direito, controles sliders/checkboxes/botões em layout vertical. Cada controle tem ID estável para `localStorage`.
-10. **Exportar PNG**: botão captura o canvas via `renderer.domElement.toBlob()`.
+1. **HTML standalone**: archivo único `.html` con todo embebido (CSS, JS, datos inline en `<script id="data">`). Cuando lo ejecuta el Equipo EncoreLab Docs, los datos vienen de `window.RV_DATA.modules` y `window.RV_DATA.deps` (cargados por el `assets/js/data.js` que genera el Publisher) y el `<script id="data">` queda vacío o ausente. Las páginas finales **nunca** hacen `fetch()` a archivos locales (se rompe vía `file://`).
+2. **Three.js local**: usa `<script src="assets/vendor/three.min.js"></script>` apuntando al archivo descargado por el Publisher (versión fijada en `agents/encore-docs-publisher/references/vendor-pins.yaml`, hoy `three@0.147.0` IIFE). En modo de invocación aislada fuera del equipo Docs, acepta CDN como fallback (`https://unpkg.com/three@0.147.0/build/three.min.js`), pero **nunca** mezcles versiones.
+3. **OrbitControls local**: usa `<script src="assets/vendor/OrbitControls.js"></script>` (también IIFE, compatible con `three@0.147`). No uses `examples/jsm/...` mientras la skill no migre a importmap + ESM.
+4. **Renderer**: WebGLRenderer con antialiasing, pixelRatio del dispositivo.
+5. **Iluminación**: HemisphereLight + DirectionalLight con sombras suaves. Para Code City, AmbientLight adicional para rellenar.
+6. **Cámara**: PerspectiveCamera, posición inicial mirando el centro de la escena desde arriba y levemente inclinada. Distancia derivada del tamaño de la escena.
+7. **Rendimiento**: usa `InstancedMesh` cuando hay más de 200 elementos del mismo tipo. Límite máximo de 5.000 edificios en Code City sin agrupamiento.
+8. **Responsividad**: el handler de resize redimensiona el renderer y ajusta el aspect ratio de la cámara.
+9. **Sidebar**: lado derecho, controles sliders/checkboxes/botones en layout vertical. Cada control tiene un ID estable para `localStorage`.
+10. **Exportar PNG**: el botón captura el canvas vía `renderer.domElement.toBlob()`.
 
-### 4. Estrutura do HTML gerado
+### 4. Estructura del HTML generado
 
 ```html
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arquitetura 3D | <!-- PROJECT_NAME --></title>
+    <title>Arquitectura 3D | <!-- PROJECT_NAME --></title>
     <script src="assets/vendor/three.min.js"></script>
     <script src="assets/vendor/OrbitControls.js"></script>
     <script src="assets/js/data.js"></script>
@@ -136,56 +136,56 @@ Consultar `references/THREE_PATTERNS.md` para setup base (renderer, cena, câmer
         #scene { position: fixed; inset: 0; }
         #sidebar { position: fixed; top: 0; right: 0; width: 280px; height: 100vh; padding: 16px; background: rgba(15,15,20,0.85); color: #eaeaea; overflow-y: auto; }
         #loader { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; background: #0a0a10; color: #eaeaea; }
-        /* Estilo EncoreLab: variantes derivam de data-style do <body> via CSS externo do agente */
+        /* Estilo EncoreLab: las variantes derivan de data-style del <body> vía CSS externo del agente */
     </style>
 </head>
 <body data-style="exploratory">
-    <div id="loader">Carregando cena 3D...</div>
+    <div id="loader">Cargando escena 3D...</div>
     <canvas id="scene"></canvas>
     <aside id="sidebar">
         <h3>Controles</h3>
         <!-- SIDEBAR_CONTROLS -->
-        <button id="reset">Reset</button>
+        <button id="reset">Restablecer</button>
         <button id="export-png">Exportar PNG</button>
     </aside>
     <script id="data" type="application/json"><!-- DATA_JSON --></script>
     <script>
-        // OrbitControls IIFE expõe THREE.OrbitControls globalmente.
-        // 1. Carregar dados de window.RV_DATA quando rodando no time Docs,
-        //    ou do <script id="data"> em modo standalone.
-        // 2. Configurar cena, câmera, renderer, iluminação
-        // 3. Construir geometria conforme o modo (Code City, Dep Graph, etc)
-        // 4. Conectar sidebar aos parâmetros da cena
-        // 5. Loop de renderização e tratamento de eventos
+        // OrbitControls IIFE expone THREE.OrbitControls globalmente.
+        // 1. Cargar datos de window.RV_DATA cuando corre en el equipo Docs,
+        //    o del <script id="data"> en modo standalone.
+        // 2. Configurar escena, cámara, renderer, iluminación
+        // 3. Construir la geometría según el modo (Code City, Dep Graph, etc)
+        // 4. Conectar la sidebar a los parámetros de la escena
+        // 5. Loop de renderizado y manejo de eventos
     </script>
 </body>
 </html>
 ```
 
-### 5. Salvar e entregar
+### 5. Guardar y entregar
 
-O output é sempre HTML standalone. Salvar no caminho indicado pelo agente orquestrador (geralmente `_encore_docs/arquitetura.html`).
+El output es siempre HTML standalone. Guárdalo en la ruta indicada por el agente orquestador (generalmente `_encore_docs/arquitectura.html`).
 
-Quando invocada fora do contexto do `/encore-documentation`, perguntar caminho de destino ou usar `<modo>-<timestamp>.html` no diretório atual.
+Cuando se invoque fuera del contexto de `/encore-documentation`, pregunta la ruta de destino o usa `<modo>-<timestamp>.html` en el directorio actual.
 
-## Diretrizes de qualidade
+## Directrices de calidad
 
-- **Câmera intuitiva**: posição inicial mostra a cena inteira; OrbitControls com damping para movimento suave.
-- **Materiais coesos**: paleta limitada (5 a 8 cores no máximo); cores carregadas indicam atributo (ex: vermelho para hot path, azul para módulos leves).
-- **Labels legíveis**: usar CSS2DRenderer ou sprites; labels só aparecem em hover ou zoom acima de um threshold para não poluir.
-- **Loader visível**: cena começa com overlay "Carregando cena 3D..." que some quando o `requestAnimationFrame` da primeira frame termina.
-- **Fallback gracioso**: se Three.js não carregar (sem internet), mostrar mensagem "Esta visualização requer carregar a biblioteca Three.js. Conecte-se à internet e recarregue."
-- **Acessibilidade básica**: navegação por teclado nos botões da sidebar; foco visível.
-- **Idioma**: comentários e textos visíveis em pt-br. Sem travessão.
+- **Cámara intuitiva**: la posición inicial muestra la escena completa; OrbitControls con damping para un movimiento suave.
+- **Materiales coherentes**: paleta limitada (5 a 8 colores como máximo); los colores cargados indican un atributo (ej.: rojo para hot path, azul para módulos ligeros).
+- **Labels legibles**: usa CSS2DRenderer o sprites; los labels solo aparecen en hover o con zoom por encima de un threshold para no saturar.
+- **Loader visible**: la escena comienza con un overlay "Cargando escena 3D..." que desaparece cuando termina el `requestAnimationFrame` del primer frame.
+- **Fallback elegante**: si Three.js no carga (sin internet), muestra el mensaje "Esta visualización requiere cargar la biblioteca Three.js. Conéctate a internet y recarga."
+- **Accesibilidad básica**: navegación por teclado en los botones de la sidebar; foco visible.
+- **Idioma**: comentarios y textos visibles en español. Sin guion largo.
 
-## Diretrizes de código
+## Directrices de código
 
-- **Modularidade**: separar criação da cena, construção da geometria e gerenciamento de interação em funções com nomes claros.
-- **Sem dependências além de Three.js e OrbitControls (locais em `assets/vendor/`)**: não importar GSAP, dat.GUI, ou qualquer outra lib sem necessidade clara.
-- **Constantes nomeadas no topo**: cores, sizes, thresholds em um bloco de configuração visível.
-- **Dispose**: ao trocar de modo ou regenerar, chamar `geometry.dispose()` e `material.dispose()` para evitar vazamento.
-- **Performance check**: antes de renderizar, contar nós; se > 5.000 sem instanced mesh, abortar e mostrar aviso.
+- **Modularidad**: separa la creación de la escena, la construcción de la geometría y la gestión de la interacción en funciones con nombres claros.
+- **Sin dependencias además de Three.js y OrbitControls (locales en `assets/vendor/`)**: no importes GSAP, dat.GUI ni ninguna otra lib sin una necesidad clara.
+- **Constantes con nombre al inicio**: colores, tamaños, thresholds en un bloque de configuración visible.
+- **Dispose**: al cambiar de modo o regenerar, llama a `geometry.dispose()` y `material.dispose()` para evitar fugas.
+- **Chequeo de rendimiento**: antes de renderizar, cuenta los nodos; si son > 5.000 sin instanced mesh, aborta y muestra un aviso.
 
-## Tratamento de erros
+## Manejo de errores
 
-Consultar `references/ERRORS.md` para cenários comuns (CDN inacessível, JSON malformado, projeto vazio, WebGL não suportado, etc).
+Consulta `references/ERRORS.md` para los escenarios comunes (CDN inaccesible, JSON malformado, proyecto vacío, WebGL no soportado, etc).

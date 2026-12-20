@@ -5,26 +5,26 @@ reversa:
   version: "x.y.z"
 kind: target_data_model
 producedBy: designer
-hash: "sha256:<hash do corpo abaixo do front-matter>"
+hash: "sha256:<hash del cuerpo bajo el front-matter>"
 ---
 
 # Target Data Model
 
-> Modelo de dados do sistema novo. Schema, relacionamentos e restrições.
+> Modelo de datos del sistema nuevo. Schema, relaciones y restricciones.
 
-## Visão geral
-<Texto curto: tipo de banco principal, divisão por bounded context, papéis (OLTP / OLAP / event store).>
+## Visión general
+<Texto corto: tipo de base de datos principal, división por bounded context, roles (OLTP / OLAP / event store).>
 
-## Entidades de dados
+## Entidades de datos
 
-| Entidade | Tabela / coleção | Aggregate dono | PK | Bounded context |
+| Entidad | Tabla / colección | Aggregate dueño | PK | Bounded context |
 |---|---|---|---|---|
-| <nome> | <ref> | <AGG> | <campo> | <BC> |
+| <nombre> | <ref> | <AGG> | <campo> | <BC> |
 
-## Schema (DDL ou equivalente)
+## Schema (DDL o equivalente)
 
 ```sql
--- Substituir pelo DDL real do sistema alvo.
+-- Reemplazar por el DDL real del sistema objetivo.
 CREATE TABLE pedidos (
     id UUID PRIMARY KEY,
     cliente_id UUID NOT NULL,
@@ -33,32 +33,32 @@ CREATE TABLE pedidos (
 );
 ```
 
-## Relacionamentos
+## Relaciones
 
-| Origem | Destino | Cardinalidade | Integridade | Notas |
+| Origen | Destino | Cardinalidad | Integridad | Notas |
 |---|---|---|---|---|
 | pedidos.cliente_id | clientes.id | N:1 | FK ON DELETE RESTRICT | |
 
-## Restrições
+## Restricciones
 
-- **Unicidade**: <lista>
-- **Integridade referencial**: <ativada / desativada e por quê>
-- **Particionamento / sharding** (se aplicável): <descrição>
+- **Unicidad**: <lista>
+- **Integridad referencial**: <activada / desactivada y por qué>
+- **Particionamiento / sharding** (si aplica): <descripción>
 - **Índices críticos**: <lista>
 
-## Considerações específicas do paradigma alvo
+## Consideraciones específicas del paradigma objetivo
 
-> Seção dedicada quando o paradigma alvo é event-driven, funcional ou outro com implicação direta no modelo de dados.
+> Sección dedicada cuando el paradigma objetivo es event-driven, funcional u otro con implicación directa en el modelo de datos.
 
-- <ex: event-driven → tabela de outbox para garantia at-least-once>
-- <ex: event sourcing → store de eventos como fonte da verdade, projeções derivadas>
-- <ex: imutabilidade → eventos / snapshots imutáveis, sem updates>
+- <ej.: event-driven → tabla de outbox para garantizar at-least-once>
+- <ej.: event sourcing → store de eventos como fuente de verdad, proyecciones derivadas>
+- <ej.: inmutabilidad → eventos / snapshots inmutables, sin updates>
 
-## Origem no legado
+## Origen en el legado
 
-| Tabela / coleção nova | Origem no legado | Transformação |
+| Tabla / colección nueva | Origen en el legado | Transformación |
 |---|---|---|
-| pedidos | `<schema legado>.tb_pedidos` | renomeação + tipos normalizados |
+| pedidos | `<schema legado>.tb_pedidos` | renombrado + tipos normalizados |
 
 ## Notas
-<Observações adicionais sobre o modelo de dados.>
+<Observaciones adicionales sobre el modelo de datos.>

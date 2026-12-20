@@ -1,16 +1,16 @@
-# Padrões Generativos do Selo
+# Patrones generativos del sello
 
-Catálogo dos 5 padrões consagrados que a skill `sello-generativo` produz. Cada padrão tem uma aparência distinta, algoritmo central e parâmetros derivados do seed.
+Catálogo de los 5 patrones consagrados que produce la skill `sello-generativo`. Cada patrón tiene una apariencia distinta, un algoritmo central y parámetros derivados del seed.
 
-Padrão geral de seed: o hash sha256 (64 chars hex) é cortado em fatias de 8 chars, cada fatia vira um `parseInt(slice, 16)` e alimenta um parâmetro distinto. Assim, padrões diferentes do mesmo seed compartilham personalidade visual.
+Patrón general de seed: el hash sha256 (64 caracteres hex) se corta en porciones de 8 caracteres, cada porción se convierte con `parseInt(slice, 16)` y alimenta un parámetro distinto. Así, patrones diferentes del mismo seed comparten personalidad visual.
 
 ---
 
 ## 1. flow-field
 
-Campos de fluxo Perlin: milhares de partículas seguem vetores derivados de ruído, deixando rastros orgânicos curvos. Estilo "natural turbulento".
+Campos de flujo Perlin: miles de partículas siguen vectores derivados de ruido y dejan rastros orgánicos curvos. Estilo "natural turbulento".
 
-**Quando combina**: estilos `sober` (versão suave) e `exploratory` (versão luminosa).
+**Cuándo combina**: estilos `sober` (versión suave) y `exploratory` (versión luminosa).
 
 **Algoritmo**:
 
@@ -43,7 +43,7 @@ function setup() {
 
 function drawFlowField() {
     particles.forEach((p) => {
-        stroke(p.color + "55"); // semi-transparente
+        stroke(p.color + "55"); // semitransparente
         let x = p.x, y = p.y;
         for (let step = 0; step < p.life; step++) {
             const angle = noise(x * NOISE_SCALE, y * NOISE_SCALE) * TWO_PI * 4;
@@ -58,20 +58,20 @@ function drawFlowField() {
 }
 ```
 
-**Parâmetros derivados do seed**:
-- `PARTICLE_COUNT`: 300 a 1000 (slice 0 normalizado).
-- `NOISE_SCALE`: 0.002 a 0.008 (slice 1).
-- Centro de gravidade do campo (se houver atrator): coordenada XY (slices 2 e 3).
+**Parámetros derivados del seed**:
+- `PARTICLE_COUNT`: de 300 a 1000 (slice 0 normalizado).
+- `NOISE_SCALE`: de 0.002 a 0.008 (slice 1).
+- Centro de gravedad del campo (si hay un atractor): coordenada XY (slices 2 y 3).
 
-**Performance**: até 1500 partículas em canvas 800x800 sem trava.
+**Rendimiento**: hasta 1500 partículas en un canvas de 800x800 sin trabarse.
 
 ---
 
 ## 2. particle-orbit
 
-Partículas orbitando um centro com trilhas decrescentes, criando padrão de "constelação rotativa".
+Partículas que orbitan un centro con estelas decrecientes, creando un patrón de "constelación rotativa".
 
-**Quando combina**: estilos `premium` (dark, dourado) e `exploratory` (pastéis luminosos).
+**Cuándo combina**: estilos `premium` (oscuro, dorado) y `exploratory` (pasteles luminosos).
 
 **Algoritmo**:
 
@@ -104,7 +104,7 @@ function drawOrbit() {
             const y = cy + sin(angle) * radius * cos(tilt);
             const size = map(noise(angle * 2, o), 0, 1, 1, 6);
 
-            // Trilha
+            // Estela
             stroke(orbitColor + "33");
             strokeWeight(0.4);
             noFill();
@@ -124,20 +124,20 @@ function drawOrbit() {
 }
 ```
 
-**Parâmetros derivados do seed**:
-- Número de órbitas: 3 a 8 (slice 0).
-- Inclinação das órbitas (tilt): -π/4 a π/4 (slice 1).
-- Densidade de partículas por órbita (slice 2).
+**Parámetros derivados del seed**:
+- Número de órbitas: de 3 a 8 (slice 0).
+- Inclinación de las órbitas (tilt): de -π/4 a π/4 (slice 1).
+- Densidad de partículas por órbita (slice 2).
 
-**Performance**: trivial, dezenas de elementos.
+**Rendimiento**: trivial, decenas de elementos.
 
 ---
 
 ## 3. crystal-lattice
 
-Forma cristalina simétrica derivada de um polígono base, com subdivisões geométricas limpas. Estilo "logotipo arquitetural".
+Forma cristalina simétrica derivada de un polígono base, con subdivisiones geométricas limpias. Estilo "logotipo arquitectónico".
 
-**Quando combina**: estilos `dense` (saturado) e `sober` (limpo).
+**Cuándo combina**: estilos `dense` (saturado) y `sober` (limpio).
 
 **Algoritmo**:
 
@@ -154,7 +154,7 @@ function setup() {
 function drawCrystal() {
     const cx = width / 2;
     const cy = height / 2;
-    const sides = floor(random(5, 9)); // 5 a 8 lados
+    const sides = floor(random(5, 9)); // de 5 a 8 lados
     const radius = width * 0.35;
     const layers = floor(random(3, 6));
 
@@ -194,22 +194,22 @@ function drawCrystal() {
 }
 ```
 
-**Parâmetros derivados do seed**:
-- Número de lados: 5 a 8 (slice 0).
-- Número de camadas concêntricas: 3 a 6 (slice 1).
-- Rotação de offset entre camadas (slice 2).
+**Parámetros derivados del seed**:
+- Número de lados: de 5 a 8 (slice 0).
+- Número de capas concéntricas: de 3 a 6 (slice 1).
+- Rotación de desfase entre capas (slice 2).
 
-**Exportável como SVG**: este padrão é puramente geométrico, ideal para conversão a SVG real para mini-selos.
+**Exportable como SVG**: este patrón es puramente geométrico, ideal para convertirlo a SVG real en mini-sellos.
 
-**Performance**: trivial.
+**Rendimiento**: trivial.
 
 ---
 
 ## 4. wave-interference
 
-Padrões de interferência tipo moiré: ondas circulares partindo de múltiplos centros que se cruzam, gerando texturas complexas a partir de regras simples.
+Patrones de interferencia tipo moiré: ondas circulares que parten de múltiples centros y se cruzan, generando texturas complejas a partir de reglas simples.
 
-**Quando combina**: estilos `premium` (preto + dourado, alta contraste) e `dense`.
+**Cuándo combina**: estilos `premium` (negro + dorado, alto contraste) y `dense`.
 
 **Algoritmo**:
 
@@ -271,20 +271,20 @@ function hexToRgb(hex) {
 }
 ```
 
-**Parâmetros derivados do seed**:
-- Número de centros: 2 a 4 (slice 0).
-- Frequência das ondas: 0.04 a 0.10 (slice 1).
-- Posição de cada centro (slices 2-N).
+**Parámetros derivados del seed**:
+- Número de centros: de 2 a 4 (slice 0).
+- Frecuencia de las ondas: de 0.04 a 0.10 (slice 1).
+- Posición de cada centro (slices 2-N).
 
-**Performance**: O(width * height * centers). Em 800x800 com 3 centros, ~ 1.9M operações. Tudo bem para `noLoop()`.
+**Rendimiento**: O(width * height * centers). En 800x800 con 3 centros, ~ 1.9M operaciones. Sin problema para `noLoop()`.
 
 ---
 
 ## 5. noise-strata
 
-Estratos horizontais de ruído, formando "paisagem abstrata" com camadas de Perlin noise.
+Estratos horizontales de ruido que forman un "paisaje abstracto" con capas de Perlin noise.
 
-**Quando combina**: estilos `sober` (terracota neutro) e `exploratory` (auroral).
+**Cuándo combina**: estilos `sober` (terracota neutro) y `exploratory` (auroral).
 
 **Algoritmo**:
 
@@ -320,7 +320,7 @@ function drawStrata() {
         endShape(CLOSE);
     }
 
-    // Sol/lua decorativa
+    // Sol/luna decorativa
     fill(palette.accent);
     noStroke();
     const sunX = random(width * 0.2, width * 0.8);
@@ -330,16 +330,16 @@ function drawStrata() {
 }
 ```
 
-**Parâmetros derivados do seed**:
-- Número de camadas: 4 a 8 (slice 0).
-- Altura base do horizonte: 25% a 40% do canvas (slice 1).
-- Posição do sol/lua decorativo (slices 2 e 3).
+**Parámetros derivados del seed**:
+- Número de capas: de 4 a 8 (slice 0).
+- Altura base del horizonte: del 25% al 40% del canvas (slice 1).
+- Posición del sol/luna decorativo (slices 2 y 3).
 
-**Performance**: trivial.
+**Rendimiento**: trivial.
 
 ---
 
-## Seleção de padrão pelo seed
+## Selección del patrón por el seed
 
 ```javascript
 const PATTERNS = ["flow-field", "particle-orbit", "crystal-lattice", "wave-interference", "noise-strata"];
@@ -348,7 +348,7 @@ function pickPattern(seedHex, styleHint) {
     const patternIndex = parseInt(seedHex.slice(0, 2), 16) % PATTERNS.length;
     let chosen = PATTERNS[patternIndex];
 
-    // Ajuste suave por estilo (escolhe entre padrões "compatíveis" se houver desconexão)
+    // Ajuste suave por estilo (elige entre patrones "compatibles" si hay desajuste)
     if (styleHint && !isStyleCompatible(chosen, styleHint)) {
         chosen = pickCompatible(seedHex, styleHint);
     }
@@ -356,10 +356,10 @@ function pickPattern(seedHex, styleHint) {
 }
 ```
 
-A compatibilidade `padrão x estilo` aparece no início desta referência. Quando há incompatibilidade declarada, a função `pickCompatible` reavalia entre os padrões marcados como apropriados para o estilo.
+La compatibilidad `patrón x estilo` aparece al inicio de esta referencia. Cuando hay una incompatibilidad declarada, la función `pickCompatible` vuelve a evaluar entre los patrones marcados como apropiados para el estilo.
 
 ---
 
 ## Override manual
 
-A skill aceita parâmetro `forcePattern` para ignorar a derivação por seed e escolher o padrão manualmente, útil quando o usuário quer um selo específico em estilo diferente do default.
+La skill acepta el parámetro `forcePattern` para ignorar la derivación por seed y elegir el patrón manualmente, útil cuando el usuario quiere un sello específico en un estilo distinto del predeterminado.

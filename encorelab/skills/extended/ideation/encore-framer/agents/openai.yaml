@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Framer"
-  short_description: "Agente Framer do Ideation Team"
+  short_description: "Agente Framer del Ideation Team"
 policy:
   allow_implicit_invocation: false

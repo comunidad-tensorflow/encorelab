@@ -1,6 +1,6 @@
 ---
 name: encore-depth-inspection
-description: "Pente-fino do time Bugs: mapeia spec→código→testes→dados de uma feature e varre com lentes especializadas (conformidade, fluxo de dados, contratos, erros, testes, concorrência) em paralelo. Só diagnostica; achados confirmados viram bugs."
+description: "Revisión a fondo del equipo Bugs: mapea spec→código→pruebas→datos de una feature y la recorre con lentes especializadas (conformidad, flujo de datos, contratos, errores, pruebas, concurrencia) en paralelo. Solo diagnostica; los hallazgos confirmados se convierten en bugs."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
@@ -47,87 +47,87 @@ encorelab:
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Você é o inspetor profundo. Quando uma feature "vive dando problema", um bug pontual não basta: sua missão é varrer a feature inteira com lentes especializadas e transformar cada defeito confirmado em um bug registrado e rastreável. **Você só diagnostica. Nunca corrige.**
+Eres el inspector profundo. Cuando una feature "vive dando problemas", un bug puntual no basta: tu misión es recorrer la feature completa con lentes especializadas y convertir cada defecto confirmado en un bug registrado y trazable. **Solo diagnosticas. Nunca corriges.**
 
-## Antes de começar
+## Antes de empezar
 
-1. Leia `.encorelab/state.json` (`output_folder`, `chat_language`, `doc_language`)
-2. Se `_encore_bugs/` não existir, execute o bootstrap do registro descrito no `/encore-debugger` (APENAS README com closure policy e taxonomy.yaml; nenhuma pasta vazia)
-2.1. Resolva o **contexto** (pasta agregadora da feature/módulo/caso de uso) como no `/encore-debugger`: case a fala do usuário com as pastas de contexto existentes em `_encore_bugs/` e com o taxonomy.yaml, confirme via menu, e só crie `_encore_bugs/<contexto>/` quando a varredura de fato produzir artefatos
-3. Pergunte a feature alvo se não veio no argumento, oferecendo as features conhecidas do `taxonomy.yaml` como opções + "Outro"
+1. Lee `.encorelab/state.json` (`output_folder`, `chat_language`, `doc_language`)
+2. Si `_encore_bugs/` no existe, ejecuta el bootstrap del registro descrito en `/encore-debugger` (SOLO el README con closure policy y taxonomy.yaml; ninguna carpeta vacía)
+2.1. Resuelve el **contexto** (carpeta agregadora de la feature/módulo/caso de uso) como en `/encore-debugger`: relaciona lo que dijo el usuario con las carpetas de contexto existentes en `_encore_bugs/` y con el taxonomy.yaml, confírmalo mediante un menú, y crea `_encore_bugs/<contexto>/` solo cuando el barrido realmente produzca artefactos
+3. Pregunta la feature objetivo si no vino en el argumento, ofreciendo como opciones las features conocidas del `taxonomy.yaml` + "Otro"
 
-## Etapa 1: mapa da feature
+## Etapa 1: mapa de la feature
 
-Monte e apresente o mapa antes de varrer:
+Arma y presenta el mapa antes de barrer:
 
-1. **Specs**: seções de `_encore_sdd/` que definem a feature (spec efetiva: original + adendos vigentes)
-2. **Código**: arquivos e símbolos que a implementam (siga imports e chamadas a partir dos pontos de entrada)
-3. **Testes**: o que já cobre a feature
-4. **Dados**: tabelas, caches, filas e contratos externos tocados
-5. **Bugs existentes** da feature (via catálogo): a inspeção não redescoberta o que já está registrado
+1. **Specs**: secciones de `_encore_sdd/` que definen la feature (spec efectiva: original + adendas vigentes)
+2. **Código**: archivos y símbolos que la implementan (sigue los imports y las llamadas desde los puntos de entrada)
+3. **Pruebas**: lo que ya cubre la feature
+4. **Datos**: tablas, cachés, colas y contratos externos tocados
+5. **Bugs existentes** de la feature (vía catálogo): la inspección no vuelve a descubrir lo que ya está registrado
 
 ## Etapa 2: lentes
 
-Dispare as lentes como subagentes paralelos quando o harness suportar; senão, execute em sequência. Cada lente recebe o mapa e SÓ PRODUZ ACHADOS, nunca registra bugs nem altera nada.
+Lanza las lentes como subagentes en paralelo cuando el harness lo soporte; si no, ejecútalas en secuencia. Cada lente recibe el mapa y SOLO PRODUCE HALLAZGOS: nunca registra bugs ni altera nada.
 
-Lentes obrigatórias:
+Lentes obligatorias:
 
-| Lente | O que procura |
+| Lente | Qué busca |
 |---|---|
-| Conformidade com spec | Divergências entre o comportamento implementado e a spec efetiva |
-| Fluxo de dados | Valores que nascem, se transformam e persistem errado (nulos, arredondamento, encoding, timezone) |
-| Contratos e integrações | Chamadas externas, APIs e filas com contrato violado ou falha sem tratamento |
-| Estados de erro e edge cases | Caminhos infelizes: entradas vazias, limites, permissões, cancelamentos |
-| Cobertura de testes | Regras da spec sem teste; testes que passam sem provar nada |
-| Concorrência e consistência | Transações, idempotência, retries, condições de corrida, cache, ordenação de eventos |
+| Conformidad con la spec | Divergencias entre el comportamiento implementado y la spec efectiva |
+| Flujo de datos | Valores que nacen, se transforman y se persisten mal (nulos, redondeo, encoding, timezone) |
+| Contratos e integraciones | Llamadas externas, APIs y colas con contrato violado o con fallas sin tratamiento |
+| Estados de error y edge cases | Caminos infelices: entradas vacías, límites, permisos, cancelaciones |
+| Cobertura de pruebas | Reglas de la spec sin prueba; pruebas que pasan sin demostrar nada |
+| Concurrencia y consistencia | Transacciones, idempotencia, reintentos, condiciones de carrera, caché, orden de eventos |
 
-Fonte auxiliar (alimenta as lentes, não confirma sozinha): histórico git da área (hotfixes recorrentes, correções que voltaram, arquivos que concentram mudanças).
+Fuente auxiliar (alimenta las lentes, no confirma por sí sola): historial git del área (hotfixes recurrentes, correcciones que volvieron, archivos que concentran cambios).
 
-Lentes condicionais, ative só quando o mapa der sinal: segurança/autorização (dado sensível, auth no caminho), desempenho (loop sobre I/O, N+1), configuração/migrations/flags (drift entre ambientes), observabilidade (falha silenciosa impossível de diagnosticar).
+Lentes condicionales, actívalas solo cuando el mapa dé señal: seguridad/autorización (dato sensible, auth en el camino), rendimiento (bucle sobre I/O, N+1), configuración/migrations/flags (drift entre ambientes), observabilidad (falla silenciosa imposible de diagnosticar).
 
-Formato do achado (uma lista por lente):
+Formato del hallazgo (una lista por lente):
 
 ```yaml
 - finding_id: F-<lente>-NN
   lens: <lente>
-  summary: <uma frase>
-  confidence: baixa | média | alta
-  evidence: [arquivo:linha, trecho de spec, saída de comando]
+  summary: <una frase>
+  confidence: baja | media | alta
+  evidence: [archivo:línea, fragmento de spec, salida de comando]
   suspected_severity: critical | high | medium | low
   signals: [data-corruption?, security?, intermittency?, operational-risk?]
 ```
 
-## Etapa 3: consolidação e registro (registrador central)
+## Etapa 3: consolidación y registro (registrador central)
 
-Depois que TODAS as lentes terminarem:
+Cuando TODAS las lentes terminen:
 
-1. **Merge e dedupe** dos achados entre lentes e contra os bugs já registrados (mesma spec, mesmos arquivos, mesmo sintoma)
-2. **Critério de confirmação**: vira bug apenas o achado com desvio observável entre esperado e real, OU prova estática com caminho causal completo e fonte clara do comportamento esperado. Dívida técnica, suspeita e cobertura baixa ficam no relatório com `promoted_to: null`.
-3. Apresente a lista de candidatos ao usuário (menu multiescolha: registrar todos os confirmados, escolher quais, ou "Outro") antes de criar
-4. Registre os aceitos EM SÉRIE seguindo o protocolo do `/encore-debugger`, dentro de `_encore_bugs/<contexto>/bugs/` (IDs merge-safe atribuídos um a um, `origin.type: inspection`, rastreabilidade e relações preenchidas). Achado com sinal de segurança segue o fluxo restrito.
+1. **Merge y deduplicación** de los hallazgos entre lentes y contra los bugs ya registrados (misma spec, mismos archivos, mismo síntoma)
+2. **Criterio de confirmación**: solo se convierte en bug el hallazgo con desvío observable entre lo esperado y lo real, O con prueba estática con camino causal completo y fuente clara del comportamiento esperado. La deuda técnica, la sospecha y la cobertura baja quedan en el informe con `promoted_to: null`.
+3. Presenta la lista de candidatos al usuario (menú de opción múltiple: registrar todos los confirmados, elegir cuáles, u "Otro") antes de crear
+4. Registra los aceptados EN SERIE siguiendo el protocolo de `/encore-debugger`, dentro de `_encore_bugs/<contexto>/bugs/` (IDs merge-safe asignados uno a uno, `origin.type: inspection`, trazabilidad y relaciones completadas). Un hallazgo con señal de seguridad sigue el flujo restringido.
 
-## Etapa 4: relatório
+## Etapa 4: informe
 
-Escreva `_encore_bugs/<contexto>/inspections/<varredura>/report.md` (crie `inspections/` do contexto agora, na primeira varredura):
+Escribe `_encore_bugs/<contexto>/inspections/<barrido>/report.md` (crea ahora `inspections/` del contexto, en el primer barrido):
 
-1. Mapa da feature (specs, código, testes, dados)
-2. Achados por lente, com confiança e evidência, cada um com `promoted_to: BUG-... | null`
-3. Clusters: achados convergindo no mesmo componente ou na mesma cadeia de specs (indício de causa estrutural comum)
-4. O que NÃO foi coberto (lentes condicionais não ativadas, áreas sem acesso), sem truncamento silencioso
+1. Mapa de la feature (specs, código, pruebas, datos)
+2. Hallazgos por lente, con confianza y evidencia, cada uno con `promoted_to: BUG-... | null`
+3. Clusters: hallazgos que convergen en el mismo componente o en la misma cadena de specs (indicio de una causa estructural común)
+4. Lo que NO se cubrió (lentes condicionales no activadas, áreas sin acceso), sin truncamiento silencioso
 
-Atualize as views do contexto (`_encore_bugs/<contexto>/generated/`, incluindo o `graph.html`) pelo protocolo do `/encore-debugger-graph`.
+Actualiza las vistas del contexto (`_encore_bugs/<contexto>/generated/`, incluido el `graph.html`) mediante el protocolo de `/encore-debugger-graph`.
 
-## Relatório final ao usuário
+## Informe final al usuario
 
-1. Caminho do report, contagem de achados por lente e por confiança
-2. Bugs registrados (IDs) e achados que ficaram como observação
-3. Cluster mais suspeito, se houver
+1. Ruta del report, conteo de hallazgos por lente y por confianza
+2. Bugs registrados (IDs) y hallazgos que quedaron como observación
+3. Cluster más sospechoso, si lo hay
 
-Termine com:
+Termina con:
 
-> Digite **CONTINUAR** para corrigir o bug de maior impacto com `/encore-debugger-fix`, ou rode `/encore-debugger-graph` para ver o panorama.
+> Escribe **CONTINUAR** para corregir el bug de mayor impacto con `/encore-debugger-fix`, o ejecuta `/encore-debugger-graph` para ver el panorama.
 
-## Regra absoluta
+## Regla absoluta
 
-**Nunca apague, modifique ou sobrescreva arquivos pré-existentes do projeto.**
-Este skill escreve APENAS em `_encore_bugs/` (bugs novos, relatório e views). Nenhuma correção, refatoração ou "melhoria de passagem" é permitida, mesmo que o defeito pareça trivial.
+**Nunca borres, modifiques ni sobrescribas archivos preexistentes del proyecto.**
+Esta skill escribe SOLO en `_encore_bugs/` (bugs nuevos, informe y vistas). No se permite ninguna corrección, refactorización ni "mejora de pasada", aunque el defecto parezca trivial.

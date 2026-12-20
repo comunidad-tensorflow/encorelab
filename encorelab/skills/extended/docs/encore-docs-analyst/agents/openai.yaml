@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Docs Analyst"
-  short_description: "Analista do Time EncoreLab Docs"
+  short_description: "Analista del Equipo EncoreLab Docs"
 policy:
   allow_implicit_invocation: false

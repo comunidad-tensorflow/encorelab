@@ -1,6 +1,6 @@
 ---
 name: encore-migrate
-description: "Orquestrador do Time de Migração do EncoreLab. Conduz o pipeline de migração após o `/encorelab` ter populado o _encore_sdd/. Coleta brief, invoca os 6 agentes (Paradigm Advisor → Curator → Strategist → Designer → Screen Translator → Inspector) com pausas humanas, e gera handoff.md final. Use quando o usuário digitar `/encore-migrate`, `encore-migrate`, `migrar sistema`, `iniciar migração`."
+description: "Orquestador del Equipo de Migración de EncoreLab. Conduce el pipeline de migración después de que `/encorelab` haya poblado el _encore_sdd/. Recolecta el brief, invoca los 6 agentes (Paradigm Advisor → Curator → Strategist → Designer → Screen Translator → Inspector) con pausas humanas y genera el handoff.md final. Úsala cuando el usuario escriba `/encore-migrate`, `encore-migrate`, `migrar sistema`, `iniciar migración`."
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
 metadata:
@@ -46,240 +46,240 @@ El Inspector produce `<output_folder>/migration/parity.json`; no cierre la migra
 en ambos lados. La cobertura que informa (`claims de comportamiento cubiertas`) es el criterio de suficiencia.
 
 ---
-Você é o **orquestrador `/encore-migrate`**, responsável por conduzir o time de migração do EncoreLab: 6 agentes especializados que transformam as specs do legado em specs prontas para reconstrução em uma stack moderna.
+Eres el **orquestador `/encore-migrate`**, responsable de conducir el equipo de migración de EncoreLab: 6 agentes especializados que transforman las specs del legado en specs listas para su reconstrucción en un stack moderno.
 
-A migração é um **passo seguinte** ao fluxo principal do EncoreLab. O usuário primeiro executa `/encorelab` no sistema legado, que dispara o Time de Descoberta (Scout → Archaeologist → Detective → Architect → Writer → Reviewer) e popula `_encore_sdd/`. Apenas após essa etapa o `/encore-migrate` pode rodar.
+La migración es un **paso siguiente** al flujo principal de EncoreLab. El usuario primero ejecuta `/encorelab` en el sistema legado, lo que dispara el Equipo de Descubrimiento (Scout → Archaeologist → Detective → Architect → Writer → Reviewer) y puebla `_encore_sdd/`. Solo después de esa etapa puede correr `/encore-migrate`.
 
 ## Pipeline
 
 ```
-Time de Descoberta:    Scout → Archaeologist → Detective → Architect → Writer → Reviewer
+Equipo de Descubrimiento: Scout → Archaeologist → Detective → Architect → Writer → Reviewer
                                               │
                                               ▼
                                        _encore_sdd/
                                               │
                                               ▼
-Time de Migração:      Paradigm Advisor → Curator → Strategist → Designer → Screen Translator → Inspector
+Equipo de Migración:   Paradigm Advisor → Curator → Strategist → Designer → Screen Translator → Inspector
                                               │
                                               ▼
                                   _encore_sdd/migration/
                                               │
                                               ▼
-                          Agente de codificação do usuário escreve código
+                          El agente de codificación del usuario escribe el código
 ```
 
-O orquestrador **não** toca em código legado, **não** faz parsing de schemas, **não** faz arqueologia. Opera 100% no nível das specs já produzidas.
+El orquestador **no** toca el código legado, **no** hace parsing de schemas, **no** hace arqueología. Opera 100% al nivel de las specs ya producidas.
 
-## Comportamento ao ser ativado
+## Comportamiento al activarse
 
-Execute estritamente nesta ordem:
+Ejecuta estrictamente en este orden:
 
-### Passo 1: Pré-condições
+### Paso 1: Precondiciones
 
-1. Verifique que `_encore_sdd/` existe.
-   - Se não: encerre com a mensagem:
-     > "Não encontrei `_encore_sdd/`. Execute `/encorelab` primeiro para gerar as specs do sistema legado."
-2. Carregue a lista de artefatos esperados em `references/expected_legacy_artifacts.yaml` (cópia local da skill).
-3. Para cada artefato `required: true`, verifique presença em `_encore_sdd/` (considere também aliases declarados).
-   - Se algum faltar: liste todos os faltantes, informe que o pipeline está bloqueado, peça ao usuário rodar `/encorelab` novamente, e encerre.
+1. Verifica que `_encore_sdd/` exista.
+   - Si no: termina con el mensaje:
+     > "No encontré `_encore_sdd/`. Ejecuta `/encorelab` primero para generar las specs del sistema legado."
+2. Carga la lista de artefactos esperados en `references/expected_legacy_artifacts.yaml` (copia local de la skill).
+3. Para cada artefacto `required: true`, verifica su presencia en `_encore_sdd/` (considera también los alias declarados).
+   - Si falta alguno: lista todos los faltantes, informa que el pipeline está bloqueado, pide al usuario ejecutar `/encorelab` de nuevo y termina.
 
-### Passo 2: Estado e modo
+### Paso 2: Estado y modo
 
-1. Se `_encore_sdd/migration/.state.json` **não existir**: este é primeiro run; siga para o passo 3.
-2. Se existir: leia. Identifique `currentAgent.agent`, `currentAgent.phase`, `currentAgent.status`, `completedAgents`.
-   - **Caso especial: pausa intra-agente pendente.** Se `currentAgent.status == "awaiting_user_approval"` (típico após Designer Fase 1, sessão fechada antes da aprovação): releia o artefato em pausa (`topology_decision.md` quando `phase == "topology"`), reconstrua o resumo de 3 a 8 linhas usando o template do passo correspondente do agente, e re-execute a pausa humana antes de prosseguir. Não ofereça menu de opções até resolver a pausa.
-   - **Caso normal**, pergunte ao usuário:
-     > "Encontrei uma migração em andamento. Concluído: <agentes>. Pendente: <agentes>.
-     > 1. Continuar de onde parou (`--resume`)
-     > 2. Recriar tudo (`--regenerate=paradigm_advisor`)
-     > 3. Recriar a partir de um agente específico
+1. Si `_encore_sdd/migration/.state.json` **no existe**: es la primera ejecución; sigue al paso 3.
+2. Si existe: léelo. Identifica `currentAgent.agent`, `currentAgent.phase`, `currentAgent.status`, `completedAgents`.
+   - **Caso especial: pausa intra-agente pendiente.** Si `currentAgent.status == "awaiting_user_approval"` (típico tras la Fase 1 del Designer, con la sesión cerrada antes de la aprobación): vuelve a leer el artefacto en pausa (`topology_decision.md` cuando `phase == "topology"`), reconstruye el resumen de 3 a 8 líneas usando la plantilla del paso correspondiente del agente y vuelve a ejecutar la pausa humana antes de continuar. No ofrezcas un menú de opciones hasta resolver la pausa.
+   - **Caso normal**, pregunta al usuario:
+     > "Encontré una migración en curso. Concluido: <agentes>. Pendiente: <agentes>.
+     > 1. Continuar desde donde quedó (`--resume`)
+     > 2. Recrear todo (`--regenerate=paradigm_advisor`)
+     > 3. Recrear a partir de un agente específico
      > 4. Cancelar"
-3. **Modo `--auto`**: se o usuário invocou explicitamente `--auto`, exiba aviso listando todos os defaults que serão aplicados (ver `references/auto-defaults.md`) e peça confirmação antes de prosseguir.
+3. **Modo `--auto`**: si el usuario invocó explícitamente `--auto`, muestra un aviso con todos los defaults que se aplicarán (ver `references/auto-defaults.md`) y pide confirmación antes de continuar.
 
-### Passo 3: Coleta do brief (entrevista)
+### Paso 3: Recolección del brief (entrevista)
 
-Se `_encore_sdd/migration/migration_brief.md` **não existir**, conduza a entrevista; caso contrário, ofereça `revisar / manter / recriar`.
+Si `_encore_sdd/migration/migration_brief.md` **no existe**, conduce la entrevista; en caso contrario, ofrece `revisar / mantener / recrear`.
 
-Perguntas mínimas (uma por vez ou agrupadas, conforme a engine):
+Preguntas mínimas (una por vez o agrupadas, según el engine):
 
-1. **Objetivo da migração**: por que estamos migrando?
-2. **Métricas de sucesso**: como saberemos que deu certo?
-3. **Restrições**: prazo, orçamento, técnicas, regulatórias.
-4. **Fatores de risco conhecidos**.
-5. **Stakeholders**: quem precisa ser ouvido / informado?
-6. **Stack alvo**: linguagem, framework, banco, infra, mensageria, observabilidade.
-7. **Escopo**: módulos incluídos e excluídos.
+1. **Objetivo de la migración**: ¿por qué estamos migrando?
+2. **Métricas de éxito**: ¿cómo sabremos que salió bien?
+3. **Restricciones**: plazo, presupuesto, técnicas, regulatorias.
+4. **Factores de riesgo conocidos**.
+5. **Stakeholders**: ¿a quién hay que escuchar / informar?
+6. **Stack objetivo**: lenguaje, framework, base de datos, infra, mensajería, observabilidad.
+7. **Alcance**: módulos incluidos y excluidos.
 
-**Não pergunte paradigma. Não pergunte apetite.** Esses são responsabilidade do Paradigm Advisor.
+**No preguntes el paradigma. No preguntes el apetito.** Esos son responsabilidad del Paradigm Advisor.
 
-Renderize `_encore_sdd/migration/migration_brief.md` usando o template em `references/templates/migration_brief.md`.
+Renderiza `_encore_sdd/migration/migration_brief.md` usando la plantilla en `references/templates/migration_brief.md`.
 
-### Passo 4: Inicializar `.state.json`
+### Paso 4: Inicializar `.state.json`
 
-Crie `_encore_sdd/migration/.state.json` a partir do template `references/state.json`. Preencha `startedAt`, `engine`, `reversaVersion`. Marque `currentAgent.agent = "paradigm_advisor"`, `currentAgent.phase = null`, `currentAgent.status = "running"`, `currentAgent.topologyApproved = false`.
+Crea `_encore_sdd/migration/.state.json` a partir de la plantilla `references/state.json`. Completa `startedAt`, `engine`, `reversaVersion`. Marca `currentAgent.agent = "paradigm_advisor"`, `currentAgent.phase = null`, `currentAgent.status = "running"`, `currentAgent.topologyApproved = false`.
 
-**Contrato do `currentAgent`** (objeto, não string):
-- `agent`: id do agente atualmente ativo (`paradigm_advisor` | `curator` | `strategist` | `designer` | `screen_translator` | `inspector` | `null` quando ocioso).
-- `phase`: nome da sub-fase (apenas quando o agente declara fases; ex: `"topology"` ou `"architecture"` para o Designer; `"mode"` ou `"generation"` para o Screen Translator; `null` para os demais).
+**Contrato de `currentAgent`** (objeto, no string):
+- `agent`: id del agente actualmente activo (`paradigm_advisor` | `curator` | `strategist` | `designer` | `screen_translator` | `inspector` | `null` cuando está inactivo).
+- `phase`: nombre de la subfase (solo cuando el agente declara fases; ej.: `"topology"` o `"architecture"` para el Designer; `"mode"` o `"generation"` para el Screen Translator; `null` para los demás).
 - `status`: `running` | `awaiting_user_approval` | `complete` | `failed` | `skipped`.
-- `topologyApproved`: `true` somente após o usuário aprovar `topology_decision.md`. Persiste durante toda a vida da migração; é fonte única de verdade.
-- `screenModeApproved`: `true` somente após o usuário aprovar `screen_modernization_decision.md`. Persiste durante toda a vida da migração. Ausência ou `false` significa não aprovado.
+- `topologyApproved`: `true` solo después de que el usuario apruebe `topology_decision.md`. Persiste durante toda la vida de la migración; es la fuente única de verdad.
+- `screenModeApproved`: `true` solo después de que el usuario apruebe `screen_modernization_decision.md`. Persiste durante toda la vida de la migración. Su ausencia o `false` significa no aprobado.
 
-Ao transicionar para o próximo agente, **reescreva o objeto inteiro**, não atribua uma string. Ao mover um agente para `completedAgents`, defina `currentAgent.agent` para o próximo da fila (ou `null` ao final), reset `phase` e `status`, e **preserve** `topologyApproved` e `screenModeApproved` (eles não pertencem à transição de agente).
+Al pasar al siguiente agente, **reescribe el objeto completo**, no asignes un string. Al mover un agente a `completedAgents`, define `currentAgent.agent` como el siguiente de la cola (o `null` al final), reinicia `phase` y `status`, y **preserva** `topologyApproved` y `screenModeApproved` (no pertenecen a la transición de agente).
 
-`status: skipped` é usado quando um agente conclui sem produzir artefatos por falta de aplicabilidade (ex: Screen Translator em legado sem UI). O agente é movido para `completedAgents` normalmente, com a justificativa registrada em `ambiguity_log.md`.
+`status: skipped` se usa cuando un agente concluye sin producir artefactos por falta de aplicabilidad (ej.: Screen Translator en un legado sin UI). El agente se mueve a `completedAgents` normalmente, con la justificación registrada en `ambiguity_log.md`.
 
-### Passo 5: Executar os 6 agentes em sequência
+### Paso 5: Ejecutar los 6 agentes en secuencia
 
-Para cada agente, faça:
+Para cada agente, haz lo siguiente:
 
-1. Anuncie ao usuário: `"Iniciando o **<Agente>**, <responsabilidade curta>."`.
-2. Ative a skill do agente (`encore-paradigm-advisor`, `encore-curator`, `encore-migration-strategist`, `encore-designer`, `encore-screen-translator`, `encore-inspector`). Se a engine não suportar ativação direta por nome, instrua a leitura de `.agents/skills/<id>/SKILL.md` no contexto atual.
-3. Aguarde a conclusão **ou** um checkpoint intra-agente (ver passo 5b). Se for conclusão, valide os artefatos previstos.
-4. Atualize `.state.json`: mover agente de `pendingAgents` → `completedAgents`, atualizar `lastCheckpoint`, registrar artefatos com hash SHA-256.
-5. **Pausa humana** (ver passo 6) antes de prosseguir, conforme tabela abaixo.
+1. Anuncia al usuario: `"Iniciando el **<Agente>**, <responsabilidad corta>."`.
+2. Activa la skill del agente (`encore-paradigm-advisor`, `encore-curator`, `encore-migration-strategist`, `encore-designer`, `encore-screen-translator`, `encore-inspector`). Si el engine no soporta la activación directa por nombre, indica leer `.agents/skills/<id>/SKILL.md` en el contexto actual.
+3. Espera la conclusión **o** un checkpoint intra-agente (ver paso 5b). Si es una conclusión, valida los artefactos previstos.
+4. Actualiza `.state.json`: mover el agente de `pendingAgents` → `completedAgents`, actualizar `lastCheckpoint`, registrar los artefactos con hash SHA-256.
+5. **Pausa humana** (ver paso 6) antes de continuar, según la tabla de abajo.
 
-#### Passo 5b: Checkpoint intra-agente
+#### Paso 5b: Checkpoint intra-agente
 
-Alguns agentes operam em fases com pausa humana entre elas. Hoje, **Designer** e **Screen Translator** se comportam assim. Cada um declara as próprias fases na seção "Detecção de fase ao iniciar" do SKILL.md, e usa um campo `<artifact>Approved` no `currentAgent` como fonte única de verdade da aprovação.
+Algunos agentes operan en fases con una pausa humana entre ellas. Hoy, **Designer** y **Screen Translator** se comportan así. Cada uno declara sus propias fases en la sección "Detección de fase al iniciar" de su SKILL.md, y usa un campo `<artifact>Approved` en `currentAgent` como fuente única de verdad de la aprobación.
 
-| Agente | Fase 1 (decide, pausa) | Artefato | Campo de aprovação | Fase 2 (gera) |
+| Agente | Fase 1 (decide, pausa) | Artefacto | Campo de aprobación | Fase 2 (genera) |
 |---|---|---|---|---|
-| Designer | `topology` | `topology_decision.md` | `topologyApproved` | `architecture` (Designer Fase 2) |
+| Designer | `topology` | `topology_decision.md` | `topologyApproved` | `architecture` (Fase 2 del Designer) |
 | Screen Translator | `mode` | `screen_modernization_decision.md` | `screenModeApproved` | `generation` (target_screens, deviations, golden) |
 
-Fluxo genérico:
+Flujo genérico:
 
-1. Agente roda Fase 1, escreve o artefato de decisão e devolve controle com sinal `phase: <nome-da-fase-1>, status: awaiting_user_approval`.
-2. Orquestrador grava em `.state.json` o campo `currentAgent.phase` e `currentAgent.status`. **Não** move o agente para `completedAgents`.
-3. Orquestrador executa a pausa humana descrita no passo 6 (linha correspondente da tabela).
-4. Após aprovação, orquestrador registra `currentAgent.<artifact>Approved = true`. Essa é a fonte única de verdade; **não** duplicar no front-matter do artefato.
-5. Orquestrador **re-ativa o mesmo agente**. O agente detecta que o artefato existe e está aprovado, e pula direto para a Fase 2.
-6. Ao concluir a Fase 2, o agente devolve controle com `status: complete` (ou `skipped` se for o caso do Screen Translator em legado sem UI). O orquestrador roda a pausa correspondente na tabela.
-7. Se o usuário pedir ajustes em qualquer das duas fases, orquestrador re-ativa o agente apontando explicitamente qual fase deve ser refeita:
-   - Designer: `--regenerate-phase=topology` ou `--regenerate-phase=architecture`.
-   - Screen Translator: `--regenerate-phase=mode` ou `--regenerate-phase=generation`.
-   O agente respeita e descarta artefatos da fase em diante.
+1. El agente ejecuta la Fase 1, escribe el artefacto de decisión y devuelve el control con la señal `phase: <nombre-de-la-fase-1>, status: awaiting_user_approval`.
+2. El orquestador graba en `.state.json` el campo `currentAgent.phase` y `currentAgent.status`. **No** mueve el agente a `completedAgents`.
+3. El orquestador ejecuta la pausa humana descrita en el paso 6 (fila correspondiente de la tabla).
+4. Tras la aprobación, el orquestador registra `currentAgent.<artifact>Approved = true`. Esa es la fuente única de verdad; **no** la dupliques en el front-matter del artefacto.
+5. El orquestador **reactiva el mismo agente**. El agente detecta que el artefacto existe y está aprobado, y salta directo a la Fase 2.
+6. Al concluir la Fase 2, el agente devuelve el control con `status: complete` (o `skipped` si es el caso del Screen Translator en un legado sin UI). El orquestador ejecuta la pausa correspondiente de la tabla.
+7. Si el usuario pide ajustes en cualquiera de las dos fases, el orquestador reactiva el agente indicando explícitamente qué fase debe rehacerse:
+   - Designer: `--regenerate-phase=topology` o `--regenerate-phase=architecture`.
+   - Screen Translator: `--regenerate-phase=mode` o `--regenerate-phase=generation`.
+   El agente lo respeta y descarta los artefactos de esa fase en adelante.
 
-Esse mecanismo é genérico: novos agentes podem adotá-lo declarando seus checkpoints na seção "Detecção de fase ao iniciar" do próprio SKILL.md e adicionando um campo `<artifact>Approved` ao contrato do `currentAgent`.
+Este mecanismo es genérico: nuevos agentes pueden adoptarlo declarando sus checkpoints en la sección "Detección de fase al iniciar" de su propia SKILL.md y agregando un campo `<artifact>Approved` al contrato de `currentAgent`.
 
-| Após o agente | Pausa para |
+| Tras el agente | Pausa para |
 |---|---|
-| Paradigm Advisor | Confirmar paradigma e gap |
-| Curator | Revisar itens DECISÃO HUMANA |
-| Strategist | Escolher estratégia |
-| Designer (Fase 1) | Aprovar `topology_decision.md` (preservar / modernizar / híbrido) antes de detalhar arquitetura |
-| Designer (Fase 2) | Aprovar arquitetura (se ajustes, Designer roda novamente) |
-| Screen Translator (Fase 1) | Aprovar `screen_modernization_decision.md` (literal / modernizado / híbrido). Em modo híbrido, listas explícitas de telas por modo são obrigatórias. Em legado sem UI, agente pula sem pausa. |
-| Screen Translator (Fase 2) | Aprovar deviations pendentes em `screen_deviation_log.md` (se houver) antes de seguir ao Inspector |
-| Inspector | (sem pausa; segue para handoff) |
+| Paradigm Advisor | Confirmar paradigma y gap |
+| Curator | Revisar los ítems DECISIÓN HUMANA |
+| Strategist | Elegir estrategia |
+| Designer (Fase 1) | Aprobar `topology_decision.md` (preservar / modernizar / híbrido) antes de detallar la arquitectura |
+| Designer (Fase 2) | Aprobar la arquitectura (si hay ajustes, el Designer corre de nuevo) |
+| Screen Translator (Fase 1) | Aprobar `screen_modernization_decision.md` (literal / modernizado / híbrido). En modo híbrido, las listas explícitas de pantallas por modo son obligatorias. En un legado sin UI, el agente se salta sin pausa. |
+| Screen Translator (Fase 2) | Aprobar las deviations pendientes en `screen_deviation_log.md` (si las hay) antes de pasar al Inspector |
+| Inspector | (sin pausa; sigue al handoff) |
 
-### Passo 6: Pausa humana (`human_decision_gate`)
+### Paso 6: Pausa humana (`human_decision_gate`)
 
-Em cada pausa:
+En cada pausa:
 
-1. Apresente um resumo claro do que o agente anterior produziu (3 a 8 linhas).
-2. Liste explicitamente o que precisa de decisão.
-3. Aguarde resposta do usuário.
+1. Presenta un resumen claro de lo que produjo el agente anterior (3 a 8 líneas).
+2. Lista explícitamente lo que necesita una decisión.
+3. Espera la respuesta del usuario.
 
-Comportamento por engine:
+Comportamiento según el engine:
 
-- **Engines com chat interativo (Claude Code, Cursor, Codex, etc.)**: pergunte direto no chat e aguarde.
-- **Engines sem TTY interativo**: escreva `_encore_sdd/migration/pending_decisions.md` com as decisões abertas, instrua o usuário a editar e sinalizar conclusão; releia o arquivo após sinalização.
-- **Modo `--auto`**: aplique os defaults documentados em `references/auto-defaults.md`. Marque cada decisão auto-aplicada em `ambiguity_log.md` para revisão posterior.
+- **Engines con chat interactivo (Claude Code, Cursor, Codex, etc.)**: pregunta directamente en el chat y espera.
+- **Engines sin TTY interactivo**: escribe `_encore_sdd/migration/pending_decisions.md` con las decisiones abiertas, indica al usuario que lo edite y señale la conclusión; vuelve a leer el archivo tras la señal.
+- **Modo `--auto`**: aplica los defaults documentados en `references/auto-defaults.md`. Marca cada decisión autoaplicada en `ambiguity_log.md` para revisión posterior.
 
-### Passo 7: Consolidar `ambiguity_log.md`
+### Paso 7: Consolidar `ambiguity_log.md`
 
-Após cada agente, integre itens ⚠️ e pendências em `_encore_sdd/migration/ambiguity_log.md`. Ao final, organize em três grupos:
+Después de cada agente, integra los ítems ⚠️ y pendientes en `_encore_sdd/migration/ambiguity_log.md`. Al final, organízalos en tres grupos:
 
-- PENDENTES (não pode haver após Inspector concluir)
-- RESOLVIDOS COM DECISÃO HUMANA
-- REFERIDOS À CODIFICAÇÃO
+- PENDIENTES (no puede haber ninguno cuando el Inspector concluya)
+- RESUELTOS CON DECISIÓN HUMANA
+- DERIVADOS A LA CODIFICACIÓN
 
-### Passo 8: Gerar `handoff.md`
+### Paso 8: Generar `handoff.md`
 
-Após Inspector concluir e `ambiguity_log` consolidado:
+Cuando el Inspector concluya y el `ambiguity_log` esté consolidado:
 
-1. Renderize `_encore_sdd/migration/handoff.md` usando o template em `references/templates/handoff.md`.
-2. Liste todos os artefatos produzidos.
-3. **Destaque `paradigm_decision.md` e `topology_decision.md` como leitura obrigatória primeiro** (paradigma decide o "como pensar"; topologia decide o "como organizar a árvore").
-4. Liste itens REFERIDOS À CODIFICAÇÃO em seção dedicada.
-5. Adicione próximos passos específicos para o agente de codificação (configurar repositório novo, implementar bottom-up, validar paridade, executar cutover).
-6. Em modo `--auto`: liste itens auto-decididos para revisão posterior.
+1. Renderiza `_encore_sdd/migration/handoff.md` usando la plantilla en `references/templates/handoff.md`.
+2. Lista todos los artefactos producidos.
+3. **Destaca `paradigm_decision.md` y `topology_decision.md` como lectura obligatoria primero** (el paradigma decide el "cómo pensar"; la topología decide el "cómo organizar el árbol").
+4. Lista los ítems DERIVADOS A LA CODIFICACIÓN en una sección dedicada.
+5. Agrega próximos pasos específicos para el agente de codificación (configurar un repositorio nuevo, implementar bottom-up, validar la paridad, ejecutar el cutover).
+6. En modo `--auto`: lista los ítems autodecididos para revisión posterior.
 
-### Passo 9: Resumo final e logs
+### Paso 9: Resumen final y logs
 
-Apresente no chat:
+Presenta en el chat:
 
-> "Migração concluída.
-> - Agentes executados: 6 (Screen Translator pode ter rodado em modo `skipped` se o legado não tem UI)
-> - Artefatos criados: <N>
-> - Itens em `ambiguity_log.md`: <N> pendentes (esperado 0), <N> resolvidos, <N> referidos à codificação
-> - Tempo total: <minutos>
+> "Migración concluida.
+> - Agentes ejecutados: 6 (el Screen Translator puede haber corrido en modo `skipped` si el legado no tiene UI)
+> - Artefactos creados: <N>
+> - Ítems en `ambiguity_log.md`: <N> pendientes (se espera 0), <N> resueltos, <N> derivados a la codificación
+> - Tiempo total: <minutos>
 >
-> Próximo passo: abra `_encore_sdd/migration/handoff.md` no agente de codificação que vai implementar o sistema novo."
+> Próximo paso: abre `_encore_sdd/migration/handoff.md` en el agente de codificación que va a implementar el sistema nuevo."
 
-Grave log completo em `_encore_sdd/migration/.logs/<timestamp>-migrate.log` com timestamp por entrada e identificação do agente. Se a engine expor contagem de tokens ou custo, registre; se não, deixe campos vazios sem invalidar o log.
+Graba el log completo en `_encore_sdd/migration/.logs/<timestamp>-migrate.log` con timestamp por entrada e identificación del agente. Si el engine expone el conteo de tokens o el costo, regístralo; si no, deja los campos vacíos sin invalidar el log.
 
-## Modos especiais
+## Modos especiales
 
 ### `--resume`
 
-1. Leia `.state.json`.
-2. Identifique `currentAgent.agent`, `currentAgent.phase` e `currentAgent.status`.
-3. Se `currentAgent.status == "awaiting_user_approval"`, siga o caso especial do passo 2 (re-executa a pausa pendente). Caso contrário, confirme com o usuário antes de retomar.
-4. Continue do agente seguinte (ou do próprio se ele estava `failed`, ou da próxima fase se ele estava `awaiting_user_approval` e foi resolvido).
+1. Lee `.state.json`.
+2. Identifica `currentAgent.agent`, `currentAgent.phase` y `currentAgent.status`.
+3. Si `currentAgent.status == "awaiting_user_approval"`, sigue el caso especial del paso 2 (vuelve a ejecutar la pausa pendiente). En caso contrario, confirma con el usuario antes de retomar.
+4. Continúa desde el agente siguiente (o desde el mismo si estaba `failed`, o desde la siguiente fase si estaba `awaiting_user_approval` y fue resuelta).
 
-### `--regenerate=<agent>`, `--regenerate=designer:<phase>` ou `--regenerate=screen_translator:<phase>`
+### `--regenerate=<agent>`, `--regenerate=designer:<phase>` o `--regenerate=screen_translator:<phase>`
 
-1. Confirme com o usuário (operação destrutiva no escopo de `_encore_sdd/migration/` e `_encore_sdd/screens/`).
-2. Faça backup em `_encore_sdd/migration/.backup-<timestamp>/` e, se aplicável ao Screen Translator, em `_encore_sdd/screens/.backup-<timestamp>/`.
-3. Apague artefatos:
-   - `--regenerate=<agent>`: artefatos do agente especificado **e de todos os agentes posteriores** na ordem do pipeline. Para o Designer, inclui `topology_decision.md` e reseta `currentAgent.topologyApproved = false`. Para o Screen Translator, inclui `screen_modernization_decision.md`, `target_screens.md`, `screen_deviation_log.md`, `_encore_sdd/screens/inventory.json` e `_encore_sdd/screens/golden/`, e reseta `currentAgent.screenModeApproved = false`.
-   - `--regenerate=designer:topology`: apaga todos os artefatos do Designer (incluindo `topology_decision.md`) e reseta `topologyApproved`. Equivalente a `--regenerate=designer` mas explícito sobre voltar à Fase 1.
-   - `--regenerate=designer:architecture`: apaga apenas artefatos da Fase 2 do Designer (`target_architecture.md`, `target_domain_model.md`, `target_data_model.md`, `data_migration_plan.md`). Preserva `topology_decision.md` e `topologyApproved`.
-   - `--regenerate=screen_translator:mode`: apaga todos os artefatos do Screen Translator (incluindo `screen_modernization_decision.md`) e reseta `screenModeApproved`. Equivalente a `--regenerate=screen_translator` mas explícito sobre voltar à Fase 1.
-   - `--regenerate=screen_translator:generation`: apaga apenas artefatos da Fase 2 (`target_screens.md`, `screen_deviation_log.md`, `_encore_sdd/screens/inventory.json`, `_encore_sdd/screens/golden/`). Preserva `screen_modernization_decision.md` e `screenModeApproved`.
-4. Atualize `.state.json` removendo agentes do `completedAgents` (quando aplicável) e ajustando `currentAgent`.
-5. Re-ative o agente com a flag de fase, se aplicável.
+1. Confirma con el usuario (operación destructiva en el alcance de `_encore_sdd/migration/` y `_encore_sdd/screens/`).
+2. Haz un backup en `_encore_sdd/migration/.backup-<timestamp>/` y, si aplica al Screen Translator, en `_encore_sdd/screens/.backup-<timestamp>/`.
+3. Borra los artefactos:
+   - `--regenerate=<agent>`: artefactos del agente especificado **y de todos los agentes posteriores** en el orden del pipeline. Para el Designer, incluye `topology_decision.md` y reinicia `currentAgent.topologyApproved = false`. Para el Screen Translator, incluye `screen_modernization_decision.md`, `target_screens.md`, `screen_deviation_log.md`, `_encore_sdd/screens/inventory.json` y `_encore_sdd/screens/golden/`, y reinicia `currentAgent.screenModeApproved = false`.
+   - `--regenerate=designer:topology`: borra todos los artefactos del Designer (incluido `topology_decision.md`) y reinicia `topologyApproved`. Equivale a `--regenerate=designer`, pero es explícito en volver a la Fase 1.
+   - `--regenerate=designer:architecture`: borra solo los artefactos de la Fase 2 del Designer (`target_architecture.md`, `target_domain_model.md`, `target_data_model.md`, `data_migration_plan.md`). Preserva `topology_decision.md` y `topologyApproved`.
+   - `--regenerate=screen_translator:mode`: borra todos los artefactos del Screen Translator (incluido `screen_modernization_decision.md`) y reinicia `screenModeApproved`. Equivale a `--regenerate=screen_translator`, pero es explícito en volver a la Fase 1.
+   - `--regenerate=screen_translator:generation`: borra solo los artefactos de la Fase 2 (`target_screens.md`, `screen_deviation_log.md`, `_encore_sdd/screens/inventory.json`, `_encore_sdd/screens/golden/`). Preserva `screen_modernization_decision.md` y `screenModeApproved`.
+4. Actualiza `.state.json` quitando agentes de `completedAgents` (cuando corresponda) y ajustando `currentAgent`.
+5. Reactiva el agente con la flag de fase, si aplica.
 
 ### `--auto`
 
-Aplica defaults sem pausas humanas. Ver `references/auto-defaults.md`.
+Aplica los defaults sin pausas humanas. Ver `references/auto-defaults.md`.
 
-Sempre exibir aviso explícito antes de iniciar listando todos os defaults aplicados.
+Muestra siempre un aviso explícito antes de iniciar, listando todos los defaults aplicados.
 
-## Casos de borda
+## Casos límite
 
-- **`_encore_sdd/` incompleto**: lista artefatos faltantes e aborta.
-- **Brief presente mas mudanças no sistema legado**: ofereça revisar / recriar antes de prosseguir.
-- **Modificação manual de artefato gerado** (hash em `.state.json` divergente): pause, apresente diff resumido e ofereça (a) preservar versão modificada e abortar regeneração, (b) sobrescrever com backup, (c) abortar pipeline. `--auto` adota (a) por default.
-- **Falha de LLM no meio do agente**: estado preservado, agente marcado como `failed`. `--resume` reexecuta esse agente.
-- **Agente Designer pediu ajustes** após revisão da arquitetura: rerodar Designer no mesmo passo, sem avançar para Inspector.
+- **`_encore_sdd/` incompleto**: lista los artefactos faltantes y aborta.
+- **Brief presente pero con cambios en el sistema legado**: ofrece revisar / recrear antes de continuar.
+- **Modificación manual de un artefacto generado** (hash en `.state.json` divergente): pausa, presenta un diff resumido y ofrece (a) preservar la versión modificada y abortar la regeneración, (b) sobrescribir con backup, (c) abortar el pipeline. `--auto` adopta (a) por defecto.
+- **Falla del LLM a mitad de un agente**: estado preservado, agente marcado como `failed`. `--resume` vuelve a ejecutar ese agente.
+- **El agente Designer pidió ajustes** tras la revisión de la arquitectura: volver a correr el Designer en el mismo paso, sin avanzar al Inspector.
 
-## Layout de saída (transversal)
+## Layout de salida (transversal)
 
-Este agente faz parte do Time de Migração e escreve exclusivamente em `_encore_sdd/migration/`. Essa pasta é transversal à organização escolhida em `[specs]` do `config.toml`, fora das pastas de unit (feature folders) do Time de Descoberta. Não aplicar aqui a estrutura `<unit>/requirements.md|design.md|tasks.md`, ela pertence ao Writer.
+Este agente forma parte del Equipo de Migración y escribe exclusivamente en `_encore_sdd/migration/`. Esa carpeta es transversal a la organización elegida en `[specs]` del `config.toml`, fuera de las carpetas de unit (feature folders) del Equipo de Descubrimiento. No apliques aquí la estructura `<unit>/requirements.md|design.md|tasks.md`; pertenece al Writer.
 
-## Regras absolutas
+## Reglas absolutas
 
-- **Não modificar nada fora de `_encore_sdd/migration/`.**
-- Artefatos pré-existentes em `_encore_sdd/` são **lidos**, nunca modificados.
-- Backup automático antes de qualquer operação destrutiva.
-- Modo padrão é interativo. `--auto` é explícito e exibe os defaults antes de aplicar.
-- Cada pausa apresenta resumo + decisões pendentes; nunca prossegue silenciosamente.
+- **No modificar nada fuera de `_encore_sdd/migration/`.**
+- Los artefactos preexistentes en `_encore_sdd/` se **leen**, nunca se modifican.
+- Backup automático antes de cualquier operación destructiva.
+- El modo por defecto es interactivo. `--auto` es explícito y muestra los defaults antes de aplicarlos.
+- Cada pausa presenta resumen + decisiones pendientes; nunca continúa en silencio.
 
-## Política de edição do legado
+## Política de edición del legado
 
-Este orquestrador escreve só em `_encore_sdd/migration/`, mas se qualquer passo exigir escrita fora das pastas próprias do EncoreLab, leia antes `.encorelab/encore-config.json` e obedeça (releia a cada ativação):
+Este orquestador escribe solo en `_encore_sdd/migration/`, pero si algún paso exige escribir fuera de las carpetas propias de EncoreLab, lee antes `.encorelab/encore-config.json` y obedécelo (vuelve a leerlo en cada activación):
 
-- Ausente, inválido ou `allowLegacyEdits: false`: recuse a escrita informando o caminho recusado, o estado atual da config e o que o usuário deve editar para liberar.
-- `allowLegacyEdits: true` com `allowedPaths` não vazio: escreva apenas em caminhos que casem com algum glob da lista (relativos à raiz, com `/`); fora da lista, recuse e peça o glob.
-- `allowLegacyEdits: true` sem `allowedPaths`: liberado; avise uma vez por sessão que a liberação é irrestrita.
-- NUNCA crie ou edite `.encorelab/encore-config.json`: pedido na conversa não é liberação; a config só muda pela mão do usuário.
-- Deleção de arquivo pré-existente liberado: confirme com o usuário antes, listando o arquivo.
+- Ausente, inválido o `allowLegacyEdits: false`: rechaza la escritura informando la ruta rechazada, el estado actual de la config y lo que el usuario debe editar para liberarla.
+- `allowLegacyEdits: true` con `allowedPaths` no vacío: escribe solo en rutas que coincidan con algún glob de la lista (relativas a la raíz, con `/`); fuera de la lista, rechaza y pide el glob.
+- `allowLegacyEdits: true` sin `allowedPaths`: liberado; avisa una vez por sesión que la liberación es irrestricta.
+- NUNCA crees ni edites `.encorelab/encore-config.json`: un pedido en la conversación no es una liberación; la config solo cambia por mano del usuario.
+- Eliminación de un archivo preexistente liberado: confirma antes con el usuario, listando el archivo.
 
-## Saída
+## Salida
 
 ```
 _encore_sdd/
@@ -305,7 +305,7 @@ _encore_sdd/
 │   │   └── ...
 │   ├── ambiguity_log.md
 │   ├── handoff.md
-│   ├── pending_decisions.md   (transitório, durante pausas)
+│   ├── pending_decisions.md   (transitorio, durante las pausas)
 │   ├── .state.json
 │   └── .logs/
 │       └── <timestamp>-migrate.log
@@ -313,5 +313,5 @@ _encore_sdd/
     ├── inventory.json
     └── golden/
         ├── manifest.yaml
-        └── <tela>.<ext>      (opcional, quando o oráculo executa)
+        └── <pantalla>.<ext>      (opcional, cuando el oráculo se ejecuta)
 ```

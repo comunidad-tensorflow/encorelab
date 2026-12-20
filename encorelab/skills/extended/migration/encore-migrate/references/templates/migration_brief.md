@@ -5,48 +5,48 @@ reversa:
   version: "x.y.z"
 kind: migration_brief
 producedBy: orchestrator
-hash: "sha256:<hash do corpo abaixo do front-matter>"
+hash: "sha256:<hash del cuerpo bajo el front-matter>"
 ---
 
 # Migration Brief
 
-> Documento de critério de migração coletado em entrevista no início do `/encore-migrate`.
-> Consumido pelos seis agentes do Time de Migração. Não pergunta paradigma (responsabilidade do Paradigm Advisor) nem apetite (derivado em `paradigm_decision.md`).
+> Documento de criterios de migración recogidos en entrevista al inicio de `/encore-migrate`.
+> Lo consumen los seis agentes del Equipo de Migración. No pregunta el paradigma (responsabilidad del Paradigm Advisor) ni el apetito (derivado en `paradigm_decision.md`).
 
-## Objetivo da migração
-<Por que esta migração existe? O que muda no negócio se ela acontecer ou não.>
+## Objetivo de la migración
+<¿Por qué existe esta migración? Qué cambia en el negocio si ocurre o no.>
 
-## Métricas de sucesso
-- <métrica 1, com alvo numérico ou qualitativo claro>
+## Métricas de éxito
+- <métrica 1, con objetivo numérico o cualitativo claro>
 - <métrica 2>
 - <métrica 3>
 
-## Restrições
-- **Prazo**: <data ou janela>
-- **Orçamento**: <faixa, time, contratação envolvida>
-- **Técnicas**: <APIs externas que não podem mudar, contratos, regras regulatórias>
-- **Operacionais**: <janelas de manutenção, SLAs durante a migração>
+## Restricciones
+- **Plazo**: <fecha o ventana>
+- **Presupuesto**: <rango, equipo, contratación involucrada>
+- **Técnicas**: <APIs externas que no pueden cambiar, contratos, reglas regulatorias>
+- **Operativas**: <ventanas de mantenimiento, SLAs durante la migración>
 
-## Fatores de risco conhecidos
-- <risco 1: descrição curta>
-- <risco 2>
+## Factores de riesgo conocidos
+- <riesgo 1: descripción corta>
+- <riesgo 2>
 
 ## Stakeholders
-| Nome / papel | Responsabilidade na migração |
+| Nombre / rol | Responsabilidad en la migración |
 |---|---|
-| <nome> | <responsabilidade> |
+| <nombre> | <responsabilidad> |
 
-## Stack alvo
-- **Linguagem**: <ex: Node.js 20>
-- **Framework**: <ex: Fastify>
-- **Banco**: <ex: PostgreSQL 16>
-- **Mensageria** (se houver): <ex: SQS, Kafka, none>
-- **Infra**: <ex: AWS Lambda, Kubernetes, on-premise>
-- **Outros componentes relevantes**: <cache, observabilidade, gateway>
+## Stack destino
+- **Lenguaje**: <ej: Node.js 20>
+- **Framework**: <ej: Fastify>
+- **Base de datos**: <ej: PostgreSQL 16>
+- **Mensajería** (si existe): <ej: SQS, Kafka, none>
+- **Infra**: <ej: AWS Lambda, Kubernetes, on-premise>
+- **Otros componentes relevantes**: <cache, observabilidad, gateway>
 
-## Escopo declarado
-- **Incluído**: <módulos do legado que entram>
-- **Excluído**: <módulos que ficam de fora ou serão descontinuados>
+## Alcance declarado
+- **Incluido**: <módulos del legado que entran>
+- **Excluido**: <módulos que quedan fuera o se descontinuarán>
 
-## Notas livres
-<Qualquer contexto que o usuário queira deixar registrado para os agentes lerem.>
+## Notas libres
+<Cualquier contexto que el usuario quiera dejar registrado para que lo lean los agentes.>
