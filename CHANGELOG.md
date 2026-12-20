@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.1.2 · 2026-12-20
+
+- Identidad en verde: logo, banner, captura, imagen para redes y el color del asistente `encorelab init`.
+
 ## 1.1.1 · 2026-12-20
 
 - Identidad visual: logo, banner, captura del asistente e imagen para redes (`docs/assets/`).

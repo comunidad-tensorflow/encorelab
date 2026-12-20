@@ -19,7 +19,7 @@ from pathlib import Path
 
 from . import DEFAULT_OUTPUT, ENCORE_DIR, __version__
 
-AMBER, DIM, BOLD, GREEN, RED, RESET = "\033[38;5;214m", "\033[2m", "\033[1m", "\033[32m", "\033[31m", "\033[0m"
+AMBER, DIM, BOLD, GREEN, RED, RESET = "\033[38;5;42m", "\033[2m", "\033[1m", "\033[32m", "\033[31m", "\033[0m"
 
 BANNER = r"""
  ███████╗███╗   ██╗ ██████╗ ██████╗ ██████╗ ███████╗██╗      █████╗ ██████╗

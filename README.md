@@ -4,10 +4,10 @@
 
 <p align="center">
   <a href="https://github.com/comunidad-tensorflow/encorelab/actions/workflows/verify.yml"><img src="https://img.shields.io/github/actions/workflow/status/comunidad-tensorflow/encorelab/verify.yml?branch=main&label=pruebas&style=flat-square" alt="pruebas"></a>
-  <a href="https://pypi.org/project/encorelab/"><img src="https://img.shields.io/pypi/v/encorelab?style=flat-square&color=F5A524&label=pypi" alt="PyPI"></a>
+  <a href="https://pypi.org/project/encorelab/"><img src="https://img.shields.io/pypi/v/encorelab?style=flat-square&color=22C55E&label=pypi" alt="PyPI"></a>
   <a href="https://pypi.org/project/encorelab/"><img src="https://img.shields.io/pypi/pyversions/encorelab?style=flat-square" alt="Python"></a>
   <img src="https://img.shields.io/badge/dependencias-0-success?style=flat-square" alt="cero dependencias">
-  <img src="https://img.shields.io/badge/agentes-91-F5A524?style=flat-square" alt="91 agentes">
+  <img src="https://img.shields.io/badge/agentes-91-22C55E?style=flat-square" alt="91 agentes">
   <a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-blue?style=flat-square" alt="MIT"></a>
   <img src="https://img.shields.io/badge/hecho%20en-Chile%20🇨🇱-D52B1E?style=flat-square" alt="Hecho en Chile">
 </p>
