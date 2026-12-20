@@ -1,0 +1,4 @@
+# Los ejemplos contienen código legado de prueba (JavaScript); no cuentan en el lenguaje del repo.
+examples/** linguist-documentation
+encorelab/skills/vendored/** linguist-vendored
+docs/** linguist-documentation
