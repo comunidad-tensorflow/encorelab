@@ -48,5 +48,7 @@ unidad con IDs de claims, en el orden en que EncoreBuild los construirá).
 
 ## Cierre
 
-Handoff de `encore-architect` → `encorelab state advance --handoff …`. La siguiente fase es `diseno` si el brief dice
-`ui: true` ("Sigue **/encorecraft**") o `construccion` si no ("Sigue **/encorebuild**").
+Handoff de `encore-architect` → `encorelab state advance --handoff …`. Si el sistema tiene base de datos, sigue la
+fase `datos-objetivo`: lee `encore-dba/SKILL.md` (El Bodeguero) y diseña la base nueva, el mapeo de cada tabla y la
+migración con su vuelta atrás. Después, `diseno` si el brief dice `ui: true` ("Sigue **/encorecraft**") o
+`construccion` si no ("Sigue **/encorebuild**").

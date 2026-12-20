@@ -5,6 +5,8 @@ de que el agente se acuerde: si la fase cerró, su entrada existe.
 
 - ``<output>/memoria/bitacora.md``   historia legible del ciclo, una entrada por fase cerrada.
 - ``<output>/memoria/decisiones.md`` decisiones declaradas en los handoffs (campo opcional ``decisions``).
+- ``<output>/memoria/respuestas.md`` cada cacho que respondió una persona (``encorelab claims answer``).
+- Avance a mitad de fase: cada ``encorelab state checkpoint`` deja una línea en la bitácora.
 - ``.encorelab/resume.json``          lo que lee la máquina: última fase, agente, archivos y siguiente paso.
 
 ``encorelab resume`` muestra el mapa de la ruta y el comando exacto para seguir.
@@ -52,13 +54,9 @@ def record_advance(sm, prev: str, nxt: str, handoff: dict | None, forced: bool =
     h = handoff or {}
     root, st = sm.root, sm.state
     mem = memory_dir(root, st)
-    mem.mkdir(parents=True, exist_ok=True)
     spec, nspec = PHASES.get(prev, {}), PHASES.get(nxt, {})
     at = _now()
-    bit = mem / "bitacora.md"
-    if not bit.exists():
-        bit.write_text(f"# Bitácora · {st.get('project') or 'EncoreLab'}\n\n"
-                       "_La escribe el kernel al cerrar cada fase. Todo agente la lee al entrar._\n", encoding="utf-8")
+    bit = _ensure_bitacora(root, st)
     entry = [f"\n## {at[:16].replace('T', ' ')} · ciclo {st.get('cycle', 1)} · {prev} → {nxt}",
              f"- **Agente:** {h.get('agent') or spec.get('agent') or '—'} ({spec.get('alias', '')})" + (" · ⚠ compuerta forzada" if forced else ""),
              f"- **Qué hizo:** {str(h.get('summary', '')).strip() or '—'}"]
@@ -77,13 +75,83 @@ def record_advance(sm, prev: str, nxt: str, handoff: dict | None, forced: bool =
         with dec.open("a", encoding="utf-8") as fh:
             for d in h["decisions"]:
                 fh.write(f"| {at[:10]} | {prev} | {h.get('agent', '—')} | {str(d).replace('|', '¦')} |\n")
+    old_progress = (_read_json(Path(root) / ENCORE_DIR / "resume.json") or {}).get("progress") or {}
     resume = {"schema": "encorelab.resume/1", "updated_at": at, "project": st.get("project"),
+              "progress": {a: p for a, p in old_progress.items() if p.get("phase") not in (prev,)},
               "route": st.get("route"), "cycle": st.get("cycle", 1), "last_phase": prev,
               "last_agent": h.get("agent"), "last_summary": h.get("summary"), "artifacts": h.get("artifacts", []),
               "open_questions": h.get("open_questions", []), "phase": nxt, "next_agent": nspec.get("agent"),
               "next_alias": nspec.get("alias"), "next_command": nspec.get("command")}
     p = Path(root) / ENCORE_DIR / "resume.json"
     p.write_text(json.dumps(resume, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def _ensure_bitacora(root: Path, st: dict) -> Path:
+    mem = memory_dir(root, st)
+    mem.mkdir(parents=True, exist_ok=True)
+    bit = mem / "bitacora.md"
+    if not bit.exists():
+        bit.write_text(f"# Bitácora · {st.get('project') or 'EncoreLab'}\n\n"
+                       "_La escribe el kernel al cerrar cada fase. Todo agente la lee al entrar._\n", encoding="utf-8")
+    return bit
+
+
+def _update_resume(root: Path, **fields) -> None:
+    p = Path(root) / ENCORE_DIR / "resume.json"
+    data = _read_json(p) or {"schema": "encorelab.resume/1"}
+    data.update(fields)
+    data["updated_at"] = _now()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def record_checkpoint(sm, agent: str, data: dict) -> None:
+    """Avance a mitad de fase: queda en la bitácora y en ``resume.json`` → ``progress``."""
+    st = sm.state
+    bit = _ensure_bitacora(sm.root, st)
+    kv = " · ".join(f"{k}={v}" for k, v in data.items() if k != "updated_at") or "sin datos"
+    with bit.open("a", encoding="utf-8") as fh:
+        fh.write(f"\n- _{_now()[:16].replace('T', ' ')} · avance en «{sm.phase}» · {agent}: {kv}_\n")
+    progress = (_read_json(Path(sm.root) / ENCORE_DIR / "resume.json") or {}).get("progress") or {}
+    progress[agent] = {"phase": sm.phase, **{k: v for k, v in data.items()}, "at": _now()}
+    _update_resume(sm.root, progress=progress)
+
+
+def record_answer(root: Path, st: dict, claim_id: str, question: str | None, note: str, confidence: str, by: str) -> None:
+    """Respuesta de una persona a un cacho: queda en ``respuestas.md`` y en la bitácora."""
+    mem = memory_dir(root, st)
+    _ensure_bitacora(root, st)
+    resp = mem / "respuestas.md"
+    if not resp.exists():
+        resp.write_text("# Respuestas a los cachos\n\n| Fecha | Claim | Pregunta | Respuesta | Nueva confianza | Quién |\n|---|---|---|---|---|---|\n",
+                        encoding="utf-8")
+    clean = lambda s: str(s or "—").replace("|", "¦").replace("\n", " ")
+    with resp.open("a", encoding="utf-8") as fh:
+        fh.write(f"| {_now()[:10]} | {claim_id} | {clean(question)} | {clean(note)} | {confidence} | {by} |\n")
+    with (mem / "bitacora.md").open("a", encoding="utf-8") as fh:
+        fh.write(f"\n- _{_now()[:16].replace('T', ' ')} · respuesta a {claim_id} ({by}): {clean(note)[:160]}_\n")
+
+
+def questions_view(root: Path, st: dict) -> dict:
+    """Cachos pendientes y respondidos, leídos de las claims (la fuente de verdad)."""
+    from .claims.store import ClaimStore
+    out_dir = Path(root) / (st.get("output_folder") or DEFAULT_OUTPUT)
+    pending, answered = [], []
+    try:
+        claims = ClaimStore(out_dir).load_all()
+    except Exception:                                   # claims mal formadas no deben impedir retomar
+        claims = []
+    for c in claims:
+        human = [h for h in c.history if h.get("by") == "human"]
+        if c.confidence == "gap":
+            pending.append({"id": c.id, "question": c.question or c.statement, "blocking": c.blocking})
+        elif human or any(h.get("from") == "gap" for h in c.history):
+            h = (human or [h for h in c.history if h.get("from") == "gap"])[-1]
+            answered.append({"id": c.id, "answer": h.get("reason"), "at": h.get("at"), "by": h.get("by")})
+    pending.sort(key=lambda q: (not q["blocking"], q["id"]))
+    answered.sort(key=lambda q: q.get("at") or "", reverse=True)
+    return {"pending": pending, "answered": answered,
+            "blocking": sum(1 for q in pending if q["blocking"])}
 
 
 def _proposed_route(sm):
@@ -114,9 +182,11 @@ def resume_view(sm) -> dict:
     label = ROUTE_LABEL.get(route or "", "aún sin ruta (la fija el brief)")
     if route and not st.get("route"):
         label += " · propuesta, la confirma el brief"
+    progress = {a: p for a, p in (last.get("progress") or {}).items() if p.get("phase") == sm.phase}
     return {"project": st.get("project"), "route": route, "route_label": label,
             "cycle": st.get("cycle", 1), "phase": sm.phase, "agent": spec.get("agent"), "alias": spec.get("alias"),
-            "command": spec.get("command"), "steps": steps, "last": last,
+            "command": spec.get("command"), "steps": steps, "last": last, "progress": progress,
+            "autopilot": bool(st.get("autopilot")), "questions": questions_view(sm.root, st),
             "bitacora": bit.relative_to(sm.root).as_posix() if bit.exists() else None}
 
 
@@ -130,12 +200,23 @@ def render_resume(v: dict) -> str:
     out.append("")
     if last.get("last_phase"):
         out.append(f"Último: {last.get('last_agent') or '—'} cerró «{last['last_phase']}»: {str(last.get('last_summary') or '').strip()[:200]}")
-        if last.get("open_questions"):
-            out.append("Preguntas abiertas: " + " · ".join(last["open_questions"][:3]))
+    for agent, p in (v.get("progress") or {}).items():
+        kv = " · ".join(f"{k}={x}" for k, x in p.items() if k not in ("phase", "at"))
+        out.append(f"Avance en curso: {agent} → {kv} (no repitas lo ya hecho)")
+    q = v.get("questions") or {}
+    if q.get("pending") or q.get("answered"):
+        out.append(f"Cachos: {len(q['pending'])} pendiente(s), {q['blocking']} bloqueante(s) · {len(q['answered'])} respondido(s)")
+        for x in q["pending"][:3]:
+            out.append(f"  🔴 {x['id']}{' ⛔' if x['blocking'] else ''}: {str(x['question'])[:110]}")
+        for x in q["answered"][:3]:
+            out.append(f"  ✓ {x['id']} respondido: {str(x['answer'] or '')[:110]}")
+    elif last.get("open_questions"):
+        out.append("Preguntas abiertas: " + " · ".join(last["open_questions"][:3]))
     if v["phase"] == "concluido":
         out.append("Ciclo concluido. Siguiente: /encoreloop (otra ronda o un nuevo ciclo).")
     else:
-        out.append(f"Ahora: {v['alias']} con {v['command']} (fase «{v['phase']}»). En piloto automático: /encoreauto")
+        mode = "piloto automático: sigue sin pausas con /encoreauto" if v.get("autopilot") else "paso a paso: al terminar la fase, pide confirmación"
+        out.append(f"Ahora: {v['alias']} con {v['command']} (fase «{v['phase']}») · modo {mode}")
     if v.get("bitacora"):
         out.append(f"Bitácora completa: {v['bitacora']}")
     return "\n".join(out)

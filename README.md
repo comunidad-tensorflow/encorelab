@@ -7,7 +7,7 @@
   <a href="https://pypi.org/project/encorelab/"><img src="https://img.shields.io/pypi/v/encorelab?style=flat-square&color=22C55E&label=pypi" alt="PyPI"></a>
   <a href="https://pypi.org/project/encorelab/"><img src="https://img.shields.io/pypi/pyversions/encorelab?style=flat-square" alt="Python"></a>
   <img src="https://img.shields.io/badge/dependencias-0-success?style=flat-square" alt="cero dependencias">
-  <img src="https://img.shields.io/badge/agentes-95-22C55E?style=flat-square" alt="95 agentes">
+  <img src="https://img.shields.io/badge/agentes-96-22C55E?style=flat-square" alt="96 agentes">
   <a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-blue?style=flat-square" alt="MIT"></a>
   <img src="https://img.shields.io/badge/hecho%20en-Chile%20🇨🇱-D52B1E?style=flat-square" alt="Hecho en Chile">
 </p>
@@ -133,7 +133,9 @@ flowchart LR
     A2["Acto II · /encoreshift<br/>Giro: arquitectura y plan"]
     A1 --> S1["Ronda · /encoresereno<br/>El Sereno: seguridad del legado"]
     S1 --> A2
-    A2 --> A3["Acto III · /encorecraft<br/>Oficio: UX y UI"]
+    A2 --> D2["Datos · /encoredatos<br/>El Bodeguero: base nueva y migración"]
+    D2 --> A3
+    A3["Acto III · /encorecraft<br/>Oficio: UX y UI"]
     A3 --> A4["Acto IV · /encorebuild<br/>Obra: construir con ODD"]
     A4 --> S2["Control · /encoresereno<br/>El Sereno: código nuevo seguro"]
     S2 --> E["Encore · /encoreloop<br/>otra vez, y mejor"]
@@ -146,6 +148,7 @@ flowchart LR
 | 0 · Preflight | `/encorelab` | La Brújula | brief: objetivo, ola (BOI), métricas, ruta, marca, Fiscales |
 | Idea | `/encorenew` | El Inventor | esencia y specs de un producto nuevo (ruta `nuevo`) |
 | I · Forja | `/encoreforge` | El Sapo → El Viejo → El Sabueso + El Topógrafo (+ El Copuchento) → El Escribano → Los Fiscales | claims con evidencia, `esencia.md`, specs, preguntas |
+| Datos | `/encoredatos` | El Bodeguero | la base actual entendida (motor, esquema, reglas, diagnóstico) y, tras la arquitectura, la base nueva con su migración y vuelta atrás |
 | Ronda | `/encoresereno` | El Sereno | riesgos de seguridad del legado y cómo repararlos en la versión nueva |
 | II · Giro | `/encoreshift` | El Maestro | arquitectura futura, stack, migración, plan por partes |
 | III · Oficio | `/encorecraft` | El Copuchento + El Vitrinero | ux-brief, tokens, prototipo (solo si hay interfaz) |
@@ -154,8 +157,10 @@ flowchart LR
 | Piloto automático | `/encoreauto` | El Director | todo lo anterior de una vez; solo se detiene si algo bloquea |
 | Retomar | `/encoreresume` | El Director | tras `/clear`: dónde quedó el último agente y qué comando sigue |
 
-Los agentes escriben su memoria en `_encore_sdd/memoria/`: `bitacora.md` (qué hizo cada uno, sus decisiones, lo que
-quedó abierto y quién sigue) y `decisiones.md`. El kernel la actualiza en cada cambio de fase.
+Los agentes escriben su memoria en `_encore_sdd/memoria/`: `bitacora.md` (qué hizo cada uno, su avance a mitad de
+fase, sus decisiones, lo que quedó abierto y quién sigue), `decisiones.md` y `respuestas.md` (cada cacho que
+respondiste). El kernel la actualiza solo. Puedes hacer `/clear` cuando quieras y escribir **continuar**: el agente
+retoma donde quedó, sin repetir lo hecho ni volver a preguntar lo respondido.
 
 ## 🚦 Qué tan seguro es cada dato
 
@@ -176,6 +181,7 @@ quedó abierto y quién sigue) y `decisiones.md`. El kernel la actualiza en cada
 | **ODD** | Cada tarea cita claims y solo se marca hecha con evidencia observada | `encorelab odd check` |
 | **Paridad** | Escenarios legado ↔ versión nueva, antes y después de construir | `encorelab parity` |
 | **Calidad** | Líneas, funciones y complejidad, antes vs. después | `encorelab quality` |
+| **Base de datos** | Motores, esquema desde DDL y migraciones, problemas típicos, destino de cada tabla y esquema nuevo sin problemas altos | `encorelab db [--target]` |
 | **Seguridad** | Secretos, SQL armado a mano, `eval`, TLS apagado, XSS y más; bloquea la entrega con críticos o altos | `encorelab security [--target]` |
 | **Memoria** | Mapa de la ruta, último agente y comando para seguir | `encorelab resume` |
 | **Costo** | Tiempo por fase, llamadas y tokens de cada modelo | `encorelab usage --claude` |
@@ -221,6 +227,12 @@ Ruta `nuevo` (`/encorenew`): El Inventor convierte la idea en esencia y specs, y
 mismo gobierno, seguridad incluida.
 </details>
 
+<details><summary><b>¿Y mi base de datos?</b></summary>
+
+El Bodeguero, un DBA experto en motores relacionales, documentales, de búsqueda, analíticos, vectoriales y de grafos,
+la entiende y diseña la nueva con su migración. Nunca se conecta a ella ni pide datos reales: solo la estructura.
+</details>
+
 <details><summary><b>¿Qué se instala en mi máquina?</b></summary>
 
 Solo el kernel y sus agentes. El paquete no lleva histórico, ejemplos ni documentos de trabajo.
@@ -233,7 +245,7 @@ Sí. Esa es la idea: lo que se construye barato se puede rehacer, siempre que ha
 
 ## 🗺️ Hoja de ruta
 
-- [x] **Etapa 1 · Fortalecer el framework:** kernel verificable, cuatro actos y un encore, Fiscales que se complementan, instalador, piloto automático, medición de costo, cinco caminos de entrada, El Sereno y memoria compartida
+- [x] **Etapa 1 · Fortalecer el framework:** kernel verificable, cuatro actos y un encore, Fiscales que se complementan, instalador, piloto automático, medición de costo, cinco caminos de entrada, El Sereno, El Bodeguero y memoria compartida
 - [ ] **Etapa 2 · Validación experimental:** 2-3 sistemas reales de distinto tamaño contra una línea base de un solo modelo (horas, tokens, alucinaciones, paridad)
 - [ ] **Etapa 3 · Publicación profesional:** ✅ GitHub y PyPI · ⏳ marketplace público del plugin y documentación en inglés
 - [ ] **Etapa 4 · Difusión y comunidad:** early adopters en Chile y Latam
@@ -250,9 +262,10 @@ encorelab/            kernel (CLI `encorelab`, solo biblioteca estándar)
   odd.py quality.py   ODD verificado · calidad antes/después
   telemetry.py        tiempo y tokens por fase
   security.py         El Sereno: escaneo de seguridad y su compuerta
+  db.py               El Bodeguero: motores, esquema, revisión y mapeo de la base
   memory.py           bitácora compartida y `encorelab resume`
   parity/ render/     paridad legado ↔ nuevo · specs Markdown desde claims
-  skills/             95 agentes (core 30 · extended 63 · vendored 2)
+  skills/             96 agentes (core 31 · extended 63 · vendored 2)
 docs/                 manual y presentación
 examples/             demo sin LLM y prueba real Gilded Rose
 tests/                pruebas del kernel (pytest)

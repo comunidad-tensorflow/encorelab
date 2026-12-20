@@ -1,0 +1,31 @@
+# Cómo pedirle el esquema a la persona (sin datos)
+
+Un solo mensaje, en su idioma, con este formato:
+
+> Para entender la base de datos necesito **solo su estructura**, sin ningún dato de clientes ni registros. Es seguro
+> compartirlo: describe tablas y columnas, no su contenido. Déjalo en `_encore_sdd/inputs/db/` y me avisas.
+>
+> 1. **Esquema** (obligatorio): `<comando del motor>`
+> 2. **Tamaño de las tablas** (opcional, ayuda a planificar la migración): `<consulta del motor>`
+> 3. **Consultas lentas** (opcional): `<fuente del motor>`
+>
+> Si no tienes acceso, dime quién lo administra y le preparo el pedido.
+
+## Comandos por motor
+
+| Motor | Esquema (solo estructura) | Tamaño | Consultas lentas |
+|---|---|---|---|
+| PostgreSQL | `pg_dump --schema-only --no-owner --no-privileges -d <base> > schema.sql` | `SELECT relname, n_live_tup, pg_total_relation_size(relid) FROM pg_stat_user_tables ORDER BY 3 DESC;` | `pg_stat_statements` (top 20 por `total_exec_time`) |
+| MySQL / MariaDB | `mysqldump --no-data --routines --triggers --events <base> > schema.sql` | `SELECT table_name, table_rows, data_length+index_length FROM information_schema.tables WHERE table_schema='<base>';` | `performance_schema.events_statements_summary_by_digest` o el slow log |
+| SQL Server | SSMS › Tareas › Generar scripts › *Solo esquema* (incluir índices, triggers, procedimientos) · `sqlpackage /Action:Extract /p:ExtractAllTableData=false` | `sp_spaceused` por tabla o `sys.dm_db_partition_stats` | Query Store (top consultas por duración) |
+| Oracle | `expdp … CONTENT=METADATA_ONLY` o `DBMS_METADATA.GET_DDL` sobre `USER_OBJECTS` | `USER_SEGMENTS` (bytes) y `USER_TABLES.NUM_ROWS` | AWR / `V$SQL` ordenado por `ELAPSED_TIME` |
+| SQLite | `sqlite3 <archivo.db> .schema > schema.sql` | `SELECT name, (SELECT count(*) FROM …)` por tabla | — |
+| MongoDB | `mongosh`: `db.getCollectionInfos()` (validadores) y `db.<col>.getIndexes()` → `mongo.json` | `db.<col>.stats()` (count, size) | profiler (`db.system.profile`) |
+| Redis | `redis-cli INFO keyspace` + patrones de llaves sin valores (`--scan`, reemplazando ids por `<id>`) | `INFO memory` | `SLOWLOG GET 50` |
+| Elasticsearch / OpenSearch | `GET /<índice>/_mapping` y `GET /<índice>/_settings` | `GET _cat/indices?v` | slow log del índice |
+| Vectoriales | Configuración del índice: dimensiones, métrica, tipo de índice (HNSW, IVF), campos de metadatos, modelo de embeddings y su versión | número de vectores por colección | latencia p95 de búsqueda si la miden |
+| Neo4j | `SHOW CONSTRAINTS`, `SHOW INDEXES`, `CALL db.schema.visualization()` | `MATCH (n) RETURN labels(n), count(*)` | `dbms.listQueries` / query log |
+| BigQuery / Snowflake / ClickHouse | `INFORMATION_SCHEMA.COLUMNS` del dataset/esquema exportado a CSV | `INFORMATION_SCHEMA.TABLE_STORAGE` / `TABLES` | historial de consultas del motor |
+
+Con ORM o migraciones versionadas en el repositorio, el esquema ya suele estar ahí: pide el volcado solo si dudas de que
+la base real coincida con las migraciones (pasa mucho en sistemas viejos con cambios hechos a mano en producción).

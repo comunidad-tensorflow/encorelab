@@ -63,7 +63,8 @@ fase sin él. Extrae lo que el sistema **es**, no cómo está hecho:
 
 - **Propósito** en una frase y **para quién** existe.
 - **Capacidades centrales** (máximo 7), cada una con su regla de negocio principal y la claim que la respalda (`C-…`).
-- **Entidades y datos** que maneja; marca los datos personales o sensibles (El Sereno los necesita).
+- **Entidades y datos** que maneja; marca los datos personales o sensibles (El Sereno los necesita). Si El Bodeguero
+  pasó antes, parte de `datos/esquema.md` y `datos/diagnostico.md`.
 - **Decisiones fundadoras** (por qué es así) y **lo que no hace**.
 - **Lo que se debe conservar** en cualquier versión nueva y **lo que se puede mejorar**.
 

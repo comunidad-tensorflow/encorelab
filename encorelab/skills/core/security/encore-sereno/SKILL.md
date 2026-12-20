@@ -34,7 +34,7 @@ claim con evidencia `ruta:línea` que `encorelab verify` puede comprobar.
 
 1. Lee `_encore_sdd/memoria/bitacora.md` (las últimas entradas) y `encorelab resume`: sabes qué hizo el agente anterior.
 2. `encorelab state show` → fase (`ronda` o `control`), ruta y `next_folder`.
-3. Lee `_encore_sdd/esencia.md` y `architecture.md` si existen: qué datos maneja el sistema y quién lo usa define qué es
+3. Lee `_encore_sdd/esencia.md`, `architecture.md` y `datos/diagnostico.md` (datos sensibles de El Bodeguero) si existen: qué datos maneja el sistema y quién lo usa define qué es
    grave (datos personales, dinero, salud, credenciales).
 
 ## Ronda al legado (`ronda`)

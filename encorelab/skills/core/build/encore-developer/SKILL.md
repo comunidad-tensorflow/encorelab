@@ -39,6 +39,13 @@ EncoreLab no confía en tu "listo": el kernel lo verifica (`encorelab odd check`
    `seguridad/legado.md` es una tarea. Antes de entregar corre `encorelab security --target`: El Sereno revisa después
    y no deja pasar críticos ni altos.
 
+## Base de datos
+
+Si existe `_encore_sdd/datos/migracion.md`, la base nueva se construye como dice El Bodeguero: migraciones de esquema
+versionadas con la herramienta del stack, scripts de traspaso de datos repetibles y las validaciones (conteos, sumas de
+control) como pruebas. Cada tabla de `datos/mapeo.json` es al menos una tarea ODD. Antes de entregar corre
+`encorelab db --target`: no se entrega con problemas altos abiertos.
+
 ## Por paquete del plan (`_encore_sdd/target/plan.md`)
 
 1. **Documento de feature**: `encorelab odd new "<paquete>" --objective "<objetivo del plan>"` crea

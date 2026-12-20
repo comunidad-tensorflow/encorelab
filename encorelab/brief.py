@@ -40,6 +40,7 @@ TEMPLATE: dict = {
     "constraints": [],
     "non_goals": [],
     "ui": False,
+    "database": None,          # true/false; null = que lo decidan los indicios (El Bodeguero lo confirma)
     "branding": "keep",
     "target_stack": None,
     "target_path": "_encore_next",
@@ -74,6 +75,8 @@ def validate_brief(b: dict) -> list[str]:
         errs.append("success_metrics vacío: defina cómo se sabrá que el ciclo funcionó")
     if not isinstance(b.get("ui"), bool):
         errs.append("ui debe ser true o false")
+    if b.get("database") is not None and not isinstance(b.get("database"), bool):
+        errs.append("database debe ser true, false o null (no se sabe aún)")
     if b.get("ui") and b.get("branding") not in BRANDING:
         errs.append(f"con ui=true, branding debe ser {' | '.join(BRANDING)} (mantener, evolucionar o crear marca)")
     d = b.get("decision") or {}

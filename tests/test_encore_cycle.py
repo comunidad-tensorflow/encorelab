@@ -38,7 +38,8 @@ def test_routes_and_plan(legacy):
     sm.state["route"], sm.state["ui"] = "rebuild", False
     assert "diseno" not in sm.plan() and "construccion" in sm.plan()
     sm.state["ui"] = True
-    assert sm.plan()[sm.plan().index("arquitectura") + 1] == "diseno"
+    assert sm.plan()[sm.plan().index("arquitectura") + 1] == "datos-objetivo"   # el fixture tiene migraciones SQL
+    assert sm.plan()[sm.plan().index("datos-objetivo") + 1] == "diseno"
 
 
 def test_preflight_gate_rejects_invalid_brief(legacy):

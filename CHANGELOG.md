@@ -1,5 +1,21 @@
 # Cambios
 
+## 1.3.0 · 2026-12-20
+
+- **El Bodeguero** (`encore-dba`, `/encoredatos`), DBA experto que reemplaza a `encore-data-master`:
+  - fase `datos` en la Forja: motor, esquema, diagrama, diccionario, reglas que viven en la base y diagnóstico de lo
+    bueno y lo malo; pide a la persona el esquema **sin datos** con el comando exacto de su motor;
+  - fase `datos-objetivo` después de la arquitectura: modelo nuevo con buenas prácticas, `mapeo.json` con destino para
+    cada tabla antigua, migración como código, validación y vuelta atrás;
+  - guías por familia: relacional, documental, clave-valor, búsqueda, analítica, vectorial y grafos.
+  - `encorelab db [--target]` y `encorelab db accept`: detecta motores y ORMs, lee DDL y migraciones, marca problemas
+    típicos (tablas sin clave primaria, claves foráneas sin índice, dinero en `float`, datos sensibles) y hace las
+    compuertas. Ambas fases se omiten si el sistema no tiene base (brief `database: false` o sin indicios).
+- **Memoria para retomar con «continuar»**: el avance a mitad de fase (`state checkpoint`) queda en la bitácora; las
+  respuestas a los cachos quedan en `memoria/respuestas.md`; `encorelab resume` muestra el avance en curso, los cachos
+  pendientes y respondidos, y el modo (piloto o paso a paso). Los agentes retoman cuando la persona escribe solo
+  «continuar» o «sigue».
+
 ## 1.2.0 · 2026-12-20
 
 - **Cinco caminos de entrada** (`route` del brief y pregunta del asistente): `nuevo` (idea → producto nuevo, con

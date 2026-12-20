@@ -26,9 +26,9 @@ encorelab init                         # asistente en modo texto
 El asistente pregunta en siete pasos: proyecto, **desde dónde partes** (los cinco caminos de abajo, más la idea si
 partes de una), empresa (rubro, país, objetivo), modelo primario, modelo secundario opcional, nivel (`ligero` ·
 `completo` · `detallado`) y modo (paso a paso o piloto automático). Luego crea
-`.encorelab/` (estado, config, manifiesto y `setup.json`), copia 30 agentes a `.claude/skills/` y `.agents/skills/`,
+`.encorelab/` (estado, config, manifiesto y `setup.json`), copia 31 agentes a `.claude/skills/` y `.agents/skills/`,
 añade un bloque a `CLAUDE.md` y `AGENTS.md` (sin borrar lo tuyo), activa el hook que bloquea escrituras fuera de las
-carpetas de EncoreLab y deja `_encore_sdd/inputs/contexto.md` para el primer agente. Para todos los agentes (95),
+carpetas de EncoreLab y deja `_encore_sdd/inputs/contexto.md` para el primer agente. Para todos los agentes (96),
 responde que sí a los extendidos. Sin preguntas (scripts, CI):
 `encorelab init --yes --project mi-sistema --primary claude --secondary codex --level completo --route rebuild`.
 
@@ -46,7 +46,10 @@ responde que sí a los extendidos. Sin preguntas (scripts, CI):
 
 **Memoria y `/clear`:** cada cambio de fase deja una entrada en `_encore_sdd/memoria/bitacora.md` (qué hizo el agente,
 sus decisiones, preguntas y riesgos abiertos, quién sigue y con qué comando) y en `decisiones.md`. Todo agente la lee
-al entrar. Puedes hacer `/clear` cuando quieras: `/encoreresume` (o `encorelab resume` en la terminal) retoma.
+al entrar. El avance a mitad de una fase larga y cada cacho que respondes también quedan anotados
+(`memoria/respuestas.md`). Puedes hacer `/clear` cuando quieras y escribir solo **continuar**: el agente corre
+`encorelab resume`, ve en qué fase y en qué parte quedó, qué respondiste y qué falta, y sigue. `/encoreresume` hace
+lo mismo y te muestra el mapa antes de seguir.
 
 **Confianza de cada dato:** 🟢 **Firme** (el kernel comprobó la evidencia) · 🟡 **Al ojímetro** (deducido) ·
 🔴 **Cacho** (falta información; lo responde una persona).
@@ -118,6 +121,28 @@ El Copuchento escribe el `ux-brief.md` (tareas, recorridos antes y después, qu�
 El Vitrinero aplica el método frontend-design de Anthropic: plan de diseño, tokens, prototipo navegable en
 `target/design/prototype/index.html` y autocrítica con capturas. Tú eliges la dirección antes de construir.
 
+## 4a. El Bodeguero · `/encoredatos` (base de datos)
+
+DBA experto en cualquier familia de motor: relacional (PostgreSQL, MySQL/MariaDB, SQL Server, Oracle, SQLite),
+documental (MongoDB, DynamoDB), clave-valor (Redis), búsqueda (Elasticsearch), analítica (BigQuery, Snowflake,
+ClickHouse), vectorial (pgvector, Pinecone, Qdrant, Chroma, Weaviate) y grafos (Neo4j).
+
+| Fase | Cuándo | Qué deja | Compuerta |
+|---|---|---|---|
+| `datos` | En la Forja, después de El Sabueso | `datos/esquema.md` (motor, dominios, diagrama, diccionario, reglas en la base) y `datos/diagnostico.md` (lo bueno, lo malo, datos sensibles) | `encorelab db` corrido y ambos archivos |
+| `datos-objetivo` | Después de la arquitectura | `datos/modelo-objetivo.md`, `datos/mapeo.json` y `datos/migracion.md` (estrategia, migraciones como código, validación, vuelta atrás) | Cada tabla antigua con destino o descartada con motivo |
+| entrega | Antes de cerrar | esquema nuevo revisado | `encorelab db --target` sin problemas altos abiertos |
+
+Si no encuentra el esquema, te pide **solo la estructura** con el comando de tu motor (por ejemplo
+`pg_dump --schema-only` o `mysqldump --no-data`) y que lo dejes en `_encore_sdd/inputs/db/`. Nunca se conecta a la
+base ni pide datos reales. Sin base de datos, las dos fases se omiten.
+
+```bash
+encorelab db                 # base actual → _encore_sdd/datos/esquema-detectado.md
+encorelab db --target        # esquema de la versión nueva; sale con 1 si hay problemas altos
+encorelab db accept D-no-pk-log_temporal --note "tabla de paso que se elimina tras la migración"
+```
+
 ## 4b. El Sereno · `/encoresereno` (ciberseguridad)
 
 El Sereno trabaja dos veces en el ciclo:
@@ -166,6 +191,7 @@ de Los Fiscales.
 |---|---|
 | `encorelab resume` | dónde quedó el trabajo: mapa de la ruta, último agente, preguntas abiertas y comando para seguir |
 | `encorelab state show` | fase, ruta, plan y qué falta para cerrar |
+| `encorelab db [--target]` · `db accept <id> --note "…"` | El Bodeguero: motores, esquema y problemas de la base actual o de la nueva |
 | `encorelab security [--target]` · `security accept <id> --note "…"` | El Sereno: escaneo del legado o del código nuevo · aceptar un riesgo |
 | `encorelab facts` · `slice <módulo>` | hechos deterministas · recorte por módulo |
 | `encorelab claims list --confidence cacho` | cachos abiertos |

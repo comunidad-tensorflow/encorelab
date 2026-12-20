@@ -18,6 +18,7 @@
   encorelab quality     Calidad antes vs. después (LOC, funciones, complejidad, tests)
   encorelab usage       Costo por fase: tiempo, llamadas y tokens (--claude suma Claude Code)
   encorelab security    El Sereno: escaneo de seguridad del legado (o --target, del código nuevo) · accept <id>
+  encorelab db          El Bodeguero: motores, esquema y problemas de la base (o --target, la nueva) · accept <id>
   encorelab resume      Dónde quedó el trabajo: mapa de la ruta, último agente y el comando para seguir
   encorelab export      plugin | claude-ai              (Claude Code plugin · skill para claude.ai/API)
   encorelab doctor      Invariantes del repositorio de agentes + del proyecto
@@ -169,6 +170,10 @@ def cmd_claims(a):
                         c.status = "validated"
                     if a.note:
                         c.evidence.append(Evidence(path="questions.md", kind="user", note=a.note))
+                    if a.by == "human":
+                        from .memory import record_answer
+                        record_answer(root, _state(root).state, c.id, c.question or c.statement,
+                                      a.note or "respuesta humana", a.confidence, a.by)
                     changed += 1
             if changed:
                 store.save(agent, cs)
@@ -747,6 +752,42 @@ def cmd_security(a):
     return 0
 
 
+def cmd_db(a):
+    from . import db
+    root = Path(a.root).resolve()
+    if a.action == "accept":
+        if not a.id_pos or not a.note:
+            print("✗ uso: encorelab db accept <id> --note \"por qué se acepta\"", file=sys.stderr)
+            return 2
+        try:
+            db.accept(root, a.id_pos, a.note)
+        except ValueError as e:
+            print(f"✗ {e}", file=sys.stderr); return 2
+        print(f"✓ {a.id_pos} aceptado y registrado en {ENCORE_DIR}/db-accepted.json")
+        return 0
+    rep = db.run(root, "target" if a.target else "legacy")
+    if a.json:
+        _out(rep, True); return 0 if rep["ok"] else 1
+    eng = ", ".join(f"{k} ({v['family']})" for k, v in rep["engines"].items()) or "ninguno detectado"
+    c = rep["counts"]
+    print(f"El Bodeguero · {'base nueva' if a.target else 'base actual'} ({rep['base']})")
+    print(f"  Motores: {eng}")
+    if rep["orms"]:
+        print("  ORM y migraciones: " + ", ".join(rep["orms"]))
+    print(f"  Tablas: {len(rep['tables'])} · " + (" · ".join(f"{k}: {len(v)}" for k, v in rep["objects"].items()) or "sin vistas ni triggers"))
+    print(f"  Hallazgos: alta {c['alta']} · media {c['media']} · baja {c['baja']}")
+    for f in [x for x in rep["findings"] if x["severity"] != "baja"][:a.limit]:
+        print(f"    [{f['severity']:<5}] {f['id']} · {f['message']}" + (" (aceptado)" if f.get("accepted") else ""))
+    for r in rep["requests"]:
+        print(f"  ? {r}")
+    print(f"→ {rep['markdown']}")
+    if a.target:
+        print("RESULTADO: ✓ sin problemas altos abiertos" if rep["ok"] else
+              f"RESULTADO: ✗ {rep['open_high']} problema(s) altos: corrija o acepte con `encorelab db accept <id> --note …`")
+        return 0 if rep["ok"] else 1
+    return 0
+
+
 def cmd_resume(a):
     from .memory import render_resume, resume_view
     root = Path(a.root).resolve()
@@ -869,6 +910,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("action", nargs="?", choices=["scan", "accept"], default="scan"); s.add_argument("id_pos", nargs="?")
     s.add_argument("--target", action="store_true", help="revisar el código nuevo (next_folder) en vez del legado")
     s.add_argument("--note", default=""); s.add_argument("--limit", type=int, default=15); s.add_argument("--json", action="store_true")
+
+    s = sub.add_parser("db", help="El Bodeguero: la base de datos sin conectarse a ella"); s.set_defaults(fn=cmd_db)
+    s.add_argument("action", nargs="?", choices=["scan", "accept"], default="scan"); s.add_argument("id_pos", nargs="?")
+    s.add_argument("--target", action="store_true", help="revisar el esquema de la versión nueva (next_folder)")
+    s.add_argument("--note", default=""); s.add_argument("--limit", type=int, default=12); s.add_argument("--json", action="store_true")
 
     s = sub.add_parser("resume", help="Dónde quedó el trabajo y qué comando correr ahora"); s.set_defaults(fn=cmd_resume)
     s.add_argument("--json", action="store_true")
