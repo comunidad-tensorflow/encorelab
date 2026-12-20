@@ -142,7 +142,7 @@ invalid_combinations:
 # adicionar/remover skills ou libs. O Publisher usa isso para decidir o que
 # baixar mesmo quando uma página específica é regenerada isolada.
 usage:
-  encore-arquitetura-3d: [three, orbit_controls]
+  encore-arquitectura-3d: [three, orbit_controls]
   encore-especialista-d3: [d3]
   encore-highcharts-visualizer:
     [highcharts, highcharts_accessibility, highcharts_exporting,

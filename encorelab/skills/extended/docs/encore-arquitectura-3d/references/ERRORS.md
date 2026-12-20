@@ -1,6 +1,6 @@
 # Cenários de Erro e Tratamento
 
-Catálogo de erros comuns na skill `arquitetura-3d` e como tratá-los para preservar a experiência do usuário.
+Catálogo de erros comuns na skill `arquitectura-3d` e como tratá-los para preservar a experiência do usuário.
 
 ---
 

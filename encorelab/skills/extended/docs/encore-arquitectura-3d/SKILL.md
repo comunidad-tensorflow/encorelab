@@ -1,5 +1,5 @@
 ---
-name: encore-arquitetura-3d
+name: encore-arquitectura-3d
 description: "Cria visualizações 3D interativas de arquitetura de software com Three.js, gerando HTML standalone navegável por câmera livre a partir de JSON de módulos e dependências."
 disable-model-invocation: true
 license: MIT
@@ -15,7 +15,7 @@ encorelab:
   invocation: user
   emits_claims: false
   handoff: required
-  language: pt-BR
+  language: es
   ported_from: reversa-arquitetura-3d@1.3.6
 ---
 ## Contrato EncoreLab (léalo antes de cualquier instrucción de abajo)
@@ -26,17 +26,17 @@ encorelab:
    No re-explore lo que ya está en facts; cite sus rutas.
 2. **Regla no destructiva.** Escriba solo en `.encorelab/`, `<output_folder>/` y las carpetas `_encore_*`.
    Antes de escribir fuera lea `.encorelab/config.json` (`allowLegacyEdits`, `allowedPaths`); ausente = prohibido.
-3. **Handoff obligatorio.** Nunca termine con "listo". Escriba `<output_folder>/handoffs/<NNN>-encore-arquitetura-3d.json`
+3. **Handoff obligatorio.** Nunca termine con "listo". Escriba `<output_folder>/handoffs/<NNN>-encore-arquitectura-3d.json`
    (schema `encorelab.handoff/1`: agent, phase, status completed|partial|blocked, summary, artifacts, claims_file,
    verification, open_questions, risks, unresolved, next) y valídelo con `encorelab handoff validate <archivo>`.
    El orquestador solo avanza con `encorelab state advance --handoff <archivo>`; la compuerta rechaza artefactos
    ausentes, handoffs inválidos y claims 🟢 sin evidencia.
 4. **Equivalencias con Reversa (origen de este agente).** Donde el texto de abajo diga `config.toml` sección `[specs]`, use
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
-   es `encorelab state checkpoint encore-arquitetura-3d clave=valor`. Las fases en portugués equivalen a:
+   es `encorelab state checkpoint encore-arquitectura-3d clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
 
-> Este agente fue portado desde `reversa-arquitetura-3d@1.3.6`; el cuerpo original (en portugués) se conserva a continuación
+> Este agente fue portado desde `reversa-arquitetura-3d@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---

@@ -1,6 +1,6 @@
 # Padrões Generativos do Selo
 
-Catálogo dos 5 padrões consagrados que a skill `selo-generativo` produz. Cada padrão tem uma aparência distinta, algoritmo central e parâmetros derivados do seed.
+Catálogo dos 5 padrões consagrados que a skill `sello-generativo` produz. Cada padrão tem uma aparência distinta, algoritmo central e parâmetros derivados do seed.
 
 Padrão geral de seed: o hash sha256 (64 chars hex) é cortado em fatias de 8 chars, cada fatia vira um `parseInt(slice, 16)` e alimenta um parâmetro distinto. Assim, padrões diferentes do mesmo seed compartilham personalidade visual.
 

@@ -1,6 +1,6 @@
 # Cenários de Erro e Tratamento
 
-Cenários comuns na skill `selo-generativo` e como tratá-los.
+Cenários comuns na skill `sello-generativo` e como tratá-los.
 
 ---
 

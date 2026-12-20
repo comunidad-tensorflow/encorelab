@@ -153,10 +153,10 @@ def contract_block(spec: dict) -> str:
    ausentes, handoffs inválidos y claims 🟢 sin evidencia.
 {5 if spec["emits_claims"] else 4}. **Equivalencias con la versión 1.x.** Donde el texto de abajo diga `config.toml` sección `[specs]`, use
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
-   es `encorelab state checkpoint {spec["name"]} clave=valor`. Las fases en portugués equivalen a:
+   es `encorelab state checkpoint {spec["name"]} clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
 
-> Este agente fue portado desde `{spec["ported_from"]}`; el cuerpo original (en portugués) se conserva a continuación
+> Este agente fue portado desde `{spec["ported_from"]}`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
@@ -231,7 +231,7 @@ def port_one(src: Path, out_root: Path, keep_handwritten: bool) -> dict:
         role, inv = "specialist", "user"
     spec = {"name": name, "bucket": bucket, "team": team, "role": role, "invocation": inv,
             "phase": PHASE_ES.get(str(old_phase), old_phase) if old_phase else None,
-            "emits_claims": old in EMITS_CLAIMS, "language": "pt-BR",
+            "emits_claims": old in EMITS_CLAIMS, "language": "es",
             "ported_from": f"{old}@1.3.6"}
     new_fm = build_frontmatter(fm, spec)
     desc = re.search(r'^description: "(.*)"$', new_fm, re.M).group(1)

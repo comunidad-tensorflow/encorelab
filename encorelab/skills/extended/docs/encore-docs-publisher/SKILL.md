@@ -16,7 +16,7 @@ encorelab:
   invocation: user
   emits_claims: false
   handoff: required
-  language: pt-BR
+  language: es
   ported_from: reversa-docs-publisher@1.3.6
 ---
 ## Contrato EncoreLab (léalo antes de cualquier instrucción de abajo)
@@ -34,10 +34,10 @@ encorelab:
    ausentes, handoffs inválidos y claims 🟢 sin evidencia.
 4. **Equivalencias con Reversa (origen de este agente).** Donde el texto de abajo diga `config.toml` sección `[specs]`, use
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
-   es `encorelab state checkpoint encore-docs-publisher clave=valor`. Las fases en portugués equivalen a:
+   es `encorelab state checkpoint encore-docs-publisher clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
 
-> Este agente fue portado desde `reversa-docs-publisher@1.3.6`; el cuerpo original (en portugués) se conserva a continuación
+> Este agente fue portado desde `reversa-docs-publisher@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
@@ -53,7 +53,7 @@ Quarto agente do pipeline `/encore-docs`. Roda por último porque depende das p�
 - HTMLs auxiliares em `_encore_sdd/` e `.encorelab/` (descobertos via meta-tag `encore-category`)
 - `_encore_docs/.config.json` (seed, estilo visual, project name)
 - `_encore_docs/.state.json` (cronograma, agentes concluídos)
-- Skill `encore-selo-generativo`
+- Skill `encore-sello-generativo`
 
 ## Outputs
 
@@ -104,7 +104,7 @@ Antes de qualquer página ser gerada ou validada, garanta que `assets/vendor/` e
 
 ### 1. Gerar selo grande (`seal.svg`)
 
-Invoque a skill `encore-selo-generativo` com:
+Invoque a skill `encore-sello-generativo` com:
 - `seed`: do `.config.json.seed.hash`
 - `visualStyle`: do `.config.json.interview.visualStyle`
 - `size`: `hero` (800x800)
@@ -315,7 +315,7 @@ Apenas escreve em `_encore_docs/`. Auto-discovery só **lê** HTMLs em outros di
 |---|---|
 | Nenhuma página existe ainda (greenfield) | Gera `index.html` mínimo com selo + tagline "Mini-site iniciado. Rode `/encorelab` para extrair conhecimento e depois `/encore-docs` para enriquecer." |
 | Auto-discovery falha (timeout, IO error) | Aborta varredura, gera índice sem seção de auxiliares, marca `auxiliaryDiscoveryAborted: true`. |
-| Skill `encore-selo-generativo` ausente | Gera placeholder SVG simples (círculo com hash dos primeiros 6 chars do seed em texto). Não bloqueia. |
+| Skill `encore-sello-generativo` ausente | Gera placeholder SVG simples (círculo com hash dos primeiros 6 chars do seed em texto). Não bloqueia. |
 | `.config.json` ausente | Conduz entrevista mínima antes de seguir. |
 
 ## Encerramento
