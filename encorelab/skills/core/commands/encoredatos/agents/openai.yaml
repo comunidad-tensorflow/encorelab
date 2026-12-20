@@ -1,0 +1,3 @@
+interface:
+  display_name: "EncoreDatos"
+  short_description: "Etapa de base de datos de EncoreLab con El Bodeguero"

@@ -44,7 +44,7 @@ Repite hasta que la fase sea `concluido` o hasta la fase indicada en el argument
 
 1. `encorelab resume` → fase, agente y comando que corresponde (y la bitácora de lo anterior).
 2. Lee el `SKILL.md` del comando del acto (`encorenew` en `ideacion`, `encoreforge`, `encoresereno` en `ronda` y
-   `control`, `encoreshift`, `encorecraft`, `encorebuild`) y ejecuta la
+   `control`, `encoredatos` en `datos` y `datos-objetivo`, `encoreshift`, `encorecraft`, `encorebuild`) y ejecuta la
    fase con su agente, **en modo autónomo**: las decisiones que el acto pediría (granularidad de specs, stack,
    estrategia de migración, dirección visual) las tomas tú con el valor recomendado y las **declaras** en el handoff
    (`risks` o `open_questions`) para que la persona las revise al final.

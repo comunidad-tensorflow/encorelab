@@ -72,4 +72,6 @@ Tus decisiones son `kind: proposal`, confianza 🟡 y evidencia en las specs o e
 
 `agent: encore-architect`, `phase: arquitectura`, `artifacts` con los archivos de `target/`,
 `verification: {command: "encorelab claims validate", result: "passed"}`, `summary` con stack y estrategia elegidos
-por el usuario, `next.agent`: `encore-ux-researcher` si `ui` es `true`, si no `encore-developer`.
+por el usuario, `next.agent`: `encore-dba` si el sistema tiene base de datos (El Bodeguero diseña la base nueva sobre
+tu arquitectura: deja claro el estilo de persistencia y los límites de cada servicio), si no `encore-ux-researcher` si
+`ui` es `true`, si no `encore-developer`.

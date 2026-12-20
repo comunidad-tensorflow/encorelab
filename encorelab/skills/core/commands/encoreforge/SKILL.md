@@ -33,8 +33,8 @@ qué evidencia, hasta dejar specs que un agente de código pueda ejecutar sin ro
 ## Fases y agentes
 
 ```
-reconocimiento ─► excavacion ─► interpretacion ─────────────► generacion ─► revision
- encorelab facts   El Viejo      El Sabueso + El Topógrafo    El Escribano  Los Fiscales
+reconocimiento ─► excavacion ─► interpretacion ─────────────► datos ──────► generacion ─► revision
+ encorelab facts   El Viejo      El Sabueso + El Topógrafo    El Bodeguero  El Escribano  Los Fiscales
  + El Sapo         (por unidad)  + El Copuchento (si hay UI)                (crítico + cruzado + optimizador)
 ```
 
@@ -43,6 +43,7 @@ reconocimiento ─► excavacion ─► interpretacion ────────�
 | reconocimiento | `encorelab facts` + `encore-scout` | `facts.json`, `inventory.md`, claims de vista aérea | facts + inventory + handoff |
 | excavacion | `encore-archaeologist` | `code-analysis.md`, claims por línea | + `verify` en verde |
 | interpretacion | `encore-detective`, `encore-cartographer`, `encore-ux-researcher` (si `ui`) | `domain.md`, `architecture.md`, `ux/` | ídem |
+| datos (si hay base) | `encore-dba` (*El Bodeguero*) | `datos/esquema.md`, `datos/diagnostico.md`, claims de la base | `encorelab db` + ambos archivos |
 | generacion | `encore-writer` | `units/<u>/requirements · design · tasks` | ídem |
 | revision | `encore-reviewer` (+ `encore-optimizer`) | `confidence-report.md`, `fiscales-report.md`, `questions.md` | + Fiscales reconciliados si el brief dice `dual` |
 
@@ -57,7 +58,8 @@ reconocimiento ─► excavacion ─► interpretacion ────────�
 
 Pide aquí los insumos que el código no cuenta (notas de la presentación original): **capturas de pantalla** del sistema,
 **dump o DDL de la base de datos**, documentos y respuestas en audio o texto. Van a `_encore_sdd/inputs/`
-(`screens/`, `db/`, `docs/`). Con capturas, ofrece `encore-visor`; con dump, `encore-data-master`.
+(`screens/`, `db/`, `docs/`). Con capturas, ofrece `encore-visor`. El esquema de la base lo
+pide El Bodeguero en la fase `datos`, solo estructura y nunca datos reales.
 
 ## Excavación (de lo general a lo específico)
 
@@ -70,6 +72,12 @@ Overview primero, "sin abrir los cajones"; luego cada unidad en detalle. Tras 3 
 Detective (porqué, reglas implícitas, estados, permisos, ADRs con git) → Cartógrafo (C4, ERD, integraciones, deuda
 desde `module_edges`) → si `state.ui` es `true`, UX Researcher (pantallas, roles, recorridos, fricciones). Cierra la
 fase con el handoff del Detective cuando `domain.md` y `architecture.md` existan.
+
+## Datos (El Bodeguero)
+
+Si el sistema tiene base de datos (indicios en `facts.json` o `brief.database: true`), lee `encore-dba/SKILL.md` y
+ejecútalo: `encorelab db`, el pedido de esquema a la persona si falta, `datos/esquema.md` y `datos/diagnostico.md`.
+Sin base de datos, el kernel omite la fase. En la ruta `mejora`, solo las tablas del `scope`.
 
 ## Generación
 

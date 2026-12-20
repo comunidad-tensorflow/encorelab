@@ -176,12 +176,12 @@ O ilustrador forense trabalha só com imagens. Recebe screenshots do sistema e r
 
 ---
 
-## 🗄️ Data Master — o geólogo
-**Comando:** `/encore-data-master`
+## 🗄️ El Bodeguero — DBA experto
+**Comando:** `/encoredatos`
 
-O geólogo mapeia o subsolo — a camada que ninguém vê mas que sustenta tudo. Tabelas, relacionamentos, constraints, triggers, procedures. A fundação invisível sobre a qual a aplicação está construída.
-
-> Use o Data Master quando houver DDL, migrations ou modelos ORM disponíveis. Ele documenta o banco completamente.
+Conoce cada rincón de la bodega: motor, esquema, reglas que viven en la base, volumen y riesgos, en cualquier familia
+(relacional, documental, clave-valor, búsqueda, analítica, vectorial, grafos). Primero entiende la base actual (fase
+`datos`) y después diseña la nueva con su migración y vuelta atrás (fase `datos-objetivo`). Nunca pide datos reales.
 
 ---
 

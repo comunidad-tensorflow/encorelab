@@ -19,6 +19,10 @@ La ruta la decide el brief del preflight (``.encorelab/brief.json``). Cinco cami
 El Sereno (seguridad) hace dos rondas: ``ronda`` revisa el legado al cerrar la Forja (solo alerta) y ``control``
 revisa el código nuevo antes de la entrega (no deja pasar hallazgos críticos o altos sin aceptar).
 
+El Bodeguero (DBA) también trabaja dos veces: ``datos`` documenta y diagnostica la base actual dentro de la Forja, y
+``datos-objetivo`` diseña la base nueva, su migración y la vuelta atrás después de la arquitectura. Ambas se omiten si
+el sistema no tiene base de datos (brief ``database: false``, o ningún indicio en ``facts.json``).
+
 ``diseno`` se omite si el brief declara ``ui: false``.
 
 ``advance`` solo pasa si:
@@ -59,7 +63,9 @@ PHASES: dict[str, dict] = {
                        "next": "interpretacion", "command": "/encoreforge", "alias": "El Viejo"},
     "interpretacion": {"agent": "encore-detective", "also": ["encore-cartographer", "encore-ux-researcher"],
                        "requires": ["domain.md", "architecture.md", "claims/encore-detective.jsonl"],
-                       "next": "generacion", "command": "/encoreforge", "alias": "El Sabueso"},
+                       "next": "datos", "command": "/encoreforge", "alias": "El Sabueso"},
+    "datos":          {"agent": "encore-dba", "requires": ["datos/esquema.md", "datos/diagnostico.md"], "requires_encore": ["db-legacy.json"],
+                       "next": "generacion", "command": "/encoredatos", "alias": "El Bodeguero", "db": "legacy"},
     "generacion":     {"agent": "encore-writer", "requires": ["units/", "esencia.md"], "next": "revision",
                        "command": "/encoreforge", "alias": "El Escribano"},
     "revision":       {"agent": "encore-reviewer", "also": ["encore-optimizer"], "requires": ["confidence-report.md"],
@@ -67,7 +73,9 @@ PHASES: dict[str, dict] = {
     "ronda":          {"agent": "encore-sereno", "requires": ["seguridad/legado.md"], "requires_encore": ["security-legacy.json"],
                        "next": "arquitectura", "command": "/encoresereno", "alias": "El Sereno", "security": "legacy"},
     "arquitectura":   {"agent": "encore-architect", "requires": ["target/architecture.md", "target/plan.md"],
-                       "next": "diseno", "command": "/encoreshift", "alias": "El Maestro"},
+                       "next": "datos-objetivo", "command": "/encoreshift", "alias": "El Maestro"},
+    "datos-objetivo": {"agent": "encore-dba", "requires": ["datos/modelo-objetivo.md", "datos/migracion.md"],
+                       "next": "diseno", "command": "/encoredatos", "alias": "El Bodeguero", "db": "target"},
     "diseno":         {"agent": "encore-ui-designer", "also": ["encore-ux-researcher"],
                        "requires": ["target/design/design-plan.md", "target/design/tokens.json"],
                        "next": "construccion", "command": "/encorecraft", "alias": "El Vitrinero"},
@@ -76,13 +84,14 @@ PHASES: dict[str, dict] = {
     "control":        {"agent": "encore-sereno", "requires": ["seguridad/entrega.md"], "requires_encore": ["security-target.json"],
                        "next": "entrega", "command": "/encoresereno", "alias": "El Sereno", "security": "target"},
     "entrega":        {"agent": "encore-reviewer", "also": ["encore-optimizer"], "requires": ["build/delivery-report.md"],
-                       "next": "concluido", "command": "/encorebuild", "alias": "Los Fiscales", "odd": True, "parity": True},
+                       "next": "concluido", "command": "/encorebuild", "alias": "Los Fiscales", "odd": True, "parity": True, "db": "build"},
     "concluido":      {"agent": None, "requires": [], "next": None, "command": "/encoreloop", "alias": "Encore"},
 }
 
 ORDER = list(PHASES)
-FORGE_PHASES = ("reconocimiento", "excavacion", "interpretacion", "generacion", "revision")
-BUILD_PHASES = ("arquitectura", "diseno", "construccion", "control", "entrega", "concluido")
+FORGE_PHASES = ("reconocimiento", "excavacion", "interpretacion", "datos", "generacion", "revision")
+BUILD_PHASES = ("arquitectura", "datos-objetivo", "diseno", "construccion", "control", "entrega", "concluido")
+DB_PHASES = ("datos", "datos-objetivo")
 
 
 def route_sequence(route: str | None) -> list[str]:
@@ -190,6 +199,8 @@ class StateMachine:
         seq = route_sequence(route)
         if self.state.get("ui") is False:
             seq = [p for p in seq if p != "diseno"]
+        if self.has_database() is False:
+            seq = [p for p in seq if p not in DB_PHASES]
         if self._reuse_forge():
             seq = [p for p in seq if p not in (*FORGE_PHASES, "ronda", "ideacion")]
         return seq
@@ -202,6 +213,19 @@ class StateMachine:
             i = seq.index(phase)
             return seq[i + 1] if i + 1 < len(seq) else None
         return PHASES[phase]["next"]
+
+    def has_database(self) -> bool | None:
+        """¿El sistema tiene base de datos? Lo dice el brief (``database``); si no, los indicios de ``facts.json``.
+        ``None`` = no se sabe aún (se asume que sí: El Bodeguero lo confirma o lo descarta con evidencia)."""
+        if isinstance(self.state.get("database"), bool):
+            return self.state["database"]
+        brief = _read_json(self.encore_dir / "brief.json") or {}
+        if isinstance(brief.get("database"), bool):
+            return brief["database"]
+        facts = _read_json(self.encore_dir / "facts.json")
+        if facts is not None:
+            return bool(facts.get("database_hints"))
+        return None
 
     def _reuse_forge(self) -> bool:
         """Encore (ciclo ≥ 2): si el brief lo pide y la ruta no es forge, se reutiliza el conocimiento del Forge
@@ -216,6 +240,8 @@ class StateMachine:
         cp.update(data)
         cp["updated_at"] = _now()
         self.event("checkpoint", agent=agent)
+        from ..memory import record_checkpoint
+        record_checkpoint(self, agent, dict(data))
 
     # --------------------------------------------------------------- gates
     def _phase_checks(self, spec: dict) -> list[str]:
@@ -251,6 +277,9 @@ class StateMachine:
         if spec.get("security"):
             from ..security import gate_reasons
             reasons += gate_reasons(self.root, spec["security"])
+        if spec.get("db") and (spec["db"] != "build" or self.has_database() is not False):
+            from ..db import gate_reasons as db_gate
+            reasons += db_gate(self.root, spec["db"])
         return reasons
 
     def gate_report(self, handoff: dict | None, verification: dict | None) -> list[str]:
@@ -311,6 +340,8 @@ class StateMachine:
             self.state["route"] = brief["route"]
         if isinstance(brief.get("ui"), bool):
             self.state["ui"] = brief["ui"]
+        if isinstance(brief.get("database"), bool):
+            self.state["database"] = brief["database"]
         if brief.get("target_path"):
             self.state["next_folder"] = brief["target_path"]
 

@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab El Bodeguero"
+  short_description: "DBA experto: entiende la base actual y diseña la nueva con su migración"
+policy:
+  allow_implicit_invocation: false

@@ -35,6 +35,7 @@ Si la compuerta rechaza, muestras las razones literalmente y vuelves al agente.
 | 0 · Preflight | `/encorelab` | preflight | Estratega (*La Brújula*) |
 | Idea | `/encorenew` | ideación (solo ruta `nuevo`) | Inventor (*El Inventor*) |
 | I · Forge | `/encoreforge` | reconocimiento → excavación → interpretación → generación (con `esencia.md`) → revisión | Scout (*El Sapo*), Archaeologist (*El Viejo*), Detective (*El Sabueso*), Cartógrafo (*El Topógrafo*), UX (*El Copuchento*), Writer (*El Escribano*), Reviewer + Optimizer (*Los Fiscales*) |
+| Base de datos | `/encoredatos` | datos (base actual, en la Forja) · datos-objetivo (base nueva, tras la arquitectura) | *El Bodeguero* |
 | Seguridad | `/encoresereno` | ronda (legado, tras la Forja) · control (código nuevo, antes de la entrega) | *El Sereno* |
 | II · Shift | `/encoreshift` | arquitectura | Architect (*El Maestro*) |
 | II · Craft | `/encorecraft` | diseño (solo si hay UI) | UX + UI Designer (*El Vitrinero*) |
@@ -57,6 +58,7 @@ La ruta la fija el brief. Cinco caminos de entrada:
 
 ## Al activarte
 
+0. Si la persona solo escribió «continuar», «sigue» o similar, haz exactamente lo mismo que con `/encorelab`: retoma.
 1. `encorelab resume` y las últimas entradas de `_encore_sdd/memoria/bitacora.md`: así sabes dónde quedó el último
    agente aunque la conversación sea nueva. Si no existe `.encorelab/`, pide a la persona correr `encorelab init` en la
    terminal (asistente retro: proyecto, empresa, modelos, nivel y modo) o ejecuta
@@ -66,7 +68,7 @@ La ruta la fija el brief. Cinco caminos de entrada:
 3. Según `phase`:
    - `init` → `encorelab state advance` (pasa a `preflight`) y sigue.
    - `preflight` → lee `encore-strategist/SKILL.md` (carpeta hermana) y ejecútalo; la primera pregunta es el camino.
-   - `ideacion` → `encorenew/SKILL.md` · `ronda` y `control` → `encoresereno/SKILL.md`. Es la fase más corta y la que más
+   - `ideacion` → `encorenew/SKILL.md` · `ronda` y `control` → `encoresereno/SKILL.md` · `datos` y `datos-objetivo` → `encoredatos/SKILL.md`. Es la fase más corta y la que más
      decide: "hoy el desafío no es escribir código, sino decidir qué escribir".
    - Fases del Forge → "Esto lo conduce `/encoreforge`"; lee `encoreforge/SKILL.md` y continúa allí.
    - `arquitectura` → `encoreshift/SKILL.md` · `diseno` → `encorecraft/SKILL.md` · `construccion`/`entrega` → `encorebuild/SKILL.md`.

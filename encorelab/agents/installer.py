@@ -45,13 +45,22 @@ def policy_block(output_folder: str, forward_folder: str, slash: bool) -> str:
 
 Este proyecto tiene instalado **EncoreLab**. Tesis: *el agente declara, el kernel verifica*.
 Para empezar o retomar escriba `{cmd}`: lee `{ENCORE_DIR}/state.json` y sigue desde la última
-fase cerrada. Los actos también se pueden llamar directo:
+fase cerrada.
+
+**«Continuar» basta.** Si la persona escribe solo «continuar», «sigue», «dale» o algo equivalente, sin comando,
+y existe `{ENCORE_DIR}/state.json`: corra `encorelab resume`, lea las últimas entradas de
+`{output_folder}/memoria/bitacora.md` y siga con el comando que indica (`Ahora: …`), desde el avance registrado,
+sin repetir lo hecho ni volver a preguntar lo que ya está en `memoria/respuestas.md`. En piloto automático
+(`state.autopilot`) siga sin pausas; paso a paso, al cerrar la fase pida confirmación.
+
+Los actos también se pueden llamar directo:
 
 | Comando | Acto | Qué hace |
 |---|---|---|
 | `{p}encorelab` | 0 · Preflight | Brief: camino de entrada, objetivo, métricas, marca, Fiscales |
 | `{p}encorenew` | Idea | Ruta nuevo: de una idea a esencia y specs (El Inventor) |
 | `{p}encoreforge` | I · Forja | Entiende el sistema: esencia y specs con evidencia + Los Fiscales |
+| `{p}encoredatos` | Base de datos | El Bodeguero: entiende la base actual y diseña la nueva con su migración |
 | `{p}encoresereno` | Seguridad | El Sereno: ronda al legado (alerta) y control al código nuevo (bloquea) |
 | `{p}encoreshift` | II · Giro | Arquitectura futura, stack, migración y plan |
 | `{p}encorecraft` | III · Oficio | UX/UI de la nueva versión (si hay interfaz) |
@@ -76,6 +85,8 @@ equivale a `false`. Ese archivo lo edita solo el usuario.
    `{output_folder}/memoria/bitacora.md`: ahí está qué hizo el agente anterior, sus decisiones y lo que quedó
    abierto. El kernel escribe la bitácora en cada `state advance`; el agente deja sus decisiones en el campo
    `decisions` del handoff. Así se puede hacer `/clear` en cualquier momento sin perder el hilo.
+   A mitad de una fase larga, registre el avance con `encorelab state checkpoint <agente> clave=valor` (por ejemplo
+   `progress=3/7 ultimo=units/pagos`): queda en la bitácora y `resume` lo muestra al que retome.
 1. Los hechos del repositorio están en `{ENCORE_DIR}/facts.json` (generado por `encorelab facts`): úselos
    en lugar de re-explorar el árbol.
 2. Toda afirmación sobre el sistema se registra como **claim** en `{output_folder}/claims/<agente>.jsonl`

@@ -1,0 +1,504 @@
+"""El Bodeguero: lo que el kernel puede saber de la base de datos sin conectarse a ella.
+
+Nunca abre una conexión ni lee datos: trabaja solo con archivos (código, configuración, DDL, migraciones y lo que
+la persona deje en ``<output>/inputs/db/``, idealmente un volcado **solo de estructura**).
+
+- ``detect_engines``  motores y ORMs que usa el sistema, con la primera evidencia ``ruta:línea``.
+- ``parse_ddl``       tablas, columnas, claves, índices y objetos (vistas, triggers, procedimientos) desde SQL.
+- ``lint``            problemas típicos de modelado, con severidad y cómo se corrige.
+- ``run``             escribe ``.encorelab/db-legacy.json`` (o ``db-target.json``) y ``<output>/datos/esquema-detectado.md``
+                      (o ``esquema-nuevo.md``), con un diagrama Mermaid y lo que falta pedirle a la persona.
+- ``gate_reasons``    compuertas: ``legacy`` exige el escaneo; ``target`` exige que cada tabla antigua tenga destino
+                      en ``<output>/datos/mapeo.json``; ``build`` (en la entrega) exige el esquema nuevo sin hallazgos altos abiertos.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+from . import DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR
+
+SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "env", "__pycache__", ".pytest_cache", "dist", "build",
+             ".mypy_cache", ".tox", ".idea", ".vscode", "vendor", "coverage", ".next", ".nuxt", ".claude", ".agents",
+             ".codex", ".gemini", ENCORE_DIR}
+TEXT_EXT = {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".java", ".kt", ".cs", ".go", ".rb", ".php", ".rs",
+            ".sql", ".yml", ".yaml", ".json", ".toml", ".ini", ".cfg", ".conf", ".env", ".properties", ".xml",
+            ".prisma", ".gradle", ".csproj", ".config", ".txt", ".exs", ".ex", ".scala"}
+MAX_BYTES = 1_000_000
+ACTIONS = ("migrar", "transformar", "fusionar", "dividir", "descartar")
+SEVERITIES = ("alta", "media", "baja")
+
+# familia, motor, patrón (sobre el texto de archivos de código, configuración y manifiestos)
+ENGINES = [
+    ("relacional", "postgresql", r"\b(?:psycopg2?|asyncpg|pg8000|org\.postgresql|npgsql|jdbc:postgresql|PostgreSQL)\b|postgres(?:ql)?://|\"pg\"\s*:"),
+    ("relacional", "mysql", r"\b(?:pymysql|mysqlclient|mysql2|mysql-connector|jdbc:mysql|mysql://|mariadb|MySqlConnector)\b"),
+    ("relacional", "sqlserver", r"\b(?:mssql|tedious|pyodbc|System\.Data\.SqlClient|Microsoft\.Data\.SqlClient|jdbc:sqlserver|UseSqlServer)\b"),
+    ("relacional", "oracle", r"\b(?:cx_Oracle|oracledb|ojdbc\d*|jdbc:oracle|Oracle\.ManagedDataAccess)\b"),
+    ("relacional", "sqlite", r"\b(?:sqlite3?|better-sqlite3|UseSqlite|jdbc:sqlite)\b"),
+    ("documental", "mongodb", r"\b(?:mongoose|pymongo|motor\.motor_asyncio|MongoClient|spring-data-mongodb)\b|mongodb(?:\+srv)?://"),
+    ("documental", "dynamodb", r"\b(?:dynamodb|DynamoDBClient)\b"),
+    ("documental", "firestore", r"\b(?:firestore|firebase-admin)\b"),
+    ("clave-valor", "redis", r"\b(?:ioredis|redis-py|StackExchange\.Redis|import redis|from redis)\b|redis://|\"redis\"\s*:"),
+    ("busqueda", "elasticsearch", r"\b(?:elasticsearch|opensearch)\b"),
+    ("vectorial", "pgvector", r"\b(?:pgvector|vector\(\d+\))"),
+    ("vectorial", "pinecone", r"\bpinecone\b"),
+    ("vectorial", "qdrant", r"\bqdrant\b"),
+    ("vectorial", "chroma", r"\bchromadb\b"),
+    ("vectorial", "weaviate", r"\bweaviate\b"),
+    ("vectorial", "milvus", r"\b(?:pymilvus|milvus)\b"),
+    ("vectorial", "faiss", r"\bfaiss\b"),
+    ("analitica", "bigquery", r"\bbigquery\b"),
+    ("analitica", "snowflake", r"\bsnowflake-(?:connector|sdk)|snowflake\.connector\b"),
+    ("analitica", "clickhouse", r"\bclickhouse\b"),
+    ("analitica", "duckdb", r"\bduckdb\b"),
+    ("grafos", "neo4j", r"\bneo4j\b|bolt://"),
+]
+ORMS = [
+    ("prisma", r"(?:@prisma/client|\bdatasource\s+db\b)"), ("sequelize", r"\bsequelize\b"), ("typeorm", r"\btypeorm\b"),
+    ("knex", r"\bknex\b"), ("sqlalchemy", r"\bsqlalchemy\b"), ("django-orm", r"\bdjango\.db\b"),
+    ("alembic", r"\balembic\b"), ("hibernate/jpa", r"\b(?:hibernate|javax\.persistence|jakarta\.persistence)\b"),
+    ("entity-framework", r"\b(?:EntityFrameworkCore|DbContext)\b"), ("eloquent", r"\bIlluminate\\Database\b"),
+    ("activerecord", r"\bActiveRecord::"), ("flyway", r"\bflyway\b"), ("liquibase", r"\bliquibase\b"),
+    ("drizzle", r"\bdrizzle-orm\b"), ("gorm", r"\bgorm\.io\b"),
+]
+_ENG_RX = [(fam, name, re.compile(rx, re.I)) for fam, name, rx in ENGINES]
+_ORM_RX = [(name, re.compile(rx, re.I)) for name, rx in ORMS]
+
+MONEY = re.compile(r"(price|precio|amount|monto|total|saldo|balance|importe|costo|cost|valor)", re.I)
+SENSITIVE = re.compile(r"(password|passwd|contrasena|clave|secret|token|rut|dni|ssn|cedula|curp|email|correo|phone|telefono|"
+                       r"celular|card|tarjeta|iban|cuenta|birth|nacimiento|address|direccion|salud|diagnos)", re.I)
+TIMESTAMP = re.compile(r"(created|updated|creado|actualizado|fecha_?crea|modified)", re.I)
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _read_json(p: Path):
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _walk(base: Path):
+    for dirpath, dirnames, filenames in os.walk(base):
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and not d.startswith("_encore")]
+        for fn in sorted(filenames):
+            p = Path(dirpath) / fn
+            if p.suffix.lower() in TEXT_EXT or fn in ("Dockerfile", "docker-compose.yml", "Gemfile", "go.mod") or fn.startswith(".env"):
+                try:
+                    if p.stat().st_size <= MAX_BYTES:
+                        yield p
+                except OSError:
+                    continue
+
+
+def _text(p: Path) -> str:
+    try:
+        return p.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+# ------------------------------------------------------------------ motores
+def detect_engines(base: str | os.PathLike, extra: list[Path] | None = None) -> dict:
+    base = Path(base)
+    engines: dict[str, dict] = {}
+    orms: dict[str, dict] = {}
+    files = list(_walk(base)) + [p for p in (extra or []) if p.is_file()]
+    for p in files:
+        try:
+            rel = p.relative_to(base).as_posix()
+        except ValueError:
+            rel = p.as_posix()
+        if p.name.endswith((".db", ".sqlite", ".sqlite3")):
+            engines.setdefault("sqlite", {"family": "relacional", "evidence": rel, "files": 0})["files"] += 1
+        for i, line in enumerate(_text(p).splitlines(), 1):
+            if len(line) > 2000:
+                continue
+            for fam, name, rx in _ENG_RX:
+                if rx.search(line):
+                    e = engines.setdefault(name, {"family": fam, "evidence": f"{rel}:{i}", "files": 0})
+                    e.setdefault("_seen", set()).add(rel)
+            for name, rx in _ORM_RX:
+                if rx.search(line):
+                    o = orms.setdefault(name, {"evidence": f"{rel}:{i}", "files": 0})
+                    o.setdefault("_seen", set()).add(rel)
+    for d in (engines, orms):
+        for v in d.values():
+            v["files"] = max(v.get("files", 0), len(v.pop("_seen", ())))
+    if "pgvector" in engines:
+        engines.setdefault("postgresql", {"family": "relacional", "evidence": engines["pgvector"]["evidence"], "files": 1})
+    return {"engines": engines, "orms": orms}
+
+
+# ---------------------------------------------------------------------- DDL
+_COMMENT = re.compile(r"--[^\n]*|/\*.*?\*/", re.S)
+_CREATE_TABLE = re.compile(r"CREATE\s+(?:GLOBAL\s+|LOCAL\s+)?(?:TEMP(?:ORARY)?\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([\w\".`\[\]]+)\s*\(", re.I)
+_CREATE_INDEX = re.compile(r"CREATE\s+(UNIQUE\s+)?(?:CLUSTERED\s+|NONCLUSTERED\s+)?INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?([\w\".`\[\]]+)?\s*ON\s+([\w\".`\[\]]+)\s*(?:USING\s+\w+\s*)?\(([^)]*)\)", re.I)
+_ALTER_FK = re.compile(r"ALTER\s+TABLE\s+(?:ONLY\s+)?([\w\".`\[\]]+)\s+ADD\s+(?:CONSTRAINT\s+[\w\".`\[\]]+\s+)?(FOREIGN\s+KEY|PRIMARY\s+KEY)\s*\(([^)]*)\)(?:\s*REFERENCES\s+([\w\".`\[\]]+)\s*\(([^)]*)\))?", re.I)
+_OBJECTS = re.compile(r"CREATE\s+(?:OR\s+REPLACE\s+)?(?:DEFINER\s*=\s*\S+\s+)?(MATERIALIZED\s+VIEW|VIEW|TRIGGER|PROCEDURE|FUNCTION|SEQUENCE)\s+(?:IF\s+NOT\s+EXISTS\s+)?([\w\".`\[\]]+)", re.I)
+
+
+def _name(s: str) -> str:
+    s = s.strip().strip('"`[]')
+    s = re.sub(r'["`\[\]]', "", s)
+    return s.split(".")[-1].lower()
+
+
+def _cols(s: str) -> list[str]:
+    return [_name(c.split()[0]) for c in s.split(",") if c.strip()]
+
+
+def _split_top(body: str) -> list[str]:
+    parts, depth, cur = [], 0, []
+    for ch in body:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == "," and depth == 0:
+            parts.append("".join(cur)); cur = []
+        else:
+            cur.append(ch)
+    if "".join(cur).strip():
+        parts.append("".join(cur))
+    return [p.strip() for p in parts if p.strip()]
+
+
+def _body(sql: str, start: int) -> tuple[str, int]:
+    depth, i = 1, start
+    while i < len(sql) and depth:
+        if sql[i] == "(":
+            depth += 1
+        elif sql[i] == ")":
+            depth -= 1
+        i += 1
+    return sql[start:i - 1], i
+
+
+def parse_ddl(sql: str, source: str = "") -> dict:
+    sql = _COMMENT.sub(" ", sql)
+    tables: dict[str, dict] = {}
+    for m in _CREATE_TABLE.finditer(sql):
+        name = _name(m.group(1))
+        body, _ = _body(sql, m.end())
+        t = tables.setdefault(name, {"columns": [], "pk": [], "fks": [], "indexes": [], "unique": [], "source": source})
+        for part in _split_top(body):
+            up = part.upper()
+            first = part.split()[0].upper() if part.split() else ""
+            if first in ("PRIMARY", "CONSTRAINT", "FOREIGN", "UNIQUE", "CHECK", "INDEX", "KEY", "EXCLUDE") and not (first == "KEY" and "(" not in part[:6]):
+                pk = re.search(r"PRIMARY\s+KEY\s*(?:\w+\s*)?\(([^)]*)\)", part, re.I)
+                if pk:
+                    t["pk"] = _cols(pk.group(1))
+                fk = re.search(r"FOREIGN\s+KEY\s*\(([^)]*)\)\s*REFERENCES\s+([\w\".`\[\]]+)\s*(?:\(([^)]*)\))?", part, re.I)
+                if fk:
+                    t["fks"].append({"columns": _cols(fk.group(1)), "ref_table": _name(fk.group(2)),
+                                     "ref_columns": _cols(fk.group(3) or "")})
+                uq = re.search(r"UNIQUE\s*(?:KEY\s*)?(?:\w+\s*)?\(([^)]*)\)", part, re.I)
+                if uq:
+                    t["unique"].append(_cols(uq.group(1)))
+                ix = re.match(r"(?:UNIQUE\s+)?(?:INDEX|KEY)\s+[\w\"`]*\s*\(([^)]*)\)", part, re.I)
+                if ix:
+                    t["indexes"].append(_cols(ix.group(1)))
+                continue
+            tok = part.split()
+            col = {"name": _name(tok[0]), "type": (tok[1] if len(tok) > 1 else "").lower(),
+                   "nullable": "NOT NULL" not in up and "PRIMARY KEY" not in up,
+                   "default": bool(re.search(r"\bDEFAULT\b", up)), "unique": "UNIQUE" in up}
+            mtype = re.match(r"\s*\S+\s+([\w ]+?(?:\([^)]*\))?)(?=\s+(?:NOT|NULL|PRIMARY|REFERENCES|DEFAULT|UNIQUE|CHECK|AUTO_INCREMENT|IDENTITY|GENERATED|COLLATE|CONSTRAINT)\b|\s*$)", part, re.I)
+            if mtype:
+                col["type"] = mtype.group(1).strip().lower()
+            t["columns"].append(col)
+            if "PRIMARY KEY" in up:
+                t["pk"] = [col["name"]]
+            ref = re.search(r"REFERENCES\s+([\w\".`\[\]]+)\s*(?:\(([^)]*)\))?", part, re.I)
+            if ref:
+                t["fks"].append({"columns": [col["name"]], "ref_table": _name(ref.group(1)), "ref_columns": _cols(ref.group(2) or "")})
+            if col["unique"]:
+                t["unique"].append([col["name"]])
+    for m in _CREATE_INDEX.finditer(sql):
+        tname = _name(m.group(3))
+        t = tables.setdefault(tname, {"columns": [], "pk": [], "fks": [], "indexes": [], "unique": [], "source": source, "partial": True})
+        cols = _cols(m.group(4))
+        t["indexes"].append(cols)
+        if m.group(1):
+            t["unique"].append(cols)
+    for m in _ALTER_FK.finditer(sql):
+        tname = _name(m.group(1))
+        t = tables.setdefault(tname, {"columns": [], "pk": [], "fks": [], "indexes": [], "unique": [], "source": source, "partial": True})
+        if m.group(2).upper().startswith("PRIMARY"):
+            t["pk"] = _cols(m.group(3))
+        else:
+            t["fks"].append({"columns": _cols(m.group(3)), "ref_table": _name(m.group(4) or ""), "ref_columns": _cols(m.group(5) or "")})
+    objects: dict[str, list[str]] = {}
+    for m in _OBJECTS.finditer(sql):
+        kind = re.sub(r"\s+", "_", m.group(1).lower())
+        objects.setdefault(kind, []).append(_name(m.group(2)))
+    return {"tables": tables, "objects": objects}
+
+
+def _merge(into: dict, part: dict) -> None:
+    for name, t in part["tables"].items():
+        cur = into["tables"].get(name)
+        if cur is None or (cur.get("partial") and not t.get("partial")):
+            if cur:  # conservar índices y claves agregadas por ALTER/CREATE INDEX
+                t["indexes"] += cur["indexes"]; t["fks"] += cur["fks"]; t["unique"] += cur["unique"]
+                t["pk"] = t["pk"] or cur["pk"]
+            into["tables"][name] = t
+        else:
+            cur["indexes"] += t["indexes"]; cur["fks"] += t["fks"]; cur["unique"] += t["unique"]
+            cur["pk"] = cur["pk"] or t["pk"]
+    for k, v in part["objects"].items():
+        into["objects"].setdefault(k, []).extend(v)
+
+
+def schema_files(base: Path, extra_dirs: list[Path]) -> list[Path]:
+    out = [p for p in _walk(base) if p.suffix.lower() == ".sql"]
+    for d in extra_dirs:
+        if d.is_dir():
+            out += [p for p in sorted(d.rglob("*")) if p.is_file() and p.suffix.lower() in (".sql", ".ddl", ".txt")]
+    return list(dict.fromkeys(out))
+
+
+# --------------------------------------------------------------------- lint
+def _fid(rule: str, table: str, col: str = "") -> str:
+    return f"D-{rule.split('-', 1)[1].lower()}-{table}" + (f".{col}" if col else "")
+
+
+def lint(schema: dict) -> list[dict]:
+    f: list[dict] = []
+    tables = schema["tables"]
+
+    def add(rule, sev, table, msg, fix, col=""):
+        f.append({"id": _fid(rule, table, col), "rule": rule, "severity": sev, "table": table, "column": col or None,
+                  "message": msg, "fix": fix})
+
+    for name, t in sorted(tables.items()):
+        if t.get("partial") and not t["columns"]:
+            continue
+        cols = {c["name"]: c for c in t["columns"]}
+        if not t["pk"]:
+            add("DB-NO-PK", "alta", name, "Tabla sin clave primaria: filas duplicadas imposibles de distinguir y replicación frágil.",
+                "Agregar una clave primaria (sustituta o natural) antes de migrar.")
+        indexed = {tuple(ix[:1]) for ix in t["indexes"] + t["unique"]} | {tuple(t["pk"][:1])}
+        for fk in t["fks"]:
+            if fk["columns"] and (fk["columns"][0],) not in indexed:
+                add("DB-FK-NO-INDEX", "media", name, f"Clave foránea {','.join(fk['columns'])} → {fk['ref_table']} sin índice: joins y borrados lentos.",
+                    "Crear un índice que empiece por la columna de la clave foránea.", fk["columns"][0])
+            if fk["ref_table"] and fk["ref_table"] not in tables:
+                add("DB-FK-UNKNOWN", "baja", name, f"La clave foránea apunta a «{fk['ref_table']}», que no está en el esquema entregado.",
+                    "Pedir el esquema completo o confirmar que la tabla vive en otra base.", fk["columns"][0] if fk["columns"] else "")
+        for c in t["columns"]:
+            if MONEY.search(c["name"]) and re.match(r"(float|real|double)", c["type"] or ""):
+                add("DB-MONEY-FLOAT", "media", name, f"Monto «{c['name']}» guardado como {c['type']}: errores de redondeo.",
+                    "Usar NUMERIC/DECIMAL con precisión fija, o enteros en la unidad mínima (centavos, pesos).", c["name"])
+            if SENSITIVE.search(c["name"]):
+                add("DB-SENSITIVE", "media", name, f"Columna «{c['name']}» con dato personal o sensible.",
+                    "Clasificarla, minimizarla, cifrarla o enmascararla según la ley de datos (en Chile, Ley 21.719); avisar a El Sereno.", c["name"])
+        non_pk = [c for c in t["columns"] if c["name"] not in t["pk"]]
+        if len(non_pk) >= 3 and all(c["nullable"] for c in non_pk):
+            add("DB-ALL-NULLABLE", "baja", name, "Todas las columnas aceptan NULL: la base no protege ninguna regla.",
+                "Declarar NOT NULL en lo obligatorio según las reglas de negocio.")
+        if len(t["columns"]) > 40:
+            add("DB-WIDE-TABLE", "baja", name, f"Tabla con {len(t['columns'])} columnas: probablemente mezcla varios conceptos.",
+                "Evaluar dividirla por concepto (normalizar) en la versión nueva.")
+        if t["columns"] and not any(TIMESTAMP.search(c) for c in cols):
+            add("DB-NO-AUDIT", "baja", name, "Sin columnas de creación o actualización: no hay rastro de cuándo cambió un dato.",
+                "Agregar created_at/updated_at (o auditoría) en la versión nueva.")
+    return f
+
+
+# ---------------------------------------------------------------------- run
+def _output_dir(root: Path) -> Path:
+    st = _read_json(root / ENCORE_DIR / "state.json") or {}
+    return root / (st.get("output_folder") or DEFAULT_OUTPUT)
+
+
+def scope_base(root: Path, scope: str) -> Path:
+    if scope == "legacy":
+        return root
+    st = _read_json(root / ENCORE_DIR / "state.json") or {}
+    return root / (st.get("next_folder") or DEFAULT_NEXT)
+
+
+def accepted(root: Path) -> dict:
+    return _read_json(Path(root) / ENCORE_DIR / "db-accepted.json") or {}
+
+
+def accept(root: str | os.PathLike, finding_id: str, note: str, by: str = "persona") -> dict:
+    if len(note.strip()) < 10:
+        raise ValueError("explique por qué se acepta (mínimo 10 caracteres)")
+    root = Path(root)
+    acc = accepted(root)
+    acc[finding_id] = {"note": note.strip(), "by": by, "at": _now()}
+    p = root / ENCORE_DIR / "db-accepted.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(acc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return acc
+
+
+REQUEST = {
+    "postgresql": "pg_dump --schema-only --no-owner --no-privileges -d <base> > _encore_sdd/inputs/db/schema.sql",
+    "mysql": "mysqldump --no-data --routines --triggers --events <base> > _encore_sdd/inputs/db/schema.sql",
+    "sqlserver": "SSMS › Tareas › Generar scripts (solo esquema), o: sqlpackage /Action:Extract /p:ExtractAllTableData=false",
+    "oracle": "SELECT DBMS_METADATA.GET_DDL(object_type, object_name) FROM user_objects …, o: expdp CONTENT=METADATA_ONLY",
+    "sqlite": "sqlite3 <archivo.db> .schema > _encore_sdd/inputs/db/schema.sql",
+    "mongodb": "mongosh: db.getCollectionInfos() (validadores) y db.<col>.getIndexes() de cada colección → inputs/db/mongo.json",
+    "redis": "redis-cli INFO keyspace y redis-cli --scan --count 1000 | sed 's/[0-9a-f-]\\{8,\\}/<id>/g' | sort | uniq -c (patrones de llaves, sin valores)",
+    "elasticsearch": "GET /<indice>/_mapping y GET /<indice>/_settings → inputs/db/",
+    "neo4j": "SHOW CONSTRAINTS · SHOW INDEXES · CALL db.schema.visualization()",
+}
+
+
+def run(root: str | os.PathLike, scope: str = "legacy") -> dict:
+    root = Path(root)
+    out = _output_dir(root)
+    base = scope_base(root, scope)
+    extra = [out / "inputs" / "db"] if scope == "legacy" else []
+    eng = detect_engines(base, [p for d in extra if d.is_dir() for p in d.rglob("*")])
+    schema = {"tables": {}, "objects": {}}
+    files = schema_files(base, extra) if base.exists() else []
+    for p in files:
+        try:
+            rel = p.relative_to(root).as_posix()
+        except ValueError:
+            rel = p.as_posix()
+        _merge(schema, parse_ddl(_text(p), rel))
+    acc = accepted(root)
+    findings = lint(schema)
+    for x in findings:
+        x["accepted"] = x["id"] in acc
+    counts = {s: sum(1 for x in findings if x["severity"] == s) for s in SEVERITIES}
+    open_high = sum(1 for x in findings if x["severity"] == "alta" and not x["accepted"])
+    relational = any(v["family"] == "relacional" for v in eng["engines"].values())
+    requests = []
+    if scope == "legacy" and (relational or eng["orms"]) and not schema["tables"]:
+        requests.append("No encontré el esquema en archivos. Pide a la persona un volcado SOLO de estructura (sin datos):")
+    if scope == "legacy":
+        for name in eng["engines"]:
+            if name in REQUEST and (not schema["tables"] or eng["engines"][name]["family"] != "relacional"):
+                requests.append(f"{name}: {REQUEST[name]}")
+    rep = {"schema": f"encorelab.db-{scope}/1", "scope": scope, "scanned_at": _now(),
+           "base": base.relative_to(root).as_posix() if base != root else ".",
+           **eng, "schema_files": [p.relative_to(root).as_posix() if p.is_relative_to(root) else p.as_posix() for p in files]
+           if hasattr(Path, "is_relative_to") else [str(p) for p in files],
+           "tables": schema["tables"], "objects": schema["objects"], "findings": findings, "counts": counts,
+           "open_high": open_high, "requests": requests, "ok": open_high == 0 or scope == "legacy"}
+    (root / ENCORE_DIR).mkdir(parents=True, exist_ok=True)
+    (root / ENCORE_DIR / f"db-{scope}.json").write_text(json.dumps(rep, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    md_dir = out / "datos"
+    md_dir.mkdir(parents=True, exist_ok=True)
+    md = md_dir / ("esquema-detectado.md" if scope == "legacy" else "esquema-nuevo.md")
+    md.write_text(render(rep), encoding="utf-8")
+    rep["markdown"] = md.relative_to(root).as_posix()
+    return rep
+
+
+def mermaid(tables: dict, limit: int = 60) -> str:
+    lines = ["erDiagram"]
+    for name, t in list(sorted(tables.items()))[:limit]:
+        if not t["columns"]:
+            continue
+        lines.append(f"    {name} {{")
+        for c in t["columns"][:25]:
+            typ = re.sub(r"[^\w]", "_", c["type"] or "col") or "col"
+            key = " PK" if c["name"] in t["pk"] else (" FK" if any(c["name"] in fk["columns"] for fk in t["fks"]) else "")
+            lines.append(f"        {typ} {c['name']}{key}")
+        lines.append("    }")
+    for name, t in sorted(tables.items()):
+        for fk in t["fks"]:
+            if fk["ref_table"]:
+                lines.append(f"    {fk['ref_table']} ||--o{{ {name} : \"{','.join(fk['columns'])}\"")
+    return "\n".join(lines)
+
+
+def render(rep: dict) -> str:
+    title = "Esquema detectado del sistema actual" if rep["scope"] == "legacy" else "Esquema de la versión nueva"
+    out = [f"# {title}", "", "> Generado por `encorelab db` (sin IA y sin conectarse a la base). El Bodeguero lo interpreta en",
+           "> `esquema.md` y `diagnostico.md`.", ""]
+    if rep["engines"]:
+        out += ["## Motores", "", "| Motor | Familia | Primera evidencia | Archivos |", "|---|---|---|---|"]
+        out += [f"| {k} | {v['family']} | `{v['evidence']}` | {v['files']} |" for k, v in sorted(rep["engines"].items())]
+        out.append("")
+    if rep["orms"]:
+        out += ["**ORM y migraciones:** " + ", ".join(f"{k} (`{v['evidence']}`)" for k, v in sorted(rep["orms"].items())), ""]
+    t = rep["tables"]
+    out += [f"## Tablas ({len(t)})", ""]
+    if t:
+        out += ["| Tabla | Columnas | Clave primaria | Claves foráneas | Índices | Origen |", "|---|---|---|---|---|---|"]
+        for name, x in sorted(t.items()):
+            fks = ", ".join(f"{','.join(f['columns'])}→{f['ref_table']}" for f in x["fks"]) or "—"
+            out.append(f"| {name} | {len(x['columns'])} | {', '.join(x['pk']) or '⚠ ninguna'} | {fks} | {len(x['indexes'])} | `{x.get('source', '')}` |")
+        out += ["", "```mermaid", mermaid(t), "```", ""]
+    else:
+        out += ["No hay DDL en los archivos revisados.", ""]
+    if rep["objects"]:
+        out += ["**Lógica en la base:** " + " · ".join(f"{k}: {len(v)}" for k, v in sorted(rep["objects"].items())), ""]
+    if rep["findings"]:
+        c = rep["counts"]
+        out += [f"## Hallazgos (alta {c['alta']} · media {c['media']} · baja {c['baja']})", "",
+                "| ID | Severidad | Tabla | Problema | Cómo se corrige |", "|---|---|---|---|---|"]
+        out += [f"| {x['id']} | {x['severity']}{' (aceptado)' if x.get('accepted') else ''} | {x['table']}{'.' + x['column'] if x['column'] else ''} | {x['message']} | {x['fix']} |"
+                for x in rep["findings"]]
+        out.append("")
+    if rep.get("requests"):
+        out += ["## Lo que falta pedirle a la persona", ""] + [f"- {r}" for r in rep["requests"]] + [
+            "", "Déjalo en `_encore_sdd/inputs/db/` y vuelve a correr `encorelab db`. Nunca datos reales: solo estructura.", ""]
+    return "\n".join(out)
+
+
+# -------------------------------------------------------------------- gates
+def load_map(root: Path) -> tuple[dict | None, list[str]]:
+    p = _output_dir(root) / "datos" / "mapeo.json"
+    if not p.exists():
+        return None, [f"falta {p.relative_to(root).as_posix()} (cada tabla antigua → destino en la base nueva)"]
+    m = _read_json(p)
+    if not isinstance(m, dict) or not isinstance(m.get("tables"), list):
+        return None, ["datos/mapeo.json no es válido: se espera {\"tables\": [{\"legacy\", \"target\", \"action\", \"note\"}]}"]
+    errs = []
+    for i, e in enumerate(m["tables"]):
+        act = e.get("action")
+        if act not in ACTIONS:
+            errs.append(f"mapeo[{i}] ({e.get('legacy')}): action debe ser {', '.join(ACTIONS)}")
+        elif act == "descartar" and len(str(e.get("note") or "")) < 10:
+            errs.append(f"mapeo[{i}] ({e.get('legacy')}): descartar una tabla exige una nota con el porqué")
+        elif act != "descartar" and not e.get("target"):
+            errs.append(f"mapeo[{i}] ({e.get('legacy')}): falta target")
+    return m, errs
+
+
+def gate_reasons(root: str | os.PathLike, mode: str) -> list[str]:
+    root = Path(root)
+    if mode == "legacy":
+        return [] if (root / ENCORE_DIR / "db-legacy.json").exists() else \
+            ["El Bodeguero: falta el escaneo de la base actual (`encorelab db`)"]
+    if mode == "target":
+        legacy = _read_json(root / ENCORE_DIR / "db-legacy.json") or {}
+        tables = set(legacy.get("tables") or {})
+        m, errs = load_map(root)
+        if m is None:
+            return errs if tables else []
+        mapped = {str(e.get("legacy") or "").lower() for e in m["tables"]}
+        missing = sorted(tables - mapped)
+        if missing:
+            errs.append(f"El Bodeguero: {len(missing)} tabla(s) del sistema actual sin destino en mapeo.json: {', '.join(missing[:8])}"
+                        + (" …" if len(missing) > 8 else ""))
+        return errs
+    if mode == "build":
+        if not (_output_dir(root) / "datos" / "mapeo.json").exists():
+            return []
+        rep = _read_json(root / ENCORE_DIR / "db-target.json")
+        if rep is None:
+            return ["El Bodeguero: falta revisar el esquema nuevo (`encorelab db --target`)"]
+        acc = accepted(root)
+        open_high = [x for x in rep.get("findings", []) if x["severity"] == "alta" and x["id"] not in acc]
+        if open_high:
+            return [f"El Bodeguero: {len(open_high)} problema(s) altos en el esquema nuevo sin corregir: "
+                    + ", ".join(x["id"] for x in open_high[:5])]
+        return []
+    raise ValueError(mode)

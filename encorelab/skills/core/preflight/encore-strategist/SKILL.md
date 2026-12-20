@@ -63,11 +63,14 @@ Ronda 2 — el cómo (propón y deja que confirme):
 
    **Toda ruta que construye trabaja en una copia aparte** (`target_path`, por defecto `_encore_next/`): nunca en el
    sistema original. El kernel rechaza `.` o rutas fuera del proyecto. En `mejora`, la Forja se limita al `scope`.
-6. **Interfaz y marca**: ¿hay UI que rediseñar? Si sí: `keep` / `evolve` / `new` de la identidad visual.
-7. **Stack objetivo**: preferencia del usuario o "recomendar" (El Maestro recomendará con lo que vean los agentes).
-8. **Fiscales**: detecta con `which claude codex gemini` qué proveedores hay. Propón `dual` con dos distintos
+6. **Base de datos** (`database`): ¿el sistema usa una o la necesitará? Propón según `facts.json → database_hints`
+   (`true`, `false` o `null` si no se sabe; El Bodeguero lo confirma). Con `true`, pide ya el esquema sin datos:
+   `encore-dba/references/pedidos.md`.
+7. **Interfaz y marca**: ¿hay UI que rediseñar? Si sí: `keep` / `evolve` / `new` de la identidad visual.
+8. **Stack objetivo**: preferencia del usuario o "recomendar" (El Maestro recomendará con lo que vean los agentes).
+9. **Fiscales**: detecta con `which claude codex gemini` qué proveedores hay. Propón `dual` con dos distintos
    (por defecto crítico `claude`, cruzado y optimizador `codex`) y muestra de 20 claims; `single` si solo hay uno.
-9. **TDD** on/off y comando de pruebas (si ya existe en el legado, propónlo).
+10. **TDD** on/off y comando de pruebas (si ya existe en el legado, propónlo).
 
 Si es ola 3 o `rebuild`, haz un **pre-mortem** en una pregunta: "Es dentro de un año y este re-desarrollo fracasó:
 ¿cuál fue la causa más probable?" → `pre_mortem`. Y pide los insumos que el código no cuenta: capturas, dump de BD,
@@ -76,7 +79,7 @@ documentos, contactos que conocen las reglas (`stakeholders`). Van a `_encore_sd
 ## Salida
 
 1. `encorelab brief template` y completa `.encorelab/brief.json` (schema `encorelab.brief/1`: `objective`, `wave`,
-   `route`, `idea`, `scope`, `decision{choice, why, criteria}`, `goals`, `success_metrics`, `constraints`, `non_goals`, `ui`, `branding`,
+   `route`, `idea`, `scope`, `database`, `decision{choice, why, criteria}`, `goals`, `success_metrics`, `constraints`, `non_goals`, `ui`, `branding`,
    `target_stack`, `target_path`, `reviewers{mode, critic, cross, optimizer, sample, max_rounds}`,
    `odd{tdd, runner, slice_lines}`, `pre_mortem`, `ownership`, `stakeholders`).
 2. `encorelab brief validate` → verde.
