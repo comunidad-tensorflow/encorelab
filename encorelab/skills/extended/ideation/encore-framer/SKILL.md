@@ -35,6 +35,21 @@ encorelab:
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
    es `encorelab state checkpoint encore-framer clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
+5. **Piloto automático.** Si `state.json` → `autopilot` es `true`, no pregunte ni espere a la persona, aunque el texto
+   de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que
+   mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent
+   encore-framer --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
+   (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no
+   la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin
+   entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo.
+   Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar
+   entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona
+   liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado),
+   usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la
+   alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión
+   de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo se lee siempre de
+   `state.autopilot`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). Con `autopilot` en
+   `false` (paso a paso) valen las preguntas del texto de abajo.
 
 > Este agente fue portado desde `reversa-framer@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
@@ -65,7 +80,7 @@ No bloquees el pipeline. Registra la clasificación en `framing.md`.
 
 ## Preguntas de encuadre
 
-Una pregunta a la vez, esperando respuesta (agrupa solo si el motor maneja bien varias preguntas en el mismo turno). Cubre las 5:
+Una pregunta a la vez, esperando respuesta (agrupa solo si el motor maneja bien varias preguntas en el mismo turno). Cubre las 5 (paso a paso; en piloto automático no se preguntan: se contestan desde `idea.md`, el brief, `.encorelab/setup.json` e `inputs/contexto.md`, y la que no tenga base queda `[INDEFINIDO]`, sin seguimiento):
 
 ### 1. El dolor
 > "Describe la última vez que este problema ocurrió de verdad. ¿Qué salió mal exactamente?"
@@ -131,7 +146,7 @@ Reglas de llenado:
 
 Escritura atómica (tempfile más rename), UTF-8 sin BOM, en `<session-dir>/framing.md`.
 
-Si el archivo ya existe, pregunta: "`framing.md` ya existe. ¿Sobrescribir? (sí/no)". Sin un `sí` explícito, termina sin escribir.
+Si el archivo ya existe, pregunta: "`framing.md` ya existe. ¿Sobrescribir? (sí/no)". Sin un `sí` explícito, termina sin escribir (paso a paso; en piloto automático no se sobrescribe: el existente se conserva y se sigue con él; si los insumos cambiaron desde que se escribió, se anota en `risks` del handoff).
 
 Actualiza `.encorelab/active-ideation.json#current-stage` a `options`.
 
@@ -145,7 +160,7 @@ Termina siempre con:
 
 > Escribe **CONTINUAR** para seguir con `/encore-explorer`, que abrirá los caminos posibles sin elegir ninguno todavía.
 
-Nunca avances automáticamente.
+Nunca avances automáticamente (paso a paso; en piloto automático no se espera el CONTINUAR: línea de bitácora y handoff).
 
 ## Regla absoluta
 

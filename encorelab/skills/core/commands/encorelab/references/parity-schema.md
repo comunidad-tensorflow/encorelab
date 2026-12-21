@@ -26,7 +26,7 @@ Escenarios ejecutables que prueban que una reimplementación se comporta igual q
 | `sides.<nombre>.cwd` | relativo a la raíz del proyecto; opcional `env`, `timeout` (s) |
 | `scenarios[].id` | único, `P-NNN` |
 | `claims` | IDs de las claims que el escenario prueba; alimenta la cobertura |
-| `sides` (opcional) | lista de lados donde aplica el escenario. Úsalo para un **cambio intencional** (ruta `rebuild` o un encore): p.ej. `["target"]` con la regla nueva aprobada por el usuario; el escenario viejo del legado se conserva con `["legacy"]` |
+| `sides` (opcional) | lista de lados donde aplica el escenario. Úsalo para un **cambio intencional** (ruta `rebuild` o un encore): p.ej. `["target"]` con la regla nueva aprobada por el usuario; el escenario viejo del legado se conserva con `["legacy"]`. En piloto automático el cambio intencional vale solo si sale del brief (objetivo, idea o propuesta aceptada) y se registra con `encorelab decide add --impact alto` citando el escenario `P-NNN`; en `shift` y `evoluciona` no se cambia comportamiento por iniciativa propia |
 | `expect` | subconjunto de la respuesta: cada clave presente debe coincidir (objetos recursivos, listas completas, `true` ≠ `1`) |
 
 Comandos: `encorelab parity` (todos los lados) · `--side legacy` · `--side target` · `--json`.

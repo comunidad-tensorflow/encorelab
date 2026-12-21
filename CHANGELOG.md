@@ -1,5 +1,52 @@
 # Cambios
 
+## 1.5.0 · 2026-12-21
+
+- **Instalación en macOS, Windows y Linux, probada en los tres.**
+  - Instalador de una línea: `install.sh` (macOS y Linux) e `install.ps1` (Windows). Usa pipx si lo tienes y, si no,
+    uv, que trae su propio Python. No pide permisos de administrador y sirve también para actualizar.
+  - Nueva [guía de instalación](docs/INSTALACION.md): requisitos, paso a paso por sistema, actualizar, desinstalar y
+    problemas frecuentes. El README trae los requisitos y la tabla de sistemas y versiones probadas.
+  - Las pruebas y una instalación real del paquete corren en Linux, macOS y Windows en cada cambio (GitHub Actions),
+    con pipx y con uv, en PowerShell 7 y Windows PowerShell 5.1.
+- **`/encorelab` disponible en todos tus proyectos: `encorelab setup`.**
+  - Se corre una vez por equipo (el instalador lo hace por ti) y deja `/encorelab`, `/encoreauto` y `/encorenew` en
+    `~/.claude/skills/` y `~/.agents/skills/`. Antes había que correr `encorelab init` en cada proyecto para que el
+    asistente reconociera el comando.
+  - La primera vez que se usan en un proyecto, lo preparan solos (estado, agentes y bloqueo). `encorelab init` sigue
+    existiendo para quien quiera responder el asistente de siete pasos.
+  - `encorelab init` sin terminal interactiva (un agente, CI, Git Bash) ahora instala todo con los valores por
+    defecto; el init mínimo queda en `--bare`. Nuevo `--secondary auto`: usa el segundo modelo instalado, si hay.
+  - `encorelab update` pone al día los agentes y el bloqueo de un proyecto ya preparado, sin tocar el ciclo ni lo que
+    editaste. Las puertas de usuario se renuevan solas al cambiar la versión del paquete.
+  - `encorelab doctor` ahora describe el equipo: sistema, Python, dónde está el comando, asistentes encontrados y
+    estado de los comandos de usuario. `encorelab agents show <agente>` muestra las instrucciones de un agente.
+- **Piloto automático que no pregunta.**
+  - En `/encoreauto` el agente ya no se detiene a consultar. Cuando falta un dato lo busca en lo escrito y en la
+    evidencia; si no está, elige la opción que mejor sirve al objetivo y a las métricas del brief, y sigue.
+  - Cada decisión queda registrada con `encorelab decide add` (pregunta, opciones, elegida y motivo) en
+    `_encore_sdd/memoria/decisiones-piloto.md`. Se revisan con `encorelab decide list` y
+    `encorelab decide review <id> --ok` o `--change "…"`.
+  - Lo irreversible nunca se decide por la persona: escribir fuera de las carpetas de EncoreLab, datos o bases
+    reales, aceptar riesgos de seguridad o de base de datos, `--force`. Queda preparado y anotado.
+  - `encorelab mode paso|piloto` cambia de modo en cualquier momento. En paso a paso los agentes preguntan como antes.
+  - En Claude Code el hook bloquea `AskUserQuestion` mientras el piloto está activo, y la regla está en los 96 agentes
+    y en el bloque de `CLAUDE.md` y `AGENTS.md`.
+  - El Bodeguero ya no pide datos de la base en piloto automático: lo que la persona puede aportar queda como
+    opcional. Las hipótesis manuales abiertas no frenan la entrega en piloto; quedan a la vista para revisarlas.
+- **Windows.**
+  - El hook se registra como `encorelab hook policy`: el mismo comando en bash, Git Bash y PowerShell, sin depender
+    de `python3`. Los proyectos de la 1.4 siguen funcionando y se renuevan con `encorelab update`.
+  - Salida en UTF-8 al redirigir a un archivo o a otra herramienta, colores solo cuando la consola los entiende,
+    rutas guardadas siempre con `/`, y huellas del instalador que no cambian con el fin de línea (CRLF).
+  - Los Fiscales reciben el prompt por la entrada estándar y se lanzan con la ruta real del ejecutable (`codex.cmd`,
+    `claude.cmd`). `encorelab review prompt --out <archivo>` evita depender de redirecciones y de `/tmp`.
+  - `claims add --evidence` acepta rutas con letra de unidad y con `\`.
+- **Correcciones.**
+  - `encorelab agents uninstall` ya no borra lo que escribiste después del bloque de EncoreLab en `CLAUDE.md` o
+    `AGENTS.md`.
+  - La paridad ya no sale en verde cuando uno de los dos lados no se pudo ejecutar.
+
 ## 1.4.0 · 2026-12-20
 
 - **Todo en español.** Las 63 skills heredadas de Reversa (portugués) y las skills de diseño Impeccable y

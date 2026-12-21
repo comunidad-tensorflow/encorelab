@@ -146,6 +146,13 @@ def _measure(root: Path, metric: str) -> tuple[float | None, float | None, str |
         r = _read_json(enc / "parity-report.json")
         if not r:
             return None, None, "falta `encorelab parity`"
+        # Sin los dos lados no hay paridad que medir: un informe con un lado omitido o de un solo lado (--side)
+        # no confirma ni refuta nada, aunque ese lado pase todos sus escenarios.
+        if r.get("sides_skipped"):
+            return None, None, "la última paridad no corrió todos los lados (" + "; ".join(
+                f"{n}: {w}" for n, w in r["sides_skipped"].items()) + ")"
+        if r.get("partial"):
+            return None, None, "la última paridad corrió un solo lado; corre `encorelab parity` sin --side"
         if key == "ratio":
             return (round(r["passed"] / r["scenarios"], 3) if r.get("scenarios") else None), None, None
         return r.get(key), None, None
@@ -227,7 +234,9 @@ def known_ids(root: Path) -> set[str]:
     return {h["id"] for h in load(root)}
 
 
-def gate_reasons(root: Path, phase: str, route: str | None) -> list[str]:
+def gate_reasons(root: Path, phase: str, route: str | None, autopilot: bool = False) -> list[str]:
+    """``autopilot``: las hipótesis ``manual`` (se miden fuera del sistema y las cierra una persona) no frenan la
+    entrega; quedan abiertas y `encorelab resume` se las recuerda a la persona. Las medibles se exigen igual."""
     items = load(root)
     if phase == "arquitectura" and route != "forge":
         if not [h for h in items if h["status"] != "descartada"]:
@@ -236,7 +245,7 @@ def gate_reasons(root: Path, phase: str, route: str | None) -> list[str]:
     if phase == "entrega" and items:
         # no se confía en el estado guardado: las medibles se vuelven a medir aquí
         items = [h if h["metric"] == "manual" or h["status"] == "descartada" else evaluate(h, Path(root)) for h in items]
-        open_ = [h["id"] for h in items if h["status"] in OPEN]
+        open_ = [h["id"] for h in items if h["status"] in OPEN and not (autopilot and h["metric"] == "manual")]
         if open_:
             return [f"Método Encore: {len(open_)} hipótesis sin resolver ({', '.join(open_)}). Corre "
                     "`encorelab hypothesis check`, o ciérralas con `encorelab hypothesis close <id> --result … --note …`"]

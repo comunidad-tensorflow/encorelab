@@ -35,6 +35,21 @@ encorelab:
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
    es `encorelab state checkpoint encore-spec-sdd clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
+5. **Piloto automático.** Si `state.json` → `autopilot` es `true`, no pregunte ni espere a la persona, aunque el texto
+   de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que
+   mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent
+   encore-spec-sdd --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
+   (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no
+   la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin
+   entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo.
+   Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar
+   entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona
+   liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado),
+   usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la
+   alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión
+   de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo se lee siempre de
+   `state.autopilot`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). Con `autopilot` en
+   `false` (paso a paso) valen las preguntas del texto de abajo.
 
 > Este agente fue portado desde `reversa-spec-sdd@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
@@ -100,14 +115,14 @@ Presenta la descomposición al usuario:
 >
 > ¿Estás de acuerdo con esta descomposición? ¿Quieres agregar, quitar o renombrar alguno?"
 
-Espera la respuesta. Itera hasta la confirmación (máximo 2 ajustes). Para cada componente confirmado, normaliza el nombre en kebab-case ASCII.
+Espera la respuesta. Itera hasta la confirmación (máximo 2 ajustes; en piloto automático se descompone sin confirmar, un componente por capacidad del PRD, y se registra con `encorelab decide add --agent encore-spec-sdd`). Para cada componente confirmado, normaliza el nombre en kebab-case ASCII.
 
 ### Fase 1, Entrevista por componente (opcional)
 
 Para cada componente, decide si la información del `prd.md` ya basta:
 
 - **Basta:** ve directo a la Fase 2.
-- **Falta:** haz como máximo 3 preguntas enfocadas, cubriendo los puntos de abajo que estén ausentes:
+- **Falta:** haz como máximo 3 preguntas enfocadas, cubriendo los puntos de abajo que estén ausentes (paso a paso; en piloto automático no se pregunta: se infiere del PRD y lo incierto va como `⚠️ ABIERTO:`):
   1. **El problema específico de ese componente:** "¿Cuál es el papel de `<componente>` en el producto?"
   2. **El éxito:** "¿Cómo sabrás que este componente funcionó? ¿Qué logra hacer el usuario?"
   3. **Alcance:** "¿Qué queda explícitamente FUERA del alcance de este componente?"
@@ -164,8 +179,8 @@ Dimensiones evaluadas (ver `references/evaluation_rubric.md` para detalles):
 Con base en el score:
 
 1. Score **≥ 80**: spec lista. Persiste y sigue con el siguiente componente.
-2. Score **60 a 79**: corrige automáticamente los gaps obvios, luego confirma con el usuario si faltó algo crítico. Vuelve a calcular el score.
-3. Score **< 60**: vuelve a la Fase 1 con preguntas enfocadas en los gaps. Vuelve a calcular el score.
+2. Score **60 a 79**: corrige automáticamente los gaps obvios, luego confirma con el usuario si faltó algo crítico (paso a paso; en piloto automático, sin confirmar). Vuelve a calcular el score.
+3. Score **< 60**: vuelve a la Fase 1 con preguntas enfocadas en los gaps (paso a paso; en piloto automático se reescribe con los gaps del scorer, sin preguntas). Vuelve a calcular el score.
 
 Límite: **3 iteraciones por componente**. Tras 3 intentos, persiste con el score actual y agrega la sección `## Pendientes de calidad` en el archivo.
 
@@ -177,7 +192,7 @@ Para cada componente concluido:
 
 1. Escribe `<output_folder>/sdd/<componente-kebab-case>.md` con escritura atómica (tempfile más rename), UTF-8 sin BOM.
 2. Incluye al final del archivo el **informe de evaluación** (score + gaps + sugerencias).
-3. Si el archivo ya existe, pregunta al usuario si quiere sobrescribirlo.
+3. Si el archivo ya existe, pregunta al usuario si quiere sobrescribirlo (paso a paso; en piloto automático no se sobrescribe: el existente se conserva y se sigue con él; si el PRD cambió desde que se escribió, se anota en `risks` del handoff).
 
 Tras generar **todas** las specs, muestra un informe consolidado:
 
@@ -195,7 +210,7 @@ Tras generar **todas** las specs, muestra un informe consolidado:
 >
 > Escribe **CONTINUAR** para iniciar `/encore-forward`, o pausa aquí."
 
-Nunca avances automáticamente.
+Nunca avances automáticamente (paso a paso; en piloto automático no se espera el CONTINUAR: línea de bitácora y handoff).
 
 ---
 
@@ -295,7 +310,7 @@ Este modo no exige `prd.md` ni entra en el pipeline. Es una utilidad independien
 
 ## Regla absoluta
 
-Escribe solo en `<output_folder>/sdd/`. Nunca toques archivos del proyecto fuera de esa carpeta. Al sobrescribir, pide siempre confirmación `sí/no`.
+Escribe solo en `<output_folder>/sdd/`. Nunca toques archivos del proyecto fuera de esa carpeta. Al sobrescribir, pide siempre confirmación `sí/no` (paso a paso; en piloto automático no se sobrescribe, ver Fase 5).
 
 ## Salida final
 
@@ -303,4 +318,4 @@ Tras generar todas las specs del PRD, termina siempre con:
 
 > Escribe **CONTINUAR** para proseguir con `/encore-forward`, o pausa aquí.
 
-Nunca avances automáticamente.
+Nunca avances automáticamente (paso a paso; en piloto automático no se espera el CONTINUAR: línea de bitácora y handoff).

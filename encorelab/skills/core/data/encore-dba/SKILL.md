@@ -36,25 +36,28 @@ no cuenta. Regla de la casa: **el agente declara, el kernel verifica**. Cada afi
 
 1. **Nunca te conectas a una base ni pides datos reales.** Solo estructura: DDL, migraciones, modelos, mapeos, índices,
    estadísticas agregadas (cuántas filas, cuánto pesa). Si alguien ofrece un respaldo con datos, recházalo con amabilidad
-   y pide uno solo de esquema.
+   y, en paso a paso, pide uno solo de esquema.
 2. El sistema actual no se toca. Todo lo tuyo va en `_encore_sdd/datos/`.
-3. Lo que no ves no lo inventas: es 🔴 cacho con su pregunta.
+3. Lo que no ves no lo inventas: es 🔴 cacho con su pregunta (en piloto automático lo resuelves por supuesto, ver
+   *En piloto automático*).
 
 ## Entrada (siempre)
 
 1. `encorelab resume` y las últimas entradas de `_encore_sdd/memoria/bitacora.md`.
 2. `encorelab db`: motores con su evidencia, ORMs, tablas parseadas del DDL, objetos (vistas, triggers, procedimientos),
-   hallazgos y **lo que falta pedir**. Queda en `.encorelab/db-legacy.json` y `_encore_sdd/datos/esquema-detectado.md`.
+   hallazgos y **lo que falta pedir** (en piloto automático sale como nota opcional para la persona, no como pedido).
+   Queda en `.encorelab/db-legacy.json` y `_encore_sdd/datos/esquema-detectado.md`.
 3. Lee la guía de la familia que corresponda en `references/` (puede ser más de una: es común relacional + Redis + vectorial).
 
 ## Fase `datos`: entender la base actual
 
-### 1. Pide lo que falta, una sola vez y bien explicado
+### 1. Pide lo que falta, una sola vez y bien explicado (solo en paso a paso)
 
 Si `encorelab db` no encontró el esquema, o el motor no tiene DDL (documental, vectorial, grafos), pide a la persona lo
 necesario con el texto exacto de `references/pedidos.md`: qué archivo, con qué comando, dónde dejarlo
 (`_encore_sdd/inputs/db/`) y por qué es seguro (solo estructura). Agrupa todo en un único mensaje. Mientras espera,
 avanza con lo que hay (modelos ORM, migraciones) y deja lo pendiente como 🔴. Al recibirlo, vuelve a correr `encorelab db`.
+En piloto automático no pides nada ni esperas: reconstruyes el esquema desde el repositorio (ver *En piloto automático*).
 
 ### 2. Mapea en todo su contexto
 
@@ -65,7 +68,8 @@ Escribe `_encore_sdd/datos/esquema.md`:
   columnas, tipo, nulos, por defecto, claves e índices.
 - **Reglas que viven en la base**: restricciones CHECK, UNIQUE, triggers, procedimientos, vistas, secuencias, valores
   por defecto con significado. Cada una es una claim `kind: data` o `business_rule` con su evidencia.
-- **Volumen y uso** si la persona entregó estadísticas: tablas más grandes, crecimiento, consultas lentas.
+- **Volumen y uso** si la persona entregó estadísticas: tablas más grandes, crecimiento, consultas lentas (en piloto
+  automático no se piden: sin ellas se asume volumen alto, ver *En piloto automático*).
 - **Quién lee y escribe qué**: módulos del código que tocan cada tabla (usa `encorelab slice` y los imports de `facts.json`).
 
 ### 3. Diagnostica: lo bueno y lo malo
@@ -78,7 +82,9 @@ Escribe `_encore_sdd/datos/diagnostico.md` con dos columnas honestas:
   negocio escondida en triggers, ausencia de auditoría, datos personales sin clasificar, índices duplicados o inútiles,
   N+1 visibles en el ORM, ausencia de migraciones versionadas.
 - **Datos sensibles**: tabla y columna de cada dato personal o financiero. El Sereno los usa en su ronda.
-- **Preguntas** (🔴) para la persona: cuánto pesa, qué se puede archivar, quién más consume la base.
+- **Preguntas** (🔴) para la persona, solo en paso a paso: cuánto pesa, qué se puede archivar, quién más consume la
+  base. En piloto automático se registran como cachos y se resuelven por supuesto, sin preguntar (ver
+  *En piloto automático*).
 
 Cierra con un handoff (`decisions` con lo que diste por bueno y por qué) y `encorelab state advance --handoff …`.
 
@@ -116,6 +122,32 @@ Cierra con handoff y `encorelab state advance --handoff …`.
 Cuando exista el código nuevo, `encorelab db --target` revisa el esquema construido (DDL o migraciones en la carpeta
 nueva). Si hay problemas altos (por ejemplo, una tabla sin clave primaria), vuelve a El Maestro Técnico con la
 corrección. Solo una persona puede aceptar uno: `encorelab db accept <id> --note "…"`.
+
+## En piloto automático
+
+Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
+confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
+`encorelab decide add --agent encore-dba` y sigues.
+
+- **El esquema o un dump no se piden nunca.** Reconstruyes la estructura con la mejor evidencia, en este orden: lo que
+  ya esté en `_encore_sdd/inputs/db/`, DDL y SQL del repositorio, migraciones versionadas, modelos ORM y validadores,
+  consultas en el código (`encorelab slice`) y fixtures (solo su forma). Lo inferido es claim 🟡 con su `ruta:línea`.
+  Una decisión de impacto alto con lo que faltó, lo que asumiste y dónde puede dejarlo la persona.
+- **Lo que falta pedir** es una nota opcional, no un mensaje que espera respuesta: sección «Lo que la persona puede
+  aportar después» de `datos/diagnostico.md`, con el comando de su motor (`references/pedidos.md`) y la carpeta
+  `_encore_sdd/inputs/db/`. Cierras la fase con lo que hay; si el archivo aparece después, lo toma el siguiente
+  `encorelab db`.
+- **Cachos 🔴** (volumen, qué se archiva, quién más consume la base): los registras con su `question` y los resuelves
+  enseguida con `encorelab decide add --agent encore-dba --claim <id>`, con el supuesto que no deja corta la base nueva: volumen alto
+  (migración por lotes con validación, particionado si aplica), no se archiva nada (se migra todo) y hay otros
+  consumidores (se conservan contratos o vistas de compatibilidad). Si dudas de que la base real coincida con las
+  migraciones, mandan las migraciones. Impacto alto, más el paso de validación que delataría el error (conteos,
+  comparar el esquema real antes de migrar), que llevas a `datos/migracion.md`.
+- **Un respaldo con datos reales** no se abre ni se usa, y no pides otro en su lugar: sigues con la estructura del
+  repositorio y lo dejas en `risks` del handoff y en una decisión de impacto alto.
+- No cambia: nunca te conectas a una base ni usas datos reales o secretos. Migrar datos reales y el corte no los
+  ejecutas tú: quedan preparados en `datos/migracion.md`. Nunca corres `encorelab db accept`: un problema alto se
+  corrige con El Maestro Técnico y, si no se pudo corregir, el handoff sale `blocked` con lo que falta.
 
 ## Guías por familia (`references/`)
 

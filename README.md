@@ -71,7 +71,7 @@ Compuertas por fase, paridad con el legado, calidad antes/después y un hook que
 <td valign="top">
 
 ### ✈️ Piloto automático
-`/encoreauto` corre el ciclo completo y solo aterriza si hay un 🔴 cacho bloqueante o una compuerta falla.
+`/encoreauto` corre el ciclo completo sin preguntarte: decide lo que mejor sirve al objetivo y deja cada decisión escrita para tu revisión.
 
 </td>
 <td valign="top">
@@ -91,35 +91,85 @@ Cada agente deja su bitácora en disco. Haces `/clear` y `/encoreresume` te dice
 
 ## 🚀 Instalar en un minuto
 
+**macOS y Linux** (Terminal):
+
 ```bash
-pipx install encorelab
-cd mi-sistema && encorelab init
+curl -fsSL https://raw.githubusercontent.com/comunidad-tensorflow/encorelab/main/install.sh | sh
 ```
 
-Después abre `claude` en esa carpeta y escribe **`/encorelab`** (paso a paso) o **`/encoreauto`** (piloto automático).
+**Windows** (PowerShell):
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/comunidad-tensorflow/encorelab/main/install.ps1 | iex"
+```
+
+Eso es todo. El instalador no pide permisos de administrador: instala el comando `encorelab` (con pipx si lo tienes
+y, si no, con uv, que trae su propio Python) y deja los comandos de EncoreLab disponibles en **todos tus proyectos**.
+
+Después entra a la carpeta de tu proyecto, abre `claude` y escribe **`/encorelab`** (paso a paso) o
+**`/encoreauto`** (piloto automático). En Codex se escriben con `$`: `$encorelab`. La primera vez en cada proyecto,
+EncoreLab lo prepara solo y no toca tu código.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/comunidad-tensorflow/encorelab/main/docs/assets/terminal.png" alt="Asistente encorelab init en la terminal" width="760">
 </p>
 
-El asistente pregunta, a la antigua y por pasos: **proyecto**, **empresa** (rubro, país y objetivo), **modelo
-primario**, **modelo secundario** opcional, **nivel** (`ligero`, `completo` o `detallado`) y **modo** (paso a paso o
-piloto automático). Instala los agentes, protege el legado y deja el contexto listo para el primer agente.
-Tu código no se toca.
+### Requisitos
+
+| Necesitas | Detalle |
+|---|---|
+| Un asistente de código con sesión iniciada | Claude Code, Codex CLI o Gemini CLI. No necesitas claves de API propias |
+| uv o pipx | El instalador de una línea lo resuelve por ti. Si instalas a mano con pipx, antes necesitas Python 3.11 o superior |
+| git (recomendado) | Para el historial de tu sistema y para comparar al final |
+
+### Paso a paso, a mano
+
+| Sistema | Preparar | Instalar |
+|---|---|---|
+| **macOS** | `brew install pipx && pipx ensurepath` | `pipx install encorelab && encorelab setup` |
+| **Windows** | Instala Python desde [python.org](https://www.python.org/downloads/), luego `py -m pip install --user pipx` y `py -m pipx ensurepath` | `pipx install encorelab` y después `encorelab setup` |
+| **Linux** | `sudo apt install pipx && pipx ensurepath` (Fedora: `dnf install pipx`) | `pipx install encorelab && encorelab setup` |
+| **Cualquiera, sin Python** | Instala [uv](https://docs.astral.sh/uv/getting-started/installation/) | `uv tool install encorelab` y después `encorelab setup` |
+
+Abre una terminal nueva después de `pipx ensurepath`. La
+[guía de instalación](https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/INSTALACION.md) trae el
+detalle de cada sistema, cómo actualizar, cómo desinstalar y los problemas frecuentes.
+
+### ¿Por qué dos comandos?
+
+`pipx install encorelab` solo deja el comando `encorelab` en tu terminal. Los asistentes buscan sus comandos en
+carpetas de *skills*, y un paquete de Python no puede escribir ahí al instalarse. Por eso:
+
+- **`encorelab setup`**, una vez por equipo: deja `/encorelab`, `/encoreauto` y `/encorenew` en tu carpeta de usuario.
+  El instalador de una línea ya lo corre por ti.
+- **`encorelab init`**, una vez por proyecto: crea el estado del ciclo, instala los agentes de ese proyecto y activa
+  el bloqueo que protege tu código. No hace falta correrlo a mano: los comandos lo hacen solos la primera vez. Córrelo
+  tú si quieres responder el asistente de siete pasos (empresa, modelos, nivel y modo).
+
+`encorelab doctor` revisa la instalación completa y `encorelab update` pone al día un proyecto después de actualizar.
+
+### Probado en
+
+| Sistema | Python | Instalación |
+|---|---|---|
+| Linux (Ubuntu 24.04 y 26.04) | 3.9, 3.11, 3.13, 3.15 | pipx y uv |
+| macOS 26 (Apple silicon) | 3.11, 3.13, 3.15 | pipx y uv |
+| Windows Server 2025 | 3.11, 3.13, 3.15 | pipx y uv, en PowerShell 7 y 5.1 |
+
+Cada cambio corre las pruebas y una instalación real en los tres sistemas. Funciona con Python 3.9 o superior y no
+tiene dependencias.
 
 <details>
 <summary><b>Otras formas de instalar</b></summary>
 
-- **Sin instalar nada:** `uvx encorelab init` (el `npx` de Python) · o `uv tool install encorelab`.
 - **Sin preguntas (CI, scripts):** `encorelab init --yes --project mi-sistema --primary claude --secondary codex --level completo`.
-- **Plugin de Claude Code** (todos tus proyectos): `encorelab export plugin --dest ~/encorelab-dist`, luego en
+- **Plugin de Claude Code**: `encorelab export plugin --dest ~/encorelab-dist`, luego en
   Claude Code `/plugin marketplace add ~/encorelab-dist` y `/plugin install encorelab@encorelab`.
 - **claude.ai y API de Claude**: `encorelab export claude-ai --dest ~/encorelab-dist` y sube `encorelab.zip` como
   skill (Customize › Skills). Ahí no hay Codex: Los Fiscales trabajan con un modelo o con la persona.
 - **A mano**: `encorelab agents install --engine claude-code --engine codex --claude-hook`.
 
-**Requisitos:** Python ≥ 3.9, sin dependencias. Para el segundo fiscal, `codex` o `gemini` instalado y con sesión
-iniciada. No necesitas claves de API propias.
+Para el segundo fiscal necesitas `codex` o `gemini` instalado y con sesión iniciada.
 </details>
 
 ## 🧭 Cinco caminos de entrada
@@ -165,7 +215,7 @@ flowchart LR
 | III · Oficio | `/encorecraft` | El Copuchento + El Vitrinero | ux-brief, tokens, prototipo (solo si hay interfaz) |
 | IV · Obra | `/encorebuild` | El Maestro Técnico → El Sereno → Los Fiscales | código nuevo con ODD verificado, control de seguridad y acta de entrega |
 | Encore | `/encoreloop` | El Director | deriva, otra ronda de Fiscales o un ciclo nuevo |
-| Piloto automático | `/encoreauto` | El Director | todo lo anterior de una vez; solo se detiene si algo bloquea |
+| Piloto automático | `/encoreauto` | El Director | todo lo anterior de una vez y sin preguntas: decide, lo anota y sigue |
 | Retomar | `/encoreresume` | El Director | tras `/clear`: dónde quedó el último agente y qué comando sigue |
 
 Los agentes escriben su memoria en `_encore_sdd/memoria/`: `bitacora.md` (qué hizo cada uno, su avance a mitad de
@@ -245,6 +295,28 @@ El Bodeguero, un DBA experto en motores relacionales, documentales, de búsqueda
 la entiende y diseña la nueva con su migración. Nunca se conecta a ella ni pide datos reales: solo la estructura.
 </details>
 
+<details><summary><b>Instalé con pipx y no aparece <code>/encorelab</code>. ¿Qué falta?</b></summary>
+
+Falta `encorelab setup`, una vez por equipo. El paquete solo trae el comando de terminal; `setup` deja los comandos
+en la carpeta donde tu asistente los busca. Después, cada proyecto se prepara solo la primera vez que los usas.
+`encorelab doctor` te muestra qué está instalado y dónde.
+</details>
+
+<details><summary><b>¿Funciona en Windows?</b></summary>
+
+Sí. Desde la 1.5 las pruebas y la instalación corren en Windows, macOS y Linux en cada cambio. Mira la
+[guía de instalación](https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/INSTALACION.md).
+</details>
+
+<details><summary><b>¿Qué hace exactamente el piloto automático?</b></summary>
+
+Corre el ciclo completo sin hacerte preguntas. Cuando falta un dato, primero lo busca; si no está, elige la opción
+que mejor sirve al objetivo del ciclo, la anota con su motivo y sigue. Todo queda en
+`_encore_sdd/memoria/decisiones-piloto.md` y lo revisas con `encorelab decide list`. Nunca decide por ti lo
+irreversible: no toca tu sistema, tus datos reales ni acepta riesgos de seguridad. Si quieres que te pregunte, usa
+`/encorelab` (paso a paso) o cambia con `encorelab mode paso`.
+</details>
+
 <details><summary><b>¿Qué se instala en mi máquina?</b></summary>
 
 Solo el kernel y sus agentes. El paquete no lleva histórico, ejemplos ni documentos de trabajo.
@@ -268,6 +340,8 @@ Sí. Esa es la idea: lo que se construye barato se puede rehacer, siempre que ha
 ```
 encorelab/            kernel (CLI `encorelab`, solo biblioteca estándar)
   setup_wizard.py     asistente `encorelab init`
+  global_setup.py     `encorelab setup`: comandos disponibles en todos tus proyectos
+  decisions.py        piloto automático: registro de cada decisión tomada sin preguntar
   state/ brief.py     máquina de estados con compuertas y rutas · brief del preflight
   claims/ facts/      claims con evidencia, verificación y métricas · hechos deterministas
   review.py           Los Fiscales (Claude, Codex, Gemini o humano)
@@ -279,7 +353,8 @@ encorelab/            kernel (CLI `encorelab`, solo biblioteca estándar)
   memory.py           bitácora compartida y `encorelab resume`
   parity/ render/     paridad legado ↔ nuevo · specs Markdown desde claims
   skills/             96 agentes (core 31 · extended 63 · vendored 2)
-docs/                 manual y presentación
+docs/                 manual, guía de instalación y presentación
+install.sh install.ps1  instaladores de una línea (macOS y Linux · Windows)
 examples/             demo sin LLM y prueba real Gilded Rose
 tests/                pruebas del kernel (pytest)
 archive/              agentes retirados (no se instalan ni viajan en el paquete)

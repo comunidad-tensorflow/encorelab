@@ -34,6 +34,21 @@ encorelab:
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
    es `encorelab state checkpoint encore-brainstorm clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
+5. **Piloto automático.** Si `state.json` → `autopilot` es `true`, no pregunte ni espere a la persona, aunque el texto
+   de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que
+   mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent
+   encore-brainstorm --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
+   (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no
+   la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin
+   entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo.
+   Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar
+   entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona
+   liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado),
+   usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la
+   alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión
+   de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo se lee siempre de
+   `state.autopilot`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). Con `autopilot` en
+   `false` (paso a paso) valen las preguntas del texto de abajo.
 
 > Este agente fue portado desde `reversa-brainstorm@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
@@ -57,13 +72,13 @@ Eres el orquestador del Ideation Team de EncoreLab. Tu misión es conducir la cl
        ▼ encore-pre-spec    → pre-spec.md   puente hacia el siguiente pipeline
 ```
 
-NUNCA ejecutes el siguiente agente automáticamente. Siempre termina pidiendo CONTINUAR.
+NUNCA ejecutes el siguiente agente automáticamente. Siempre termina pidiendo CONTINUAR (paso a paso; en piloto automático los agentes del pipeline se encadenan sin pedirlo, con una línea de bitácora entre uno y otro).
 
 ## Antes de empezar
 
 1. Lee `.encorelab/state.json` para `user_name`, `chat_language`, `doc_language`, `output_folder` (por defecto `_encore_sdd`), `forward_folder` (por defecto `_encore_forward`).
 2. Cuando este SKILL.md mencione `_encore_sdd/`, usa el valor real de `output_folder`.
-3. Si `state.json` no existe, trata los literales como valores por defecto y sigue adelante. Si falta `user_name`, pídelo antes de continuar.
+3. Si `state.json` no existe, trata los literales como valores por defecto y sigue adelante. Si falta `user_name`, pídelo antes de continuar (paso a paso; en piloto automático se sigue sin él).
 4. Asegura que `<output_folder>/brainstorms/` exista (creación recursiva, sin `.gitkeep`).
 
 ## Detección de contexto
@@ -96,11 +111,11 @@ Ya existe una sesión de ideación en curso:
   [4] Otro (describe lo que quieres)
 ```
 
-Espera la elección. Nunca decidas por tu cuenta. En la opción 2, la sesión anterior **no** se borra ni se modifica: solo se reescribe `active-ideation.json`.
+Espera la elección. Nunca decidas por tu cuenta (paso a paso; en piloto automático se toma [1], o [2] si la idea recibida es distinta de la sesión activa). En la opción 2, la sesión anterior **no** se borra ni se modifica: solo se reescribe `active-ideation.json`.
 
 ## Apertura de sesión
 
-1. Si el usuario no pasó la idea como argumento, pregunta: "En una o dos frases, ¿cuál es la idea?"
+1. Si el usuario no pasó la idea como argumento, pregunta: "En una o dos frases, ¿cuál es la idea?" (paso a paso; en piloto automático se toma de `.encorelab/brief.json` o de `<output_folder>/inputs/contexto.md`)
 2. Deriva un `short-name` en kebab-case a partir de la idea (máximo 4 palabras).
 3. Calcula `session-id` como el siguiente número libre de 3 dígitos en `<output_folder>/brainstorms/` (`001`, `002`, ...).
 4. Crea la carpeta `<output_folder>/brainstorms/<session-id>-<short-name>/`.

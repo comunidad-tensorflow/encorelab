@@ -37,3 +37,4 @@
 
 ## Lagunas pendientes (🔴)
 [Lista aquí las decisiones que dependen de validación humana antes de la implementación]
+[En piloto automático: cada laguna con el supuesto adoptado, su decisión `D-00N` y la prueba `TT-NN` que delataría el error; la implementación no espera la validación humana]

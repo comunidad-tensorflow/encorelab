@@ -22,6 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR
+from .claims.verify import split_lines
 
 SEVERITIES = ("critica", "alta", "media", "baja")
 BLOCKING = ("critica", "alta")
@@ -82,8 +83,8 @@ def _now() -> str:
 
 def _read_json(p: Path):
     try:
-        return json.loads(p.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        return json.loads(p.read_bytes())      # desde bytes: vale con BOM y en UTF-16 (lo que guarda PowerShell 5.1)
+    except (OSError, UnicodeDecodeError, ValueError):
         return None
 
 
@@ -115,7 +116,8 @@ def scan(base: str | os.PathLike, exclude: tuple[str, ...] = ()) -> list[dict]:
             try:
                 if p.stat().st_size > MAX_BYTES:
                     continue
-                lines = p.read_text(encoding="utf-8", errors="ignore").splitlines()
+                # mismas líneas que ve un editor: splitlines() también corta en salto de página o U+2028 y corre la numeración
+                lines = split_lines(p.read_text(encoding="utf-8", errors="ignore"))
             except OSError:
                 continue
             rel = p.relative_to(base).as_posix()
@@ -139,7 +141,7 @@ def _state(root: Path) -> dict:
 def scope_base(root: str | os.PathLike, scope: str) -> Path:
     root = Path(root)
     if scope == "target":
-        return root / (_state(root).get("next_folder") or DEFAULT_NEXT)
+        return root / str(_state(root).get("next_folder") or DEFAULT_NEXT).replace("\\", "/")
     return root
 
 

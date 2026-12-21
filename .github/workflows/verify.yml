@@ -4,6 +4,7 @@ on:
     branches: [main]
   pull_request:
 jobs:
+  # Las tres comprobaciones obligatorias de la rama main: no cambiar el nombre del job ni su matriz.
   test:
     runs-on: ubuntu-24.04
     strategy:
@@ -16,3 +17,98 @@ jobs:
       - run: pip install pytest
       - run: python -m pytest -q
       - run: python -m encorelab agents doctor
+
+  # Las mismas pruebas en los tres sistemas.
+  plataformas:
+    name: plataformas (${{ matrix.os }}, ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.11", "3.13", "3.15"]
+        include:
+          - { os: windows-latest, python: "3.9" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "${{ matrix.python }}" }
+      - run: python -m pip install pytest
+      - run: python -m pytest -q
+      - run: python -m encorelab agents doctor
+      - name: La salida se puede guardar en un archivo (bash)
+        shell: bash
+        run: |
+          python -m encorelab agents list > lista.txt
+          python -m encorelab doctor > doctor.txt
+          python -m encorelab --help > ayuda.txt
+      - name: La salida se puede guardar en un archivo (cmd)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: python -m encorelab agents list > lista-cmd.txt
+      - name: La salida se puede guardar en un archivo (Windows PowerShell 5.1)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: python -m encorelab agents list | Out-File lista-ps.txt
+
+  paquete:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      - run: python -m pip install build && python -m build
+      - uses: actions/upload-artifact@v7
+        with: { name: dist, path: dist/, if-no-files-found: error }
+
+  # Instalación real del paquete con el instalador de una línea, y uso del comando instalado.
+  instalacion:
+    name: instalacion (${{ matrix.os }}, ${{ matrix.tool }})
+    needs: paquete
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        tool: [pipx, uv]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      - uses: actions/download-artifact@v8
+        with: { name: dist, path: dist }
+      - name: Instalar con install.sh (macOS y Linux)
+        if: runner.os != 'Windows'
+        run: ENCORELAB_SOURCE="$(ls "$PWD"/dist/*.whl)" ENCORELAB_INSTALLER="${{ matrix.tool }}" sh ./install.sh
+      - name: Instalar con install.ps1 (PowerShell 7)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:ENCORELAB_SOURCE = (Get-ChildItem dist/*.whl).FullName
+          $env:ENCORELAB_INSTALLER = "${{ matrix.tool }}"
+          ./install.ps1
+      - name: Poner el comando en el PATH de los pasos siguientes
+        run: |
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          if [ "${{ matrix.tool }}" = "pipx" ]; then
+            pipx environment --value PIPX_BIN_DIR >> "$GITHUB_PATH"
+          else
+            PATH="$HOME/.local/bin:$PATH" uv tool dir --bin >> "$GITHUB_PATH"
+          fi
+      - name: Repetir con Windows PowerShell 5.1 (actualiza lo ya instalado)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:ENCORELAB_SOURCE = (Get-ChildItem dist/*.whl).FullName
+          $env:ENCORELAB_INSTALLER = "${{ matrix.tool }}"
+          ./install.ps1
+      - name: El instalador se puede simular sin cambiar nada
+        if: runner.os != 'Windows'
+        run: ENCORELAB_DRY_RUN=1 sh ./install.sh
+      - name: Usar el comando instalado como lo haría una persona
+        run: |
+          version="$(ls dist/*.whl | sed -E 's/.*encorelab-([0-9.]+)-.*/\1/')"
+          python .github/scripts/probar_instalacion.py "$version"

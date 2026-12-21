@@ -13,6 +13,7 @@ la persona deje en ``<output>/inputs/db/``, idealmente un volcado **solo de estr
 """
 from __future__ import annotations
 
+import codecs
 import json
 import os
 import re
@@ -20,6 +21,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR
+from .brief import normalize_target_path
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "env", "__pycache__", ".pytest_cache", "dist", "build",
              ".mypy_cache", ".tox", ".idea", ".vscode", "vendor", "coverage", ".next", ".nuxt", ".claude", ".agents",
@@ -77,9 +79,63 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def _utf16_without_bom(data: bytes) -> str | None:
+    """Reconoce UTF-16 sin BOM por la posición de los bytes nulos, o devuelve None.
+
+    El SQL es casi todo ASCII, y en UTF-16 cada carácter ASCII lleva un byte nulo: el segundo de cada par en
+    little-endian, el primero en big-endian. La regla mira los primeros 4096 bytes y exige que al menos el 30 % de
+    los pares tenga el nulo en un lado y que el otro lado casi no tenga (2 % o menos). Un archivo en UTF-8, Latin-1
+    o Windows-1252 no tiene ningún byte nulo, así que nunca cumple la regla.
+    """
+    head = data[:4096]
+    head = head[:len(head) - len(head) % 2]
+    pairs = len(head) // 2
+    if pairs < 2 or b"\x00" not in head:
+        return None
+    first, second = head[0::2].count(0), head[1::2].count(0)
+    if second * 10 >= pairs * 3 and first * 50 <= pairs:
+        return "utf-16-le"
+    if first * 10 >= pairs * 3 and second * 50 <= pairs:
+        return "utf-16-be"
+    return None
+
+
+def decode_text(data: bytes) -> str:
+    """Bytes de un archivo de texto → ``str``, sin suponer que todo viene en UTF-8.
+
+    En Windows un volcado o un manifiesto llega a menudo en otra codificación: ``>`` en PowerShell 5.1 y los scripts
+    de SSMS escriben UTF-16 con BOM, varios editores anteponen el BOM de UTF-8 y las herramientas antiguas guardan
+    en Windows-1252. Orden: BOM (UTF-8, UTF-32, UTF-16), UTF-16 sin BOM (``_utf16_without_bom``) y UTF-8. Si los
+    bytes no son UTF-8 válido, se leen como Windows-1252, salvo que los caracteres no ASCII bien formados superen a
+    los bytes inválidos (un archivo UTF-8 con algún byte dañado), que se sigue leyendo como UTF-8.
+    Los saltos ``\\r\\n`` y ``\\r`` salen como ``\\n``, igual que al leer en modo texto.
+    """
+    if data.startswith(codecs.BOM_UTF8):
+        text = data[len(codecs.BOM_UTF8):].decode("utf-8", errors="replace")
+    elif data.startswith((codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)):     # antes que UTF-16: FF FE 00 00 empieza igual
+        text = data.decode("utf-32", errors="replace")
+    elif data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        text = data.decode("utf-16", errors="replace")
+    else:
+        enc = _utf16_without_bom(data)
+        if enc:
+            text = data.decode(enc, errors="replace")
+        else:
+            try:
+                text = data.decode("utf-8")
+            except UnicodeDecodeError:
+                text = data.decode("utf-8", errors="replace")
+                bad = text.count("\ufffd")
+                good = len(text) - len(text.encode("ascii", errors="ignore")) - bad
+                if bad >= good:
+                    text = data.decode("cp1252", errors="replace")
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
 def _read_json(p: Path):
+    """JSON del proyecto o None. Tolera el BOM que dejan algunos editores de Windows (``mapeo.json`` lo edita una persona)."""
     try:
-        return json.loads(p.read_text(encoding="utf-8"))
+        return json.loads(decode_text(p.read_bytes()))
     except (OSError, ValueError):
         return None
 
@@ -99,7 +155,7 @@ def _walk(base: Path):
 
 def _text(p: Path) -> str:
     try:
-        return p.read_text(encoding="utf-8", errors="replace")
+        return decode_text(p.read_bytes())
     except OSError:
         return ""
 
@@ -117,7 +173,7 @@ def detect_engines(base: str | os.PathLike, extra: list[Path] | None = None) -> 
             rel = p.as_posix()
         if p.name.endswith((".db", ".sqlite", ".sqlite3")):
             engines.setdefault("sqlite", {"family": "relacional", "evidence": rel, "files": 0})["files"] += 1
-        for i, line in enumerate(_text(p).splitlines(), 1):
+        for i, line in enumerate(_text(p).split("\n"), 1):   # solo «\n»: splitlines() también corta en U+2028 o salto de página
             if len(line) > 2000:
                 continue
             for fam, name, rx in _ENG_RX:
@@ -323,7 +379,9 @@ def scope_base(root: Path, scope: str) -> Path:
     if scope == "legacy":
         return root
     st = _read_json(root / ENCORE_DIR / "state.json") or {}
-    return root / (st.get("next_folder") or DEFAULT_NEXT)
+    nxt = st.get("next_folder") or DEFAULT_NEXT
+    norm, err = normalize_target_path(nxt)     # un state.json de la 1.4 puede traer `apps\nueva`, como se escribió en Windows
+    return root / (nxt if err else norm)
 
 
 def accepted(root: Path) -> dict:
@@ -342,17 +400,46 @@ def accept(root: str | os.PathLike, finding_id: str, note: str, by: str = "perso
     return acc
 
 
+# Ningún comando usa la redirección `>`: en PowerShell 5.1 escribe UTF-16 y cambia los saltos de línea. Cada herramienta
+# escribe el archivo por su cuenta, así que el mismo texto sirve en PowerShell, cmd y bash.
 REQUEST = {
-    "postgresql": "pg_dump --schema-only --no-owner --no-privileges -d <base> > _encore_sdd/inputs/db/schema.sql",
-    "mysql": "mysqldump --no-data --routines --triggers --events <base> > _encore_sdd/inputs/db/schema.sql",
+    "postgresql": "pg_dump --schema-only --no-owner --no-privileges -d <base> -f _encore_sdd/inputs/db/schema.sql",
+    "mysql": "mysqldump --no-data --routines --triggers --events --result-file=_encore_sdd/inputs/db/schema.sql <base>",
     "sqlserver": "SSMS › Tareas › Generar scripts (solo esquema), o: sqlpackage /Action:Extract /p:ExtractAllTableData=false",
     "oracle": "SELECT DBMS_METADATA.GET_DDL(object_type, object_name) FROM user_objects …, o: expdp CONTENT=METADATA_ONLY",
-    "sqlite": "sqlite3 <archivo.db> .schema > _encore_sdd/inputs/db/schema.sql",
+    "sqlite": 'sqlite3 <archivo.db> ".output _encore_sdd/inputs/db/schema.sql" ".schema"',
     "mongodb": "mongosh: db.getCollectionInfos() (validadores) y db.<col>.getIndexes() de cada colección → inputs/db/mongo.json",
     "redis": "redis-cli INFO keyspace y redis-cli --scan --count 1000 | sed 's/[0-9a-f-]\\{8,\\}/<id>/g' | sort | uniq -c (patrones de llaves, sin valores)",
     "elasticsearch": "GET /<indice>/_mapping y GET /<indice>/_settings → inputs/db/",
     "neo4j": "SHOW CONSTRAINTS · SHOW INDEXES · CALL db.schema.visualization()",
 }
+
+
+def _rel(root: Path, p: Path) -> str:
+    try:
+        return p.relative_to(root).as_posix()
+    except ValueError:
+        return p.as_posix()
+
+
+_ANY_CREATE_TABLE = re.compile(r"\bCREATE\b[^;()]{0,60}\bTABLE\b", re.I)
+
+
+def _no_tables_warning(p: Path, rel: str, text: str, part: dict, given: bool) -> str | None:
+    """Aviso si un archivo con contenido no aportó ninguna tabla ni objeto, cuando eso no es lo esperable.
+
+    Un ``.sql`` de consultas dentro del repositorio no avisa. Sí avisan el volcado que la persona dejó en
+    ``inputs/db/`` (``given``), el archivo que dice CREATE TABLE y no se pudo interpretar, y el que no es texto.
+    """
+    if not text.strip() or part["tables"] or part["objects"]:
+        return None
+    if "\x00" in text or text.count("\ufffd") * 20 > len(text):
+        return (f"`{rel}`: no pude leerlo como texto. Si es el esquema, expórtalo como SQL en texto plano y vuelve a "
+                "correr `encorelab db`.")
+    if p.suffix.lower() in (".sql", ".ddl") and (given or _ANY_CREATE_TABLE.search(text)):
+        return (f"`{rel}`: tiene contenido, pero no reconocí ninguna tabla. Revisa que sea un volcado de estructura "
+                "(con CREATE TABLE) y vuelve a correr `encorelab db`.")
+    return None
 
 
 def run(root: str | os.PathLike, scope: str = "legacy") -> dict:
@@ -363,12 +450,15 @@ def run(root: str | os.PathLike, scope: str = "legacy") -> dict:
     eng = detect_engines(base, [p for d in extra if d.is_dir() for p in d.rglob("*")])
     schema = {"tables": {}, "objects": {}}
     files = schema_files(base, extra) if base.exists() else []
+    warnings = []
     for p in files:
-        try:
-            rel = p.relative_to(root).as_posix()
-        except ValueError:
-            rel = p.as_posix()
-        _merge(schema, parse_ddl(_text(p), rel))
+        rel = _rel(root, p)
+        text = _text(p)
+        part = parse_ddl(text, rel)
+        _merge(schema, part)
+        w = _no_tables_warning(p, rel, text, part, given=any(d in p.parents for d in extra))
+        if w:
+            warnings.append(w)
     acc = accepted(root)
     findings = lint(schema)
     for x in findings:
@@ -377,18 +467,27 @@ def run(root: str | os.PathLike, scope: str = "legacy") -> dict:
     open_high = sum(1 for x in findings if x["severity"] == "alta" and not x["accepted"])
     relational = any(v["family"] == "relacional" for v in eng["engines"].values())
     requests = []
+    st = _read_json(root / ENCORE_DIR / "state.json")
+    autopilot = isinstance(st, dict) and st.get("autopilot") is True
     if scope == "legacy" and (relational or eng["orms"]) and not schema["tables"]:
-        requests.append("No encontré el esquema en archivos. Pide a la persona un volcado SOLO de estructura (sin datos):")
+        requests.append(
+            "No encontré el esquema en archivos. Piloto automático: no se lo pidas a la persona; sigue con lo que muestra "
+            "el código (modelos del ORM, migraciones, consultas) y regístralo con `encorelab decide add`. Si la persona "
+            "quiere afinarlo después, le sirve un volcado SOLO de estructura (sin datos):" if autopilot else
+            "No encontré el esquema en archivos. Pide a la persona un volcado SOLO de estructura (sin datos):")
     if scope == "legacy":
         for name in eng["engines"]:
             if name in REQUEST and (not schema["tables"] or eng["engines"][name]["family"] != "relacional"):
                 requests.append(f"{name}: {REQUEST[name]}")
+        if requests:        # los comandos escriben ahí el volcado: la carpeta tiene que existir
+            extra[0].mkdir(parents=True, exist_ok=True)
     rep = {"schema": f"encorelab.db-{scope}/1", "scope": scope, "scanned_at": _now(),
-           "base": base.relative_to(root).as_posix() if base != root else ".",
+           "base": _rel(root, base),
            **eng, "schema_files": [p.relative_to(root).as_posix() if p.is_relative_to(root) else p.as_posix() for p in files]
            if hasattr(Path, "is_relative_to") else [str(p) for p in files],
            "tables": schema["tables"], "objects": schema["objects"], "findings": findings, "counts": counts,
-           "open_high": open_high, "requests": requests, "ok": open_high == 0 or scope == "legacy"}
+           "open_high": open_high, "requests": requests, "warnings": warnings, "autopilot": autopilot,
+           "ok": open_high == 0 or scope == "legacy"}
     (root / ENCORE_DIR).mkdir(parents=True, exist_ok=True)
     (root / ENCORE_DIR / f"db-{scope}.json").write_text(json.dumps(rep, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     md_dir = out / "datos"
@@ -446,9 +545,17 @@ def render(rep: dict) -> str:
         out += [f"| {x['id']} | {x['severity']}{' (aceptado)' if x.get('accepted') else ''} | {x['table']}{'.' + x['column'] if x['column'] else ''} | {x['message']} | {x['fix']} |"
                 for x in rep["findings"]]
         out.append("")
+    if rep.get("warnings"):
+        out += ["## Avisos", ""] + [f"- {w}" for w in rep["warnings"]] + [""]
     if rep.get("requests"):
-        out += ["## Lo que falta pedirle a la persona", ""] + [f"- {r}" for r in rep["requests"]] + [
-            "", "Déjalo en `_encore_sdd/inputs/db/` y vuelve a correr `encorelab db`. Nunca datos reales: solo estructura.", ""]
+        if rep.get("autopilot"):
+            out += ["## Lo que la persona puede aportar después (opcional)", ""] + [f"- {r}" for r in rep["requests"]] + [
+                "", "El ciclo no espera por esto: sigue con lo que muestra el código y deja el supuesto en "
+                "`memoria/decisiones-piloto.md`. Si después aparece en `_encore_sdd/inputs/db/`, vuelve a correr "
+                "`encorelab db`. Nunca datos reales: solo estructura.", ""]
+        else:
+            out += ["## Lo que falta pedirle a la persona", ""] + [f"- {r}" for r in rep["requests"]] + [
+                "", "Déjalo en `_encore_sdd/inputs/db/` y vuelve a correr `encorelab db`. Nunca datos reales: solo estructura.", ""]
     return "\n".join(out)
 
 

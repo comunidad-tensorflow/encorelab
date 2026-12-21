@@ -3,6 +3,8 @@
 - ``plugin``    → plugin de **Claude Code** (``.claude-plugin/plugin.json`` + ``skills/`` planos +
   ``bin/encorelab`` en el PATH + hook de política que solo actúa donde existe ``.encorelab/``).
   Prueba local: ``claude --plugin-dir dist/encorelab-plugin``; comandos ``/encorelab:encoreforge`` etc.
+  Los lanzadores se escriben byte a byte: ``bin/encorelab`` y ``scripts/policy-hook.sh`` con fin de línea LF (``sh``
+  en macOS, Linux y Git Bash) y ``bin/encorelab.cmd`` con CRLF (cmd y PowerShell de Windows).
 - ``claude-ai`` → **skill** para claude.ai (Customize › Skills › Upload) y para la API de Claude
   (``POST /v1/skills``): un zip con la carpeta ``encorelab/`` (``SKILL.md`` + kernel en ``scripts/`` +
   instrucciones de cada agente en ``references/``). El kernel es solo biblioteca estándar, así que
@@ -28,6 +30,107 @@ DESCRIPTION = ("EncoreLab: re-desarrolla software (legado o hecho por IA) una y 
                "El agente declara, el kernel verifica: hechos deterministas, claims con evidencia path:línea, "
                "Fiscales duales, diseño UI/UX y construcción ODD.")
 
+# ---------------------------------------------------------------- lanzadores del plugin
+# Comprobación que corre cada candidato a intérprete: sale 0 solo si es Python 3.9 o superior. No usa < > | & % ! ^
+# para que el mismo texto valga entre comillas en sh y en cmd.
+PY_PROBE = "import sys; sys.exit(0 if sys.version_info[0] == 3 and sys.version_info[1] not in range(9) else 1)"
+
+# En Windows `python3` suele ser el acceso directo de la Tienda, que no ejecuta nada, y el Python de python.org se
+# llama `python` o `py`. Por eso ahí se prueba cada candidato antes de usarlo. En macOS y Linux basta `python3`.
+_SH_PICK_PYTHON = """case "${OS:-}" in
+  Windows_NT) WINDOWS=1 ;;
+  *) case "$(uname -s 2>/dev/null)" in MINGW*|MSYS*|CYGWIN*) WINDOWS=1 ;; *) WINDOWS=0 ;; esac ;;
+esac
+PROBE='__PROBE__'
+PY=""
+if [ "$WINDOWS" = 0 ] && command -v python3 >/dev/null 2>&1; then
+  PY=python3
+else
+  for CAND in python "py -3" python3; do
+    if $CAND -c "$PROBE" >/dev/null 2>&1 </dev/null; then PY=$CAND; break; fi
+  done
+fi
+""".replace("__PROBE__", PY_PROBE)
+
+# Carpeta del script sin llamar a `dirname`: corta en la última `/` o `\\`, que es como llega la ruta en Windows.
+_SH_HERE = """D="${0%[/\\\\]*}"
+[ "$D" = "$0" ] && D=.
+"""
+
+SHIM_SH = """#!/bin/sh
+# EncoreLab kernel (plugin de Claude Code) para macOS, Linux y Git Bash de Windows.
+# En cmd y PowerShell corre encorelab.cmd, que hace lo mismo.
+""" + _SH_HERE + _SH_PICK_PYTHON + """if [ -z "$PY" ]; then
+  echo "EncoreLab: no encuentro Python 3.9 o superior. Instala Python, abre una terminal nueva y vuelve a correr el comando." >&2
+  exit 127
+fi
+exec $PY "$D/../lib/run.py" "$@"
+"""
+
+# Hook de política. Lo llama hooks/hooks.json con `sh`. Sin Python no hay quien revise: en un proyecto con EncoreLab
+# la escritura se detiene (código 2, el motivo va por stderr) y las preguntas pasan; fuera de EncoreLab no hace nada.
+HOOK_SH = """#!/bin/sh
+# EncoreLab: bloqueo de politica del plugin de Claude Code. Le pasa el evento a check_policy.py.
+""" + _SH_HERE + _SH_PICK_PYTHON + """if [ -n "$PY" ]; then
+  exec $PY "$D/../lib/encorelab/hooks/check_policy.py" --plugin
+fi
+[ -d "${CLAUDE_PROJECT_DIR:-.}/.encorelab" ] || exit 0
+case "$(cat)" in
+  *'"tool_name":"AskUserQuestion"'*|*'"tool_name": "AskUserQuestion"'*) exit 0 ;;
+esac
+echo "EncoreLab: no encuentro Python 3.9 o superior y sin Python no puedo revisar esta escritura, por eso la detengo. Instala Python, abre una terminal nueva y revisa que python --version responda." >&2
+exit 2
+"""
+
+# Solo ASCII: cmd lee los .cmd con la página de códigos de la consola. Sin bloques entre paréntesis, que se rompen
+# cuando una ruta o un argumento trae un paréntesis.
+SHIM_CMD = """@echo off
+rem EncoreLab kernel (plugin de Claude Code) para cmd y PowerShell de Windows.
+rem En Git Bash corre el archivo "encorelab" de esta misma carpeta, que hace lo mismo.
+setlocal
+set "ENCORELAB_RUN=%~dp0..\\lib\\run.py"
+set "ENCORELAB_PROBE=__PROBE__"
+python -c "%ENCORELAB_PROBE%" >nul 2>nul <nul
+if %ERRORLEVEL% EQU 0 goto with_python
+py -3 -c "%ENCORELAB_PROBE%" >nul 2>nul <nul
+if %ERRORLEVEL% EQU 0 goto with_py
+python3 -c "%ENCORELAB_PROBE%" >nul 2>nul <nul
+if %ERRORLEVEL% EQU 0 goto with_python3
+echo EncoreLab: no encuentro Python 3.9 o superior. Instala Python, abre una terminal nueva y vuelve a correr el comando. 1>&2
+exit /b 9009
+:with_python
+python "%ENCORELAB_RUN%" %*
+exit /b %ERRORLEVEL%
+:with_py
+py -3 "%ENCORELAB_RUN%" %*
+exit /b %ERRORLEVEL%
+:with_python3
+python3 "%ENCORELAB_RUN%" %*
+exit /b %ERRORLEVEL%
+""".replace("__PROBE__", PY_PROBE)
+
+# Git no debe tocar el fin de línea de los lanzadores cuando el plugin se publica en un repositorio.
+PLUGIN_GITATTRIBUTES = "bin/encorelab text eol=lf\nscripts/*.sh text eol=lf\n*.cmd text eol=crlf\n"
+
+# El hook corre con `sh` (forma shell): `sh` existe en macOS, Linux y Git Bash, y el script elige el intérprete.
+# `--plugin` va como argumento porque el prefijo `VARIABLE=valor comando` solo lo entienden los shells POSIX.
+PLUGIN_HOOK_MATCHER = "Write|Edit|MultiEdit|NotebookEdit|AskUserQuestion"
+PLUGIN_HOOK_COMMAND = 'sh "${CLAUDE_PLUGIN_ROOT}/scripts/policy-hook.sh"'
+
+
+def plugin_hooks() -> dict:
+    return {"hooks": {"PreToolUse": [{
+        "matcher": PLUGIN_HOOK_MATCHER,
+        "hooks": [{"type": "command", "command": PLUGIN_HOOK_COMMAND}],
+    }]}}
+
+
+def _write_script(path: Path, text: str, eol: str = "\n", executable: bool = True) -> None:
+    """Escribe un lanzador byte a byte: el modo texto de Windows cambiaría LF por CRLF y rompería el `#!/bin/sh`."""
+    path.write_bytes(text.replace("\r\n", "\n").replace("\n", eol).encode("utf-8"))
+    if executable:
+        path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
 
 def _copy_kernel(dest: Path, with_skills: bool = True) -> None:
     ign = IGNORE if with_skills else shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store", "skills")
@@ -48,18 +151,15 @@ def export_plugin(dest_root: Path) -> Path:
     for a in reg.installable(("core", "extended", "vendored")):
         shutil.copytree(a.dir, out / "skills" / a.name, ignore=IGNORE)
     _copy_kernel(out / "lib" / "encorelab")
+    (out / "lib" / "run.py").write_text(RUNNER, encoding="utf-8")
     (out / "bin").mkdir()
-    shim = out / "bin" / "encorelab"
-    shim.write_text('#!/bin/sh\n# EncoreLab kernel (plugin de Claude Code)\n'
-                    'DIR="$(cd "$(dirname "$0")/.." && pwd)"\n'
-                    'PYTHONPATH="$DIR/lib${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m encorelab "$@"\n', encoding="utf-8")
-    shim.chmod(shim.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    _write_script(out / "bin" / "encorelab", SHIM_SH)
+    _write_script(out / "bin" / "encorelab.cmd", SHIM_CMD, eol="\r\n", executable=False)
+    (out / "scripts").mkdir()
+    _write_script(out / "scripts" / "policy-hook.sh", HOOK_SH)
+    (out / ".gitattributes").write_bytes(PLUGIN_GITATTRIBUTES.encode("utf-8"))
     (out / "hooks").mkdir()
-    (out / "hooks" / "hooks.json").write_text(json.dumps({"hooks": {"PreToolUse": [{
-        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
-        "hooks": [{"type": "command",
-                   "command": 'ENCORELAB_PLUGIN=1 python3 "${CLAUDE_PLUGIN_ROOT}/lib/encorelab/hooks/check_policy.py"'}],
-    }]}}, indent=2) + "\n", encoding="utf-8")
+    (out / "hooks" / "hooks.json").write_text(json.dumps(plugin_hooks(), indent=2) + "\n", encoding="utf-8")
     mk = dest_root / ".claude-plugin"
     mk.mkdir(parents=True, exist_ok=True)
     (mk / "marketplace.json").write_text(json.dumps({
@@ -68,16 +168,35 @@ def export_plugin(dest_root: Path) -> Path:
         "plugins": [{"name": "encorelab", "source": "./encorelab-plugin", "description": DESCRIPTION,
                      "version": __version__}],
     }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    (out / "README.md").write_text(
-        "# EncoreLab — plugin de Claude Code\n\n"
-        "Instalar: `/plugin marketplace add <carpeta dist>` y luego `/plugin install encorelab@encorelab`.\n\n"
-        "Prueba local: `claude --plugin-dir ./encorelab-plugin`. Instalación desde un marketplace: "
-        "`/plugin marketplace add <repo>` y `/plugin install encorelab@<marketplace>`.\n\n"
-        "Comandos: `/encorelab:encorelab` (entrada) · `/encorelab:encoreforge` · `/encorelab:encoreshift` · "
-        "`/encorelab:encorecraft` · `/encorelab:encorebuild` · `/encorelab:encoreloop`.\n\n"
-        "El ejecutable `encorelab` queda en el PATH del shell de Claude Code (`bin/`). El hook de política "
-        "solo actúa en proyectos con `.encorelab/`.\n", encoding="utf-8")
+    (out / "README.md").write_text(PLUGIN_README, encoding="utf-8")
     return out
+
+
+PLUGIN_README = (
+    "# EncoreLab: plugin de Claude Code\n\n"
+    "Instalar: `/plugin marketplace add <carpeta dist>` y luego `/plugin install encorelab@encorelab`.\n\n"
+    "Prueba local: `claude --plugin-dir ./encorelab-plugin`. Instalación desde un marketplace: "
+    "`/plugin marketplace add <repo>` y `/plugin install encorelab@<marketplace>`.\n\n"
+    "Comandos: `/encorelab:encorelab` (entrada) · `/encorelab:encoreforge` · `/encorelab:encoreshift` · "
+    "`/encorelab:encorecraft` · `/encorelab:encorebuild` · `/encorelab:encoreloop`.\n\n"
+    "El ejecutable `encorelab` queda en el PATH del shell de Claude Code (`bin/`): `encorelab` para macOS, Linux y "
+    "Git Bash, `encorelab.cmd` para PowerShell y cmd. El bloqueo de política solo actúa en proyectos con "
+    "`.encorelab/`.\n\n"
+    "## Qué necesitas\n\n"
+    "- Python 3.9 o superior. En macOS y Linux se usa `python3`. En Windows se prueba `python`, luego `py -3` y "
+    "luego `python3`, y se usa el primero que responda.\n"
+    "- En Windows, Git para Windows (Git Bash). El bloqueo del plugin es un script de `sh` y Claude Code lo corre "
+    "con Git Bash.\n\n"
+    "## Windows sin Git Bash\n\n"
+    "Sin Git Bash, Claude Code corre los hooks en PowerShell, ahí no existe `sh` y el bloqueo no puede arrancar. "
+    "Cuando eso pasa, Claude Code puede frenar las escrituras y las preguntas en todos tus proyectos mientras el "
+    "plugin esté activo. Tienes dos salidas:\n\n"
+    "1. Instala Git para Windows y abre una sesión nueva de Claude Code.\n"
+    "2. Desactiva el plugin y usa el bloqueo por proyecto: corre `pip install encorelab` y luego `encorelab init` "
+    "(o `encorelab update`) en tu proyecto. Ese bloqueo llama a `encorelab hook policy` y funciona también en "
+    "PowerShell.\n\n"
+    "Si publicas esta carpeta en un repositorio, conserva `.gitattributes`: evita que git cambie el fin de línea "
+    "de los lanzadores.\n")
 
 
 SKILL_AI = """---
@@ -117,7 +236,7 @@ Comandos disponibles: `/encorelab` · `/encoreforge` · `/encoreshift` · `/enco
 (léelos en `references/agents/`).
 """
 
-RUNNER = '''"""Lanzador del kernel EncoreLab dentro del sandbox (sin instalar nada)."""
+RUNNER = '''"""Lanzador del kernel EncoreLab sin instalar nada (sandbox de claude.ai o plugin de Claude Code)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from encorelab.cli import main

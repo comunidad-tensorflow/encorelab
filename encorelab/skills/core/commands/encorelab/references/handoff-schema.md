@@ -30,7 +30,7 @@ retomar sin leer la conversación. Se guarda en `<output_folder>/handoffs/<NNN>-
 | `verification.result` | `completed` exige `passed`, o `n/a` con `evidence` que explique por qué no aplica |
 | `unresolved` | si no está vacío, el status es `partial`, no `completed` |
 | `blocked` | exige `open_questions` o `risks` |
-| `next.agent` | agente siguiente, `human` o `none` |
+| `next.agent` | agente siguiente, `human` o `none`. En piloto automático `human` (y `status: blocked`) solo al aterrizar ante un tope que impide avanzar, nunca para pedir una decisión o un insumo |
 | `usage` | opcional: lo que el engine reporte (tokens, segundos, modelo). `encorelab metrics` lo suma por agente: es la métrica de costo del paper |
 
 Validación: `encorelab handoff validate <archivo>` (código de salida 1 si hay problemas).

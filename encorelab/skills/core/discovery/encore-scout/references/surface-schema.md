@@ -63,13 +63,13 @@ Todos los demás: incluye solo lo que se encuentre.
 
 ## Campo `organization_suggestion`
 
-Sugerencia de cómo organizar las specs de este proyecto. La lee el orquestador EncoreLab para premarcar la opción por defecto en el menú de organización de las specs.
+Sugerencia de cómo organizar las specs de este proyecto. La lee el orquestador EncoreLab para premarcar la opción por defecto en el menú de organización de las specs. En piloto automático no hay menú: la `granularity` sugerida se adopta tal cual y el `rationale` es el porqué de la decisión registrada con `encorelab decide add`.
 
 ### Subcampos
 
 | Campo | Tipo | Obligatorio | Descripción |
 |-------|------|-------------|-----------|
-| `granularity` | string | sí | Uno de: `module`, `use-case`, `endpoint`, `hybrid`, `feature`, `custom`. El Scout nunca sugiere `custom`; ese valor solo viene de la elección del usuario. |
+| `granularity` | string | sí | Uno de: `module`, `use-case`, `endpoint`, `hybrid`, `feature`, `custom`. El Scout nunca sugiere `custom`; ese valor solo viene de la elección del usuario. En piloto automático ningún agente lo elige ni pregunta por él: solo se usa si ya estaba en el estado. |
 | `rationale` | string | sí | Frase corta que explica por qué se eligió esa granularidad. Aparece en el menú como "Razón:" del Scout. |
 | `signals` | array | sí | Lista de las señales detectadas que llevaron a la sugerencia. Cada ítem tiene `type` y `evidence` (lista de rutas). Puede estar vacía cuando se usa el fallback `feature`. |
 | `features` | array | sí cuando `granularity = "feature"` | Lista de nombres de features descubiertas por el Scout. Cada nombre se convierte en una carpeta de primer nivel. |

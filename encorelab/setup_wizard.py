@@ -48,8 +48,36 @@ ROUTES = {
 }
 MODES = {
     "paso": "paso a paso: un comando por acto y tú revisas entre actos",
-    "piloto": "piloto automático: /encoreauto corre todo el ciclo y solo se detiene si algo bloquea",
+    "piloto": "piloto automático: /encoreauto corre todo el ciclo, decide sin preguntarte y deja cada decisión escrita",
 }
+
+
+def _vt_enabled() -> bool:
+    """En Windows la consola clásica solo entiende colores ANSI si se activa el modo de terminal virtual."""
+    if os.name != "nt":
+        return True
+    try:
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        handle = k32.GetStdHandle(-11)                       # STD_OUTPUT_HANDLE
+        mode = ctypes.c_uint32()
+        if not k32.GetConsoleMode(handle, ctypes.byref(mode)):
+            return False
+        return bool(mode.value & 0x0004 or k32.SetConsoleMode(handle, mode.value | 0x0004))
+    except Exception:
+        return False
+
+
+def use_color(stream=None) -> bool:
+    """Color solo en una terminal de verdad que lo entiende; nunca con NO_COLOR, TERM=dumb ni salida redirigida."""
+    stream = stream or sys.stdout
+    try:
+        tty = stream.isatty()
+    except Exception:
+        tty = False
+    if not tty or os.environ.get("NO_COLOR") or os.environ.get("TERM") == "dumb":
+        return False
+    return _vt_enabled()
 
 
 class UI:
@@ -136,7 +164,9 @@ def banner(ui: UI) -> None:
 def menu(ui: UI) -> None:
     banner(ui)
     ui.out()
-    ui.out("  " + ui.c(AMBER, "encorelab init") + "        instalar EncoreLab en este proyecto (asistente)")
+    ui.out("  " + ui.c(AMBER, "encorelab setup") + "       una vez por equipo: /encorelab disponible en todos tus proyectos")
+    ui.out("  " + ui.c(AMBER, "encorelab init") + "        preparar este proyecto con el asistente (o escribe /encorelab en tu asistente)")
+    ui.out("  " + ui.c(AMBER, "encorelab doctor") + "      revisar la instalación: sistema, Python, asistentes y agentes")
     ui.out("  " + ui.c(AMBER, "encorelab state show") + "  ver en qué acto va el ciclo")
     ui.out("  " + ui.c(AMBER, "encorelab usage") + "       costo: tiempo y tokens por fase")
     ui.out("  " + ui.c(AMBER, "encorelab --help") + "      todos los comandos")
@@ -160,7 +190,7 @@ def run_wizard(root: Path, args) -> int:
     from .state.machine import StateMachine
 
     interactive = sys.stdin.isatty() and not getattr(args, "yes", False)
-    color = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+    color = use_color()
     ui = UI(color)
     det = detect_models()
     total = 7
@@ -248,6 +278,8 @@ def run_wizard(root: Path, args) -> int:
             return 1
         ui.out()
 
+    if a["secondary"] == "auto":       # el segundo modelo que esté instalado, si hay: dos modelos se revisan entre sí
+        a["secondary"] = next((k for k in MODELS if k != a["primary"] and det.get(k)), "none")
     if a["primary"] not in MODELS or (a["secondary"] != "none" and a["secondary"] not in MODELS):
         print(f"modelo desconocido; use {', '.join(MODELS)} o none", file=sys.stderr)
         return 2
@@ -322,6 +354,16 @@ def run_wizard(root: Path, args) -> int:
         ui.out("   En Codex: " + ui.c(AMBER, "$" + start.lstrip("/")))
     if a["secondary"] != "none" and not det.get(a["secondary"]):
         ui.out(ui.c(RED, f"   ! {MODELS[a['secondary']]['label']} no está instalado: el segundo fiscal no podrá correr hasta que lo instales."))
+    if a["mode"] == "piloto":
+        ui.out(ui.c(DIM, "   Piloto automático: no te va a preguntar. Lo que decida queda en _encore_sdd/memoria/decisiones-piloto.md"))
+        ui.out(ui.c(DIM, "   para que lo revises (encorelab decide list). Para volver a paso a paso: encorelab mode paso."))
     ui.out(ui.c(DIM, "   Contexto guardado en _encore_sdd/inputs/contexto.md: agrega ahí capturas, dumps o documentos."))
+    try:
+        from . import global_setup
+        if not global_setup.load():
+            ui.out(ui.c(DIM, "   ¿Otros proyectos? Con `encorelab setup` (una sola vez) /encorelab queda disponible en todos"))
+            ui.out(ui.c(DIM, "   y cada proyecto se prepara solo la primera vez que lo usas."))
+    except Exception:
+        pass
     ui.out()
     return 0

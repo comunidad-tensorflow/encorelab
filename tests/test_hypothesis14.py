@@ -11,7 +11,7 @@ from tests.conftest import run_cli
 def _quality(root, before, after):
     p = root / ENCORE_DIR / "quality.json"
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps({"before": {"cc_per_function": before}, "after": {"cc_per_function": after}}))
+    p.write_text(json.dumps({"before": {"cc_per_function": before}, "after": {"cc_per_function": after}}), encoding="utf-8")
 
 
 def test_add_validates(tmp_path):
@@ -68,20 +68,20 @@ def test_gates(tmp_path):
 def test_odd_checks_cited_hypotheses(tmp_path):
     tasks = tmp_path / "tasks"
     tasks.mkdir()
-    (tasks / "f.md").write_text("- [ ] T-001 Separar reglas · claims: nuevo: refactor · acepta: tests verdes · hipotesis: H-007\n")
+    (tasks / "f.md").write_text("- [ ] T-001 Separar reglas · claims: nuevo: refactor · acepta: tests verdes · hipotesis: H-007\n", encoding="utf-8")
     rep = check_features(tasks, known_hypotheses={"H-001"})
     assert any("H-007" in e for e in rep["errors"])
     assert check_features(tasks, known_hypotheses={"H-007"})["passed"]
 
 
 def test_cli_and_carry_over(legacy):
-    assert run_cli(legacy, "init", "--project", "shop") == 0
+    assert run_cli(legacy, "init", "--bare", "--project", "shop") == 0
     assert run_cli(legacy, "hypothesis", "add", "--si", "separar reglas", "--entonces", "baja la complejidad",
                    "--metric", "quality.cc_per_function", "--op", "<=", "--target", "-30%") == 0
     assert run_cli(legacy, "hypothesis", "check") == 1                   # falta quality: inconclusa
     hy.carry_over(legacy, 1)
     assert hy.load(legacy) == []
-    learned = (legacy / "_encore_sdd" / "memoria" / "aprendizajes.md").read_text()
+    learned = (legacy / "_encore_sdd" / "memoria" / "aprendizajes.md").read_text(encoding="utf-8")
     assert "Ciclo 1" in learned and "H-001" in learned
 
 
@@ -89,9 +89,9 @@ def test_gate_remeasures_and_hook_protects_file(tmp_path):
     from encorelab.hooks.check_policy import decide
     hy.add(tmp_path, "separar reglas", "baja la complejidad", "quality.cc_per_function", "<=", "-30%")
     p = tmp_path / ENCORE_DIR / "hypotheses.json"
-    data = json.loads(p.read_text())
+    data = json.loads(p.read_text(encoding="utf-8"))
     data["hypotheses"][0]["status"] = "confirmada"                        # un agente lo edita a mano
-    p.write_text(json.dumps(data))
+    p.write_text(json.dumps(data), encoding="utf-8")
     assert hy.gate_reasons(tmp_path, "entrega", "rebuild")                # sin quality.json sigue sin resolver
     why = decide({"tool_name": "Write", "tool_input": {"file_path": str(p)}}, tmp_path)
     assert why and "encorelab hypothesis" in why

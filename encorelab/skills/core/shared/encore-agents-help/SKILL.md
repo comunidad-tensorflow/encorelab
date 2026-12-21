@@ -34,6 +34,21 @@ encorelab:
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
    es `encorelab state checkpoint encore-agents-help clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
+5. **Piloto automático.** Si `state.json` → `autopilot` es `true`, no pregunte ni espere a la persona, aunque el texto
+   de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que
+   mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent
+   encore-agents-help --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
+   (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no
+   la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin
+   entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo.
+   Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar
+   entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona
+   liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado),
+   usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la
+   alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión
+   de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo se lee siempre de
+   `state.autopilot`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). Con `autopilot` en
+   `false` (paso a paso) valen las preguntas del texto de abajo.
 
 > Este agente fue portado desde `reversa-agents-help@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
@@ -54,6 +69,7 @@ EncoreLab es un equipo de especialistas. Cada agente hace una sola cosa, y la ha
 | ¿Qué quieres hacer? | Comando | Equipo |
 |---|---|---|
 | Descubrir y documentar un sistema legado | `/encorelab` | EncoreLab Agents Core |
+| Correr todo el ciclo de una vez, sin preguntas ni pausas | `/encoreauto` | El Director en piloto automático |
 | Aclarar la idea antes de cualquier código | `/encore-brainstorm` | Ideation Agents |
 | Crear un proyecto nuevo a partir de una idea | `/encore-new` | Code New Project Agents |
 | Implementar o evolucionar código a partir de las specs | `/encore-forward` | Code Forward Agents |
@@ -64,6 +80,14 @@ EncoreLab es un equipo de especialistas. Cada agente hace una sola cosa, y la ha
 | Entender qué agente usar | `/encore-agents-help` | Guía de agentes |
 
 El equipo de Pricing entra por `/encore-pricing`. Los translators usan `/encore-n8n`.
+
+**Dos modos de trabajo.** En **paso a paso** los agentes te preguntan lo que falta, una pregunta a la vez, y te
+ofrecen una pausa al cerrar cada fase. En **piloto automático** (`/encoreauto`) ningún agente pregunta, pide insumos
+ni espera un «sí»: decide con el criterio del brief, deja cada decisión escrita en
+`_encore_sdd/memoria/decisiones-piloto.md` y sigue; tú las revisas al final con `encorelab decide list` y
+`encorelab decide review <id> --ok` o `--change "…"`. Lo que nadie decide por ti (borrar, tocar datos reales, aceptar
+riesgos, todo lo irreversible) tampoco se pregunta en piloto automático: no se ejecuta, queda preparado y anotado para
+que lo hagas tú. `encorelab mode` muestra el modo actual; `encorelab mode paso` o `encorelab mode piloto` lo cambia.
 
 ---
 
@@ -227,6 +251,7 @@ Un director de arte premiado no acepta la plantilla que todo el mundo usa. Mira 
 
 ```
 Proyecto legado: /encorelab → descubrimiento y especificaciones
+Todo de una vez: /encoreauto → ciclo completo en piloto automático (decide, lo deja escrito y sigue)
 Proyecto nuevo:  /encore-new → PRD y specs → /encore-forward
 Migración:       /encorelab → /encore-migrate → /encore-forward
 Fijar precios:   /encore-pricing → advisor → profile → product | size → estimate

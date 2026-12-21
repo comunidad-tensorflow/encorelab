@@ -7,7 +7,7 @@ porqué del framework, lee `entregables/EncoreLab-explicado.md`.
 
 | Necesitas | Para qué | Cómo comprobarlo |
 |---|---|---|
-| Python ≥ 3.9 | El kernel `encorelab` | `python3 --version` |
+| El comando `encorelab` | El kernel. Se instala con una línea en macOS, Windows y Linux: mira la [guía de instalación](INSTALACION.md) | `encorelab doctor` |
 | Claude Code con sesión iniciada | Los agentes y el fiscal A | `claude` abre sin pedir login · `claude -p "hola"` responde |
 | Codex CLI con sesión iniciada (opcional) | Fiscal B (cruzado y optimizador) | `codex exec --skip-git-repo-check "hola"` responde |
 | git en el legado | Red de seguridad | `git status` limpio antes de empezar |
@@ -17,11 +17,16 @@ Trabaja sobre **una copia** del sistema o una rama nueva. EncoreLab no modifica 
 `git diff` al final.
 
 ```bash
-pipx install encorelab                 # o: uv tool install encorelab · sin instalar: uvx encorelab init
+curl -fsSL https://raw.githubusercontent.com/comunidad-tensorflow/encorelab/main/install.sh | sh    # macOS y Linux
 cd /ruta/al/sistema
 git init -q 2>/dev/null; git add -A; git commit -qm "legado" || true
-encorelab init                         # asistente en modo texto
+encorelab init                         # asistente en modo texto (opcional: /encorelab prepara el proyecto solo)
 ```
+
+En Windows, el instalador es
+`powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/comunidad-tensorflow/encorelab/main/install.ps1 | iex"`.
+El instalador deja `/encorelab`, `/encoreauto` y `/encorenew` disponibles en todos tus proyectos (`encorelab setup`).
+Si instalas a mano con `pipx install encorelab` o `uv tool install encorelab`, corre después `encorelab setup` una vez.
 
 El asistente pregunta en siete pasos: proyecto, **desde dónde partes** (los cinco caminos de abajo, más la idea si
 partes de una), empresa (rubro, país, objetivo), modelo primario, modelo secundario opcional, nivel (`ligero` ·
@@ -54,9 +59,19 @@ lo mismo y te muestra el mapa antes de seguir.
 **Confianza de cada dato:** 🟢 **Firme** (el kernel comprobó la evidencia) · 🟡 **Al ojímetro** (deducido) ·
 🔴 **Cacho** (falta información; lo responde una persona).
 
-**Piloto automático:** escribe `/encoreauto` en vez de `/encorelab`. Confirmas el brief una vez y el ciclo corre
-solo; se detiene únicamente si hay un cacho bloqueante, una compuerta rechaza dos veces o la paridad falla. Al final
-te muestra lo que decidió por ti.
+**Piloto automático:** escribe `/encoreauto` en vez de `/encorelab`. El ciclo corre solo y **no te hace preguntas**.
+Cuando falta un dato, el agente lo busca en lo que ya está escrito y en la evidencia; si no está, elige la opción que
+mejor sirve al objetivo y a las métricas del brief, la registra con `encorelab decide add` (qué se preguntaba, qué
+opciones había, cuál eligió y por qué) y sigue. Todo queda en `_encore_sdd/memoria/decisiones-piloto.md`.
+
+- Revisar lo decidido: `encorelab decide list` · confirmar una decisión: `encorelab decide review D-001 --ok` · corregirla: `encorelab decide review D-001 --change "lo que corresponde"`.
+- Lo que el piloto nunca decide por ti: escribir fuera de las carpetas de EncoreLab, tocar datos o bases reales,
+  aceptar un riesgo de seguridad o de base de datos, usar `--force`, ni nada irreversible. Eso queda preparado y
+  anotado para que lo resuelvas tú.
+- Solo aterriza si el ciclo no puede avanzar (una compuerta rechaza dos veces o la paridad falla), y lo hace con un
+  informe, no con una pregunta.
+- Cambiar de modo cuando quieras: `encorelab mode paso` (pregunta en cada punto de control) · `encorelab mode piloto`.
+  En Claude Code, el hook bloquea las preguntas mientras el piloto está activo.
 
 ## 1. Acto 0 · `/encorelab` (brief)
 
@@ -194,6 +209,11 @@ de Los Fiscales.
 
 | Comando | Qué hace |
 |---|---|
+| `encorelab setup` · `setup --status` · `setup --uninstall` | una vez por equipo: deja los comandos de EncoreLab disponibles en todos tus proyectos |
+| `encorelab doctor` | revisa la instalación: sistema, Python, asistentes encontrados, comandos de usuario y proyecto |
+| `encorelab update` | pone al día los agentes y el bloqueo de un proyecto después de actualizar el paquete; no toca el ciclo |
+| `encorelab mode paso\|piloto` | cambia entre paso a paso y piloto automático |
+| `encorelab decide list` · `decide review <id> --ok` · `decide review <id> --change "…"` | piloto automático: ver, confirmar o corregir lo que decidió sin preguntar |
 | `encorelab resume` | dónde quedó el trabajo: mapa de la ruta, último agente, preguntas abiertas y comando para seguir |
 | `encorelab state show` | fase, ruta, plan y qué falta para cerrar |
 | `encorelab db [--target]` · `db accept <id> --note "…"` | El Bodeguero: motores, esquema y problemas de la base actual o de la nueva |
@@ -207,7 +227,7 @@ de Los Fiscales.
 | `encorelab hypothesis [list\|add\|check\|close]` | Método Encore: apuestas con métrica que el kernel mide · una persona cierra las manuales |
 | `encorelab loop status` | ciclos y métricas por ciclo |
 | `encorelab export plugin` · `export claude-ai` | empaquetar para Claude Code o claude.ai/API |
-| `encorelab agents status` · `uninstall` | manifiesto · desinstalar (conserva lo que tú editaste) |
+| `encorelab agents status` · `uninstall` · `show <agente>` | manifiesto · desinstalar (conserva lo que tú editaste) · leer las instrucciones de un agente |
 
 ## 8. Permitir escribir fuera de las carpetas de EncoreLab
 
@@ -226,4 +246,7 @@ Solo tú editas `.encorelab/config.json`:
 | `modo Fiscales dual: solo 1 fiscal` | Falta correr el segundo fiscal o `review reconcile` |
 | `codex` o `claude -p` no responde | Sesión vencida: `codex login` / `claude` y vuelve a iniciar sesión |
 | El hook bloquea una escritura | Es lo esperado fuera de `_encore_*`; autoriza la ruta en `config.json` si corresponde |
+| `/encorelab` no aparece en el asistente | Falta `encorelab setup` (una vez por equipo). Mira [INSTALACION.md](INSTALACION.md#problemas-frecuentes) |
+| El proyecto sigue con agentes de la versión anterior | `encorelab update` en la carpeta del proyecto |
+| El piloto automático decidió algo que no compartes | `encorelab decide review <id> --change "lo que corresponde"`; se aplica en el siguiente encore (`/encoreloop`) |
 | Contexto del modelo degradado en sistemas grandes | `/clear` y `/encorelab`: el estado y las claims están en disco |

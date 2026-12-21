@@ -5,11 +5,26 @@ Bloquea Write/Edit/MultiEdit/NotebookEdit fuera de las carpetas de EncoreLab sal
 ``.encorelab/config.json`` lo permita. Falla cerrado: config ausente, JSON inválido o
 tipo incorrecto equivalen a ``allowLegacyEdits: false``.
 
-Registro en ``.claude/settings.json`` (lo crea ``encorelab agents install --claude-hook``):
+En piloto automático (``state.autopilot``) también bloquea ``AskUserQuestion`` mientras el ciclo
+no haya concluido: el agente no pregunta, decide y lo registra con ``encorelab decide add``.
 
-    {"hooks": {"PreToolUse": [{"matcher": "Write|Edit|MultiEdit|NotebookEdit",
-      "hooks": [{"type": "command",
-                 "command": "python3 \\"${CLAUDE_PROJECT_DIR}/.encorelab/hooks/check_policy.py\\""}]}]}}
+Registro en ``.claude/settings.json`` (lo crea ``encorelab init``; ``encorelab update`` lo renueva si nadie lo tocó):
+
+    {"hooks": {"PreToolUse": [{"matcher": "Write|Edit|MultiEdit|NotebookEdit|AskUserQuestion",
+      "hooks": [{"type": "command", "command": "encorelab hook policy"}]}]}}
+
+``encorelab hook policy`` ejecuta este mismo módulo. Se llama al kernel, y no a ``python3 <ruta>``, para que el mismo
+comando funcione en macOS, Linux y Windows (Git Bash o PowerShell) sin depender de cómo se llame el intérprete.
+Las instalaciones de la 1.4 (``python3 "${CLAUDE_PROJECT_DIR}/.encorelab/hooks/check_policy.py"``) siguen funcionando.
+El plugin de Claude Code lo ejecuta con ``--plugin`` (o con la variable ``ENCORELAB_PLUGIN``): así solo vigila los
+proyectos que tienen ``.encorelab/``.
+
+Rutas y plataformas. La ruta pedida y los nombres protegidos o permitidos se comparan con la misma clave, la que usa
+el disco: en macOS y Windows no se distinguen mayúsculas (``.encorelab/CONFIG.JSON`` es ``config.json``), en Linux sí.
+En Windows además se leen las rutas al estilo Git Bash (``/c/Users/...``), se ignoran los puntos y espacios al final
+de cada nombre y los flujos de NTFS (``config.json::$DATA``). Cuando una ruta admite más de una lectura, se bloquea si
+cualquiera de ellas está bloqueada. Los globs de ``allowedPaths`` valen escritos con ``/`` o con ``\\``. Además de
+comparar nombres se le pregunta al disco si la ruta es otra forma de llegar al proyecto o a un archivo protegido.
 
 Limitación conocida: no inspecciona comandos de shell (``sed -i``, ``>``). Para eso,
 revise ``git status`` después de cada fase o use el modo de permisos de Claude Code
@@ -23,12 +38,21 @@ import json
 import os
 import re
 import sys
-from pathlib import Path
+import unicodedata
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 CONFIG_REL = ".encorelab/config.json"
 HYPOTHESES_REL = ".encorelab/hypotheses.json"
+DECISIONS_REL = ".encorelab/decisions.json"
+PROTECTED = (CONFIG_REL, HYPOTHESES_REL, DECISIONS_REL)
 FIXED = (".encorelab", "_encore_next", "_encore_docs", "_encore_bugs", "_encore_refactor")
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
+ASK_TOOLS = {"AskUserQuestion"}
+ASK_DENIED = ("EncoreLab está en piloto automático: no se le pregunta a la persona. Elige la opción que mejor sirve al "
+              "objetivo del brief, regístrala con `encorelab decide add --question \"…\" --option \"…\" --chosen \"…\" "
+              "--why \"…\"` (agrega `--claim <id>` si resuelve un cacho) y sigue con la fase. La persona revisa las "
+              "decisiones al final. Solo si la pregunta no tiene relación con el ciclo de EncoreLab, escríbela en tu "
+              "respuesta. Para volver a preguntar en cada acto: `encorelab mode paso`.")
 
 
 def deny(reason: str) -> None:
@@ -40,19 +64,98 @@ def deny(reason: str) -> None:
     sys.exit(0)
 
 
-def encore_folders(root: Path) -> list[str]:
-    out, fwd, nxt = "_encore_sdd", "_encore_forward", "_encore_next"
-    try:
-        st = json.loads((root / ".encorelab" / "state.json").read_text(encoding="utf-8"))
-        out = st.get("output_folder") or out
-        fwd = st.get("forward_folder") or fwd
-        cand = st.get("next_folder") or nxt
-        # la carpeta de la nueva versión debe ser relativa y sin '..' (la fija el brief del usuario)
-        if valid_pattern(cand) and "*" not in cand:
-            nxt = cand.rstrip("/")
-    except (OSError, ValueError):
-        pass
-    return [*FIXED, out, fwd, nxt]
+# ------------------------------------------------------------------ reglas por plataforma
+# Funciones puras: reciben la plataforma (``sys.platform``) como parámetro, así las ramas de Windows y de Linux
+# se prueban desde cualquier equipo.
+def is_windows(platform: str) -> bool:
+    """Python nativo de Windows: rutas con letra de unidad y ``\\``."""
+    return platform.startswith("win")
+
+
+def ignores_case(platform: str) -> bool:
+    """macOS y Windows guardan ``Config.json`` y ``config.json`` como el mismo archivo; Linux no."""
+    return platform == "darwin" or platform.startswith("win") or platform in ("cygwin", "msys")
+
+
+def fold(text: str, platform: str) -> str:
+    """Clave para comparar nombres como los compara el disco. Se aplica igual a la ruta pedida y al patrón."""
+    if not ignores_case(platform):
+        return text
+    if platform == "darwin":             # APFS y HFS+ tampoco distinguen la é compuesta de la e seguida de su acento
+        return unicodedata.normalize("NFC", unicodedata.normalize("NFD", text).casefold())
+    return text.casefold()
+
+
+def norm_pattern(pattern: str, platform: str) -> str:
+    """Un glob de config.json o una carpeta de state.json en la forma de la ruta: con ``/``, sin ``./`` y con la clave del disco."""
+    p = pattern.replace("\\", "/")
+    while p.startswith("./"):
+        p = p[2:]
+    return fold(p, platform)
+
+
+def _plain_windows(path: str) -> str:
+    r"""``\\?\C:\x`` → ``C:\x`` y ``\\?\UNC\srv\rec\x`` → ``\\srv\rec\x``: el mismo archivo con el prefijo de ruta larga."""
+    s = path.replace("/", "\\")
+    if s[:8].upper() == "\\\\?\\UNC\\":
+        return "\\\\" + s[8:]
+    if s[:4] in ("\\\\?\\", "\\\\.\\"):
+        return s[4:]
+    return path
+
+
+_GIT_BASH = re.compile(r"^/(?:mnt/|cygdrive/)?([A-Za-z])(?:/(.*))?$", re.S)
+_DRIVE = re.compile(r"^([A-Za-z]):[\\/]+(.*)$", re.S)
+
+
+def target_spellings(target: str, platform: str) -> list[str]:
+    """Lecturas posibles de la ruta que pide el agente. Basta que una esté bloqueada para bloquear."""
+    out = [target]
+    if is_windows(platform):
+        out.append(_plain_windows(target))
+        m = _GIT_BASH.match(target)      # /c/Users/x, /mnt/c/Users/x y /cygdrive/c/Users/x son C:/Users/x
+        if m:
+            out.append(f"{m.group(1).upper()}:/{m.group(2) or ''}")
+    elif platform in ("cygwin", "msys"):  # Python de Cygwin o MSYS: le llega C:\Users\x y él entiende /cygdrive/c o /c
+        m = _DRIVE.match(_plain_windows(target))
+        if m:
+            drive, rest = m.group(1).lower(), m.group(2).replace("\\", "/")
+            out += [f"/cygdrive/{drive}/{rest}", f"/{drive}/{rest}"]
+    return list(dict.fromkeys(out))
+
+
+def rel_inside(target: str, root: str, platform: str) -> str | None:
+    """Ruta POSIX de ``target`` contada desde ``root``, o None si queda fuera. Las dos llegan absolutas y resueltas."""
+    if is_windows(platform):
+        t, r = PureWindowsPath(_plain_windows(target)).parts, PureWindowsPath(_plain_windows(root)).parts
+    else:
+        t, r = PurePosixPath(target).parts, PurePosixPath(root).parts
+    if len(t) < len(r) or any(fold(a, platform) != fold(b, platform) for a, b in zip(t, r)):
+        return None
+    return "/".join(t[len(r):]) or "."
+
+
+def rel_variants(rel: str, platform: str) -> list[str]:
+    """La ruta tal cual y, en Windows, la que queda al quitar lo que el disco ignora."""
+    out = [rel]
+    if is_windows(platform):
+        parts = []
+        for seg in rel.split("/"):
+            base = seg.split(":", 1)[0] or seg           # flujos de NTFS: `a.txt::$DATA` y `a.txt:x` escriben en a.txt
+            parts.append(base.rstrip(". ") or base)      # Windows quita los puntos y espacios del final de cada nombre
+        out.append("/".join(parts))
+    return list(dict.fromkeys(out))
+
+
+def protected_hit(rel: str, platform: str) -> str | None:
+    """Archivo protegido del kernel al que apunta ``rel``, o None."""
+    keys = {fold(rel, platform)}
+    if ignores_case(platform):
+        keys.add(fold(rel.upper(), platform))            # letras que solo coinciden al pasar a mayúsculas (ı, ſ)
+    for prot in PROTECTED:
+        if fold(prot, platform) in keys:
+            return prot
+    return None
 
 
 def glob_to_regex(pattern: str) -> re.Pattern:
@@ -61,62 +164,235 @@ def glob_to_regex(pattern: str) -> re.Pattern:
 
 
 def valid_pattern(p) -> bool:
-    return isinstance(p, str) and p and not p.startswith("/") and not re.match(r"^[A-Za-z]:", p) and ".." not in p.split("/")
+    """Glob relativo al proyecto: ni absoluto, ni con unidad, ni con ``..``, lo mismo escrito con ``/`` que con ``\\``."""
+    if not isinstance(p, str) or not p:
+        return False
+    q = p.replace("\\", "/")
+    return not q.startswith("/") and not re.match(r"^[A-Za-z]:", q) and ".." not in q.split("/")
 
 
-def decide(payload: dict, root: Path) -> str | None:
-    """Devuelve el motivo de bloqueo o None si la escritura está permitida."""
-    if payload.get("tool_name") not in WRITE_TOOLS:
-        return None
-    ti = payload.get("tool_input") or {}
-    target = ti.get("file_path") or ti.get("notebook_path")
-    if not isinstance(target, str) or not target:
-        return None
-    abs_t = Path(target) if os.path.isabs(target) else root / target
+# ------------------------------------------------------------------ lo que dice el disco
+# Los nombres no bastan: el mismo archivo puede escribirse de más de una forma (mayúsculas, otro punto de montaje,
+# un enlace). Estas funciones comparan identidades, no textos, y solo sirven para bloquear más, nunca para permitir.
+def _stat(path):
     try:
-        rel = abs_t.resolve().relative_to(root.resolve()).as_posix()
+        st = os.stat(path)
+    except (OSError, ValueError):
+        return None
+    return st if st.st_ino else None                     # sin identificador fiable no hay comparación posible
+
+
+def _same(a, b) -> bool:
+    sa, sb = _stat(a), _stat(b)
+    return bool(sa and sb and os.path.samestat(sa, sb))
+
+
+def rel_on_disk(target: Path, root: Path) -> str | None:
+    """Como ``rel_inside``, pero buscando la carpeta del proyecto entre las carpetas que contienen a ``target``."""
+    sr = _stat(root)
+    if sr is None:
+        return None
+    tail, cur = [], target
+    while True:
+        sc = _stat(cur)
+        if sc is not None and os.path.samestat(sc, sr):
+            return "/".join(reversed(tail)) or "."
+        if cur.parent == cur:
+            return None
+        tail.append(cur.name)
+        cur = cur.parent
+
+
+def disk_ignores_case(path: Path) -> bool:
+    """True si el disco abre ``path`` también con las mayúsculas cambiadas (pasa en Linux con discos de Windows)."""
+    try:
+        other = path.with_name(path.name.swapcase())
     except ValueError:
-        return None  # fuera del proyecto: fuera de la jurisdicción de esta política
-    if rel == CONFIG_REL:
+        return False
+    return other.name != path.name and _same(path, other)
+
+
+def protected_on_disk(target: Path, root: Path) -> str | None:
+    """Archivo protegido al que llega ``target`` aunque esté escrito de otra forma, o None."""
+    for prot in PROTECTED:
+        if _same(target, root / prot):
+            return prot
+    enc = root / ".encorelab"                            # el protegido aún no existe: cuenta el nombre si el disco no distingue mayúsculas
+    if _same(target.parent, enc) and (disk_ignores_case(enc / "state.json") or disk_ignores_case(enc)):
+        names = {target.name.casefold(), target.name.upper().casefold()}
+        for prot in PROTECTED:
+            if prot.rsplit("/", 1)[1] in names:
+                return prot
+    return None
+
+
+# ------------------------------------------------------------------ estado y configuración del proyecto
+def _load_json(path: Path):
+    """JSON de un archivo que pudo guardar una persona: UTF-8 con o sin BOM, o UTF-16 (Bloc de notas, PowerShell)."""
+    return json.loads(path.read_bytes())
+
+
+def _folder(value, default: str) -> str:
+    if not isinstance(value, str):
+        return default
+    return value.replace("\\", "/").rstrip("/") or default
+
+
+def encore_folders(root: Path) -> list[str]:
+    out, fwd, nxt = "_encore_sdd", "_encore_forward", "_encore_next"
+    try:
+        st = _load_json(root / ".encorelab" / "state.json")
+    except (OSError, ValueError):
+        st = None
+    if isinstance(st, dict):
+        out = _folder(st.get("output_folder"), out)
+        fwd = _folder(st.get("forward_folder"), fwd)
+        cand = st.get("next_folder")
+        # la carpeta de la nueva versión debe ser relativa y sin '..' (la fija el brief del usuario)
+        if valid_pattern(cand) and "*" not in cand:
+            nxt = _folder(cand, nxt)
+    return [*FIXED, out, fwd, nxt]
+
+
+def autopilot_active(root: Path) -> bool:
+    """Piloto automático encendido y ciclo en curso. Ante la duda (sin estado o ilegible), no bloquea preguntas."""
+    try:
+        st = _load_json(root / ".encorelab" / "state.json")
+    except (OSError, ValueError):
+        return False
+    return isinstance(st, dict) and st.get("autopilot") is True and st.get("phase") != "concluido"
+
+
+def _protected_reason(prot: str) -> str:
+    if prot == CONFIG_REL:
         return f"La política de EncoreLab prohíbe al agente crear o editar `{CONFIG_REL}`: solo el usuario lo modifica."
-    if rel == HYPOTHESES_REL:
+    if prot == HYPOTHESES_REL:
         return (f"`{HYPOTHESES_REL}` solo se escribe con `encorelab hypothesis add|check|close`: "
                 "el agente declara la hipótesis, el kernel mide el resultado.")
+    return (f"`{DECISIONS_REL}` solo se escribe con `encorelab decide add`: el agente declara la decisión, "
+            "el kernel la deja escrita y la persona la revisa con `encorelab decide review`.")
+
+
+def decide_rel(rel: str, root: Path, platform: str, shown: str | None = None) -> str | None:
+    """Motivo de bloqueo para una ruta POSIX relativa al proyecto, o None si se permite. ``shown`` es la que se muestra."""
+    shown = shown or rel
+    prot = protected_hit(rel, platform)
+    if prot:
+        return _protected_reason(prot)
+    key = fold(rel, platform)
     for f in encore_folders(root):
-        if rel == f or rel.startswith(f + "/"):
+        fk = norm_pattern(f, platform)
+        if fk and (key == fk or key.startswith(fk + "/")):
             return None
     how = f'Para permitirlo, el usuario edita `{CONFIG_REL}`: {{"version": 1, "allowLegacyEdits": true, "allowedPaths": ["<globs>"]}}.'
     cfg_path = root / CONFIG_REL
     if not cfg_path.exists():
-        return f"EncoreLab bloquea escribir `{rel}`: `{CONFIG_REL}` no existe (equivale a allowLegacyEdits=false). {how}"
+        return f"EncoreLab bloquea escribir `{shown}`: `{CONFIG_REL}` no existe (equivale a allowLegacyEdits=false). {how}"
     try:
-        cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+        cfg = _load_json(cfg_path)
     except (OSError, ValueError) as e:
-        return f"EncoreLab bloquea escribir `{rel}`: `{CONFIG_REL}` es inválido ({e}); falla cerrada."
+        return f"EncoreLab bloquea escribir `{shown}`: `{CONFIG_REL}` es inválido ({e}); falla cerrada."
     if not isinstance(cfg, dict) or cfg.get("allowLegacyEdits") is not True:
-        return f"EncoreLab bloquea escribir `{rel}`: allowLegacyEdits no es true. {how}"
+        return f"EncoreLab bloquea escribir `{shown}`: allowLegacyEdits no es true. {how}"
     raw = cfg.get("allowedPaths") or []
     if not isinstance(raw, list) or not raw:
         return None  # liberación total, decidida por el usuario
     pats = [p for p in raw if valid_pattern(p)]
     if not pats:
-        return f"EncoreLab bloquea escribir `{rel}`: todos los patrones de allowedPaths son inválidos (absolutos o con ..)."
-    if any(glob_to_regex(p).match(rel) for p in pats):
+        return f"EncoreLab bloquea escribir `{shown}`: todos los patrones de allowedPaths son inválidos (absolutos o con ..)."
+    if any(glob_to_regex(norm_pattern(p, platform)).match(key) for p in pats):
         return None
-    return f"EncoreLab bloquea escribir `{rel}`: no coincide con allowedPaths={pats}. Añada el glob en `{CONFIG_REL}` si corresponde."
+    return f"EncoreLab bloquea escribir `{shown}`: no coincide con allowedPaths={pats}. Añada el glob en `{CONFIG_REL}` si corresponde."
 
 
-def main() -> None:
+def decide(payload: dict, root: Path, platform: str | None = None) -> str | None:
+    """Devuelve el motivo de bloqueo o None si la acción está permitida."""
+    platform = platform or sys.platform
+    tool = payload.get("tool_name")
+    tool = tool if isinstance(tool, str) else ""
+    if tool in ASK_TOOLS:
+        return ASK_DENIED if autopilot_active(root) else None
+    if tool not in WRITE_TOOLS:
+        return None
+    ti = payload.get("tool_input") or {}
+    if not isinstance(ti, dict):
+        return None
+    # se revisan todas las rutas que traiga la llamada: si una no pasa, la escritura no pasa
+    targets = [t for t in (ti.get("file_path"), ti.get("notebook_path")) if isinstance(t, str) and t]
     try:
-        payload = json.loads(sys.stdin.read() or "{}")
+        res_root = root.resolve()
+    except (OSError, RuntimeError, ValueError):
+        res_root = Path(os.path.abspath(root))
+    for target in dict.fromkeys(targets):
+        reason = _decide_target(target, root, res_root, platform)
+        if reason:
+            return reason
+    return None
+
+
+def _decide_target(target: str, root: Path, res_root: Path, platform: str) -> str | None:
+    for spelling in target_spellings(target, platform):
+        try:
+            abs_t = Path(spelling) if os.path.isabs(spelling) else root / spelling
+            res_t = abs_t.resolve()
+        except (OSError, RuntimeError, ValueError) as e:
+            return f"EncoreLab bloquea escribir `{target}`: no se pudo resolver la ruta ({e}); falla cerrada."
+        rel = rel_inside(str(res_t), str(res_root), platform)
+        if rel is None:
+            rel = rel_on_disk(res_t, res_root)
+        if rel is None:
+            # fuera del proyecto la política no opina, salvo que ese nombre sea en disco un archivo protegido
+            # del proyecto (un enlace duro a `.encorelab/config.json` puesto en otra carpeta)
+            prot = protected_on_disk(res_t, res_root)
+            if prot:
+                return _protected_reason(prot)
+            continue
+        for variant in rel_variants(rel, platform):
+            reason = decide_rel(variant, root, platform, shown=rel)
+            if reason:
+                return reason
+        prot = protected_on_disk(res_t, res_root)
+        if prot:
+            return _protected_reason(prot)
+    return None
+
+
+def project_root(raw: str, platform: str) -> Path:
+    """Carpeta del proyecto. En Windows vale también escrita de la otra forma (``/c/Users/...``) si esa es la que existe."""
+    first = Path(raw)
+    if first.is_dir():
+        return first
+    for other in target_spellings(raw, platform)[1:]:
+        if Path(other).is_dir():
+            return Path(other)
+    return first
+
+
+def main(argv=None) -> None:
+    args = sys.argv[1:] if argv is None else list(argv)
+    try:                               # Claude Code envía UTF-8; en Windows la consola puede estar en otra página
+        raw = sys.stdin.buffer.read().decode("utf-8-sig", "replace") if hasattr(sys.stdin, "buffer") else sys.stdin.read()
+        payload = json.loads(raw or "{}")
     except ValueError:
         sys.exit(0)
-    root = Path(os.environ.get("CLAUDE_PROJECT_DIR") or payload.get("cwd") or os.getcwd())
+    if not isinstance(payload, dict):
+        sys.exit(0)
+    cwd = payload.get("cwd")
+    root = project_root(os.environ.get("CLAUDE_PROJECT_DIR") or (cwd if isinstance(cwd, str) else "") or os.getcwd(),
+                        sys.platform)
     # Instalado como plugin de Claude Code (activo en todos los proyectos): solo vigila los
     # proyectos donde EncoreLab está inicializado.
-    if os.environ.get("ENCORELAB_PLUGIN") and not (root / ".encorelab").is_dir():
+    plugin = bool(os.environ.get("ENCORELAB_PLUGIN")) or "--plugin" in args
+    if plugin and not (root / ".encorelab").is_dir():
         sys.exit(0)
-    reason = decide(payload, root)
+    try:
+        reason = decide(payload, root)
+    except Exception as e:             # un fallo del propio bloqueo no deja pasar una escritura
+        reason = None
+        tool = payload.get("tool_name")
+        if isinstance(tool, str) and tool in WRITE_TOOLS:
+            reason = (f"EncoreLab bloquea esta escritura: el bloqueo falló al revisarla ({type(e).__name__}: {e}); "
+                      "falla cerrada. Corre `encorelab doctor` y avisa del error.")
     if reason:
         deny(reason)
     sys.exit(0)

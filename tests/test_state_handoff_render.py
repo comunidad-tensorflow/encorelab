@@ -31,9 +31,9 @@ def write_brief(root: Path, **over):
               "decision": {"choice": "reengineer", "why": "la lógica de negocio funciona y está probada"}})
     b.update(over)
     (root / ENCORE_DIR).mkdir(exist_ok=True)
-    (root / ENCORE_DIR / "brief.json").write_text(json.dumps(b))
+    (root / ENCORE_DIR / "brief.json").write_text(json.dumps(b), encoding="utf-8")
     (root / "_encore_sdd").mkdir(exist_ok=True)
-    (root / "_encore_sdd/brief.md").write_text("# Brief\n")
+    (root / "_encore_sdd/brief.md").write_text("# Brief\n", encoding="utf-8")
     return b
 
 
@@ -46,7 +46,7 @@ def _pass_preflight(root: Path, sm, **over):
 
 def test_handoff_rejects_done(legacy):
     (legacy / "_encore_sdd").mkdir()
-    (legacy / "_encore_sdd/inventory.md").write_text("# inv\n")
+    (legacy / "_encore_sdd/inventory.md").write_text("# inv\n", encoding="utf-8")
     assert validate_handoff(legacy, _handoff(legacy)) == []
     errs = validate_handoff(legacy, _handoff(legacy, summary="done"))
     assert any("summary" in e for e in errs)
@@ -61,7 +61,7 @@ def test_handoff_rejects_done(legacy):
 
 
 def test_state_machine_gates(legacy):
-    assert run_cli(legacy, "init", "--project", "shop") == 0
+    assert run_cli(legacy, "init", "--bare", "--project", "shop") == 0
     sm = StateMachine(legacy)
     assert sm.phase == "init"
     sm.advance()  # init → preflight no exige handoff
@@ -88,7 +88,7 @@ def test_state_machine_gates(legacy):
 
 
 def test_cli_end_to_end_claims_verify_render(legacy):
-    assert run_cli(legacy, "init", "--project", "shop") == 0
+    assert run_cli(legacy, "init", "--bare", "--project", "shop") == 0
     assert run_cli(legacy, "facts") == 0
     assert run_cli(legacy, "claims", "add", "--agent", "encore-archaeologist", "--unit", "auth", "--kind", "business_rule",
                    "--confidence", "confirmed", "--statement", "Contraseña mínima de 8 caracteres",
@@ -100,22 +100,22 @@ def test_cli_end_to_end_claims_verify_render(legacy):
     assert run_cli(legacy, "metrics") == 0
     assert run_cli(legacy, "render") == 0
     out = legacy / "_encore_sdd"
-    req = (out / "units/auth/requirements.md").read_text()
+    req = (out / "units/auth/requirements.md").read_text(encoding="utf-8")
     assert BEGIN in req and "C-auth-001" in req and "⛔" in req
-    assert (out / "questions.md").exists() and "C-auth-002" in (out / "questions.md").read_text()
+    assert (out / "questions.md").exists() and "C-auth-002" in (out / "questions.md").read_text(encoding="utf-8")
     assert (out / "traceability/code-spec-matrix.md").exists()
     assert (out / "confidence-report.md").exists()
-    m = json.loads((legacy / ENCORE_DIR / "metrics.json").read_text())
+    m = json.loads((legacy / ENCORE_DIR / "metrics.json").read_text(encoding="utf-8"))
     assert m["claims_total"] == 2 and m["blocking_gaps"] == 1
     # responder la laguna la reclasifica y la saca de questions.md
     assert run_cli(legacy, "claims", "answer", "C-auth-002", "--confidence", "inferred", "--note", "vive en el API gateway") == 0
     assert run_cli(legacy, "render") == 0
-    assert "C-auth-002" not in (out / "questions.md").read_text()
+    assert "C-auth-002" not in (out / "questions.md").read_text(encoding="utf-8")
     # la prosa del Writer fuera del bloque se conserva al re-renderizar
     p = out / "units/auth/requirements.md"
-    p.write_text("# Prosa del writer\n\nTexto narrativo.\n\n" + p.read_text()[p.read_text().index(BEGIN):])
+    p.write_text("# Prosa del writer\n\nTexto narrativo.\n\n" + p.read_text(encoding="utf-8")[p.read_text(encoding="utf-8").index(BEGIN):], encoding="utf-8")
     assert run_cli(legacy, "render") == 0
-    txt = p.read_text()
+    txt = p.read_text(encoding="utf-8")
     assert txt.startswith("# Prosa del writer") and txt.count(BEGIN) == 1 and txt.count(END) == 1
 
 

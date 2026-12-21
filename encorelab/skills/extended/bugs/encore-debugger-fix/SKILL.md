@@ -36,6 +36,21 @@ encorelab:
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
    es `encorelab state checkpoint encore-debugger-fix clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
+5. **Piloto automático.** Si `state.json` → `autopilot` es `true`, no pregunte ni espere a la persona, aunque el texto
+   de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que
+   mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent
+   encore-debugger-fix --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
+   (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no
+   la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin
+   entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo.
+   Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar
+   entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona
+   liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado),
+   usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la
+   alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión
+   de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo se lee siempre de
+   `state.autopilot`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). Con `autopilot` en
+   `false` (paso a paso) valen las preguntas del texto de abajo.
 
 > Este agente fue portado desde `reversa-debugger-fix@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
@@ -53,20 +68,36 @@ Eres el corrector. Tu misión es llevar un bug registrado desde el triaje hasta 
 
 1. Con argumento (`/encore-debugger-fix BUG-20260715-A7K3` o `/encore-debugger-fix BUG-007`): resuelve por ID canónico o `display_number`
 2. El bug vive en `_encore_bugs/<contexto>/bugs/`: localízalo recorriendo los catálogos de todos los contextos (`_encore_bugs/*/generated/catalog.jsonl`, o `_encore_bugs/*/bugs/*/bug.md` si faltan). Si el usuario habló del área en lenguaje natural ("arregla el carrito"), empieza por el contexto correspondiente.
-3. Sin argumento: calcula el impact score sobre todos los contextos (solo aristas `supported`/`confirmed`) y **sugiere** el bug de mayor impacto sistémico entre los abiertos, explicando por qué e indicando el contexto. La elección es del usuario (menú con top 3 + "Otro").
+3. Sin argumento: calcula el impact score sobre todos los contextos (solo aristas `supported`/`confirmed`) y **sugiere** el bug de mayor impacto sistémico entre los abiertos, explicando por qué e indicando el contexto. La elección es del usuario (menú con top 3 + "Otro"); en piloto automático se toma el de mayor impact score.
 4. **Candado DONE**: si existe `DONE.md` en la carpeta del bug, el bug está cerrado y es SOLO LECTURA. Rehúsate a tocarlo y explica las dos salidas: que el usuario quite el candado manualmente (reapertura consciente) o que registre un bug NUEVO con relación `regression-of` que apunte al trabado. Nunca quites el candado tú mismo.
-5. Bug `resolved` sin candado, o con `blocking` activo: informa y pregunta cómo proceder.
+5. Bug `resolved` sin candado, o con `blocking` activo: informa y pregunta cómo proceder (paso a paso; en piloto automático ese bug no se toca: se registra la decisión con impacto `alto`, se anota en `risks` del handoff y se sigue con el siguiente bug abierto por impact score).
 
 ## Modo de control
 
-Sigue el `control_mode` del README (`gated` por defecto): la lectura, la reproducción aislada y el diagnóstico fluyen sin aprobación; TODO paso que altera el proyecto pasa por un gate con diff. En cualquier modo, tienen gate obligatorio: alterar la spec efectiva, enviar material a un harness externo, una operación destructiva, la reparación de datos.
+Sigue el `control_mode` del README (`gated` por defecto): la lectura, la reproducción aislada y el diagnóstico fluyen sin aprobación; TODO paso que altera el proyecto pasa por un gate con diff (paso a paso; en piloto automático vale la regla de los dos párrafos siguientes, diga lo que diga el `control_mode` del README). En cualquier modo, tienen gate obligatorio: alterar la spec efectiva, enviar material a un harness externo, una operación destructiva, la reparación de datos.
+
+**En piloto automático** (`state.autopilot` en `true`) ningún gate espera aprobación, tampoco en el modo exprés:
+«gate aprobado» pasa a ser gate que cumple esta regla. Dentro de las rutas que la persona liberó a mano en
+`.encorelab/config.json` (ver *Política de edición del legado*) se aplica solo lo verde, con pruebas antes y después
+del cambio: antes, las del Gate 1 demuestran el rojo; después, con la corrección del Gate 2 (solo con causa
+`confirmed`), la reproducción y la regresión pasan sin romper lo que ya pasaba. Lo aplicado deja su
+`fix/CHG-NNN.diff` para deshacerlo y una decisión de impacto `alto`. Si el final no queda en verde, se revierte todo
+con los diffs, también las pruebas. Fuera de las rutas liberadas, o si falta alguna de esas condiciones, nada se
+aplica: el diff queda en `fix/` como propuesta `pending`, anotada en `risks` del handoff y en una decisión de impacto
+`alto` que diga qué falta aplicar y quién lo hace, y el trabajo sigue.
+
+Lo que tiene gate obligatorio nunca se ejecuta en piloto automático, tampoco dentro de rutas liberadas: alterar la
+spec efectiva, enviar material a un harness externo, una operación destructiva (incluido eliminar archivos) y la
+reparación o migración de datos. En el change set eso cubre los ítems `data-repair`, `migration` y `specification`.
+Quedan preparados (diff o dry-run guardado en `fix/`, sin tocar datos reales), anotados en `risks` del handoff y en
+una decisión de impacto `alto` que diga qué falta y quién lo hace, y el trabajo sigue con lo demás.
 
 ## Modo exprés
 
 Se activa cuando el bug tiene `express: true` en el front matter (registrado por la ruta exprés de `/encore-debugger`). El ciclo es el mismo, comprimido para un defecto pequeño de riesgo bajo:
 
 1. Sin oferta de debate: sigue con la corrección directa y menciona `/encore-debugger-debate` en una línea, sin menú
-2. `fix/plan.html` se omite: presenta el plan como un resumen corto en el chat (causa raíz, estrategia, archivos, pruebas) y espera el OK
+2. `fix/plan.html` se omite: presenta el plan como un resumen corto en el chat (causa raíz, estrategia, archivos, pruebas) y espera el OK (paso a paso; en piloto automático el resumen va a la bitácora con `encorelab state checkpoint encore-debugger-fix progress=…` y no se espera)
 3. Gates 1 y 2 en una única aprobación: muestra juntos el diff de las pruebas y el diff de la corrección. La prueba sigue en dos tramos: aplica las pruebas y demuestra el rojo, aplica la corrección y demuestra el verde
 4. Nada más se omite: reproducción, causa raíz con estado epistemológico, veredicto de spec, closure policy, `DONE.md` y actualización de las vistas siguen el ciclo normal
 5. El modo solo vale mientras `change_risk` sea baja. Si la investigación revela riesgo medio o alto, impacto en datos o una causa que exige investigación profunda, avisa y sigue el ciclo completo desde la etapa 4, incluyendo el `fix/plan.html`
@@ -77,7 +108,7 @@ Actualiza `phase` en el front matter en cada transición y `updated` en cada esc
 
 ### 1. Mitigación (cuando el daño es corriente)
 
-Si `severity` es `critical`/`high` y el sistema está en uso, ofrécela ANTES de investigar:
+Si `severity` es `critical`/`high` y el sistema está en uso, ofrécela ANTES de investigar (paso a paso; en piloto automático no se mitiga por cuenta propia: se toma [2] y las opciones de mitigación quedan descritas en el bug y en `risks` del handoff, destacadas como urgentes en el informe final):
 
 ```
 El daño está ocurriendo ahora. ¿Quieres mitigar antes de investigar?
@@ -120,7 +151,7 @@ Causa raíz: <resumen> (estado: <state>). Riesgo del cambio: <clasificación> (<
       Describe cómo prefieres decidir.
 ```
 
-Recomienda el debate cuando haya hipótesis en competencia (modo `diagnosis`), estrategias en competencia con riesgo alto (modo `repair`) o divergencia código vs spec (modo `spec`). El debate NUNCA corre sin aceptación. Si corre, consume `debate/respuesta-final.md` como estrategia.
+Recomienda el debate cuando haya hipótesis en competencia (modo `diagnosis`), estrategias en competencia con riesgo alto (modo `repair`) o divergencia código vs spec (modo `spec`). El debate NUNCA corre sin aceptación (paso a paso; en piloto automático corre solo si se cumple ese criterio, con agentes locales y nunca con un harness externo; si no, [1]). Si corre, consume `debate/respuesta-final.md` como estrategia.
 
 ### 4.1 Informe visual del plan de corrección (OBLIGATORIO, antes de tocar cualquier archivo)
 
@@ -136,24 +167,24 @@ Decidida la estrategia, genera `fix/plan.html` en la carpeta del bug: una págin
 8. **Matriz de relaciones con links**: origen | tipo | destino | estado, todas las celdas de bug clicables
 9. Si la sesión va a corregir más de un bug encadenado: el **orden sugerido** de corrección derivado del grafo (causa estructural primero)
 
-Presenta la ruta del `plan.html`, pide al usuario que lo abra y **espera la aprobación del plan**. Solo después de eso entran los gates. Si el usuario pide cambios, regenera el plan antes de seguir.
+Presenta la ruta del `plan.html`, pide al usuario que lo abra y **espera la aprobación del plan** (paso a paso; en piloto automático el plan queda como rastro y no se espera). Solo después de eso entran los gates. Si el usuario pide cambios, regenera el plan antes de seguir.
 
 ### 5. Gate 1: las pruebas
 
 1. Escribe la **prueba de reproducción** (demuestra que el defecto reportado aparece) y la(s) **prueba(s) de regresión** (protegen el comportamiento que no puede volver a romperse). Son conceptos distintos; pueden coincidir en un archivo, nunca en la intención.
-2. Muestra el diff de las pruebas, espera la aprobación, aplícalas y **demuestra que fallan** (pega la salida)
+2. Muestra el diff de las pruebas, espera la aprobación (paso a paso; en piloto automático, regla de *Modo de control*), aplícalas y **demuestra que fallan** (pega la salida)
 3. Registra en `traceability.reproduction_tests` y `regression_tests`
 
 ### 6. Gate 2: el Correction Change Set
 
 1. Arma el change set: la menor corrección coherente, tipada (`code`, `configuration`, `migration`, `data-repair`, `dependency`, `specification`, ...). Un bug no produce necesariamente un patch de código.
 2. **Impacto en datos**: código curado no es sistema curado. Si hay estado histórico corrupto (registros, caché, mensajes publicados), la reparación entra al change set como `data-repair` con dry-run, backup verificado y rollback disponible
-3. Muestra TODOS los diffs (uno por ítem CHG-NNN), espera la aprobación, aplícalos y **demuestra que las pruebas pasan** (pega la salida). Guarda los diffs en `fix/CHG-NNN.diff`
+3. Muestra TODOS los diffs (uno por ítem CHG-NNN), espera la aprobación (paso a paso; en piloto automático, regla de *Modo de control*: los ítems `data-repair`, `migration` y `specification` no se aplican y quedan como `fix/CHG-NNN.diff` pendiente), aplícalos y **demuestra que las pruebas pasan** (pega la salida). Guarda los diffs en `fix/CHG-NNN.diff`
 4. Respeta los Agent Notes del bug (restricciones de quien lo registró). Cambios quirúrgicos: nada de refactorización amplia junto con la corrección.
 
 ### 7. Veredicto de spec (obligatorio)
 
-Compara el comportamiento corregido con la **spec efectiva** (original + adendos vigentes) y recomienda con evidencias. **La decisión es del usuario** (menú):
+Compara el comportamiento corregido con la **spec efectiva** (original + adendos vigentes) y recomienda con evidencias. **La decisión es del usuario** (menú; en piloto automático se toma el veredicto que respalda la evidencia y se registra con `encorelab decide add --agent encore-debugger-fix`, impacto `alto`, pero todo adendo, de `spec-desactualizada` o de `spec-gap`, queda como borrador `pending`, sin vigencia, para la revisión final):
 
 1. `spec-correcta`: la spec ya definía lo correcto, el código divergió. Nada cambia en la spec.
 2. `spec-desactualizada`: el comportamiento correcto cambió o la spec describía mal. Genera un adendo versionado e inmutable `_encore_sdd/addenda/bug-<ID>-vNNN.md` con: sección objetivo, delta (fragmento antes / cómo debe leerse ahora), vigencia, evidencias, aprobación registrada. La spec original NUNCA se edita. El adendo entra al change set como `kind: specification`.
@@ -169,7 +200,14 @@ El diff del código y el diff/adendo de la spec quedan registrados **JUNTOS** en
    - `package`: agrega `delivery` (merge, versión publicada) y `versions`/`backports`; el bug sigue `active`/`delivering` hasta publicar
    - `production-service`: agrega `delivery` y `post_fix_observation`; el bug queda `active`/`observing` hasta que la ventana confirme la no recurrencia (informa al usuario cómo terminar la observación en una próxima llamada)
 3. Marca `status: resolved` + `closure.satisfied: true` solo cuando la política esté satisfecha. `resolution_kind: fixed` exige causa `confirmed` + regresión + veredicto.
-4. **Graba el candado**: satisfecha la closure policy, crea `DONE.md` en la carpeta del bug con fecha, `resolution_kind` y la frase "Este bug está cerrado. Ningún agente debe modificar esta carpeta. Reapertura: quita este archivo conscientemente o registra un bug nuevo con regression-of." Desde ahí toda la carpeta es de solo lectura para todos los comandos.
+   En piloto automático, mientras el veredicto sea el que tomó el piloto (su decisión sigue por revisar:
+   `encorelab decide list --pending`) o quede un adendo `pending`, el bug no se cierra aunque la política esté satisfecha:
+   queda `status: active`, `phase: awaiting-human` y `closure.satisfied: false`, con la Resolution completa (el
+   veredicto figura como tomado por el piloto, con su `D-00N`) y sin `DONE.md`, y se anota en `risks` del handoff.
+   Lo cierra y graba el candado una ejecución posterior, cuando la persona haya revisado esa decisión con
+   `encorelab decide review` (queda `confirmada`; si queda `cambiada`, primero se aplica el cambio). Si el `D-00N`
+   ya no figura en la lista es porque se abrió un ciclo nuevo: está en `.encorelab/cycles/NN/decisions.json`.
+4. **Graba el candado**: satisfecha la closure policy y con el bug ya `resolved` (punto 3), crea `DONE.md` en la carpeta del bug con fecha, `resolution_kind` y la frase "Este bug está cerrado. Ningún agente debe modificar esta carpeta. Reapertura: quita este archivo conscientemente o registra un bug nuevo con regression-of." Desde ahí toda la carpeta es de solo lectura para todos los comandos.
 5. Actualiza las vistas del contexto del bug (`_encore_bugs/<contexto>/generated/`) y el espejo `_encore_sdd/traceability/bugs.md` mediante el protocolo de `/encore-debugger-graph`
 
 ## Informe final al usuario
@@ -189,10 +227,10 @@ Fuera de los dos gates (y de la reparación de datos aprobada), esta skill escri
 
 ## Política de edición del legado
 
-Un gate aprobado no sustituye la política: antes de aplicar cualquier ítem del change set que toque un archivo fuera de las carpetas propias de EncoreLab, lee `.encorelab/encore-config.json` y obedécelo (vuelve a leerlo en cada activación):
+Un gate aprobado no sustituye la política: antes de aplicar cualquier ítem del change set que toque un archivo fuera de las carpetas propias de EncoreLab, lee `.encorelab/config.json` y obedécelo (vuelve a leerlo en cada activación):
 
 - Ausente, inválido o `allowLegacyEdits: false`: NO apliques el change set en el proyecto. Informa la ruta rechazada, el estado actual de la config y qué debe editar el usuario para liberar (el diff puede quedar guardado en `fix/` en espera).
 - `allowLegacyEdits: true` con `allowedPaths` no vacío: aplica solo en rutas que coincidan con algún glob de la lista (relativos a la raíz, con `/`); fuera de la lista, rechaza y pide el glob.
 - `allowLegacyEdits: true` sin `allowedPaths`: liberado; avisa una vez por sesión que la liberación es irrestricta.
-- NUNCA crees ni edites `.encorelab/encore-config.json`: la aprobación del gate o un pedido en la conversación no es una liberación; la config solo cambia por mano del usuario.
-- Eliminación de un archivo preexistente liberado: confirma con el usuario antes, listando el archivo.
+- NUNCA crees ni edites `.encorelab/config.json`: la aprobación del gate o un pedido en la conversación no es una liberación; la config solo cambia por mano del usuario.
+- Eliminación de un archivo preexistente liberado: confirma con el usuario antes, listando el archivo (paso a paso; en piloto automático no se elimina: el archivo queda listado en `risks` del handoff).

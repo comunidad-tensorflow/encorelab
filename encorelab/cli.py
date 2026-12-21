@@ -10,7 +10,7 @@
   encorelab parity      Escenarios de paridad legado ↔ reimplementación (migración entre lenguajes)
   encorelab handoff     validate <archivo>
   encorelab state       show | advance [--handoff f] [--force] | checkpoint <agente> [k=v…]
-  encorelab agents      list | doctor | install | uninstall | status
+  encorelab agents      list | doctor | install | uninstall | status | show <agente>
   encorelab brief       template | validate | show      (Acto 0 · preflight)
   encorelab review      pack | prompt | run | record | reconcile | decide   (Los Fiscales, Claude + Codex)
   encorelab odd         new | check                     (EncoreBuild con ODD verificado)
@@ -20,18 +20,23 @@
   encorelab security    El Sereno: escaneo de seguridad del legado (o --target, del código nuevo) · accept <id>
   encorelab db          El Bodeguero: motores, esquema y problemas de la base (o --target, la nueva) · accept <id>
   encorelab resume      Dónde quedó el trabajo: mapa de la ruta, último agente y el comando para seguir
+  encorelab mode        paso | piloto                   (ver o cambiar el modo: paso a paso o piloto automático)
+  encorelab decide      add | list | review             (piloto automático: decisiones tomadas sin preguntar, para revisar)
+  encorelab setup       Una vez por equipo: deja /encorelab disponible en todos tus proyectos (Claude Code, Codex, Gemini)
+  encorelab update      Pone al día los agentes, el hook y las reglas de este proyecto con la versión instalada del kernel
   encorelab export      plugin | claude-ai              (Claude Code plugin · skill para claude.ai/API)
-  encorelab doctor      Invariantes del repositorio de agentes + del proyecto
+  encorelab doctor      Diagnóstico: tu equipo (sistema, Python, PATH, modelos), los agentes y el proyecto
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
 from . import DEFAULT_OUTPUT, ENCORE_DIR, __version__
-from .agents.installer import install, manifest_status, uninstall
+from .agents.installer import install, manifest_status, uninstall, update as update_project
 from .agents.registry import ENGINES, Registry
 from .claims.metrics import compute_metrics
 from .claims.model import Claim, Evidence, new_claim_id, normalize_confidence, now_iso
@@ -68,14 +73,39 @@ def _verification_path(root: Path) -> Path:
 
 
 # ------------------------------------------------------------------ commands
+def _rel(root: Path, p) -> str:
+    """Ruta relativa al proyecto y siempre con «/»: lo que se guarda o se muestra es igual en Windows, macOS y Linux."""
+    p = Path(p)
+    try:
+        return (p.resolve().relative_to(root.resolve()) if p.is_absolute() else p).as_posix()
+    except ValueError:
+        return str(p)
+
+
+_EVIDENCE_REF = re.compile(r"^(.*?)(?::(\d+)(?:-(\d+))?)?$")
+
+
+def _evidence_ref(root: Path, ref: str):
+    """``ruta[:inicio[-fin]]`` → (ruta relativa con «/», inicio, fin). Acepta rutas de Windows (``C:\\x\\a.js:10-20``)."""
+    m = _EVIDENCE_REF.match(ref.strip())
+    path = m.group(1)
+    ls = int(m.group(2)) if m.group(2) else None
+    le = int(m.group(3)) if m.group(3) else ls
+    if "\\" in path and not (root / path).exists():
+        path = path.replace("\\", "/")
+    if Path(path).is_absolute():
+        path = _rel(root, path)
+    return path, ls, le
+
+
 def cmd_init(a):
     root = Path(a.root).resolve()
-    if not a.bare and (a.yes or sys.stdin.isatty()):
+    if not a.bare:       # sin terminal interactiva (un agente, CI, Git Bash) el asistente usa los valores por defecto
         from .setup_wizard import run_wizard
         return run_wizard(root, a)
     sm = StateMachine(root)
     if (root / ENCORE_DIR / "state.json").exists() and not a.force:
-        print(f"{ENCORE_DIR}/state.json ya existe (use --force para recrear)")
+        print(f"{ENCORE_DIR}/state.json ya existe (usa --force para recrear)")
         return 1
     sm.state = StateMachine.fresh(project=a.project or root.name, user=a.user, chat_language=a.chat_language,
                                   doc_language=a.doc_language, output_folder=a.output, doc_level=a.doc_level)
@@ -94,13 +124,13 @@ def cmd_facts(a):
     out = _output_dir(root)
     inv = render_inventory(out, facts)
     sm = _state(root)
-    sm.checkpoint("encore-facts", files=[str(p.relative_to(root)), str(inv.relative_to(root))],
+    sm.checkpoint("encore-facts", files=[_rel(root, p), _rel(root, inv)],
                   code_files=facts["totals"]["code_files"], modules=len(facts["modules"]))
     sm.save()
     t = facts["totals"]
     print(f"facts: {t['files']} archivos · {t['code_files']} de código · {len(facts['modules'])} módulos · "
           f"{len(facts['manifests'])} manifiestos · lenguaje principal {facts['primary_language']}")
-    print(f"→ {p.relative_to(root)}  → {inv.relative_to(root)}")
+    print(f"→ {_rel(root, p)}  → {_rel(root, inv)}")
     return 0
 
 
@@ -135,11 +165,7 @@ def cmd_claims(a):
         cid = a.id or new_claim_id(unit, store.next_seq(unit))
         evs = []
         for ref in a.evidence or []:
-            path, _, rng = ref.partition(":")
-            ls = le = None
-            if rng:
-                s, _, e = rng.partition("-")
-                ls, le = int(s), int(e or s)
+            path, ls, le = _evidence_ref(root, ref)
             evs.append(Evidence(path=path, line_start=ls, line_end=le, kind=a.evidence_kind))
         c = Claim(id=cid, unit=unit, kind=a.kind, statement=a.statement, confidence=a.confidence or "inferred",
                   source_agent=a.agent, evidence=evs, phase=a.phase, question=a.question, blocking=a.blocking,
@@ -151,13 +177,17 @@ def cmd_claims(a):
             return 1
         if a.stamp:
             stamp_evidence(root, [c])
-        store.append(a.agent, c)
-        print(f"{c.emoji()} {c.id} añadida a claims/{a.agent}.jsonl")
+        written = store.append(a.agent, c)
+        name = written.name if isinstance(written, Path) else f"{a.agent}.jsonl"   # un nombre que Windows no admite se guarda con otro
+        print(f"{c.emoji()} {c.id} añadida a claims/{name}")
         return 0
     if a.action == "answer":
         a.id = a.id or a.id_pos
         if not a.id or not a.confidence:
             print("uso: encorelab claims answer <id> --confidence firme|ojimetro|cacho [--note …]", file=sys.stderr)
+            return 2
+        a.by = _who(root, a, "no es una respuesta: usa `encorelab decide add --claim <id>` y queda anotada para revisión.")
+        if a.by is None:
             return 2
         changed = 0
         for agent_file in store.files():
@@ -168,8 +198,8 @@ def cmd_claims(a):
                     c.reclassify(a.confidence, a.note or "respuesta humana", by=a.by)
                     if a.by == "human" and a.confidence != "gap":
                         c.status = "validated"
-                    if a.note:
-                        c.evidence.append(Evidence(path="questions.md", kind="user", note=a.note))
+                    if a.note:  # solo la respuesta de una persona cuenta como evidencia de usuario
+                        c.evidence.append(Evidence(path="questions.md", kind="user" if a.by == "human" else "external", note=a.note))
                     if a.by == "human":
                         from .memory import record_answer
                         record_answer(root, _state(root).state, c.id, c.question or c.statement,
@@ -190,6 +220,30 @@ def cmd_claims(a):
         print("✓ claims válidas" if not errs else f"✗ {len(errs)} problema(s)")
         return 1 if errs else 0
     return 2
+
+
+def _who(root: Path, a, agent_way: str) -> str | None:
+    """Quién firma un acto que por defecto es de la persona (``--by``).
+
+    En piloto automático, quien corre el kernel sin terminal suele ser un agente: ahí no se asume «human». La persona
+    en su terminal no necesita el flag; un agente tiene que decir quién es, y si dice ``human`` está hablando por ella.
+    Devuelve ``None`` (y explica por qué) cuando no se puede asumir.
+    """
+    if getattr(a, "by", None):
+        return a.by
+    try:
+        autopilot = bool(json.loads((root / ENCORE_DIR / "state.json").read_text(encoding="utf-8")).get("autopilot"))
+    except (OSError, ValueError, AttributeError):
+        autopilot = False
+    try:
+        at_terminal = bool(sys.stdin and sys.stdin.isatty())
+    except (OSError, ValueError):
+        at_terminal = False
+    if autopilot and not at_terminal:
+        print("✗ en piloto automático indica quién firma: `--by human` solo si lo pide o lo hace la persona. "
+              f"Si decide el agente, {agent_way}", file=sys.stderr)
+        return None
+    return "human"
 
 
 def cmd_verify(a):
@@ -295,7 +349,14 @@ def cmd_parity(a):
     path = Path(a.file) if a.file else out / PARITY_FILE
     if not path.is_absolute():
         path = root / path
-    spec = load_parity(path)
+    try:
+        spec = load_parity(path)
+    except FileNotFoundError:
+        print(f"✗ no existe {_rel(root, path)}: escribe ahí los escenarios de paridad (ver references/parity-schema.md)", file=sys.stderr)
+        return 2
+    except (OSError, ValueError) as e:
+        print(f"✗ {_rel(root, path)}: {e}", file=sys.stderr)
+        return 2
     claims = ClaimStore(out).load_all()
     rep = run_parity(spec, root, sides=a.side or None, claims=claims or None)
     (root / ENCORE_DIR / "parity-report.json").write_text(json.dumps(rep, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -317,7 +378,17 @@ def cmd_parity(a):
             print(f"cobertura de claims de comportamiento: {len(cov['covered'])}/{cov['behavioral_claims']} ({cov['ratio'] * 100:.0f}%)"
                   + (f" · sin escenario: {', '.join(cov['uncovered'])}" if cov["uncovered"] else ""))
         print(f"→ {md.relative_to(root)}")
-        print(("RESULTADO: ✓ PARIDAD " if rep["ok"] else "RESULTADO: ✗ ") + f"{rep['passed']}/{rep['scenarios']} escenarios en {', '.join(rep['sides_run']) or 'ningún lado'}")
+        for n, note in (rep.get("sides_fallback") or {}).items():
+            print(f"  ! lado {n}: {note}")
+        if rep.get("not_applicable"):
+            print(f"  · no aplican a este lado: {', '.join(rep['not_applicable'])}")
+        where = ", ".join(rep["sides_run"]) or "ningún lado"
+        if rep["ok"] and rep.get("partial"):
+            print(f"RESULTADO: ✓ parcial {rep['passed']}/{rep['scenarios']} escenarios, solo en {where}. "
+                  "Para la entrega corre `encorelab parity` sin --side: tienen que correr los dos lados.")
+        else:
+            print(("RESULTADO: ✓ PARIDAD " if rep["ok"] else "RESULTADO: ✗ ") + f"{rep['passed']}/{rep['scenarios']} escenarios en {where}"
+                  + ("" if rep["ok"] or not rep.get("reasons") else " · " + "; ".join(rep["reasons"])))
     return 0 if rep["ok"] else 1
 
 
@@ -345,6 +416,19 @@ def cmd_state(a):
         sm.checkpoint(a.agent, **data)
         sm.save()
         print(f"checkpoint {a.agent} guardado")
+        return 0
+    if a.action == "specs":
+        specs = dict(sm.state.get("specs") or {})
+        if a.granularity:
+            specs["granularity"] = a.granularity
+            specs["custom_folders"] = list(a.folder or []) if a.granularity == "custom" else []   # solo valen con custom
+            specs["decided_at"] = now_iso()
+            sm.state["specs"] = specs
+            sm.event("specs", granularity=a.granularity)
+            sm.save()
+            print(f"✓ organización de las specs: {a.granularity}")
+            return 0
+        _out(specs or {"granularity": None, "custom_folders": [], "decided_at": None}, True)
         return 0
     if a.action == "advance":
         h = load_handoff(a.handoff) if a.handoff else None
@@ -383,6 +467,21 @@ def cmd_agents(a):
         print(f"{len(reg.agents)} agentes · " + ("✓ invariantes íntegras" if not errs else f"✗ {len(errs)} violación(es)"))
         return 1 if errs else 0
     root = Path(a.root).resolve()
+    if a.action == "show":
+        name = getattr(a, "name", None)
+        spec = reg.agents.get(name or "")
+        if not spec:
+            print(f"✗ no existe el agente '{name}'. Mira la lista con: encorelab agents list", file=sys.stderr)
+            return 1
+        # primero la copia del proyecto (es la que la persona pudo ajustar); si no hay, la del paquete
+        cands = [root / d / spec.name / "SKILL.md" for d in dict.fromkeys(x for e in ENGINES.values() for x in e["skills"])]
+        path = next((c for c in cands if c.is_file()), spec.dir / "SKILL.md")
+        if getattr(a, "path", False):
+            print(path)
+        else:
+            print(f"<!-- {path} -->")
+            print(path.read_text(encoding="utf-8", errors="replace"))
+        return 0
     if a.action == "install":
         engines = a.engine or ["claude-code"]
         bad = [e for e in engines if e not in ENGINES]
@@ -405,7 +504,40 @@ def cmd_agents(a):
     return 2
 
 
+def _environment() -> dict:
+    """Lo que hay en este equipo: sirve para diagnosticar una instalación en Mac, Windows o Linux."""
+    import platform
+    import shutil
+    from . import global_setup as gs
+    exe = shutil.which("encorelab")
+    tools = {b: shutil.which(b) for b in ("claude", "codex", "gemini", "agy", "git", "pipx", "uv")}
+    return {"system": platform.system() or "?", "release": platform.release(), "machine": platform.machine(),
+            "python": platform.python_version(), "python_executable": sys.executable,
+            "python_ok": sys.version_info >= (3, 9), "encorelab": __version__, "command": exe,
+            "package": str(Path(__file__).resolve().parent), "tools": tools, "setup": gs.status()}
+
+
 def cmd_doctor(a):
+    env = _environment()
+    if getattr(a, "json", False):
+        reg = Registry(a.agents_root)
+        _out({"environment": env, "agents": len(reg.agents), "invariants": reg.doctor()}, True)
+        return 0
+    name = {"Darwin": "macOS", "Windows": "Windows", "Linux": "Linux"}.get(env["system"], env["system"])
+    print(f"Equipo: {name} {env['release']} ({env['machine']}) · Python {env['python']}"
+          + ("" if env["python_ok"] else " ✗ se necesita 3.9 o superior"))
+    print(f"  encorelab {env['encorelab']} · " + (f"comando en {env['command']}" if env["command"] else
+          "! el comando `encorelab` no está en el PATH de esta terminal (abre una nueva o corre `pipx ensurepath`)"))
+    t = env["tools"]
+    found = [f"{lbl} ✓" for lbl, b in (("Claude Code", "claude"), ("Codex", "codex"), ("Gemini CLI", "gemini"), ("Antigravity", "agy")) if t[b]]
+    print("  Asistentes: " + (" · ".join(found) if found else "ninguno encontrado en el PATH (instala Claude Code, Codex o Gemini CLI)"))
+    st = env["setup"]
+    if st["installed"]:
+        dirs = " · ".join(r["dir"] for r in st["targets"])
+        print(f"  Comandos de usuario (encorelab setup): ✓ versión {st['version']} en {dirs}")
+    else:
+        print("  Comandos de usuario (encorelab setup): no instalados. Con `encorelab setup` /encorelab queda disponible "
+              "en todos tus proyectos")
     rc = cmd_agents(argparse.Namespace(action="doctor", agents_root=a.agents_root, root=a.root))
     root = Path(a.root).resolve()
     if (root / ENCORE_DIR / "state.json").exists():
@@ -418,12 +550,93 @@ def cmd_doctor(a):
             probs.append(f"fase desconocida {st.get('phase')}")
         ms = manifest_status(root)
         if ms.get("installed") and ms.get("version") != __version__:
-            probs.append(f"versión instalada {ms.get('version')} ≠ paquete {__version__}")
+            probs.append(f"versión instalada {ms.get('version')} ≠ paquete {__version__}: corre `encorelab update`")
+        sp = root / ".claude" / "settings.json"
+        hook_txt = sp.read_text(encoding="utf-8", errors="replace") if sp.is_file() else ""
+        if "encorelab hook policy" in hook_txt and not env["command"]:
+            print("! el bloqueo de Claude Code llama al comando `encorelab` y no está en el PATH de esta terminal: "
+                  "abre Claude Code desde una terminal donde `encorelab --version` responda")
+        if "check_policy.py" in hook_txt and "AskUserQuestion" not in hook_txt:
+            print("! el bloqueo de este proyecto es de una versión anterior (no frena las preguntas del piloto "
+                  "automático): corre `encorelab update`")
         for p in probs:
             print("✗", p)
         print("proyecto: ✓" if not probs else f"proyecto: ✗ {len(probs)}")
         rc = rc or (1 if probs else 0)
     return rc
+
+
+# ---------------------------------------------------------------- instalación de usuario y puesta al día
+def cmd_setup(a):
+    from . import global_setup as gs
+    if a.status:
+        st = gs.status()
+        if a.json:
+            _out(st, True); return 0
+        if not st["installed"]:
+            print("Comandos de usuario: no instalados. Corre `encorelab setup` (una sola vez por equipo).")
+            return 1
+        print(f"Comandos de usuario: versión {st['version']}" + ("" if st["current"] else f" (el kernel es {__version__})"))
+        for r in st["targets"]:
+            extra = "".join(f" · {n} {lbl}" for n, lbl in ((r["modified"], "modificado(s)"), (r["missing"], "faltante(s)")) if n)
+            print(f"  {r['label']}: {', '.join(r['skills']) or '—'} en {r['dir']}{extra}")
+        return 0
+    if a.uninstall:
+        res = gs.uninstall()
+        if a.json:
+            _out(res, True); return 0
+        if not res["installed"]:
+            print("No había comandos de usuario instalados.")
+            return 0
+        print(f"Quitados {len(res['removed'])} archivos · conservados (los modificaste tú) {len(res['kept'])}.")
+        print("Los proyectos ya preparados con `encorelab init` siguen funcionando igual.")
+        return 0
+    alias = {"claude-code": "claude", "codex": "agents", "gemini": "agents", "gemini-cli": "agents", "antigravity": "agents"}
+    try:
+        res = gs.install(a.agents_root, [alias.get(e, e) for e in (a.engine or [])] or None)
+    except (ValueError, FileNotFoundError) as e:
+        print(f"✗ {e}", file=sys.stderr)
+        return 2
+    if a.json:
+        _out(res, True); return 0
+    print(f"EncoreLab {res['version']} · comandos disponibles en todos tus proyectos")
+    for r in res["targets"]:
+        what = "instalados" if r["installed"] else ("actualizados" if r["updated"] else "ya estaban al día")
+        mark = "✓" if r["detected"] else "·"
+        print(f"  {mark} {r['label']}: {what} en {r['dir']}" + ("" if r["detected"] else " (aún no lo veo instalado; quedará listo cuando lo instales)"))
+        print(f"      se usan así: {r['use']}")
+        if r["kept"]:
+            print(f"      ! no se tocó {', '.join(r['kept'])}: ya existía y no es de EncoreLab, o lo modificaste tú")
+    print("Listo. Abre tu asistente en la carpeta de cualquier proyecto y escribe /encorelab (paso a paso) o /encoreauto")
+    print("(piloto automático). La primera vez en cada proyecto, EncoreLab lo prepara solo: crea .encorelab/ e instala")
+    print("ahí sus agentes, sin tocar tu código. Para quitarlos: encorelab setup --uninstall")
+    return 0
+
+
+def cmd_update(a):
+    root = Path(a.root).resolve()
+    res = update_project(root, a.agents_root)
+    if a.json:
+        _out(res, True); return 0 if res.get("installed") else 1
+    if not res.get("installed"):
+        print("Este proyecto aún no tiene EncoreLab. Empieza con: encorelab init")
+        return 1
+    same = res.get("from") == res["to"]
+    print(f"EncoreLab {res['to']}" + ("" if same or not res.get("from") else f" (antes {res['from']})")
+          + f" · {len(res['updated'])} actualizados · {len(res['created'])} archivos nuevos · {len(res['kept'])} conservados")
+    for k in res["kept"]:
+        print(f"  = {k}: lo modificaste tú o no lo instaló EncoreLab; no se toca")
+    for n in res.get("notes", []):
+        print("•", n)
+    print("El estado del ciclo, la memoria y tus documentos no cambian.")
+    return 0
+
+
+def cmd_hook(a):
+    """Punto de entrada de los hooks de los asistentes: lee el evento por stdin y responde por stdout."""
+    from .hooks import check_policy
+    check_policy.main()
+    return 0
 
 
 # ---------------------------------------------------------------- brief (Acto 0)
@@ -444,7 +657,11 @@ def cmd_brief(a):
     if not p.exists():
         print(f"✗ no existe {ENCORE_DIR}/brief.json (encorelab brief template)", file=sys.stderr)
         return 1
-    b = json.loads(p.read_text(encoding="utf-8"))
+    try:
+        b = json.loads(p.read_bytes())         # lo edita la persona: desde bytes vale con BOM y en UTF-16
+    except (UnicodeDecodeError, ValueError) as e:
+        print(f"✗ {ENCORE_DIR}/brief.json no es JSON válido: {e}", file=sys.stderr)
+        return 1
     if a.action == "show":
         _out(b, True)
         return 0
@@ -462,14 +679,17 @@ def _review_dir(root: Path) -> Path:
 
 def _brief(root: Path) -> dict:
     p = root / ENCORE_DIR / "brief.json"
-    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    try:
+        return json.loads(p.read_bytes()) if p.exists() else {}
+    except (OSError, UnicodeDecodeError, ValueError):
+        return {}
 
 
 def _config(root: Path) -> dict:
     p = root / ENCORE_DIR / "config.json"
     try:
-        return json.loads(p.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        return json.loads(p.read_bytes())      # lo edita la persona: desde bytes vale con BOM y en UTF-16, como en el hook
+    except (OSError, UnicodeDecodeError, ValueError):
         return {}
 
 
@@ -515,7 +735,14 @@ def cmd_review(a):
         return 1
     pk = json.loads(pk_path.read_text(encoding="utf-8"))
     if a.action == "prompt":
-        print(review.build_prompt(a.role, pk, _brief(root)))
+        text = review.build_prompt(a.role, pk, _brief(root))
+        if a.out:                    # a un archivo: igual en bash, PowerShell y cmd (sin redirección ni /tmp)
+            dest = Path(a.out) if Path(a.out).is_absolute() else root / a.out
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(text + "\n", encoding="utf-8")
+            print(f"✓ prompt del fiscal ({a.role}) en {_rel(root, dest)}")
+            return 0
+        print(text)
         return 0
     if a.action in ("run", "record"):
         reviewer = a.reviewer or a.engine
@@ -584,8 +811,17 @@ def cmd_review(a):
         props = json.loads(props_p.read_text(encoding="utf-8")) if props_p.exists() else []
         for p in props:
             if p["id"] == a.proposal:
+                if not a.decision:
+                    print("uso: encorelab review decide P-00N accept|reject [--by piloto --note \"por qué\"]", file=sys.stderr)
+                    return 2
+                who = _who(root, a, "usa `--by piloto --note \"por qué\"` y regístralo con `encorelab decide add`.")
+                if who is None:
+                    return 2
                 p["status"] = {"accept": "accepted", "reject": "rejected"}[a.decision]
                 p["decided_at"] = now_iso()
+                p["decided_by"] = who
+                if a.note:
+                    p["decision_note"] = a.note
                 props_p.write_text(json.dumps(props, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
                 print(f"{p['id']} → {p['status']}")
                 return 0
@@ -780,7 +1016,9 @@ def cmd_db(a):
     for f in [x for x in rep["findings"] if x["severity"] != "baja"][:a.limit]:
         print(f"    [{f['severity']:<5}] {f['id']} · {f['message']}" + (" (aceptado)" if f.get("accepted") else ""))
     for r in rep["requests"]:
-        print(f"  ? {r}")
+        print(f"  {'·' if rep.get('autopilot') else '?'} {r}")
+    for w in rep.get("warnings") or []:
+        print(f"  ⚠ {w}")
     print(f"→ {rep['markdown']}")
     if a.target:
         print("RESULTADO: ✓ sin problemas altos abiertos" if rep["ok"] else
@@ -794,7 +1032,7 @@ def cmd_hypothesis(a):
     root = Path(a.root).resolve()
     try:
         if a.action == "add":
-            h = hy.add(root, a.si, a.entonces, a.metric, a.op, a.target, a.by, a.id_pos)
+            h = hy.add(root, a.si, a.entonces, a.metric, a.op, a.target, a.by or "human", a.id_pos)
             goal = "la cierra una persona" if h["metric"] == "manual" else f"{h['op']} {h['target']}"
             print(f"✓ {h['id']} registrada · {h['metric']} {goal}")
             return 0
@@ -802,7 +1040,10 @@ def cmd_hypothesis(a):
             if not a.id_pos:
                 print("✗ uso: encorelab hypothesis close <H-001> --result confirmada|refutada|descartada --note \"…\"", file=sys.stderr)
                 return 2
-            h = hy.close(root, a.id_pos, a.result, a.note, a.by)
+            who = _who(root, a, "una hipótesis manual no la cierra un agente: queda abierta para la persona.")
+            if who is None:
+                return 2
+            h = hy.close(root, a.id_pos, a.result, a.note, who)
             print(f"✓ {h['id']} cerrada como {h['status']}")
             return 0
     except ValueError as e:
@@ -831,6 +1072,90 @@ def cmd_hypothesis(a):
             print(f"RESULTADO: {len(rep['open'])} sin resolver ({', '.join(rep['open'])})")
             return 1
         print("RESULTADO: ✓ todas resueltas (las refutadas también son aprendizaje)")
+    return 0
+
+
+def cmd_mode(a):
+    root = Path(a.root).resolve()
+    if not (root / ENCORE_DIR / "state.json").exists():
+        print("Este proyecto aún no tiene EncoreLab. Empieza con: encorelab init")
+        return 1
+    sm = _state(root)
+    label = {True: "piloto automático: EncoreLab decide, deja cada decisión escrita y sigue sin preguntar",
+             False: "paso a paso: un acto a la vez y pregunta lo que necesita"}
+    if a.value:
+        want = a.value == "piloto"
+        if bool(sm.state.get("autopilot")) != want:
+            sm.state["autopilot"] = want
+            sm.event("mode", autopilot=want)
+            sm.save()
+            sp = root / ENCORE_DIR / "setup.json"
+            try:
+                setup = json.loads(sp.read_text(encoding="utf-8"))
+                setup["autopilot"] = want
+                sp.write_text(json.dumps(setup, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            except (OSError, ValueError):
+                pass
+            from .decisions import _log
+            _log(root, f"modo cambiado a {'piloto automático' if want else 'paso a paso'}")
+    on = bool(sm.state.get("autopilot"))
+    if a.json:
+        _out({"autopilot": on, "mode": "piloto" if on else "paso"}, True)
+        return 0
+    print(f"Modo: {label[on]}")
+    if on:
+        print("Decisiones para revisar: encorelab decide list · volver a paso a paso: encorelab mode paso")
+    return 0
+
+
+def cmd_decide(a):
+    from . import decisions as dc
+    root = Path(a.root).resolve()
+    try:
+        if a.action == "add":
+            d = dc.add(root, a.question, a.chosen, a.why, a.option or [], a.agent, a.impact, a.claim)
+            print(f"✓ {d['id']} registrada ({d['agent']}, impacto {d['impact']}): {d['chosen'][:100]}")
+            print(f"→ {dc.report_path(root).relative_to(root).as_posix()} · sigue sin preguntar")
+            return 0
+        if a.action == "review":
+            if not a.id_pos or not (a.ok or a.change):
+                print('✗ uso: encorelab decide review <D-001> --ok | --change "lo que corresponde" [--note "…"]', file=sys.stderr)
+                return 2
+            who = _who(root, a, "no revisa sus propias decisiones: la revisión es de la persona.")
+            if who is None:
+                return 2
+            d = dc.review(root, a.id_pos, "change" if a.change else "ok", a.change or "", a.note, who)
+            print(f"✓ {d['id']} {dc.LABEL[d['status']]}"
+                  + (" · se aplica en el siguiente encore (/encoreloop)" if d["status"] == "cambiada" else ""))
+            return 0
+    except ValueError as e:
+        print(f"✗ {e}", file=sys.stderr)
+        return 2
+    items = dc.load(root)
+    if a.pending:
+        items = [d for d in items if d.get("status") == "pendiente"]
+    if a.to_apply:
+        todo = set(dc.summary(root)["to_apply"])
+        items = [d for d in items if d.get("id") in todo]
+    if a.json:
+        _out({"decisions": items, **dc.summary(root)}, True)
+        return 0
+    if not items:
+        print("Sin decisiones por revisar." if a.pending else "Sin decisiones cambiadas por aplicar." if a.to_apply else
+              "Sin decisiones del piloto. En piloto automático cada una se registra con: encorelab decide add "
+              '--question "…" --chosen "…" --why "…"')
+        return 0
+    print("Decisiones del piloto automático (lo que EncoreLab decidió en vez de preguntar)")
+    for d in items:
+        print(f"  {dc.ICON.get(d.get('status'), '?')} {d['id']} [{dc.LABEL.get(d.get('status'), '?')}] "
+              f"{d.get('phase') or '—'} · {d.get('agent') or '—'} · impacto {d.get('impact')}")
+        print(f"      ¿{d['question'].strip('¿?')[:110]}? → {d['chosen'][:110]}")
+        if d.get("status") == "cambiada":       # lo que indicó la persona es lo que hay que aplicar
+            pend = "" if d.get("applied_cycle") else " (por aplicar)"
+            print(f"      la persona indicó{pend}: {str((d.get('review') or {}).get('value') or '')[:200]}")
+    sm = dc.summary(root)
+    print(f"→ {dc.report_path(root).relative_to(root).as_posix()}")
+    print(f"Por revisar: {len(sm['pending'])} · confirma con `encorelab decide review <id> --ok` o cambia con `--change \"…\"`")
     return 0
 
 
@@ -872,7 +1197,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--output", default=DEFAULT_OUTPUT); s.add_argument("--force", action="store_true")
     s.add_argument("--bare", action="store_true", help="solo crear .encorelab/ (sin asistente ni agentes)")
     s.add_argument("--yes", action="store_true", help="asistente sin preguntas, con los valores de los argumentos")
-    s.add_argument("--primary", choices=["claude", "codex", "gemini"]); s.add_argument("--secondary", choices=["claude", "codex", "gemini", "none"])
+    s.add_argument("--primary", choices=["claude", "codex", "gemini"]); s.add_argument("--secondary", choices=["claude", "codex", "gemini", "none", "auto"], help="auto: el segundo modelo instalado, si hay")
     s.add_argument("--level", choices=["ligero", "completo", "detallado"]); s.add_argument("--autopilot", action="store_true")
     s.add_argument("--system", default=""); s.add_argument("--company", default=""); s.add_argument("--industry", default="")
     s.add_argument("--country", default=""); s.add_argument("--objective", default="")
@@ -896,7 +1221,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--evidence", action="append", help="path:inicio-fin (repetible)")
     s.add_argument("--evidence-kind", default="code"); s.add_argument("--phase"); s.add_argument("--question")
     s.add_argument("--blocking", action="store_true"); s.add_argument("--tag", action="append"); s.add_argument("--id")
-    s.add_argument("--stamp", action="store_true"); s.add_argument("--note"); s.add_argument("--by", default="human")
+    s.add_argument("--stamp", action="store_true"); s.add_argument("--note")
+    s.add_argument("--by", default=None, help="answer: quién responde (human por defecto; obligatorio en piloto automático)")
     s.add_argument("--json", action="store_true")
 
     s = sub.add_parser("verify"); s.set_defaults(fn=cmd_verify)
@@ -915,12 +1241,17 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("action", choices=["validate"]); s.add_argument("file")
 
     s = sub.add_parser("state"); s.set_defaults(fn=cmd_state)
-    s.add_argument("action", choices=["show", "advance", "checkpoint"])
+    s.add_argument("action", choices=["show", "advance", "checkpoint", "specs"])
     s.add_argument("agent", nargs="?"); s.add_argument("kv", nargs="*")
     s.add_argument("--handoff"); s.add_argument("--force", action="store_true")
+    s.add_argument("--granularity", choices=["module", "use-case", "endpoint", "hybrid", "feature", "custom"],
+                   help="specs: cómo se organizan las specs (sin valor, muestra la actual)")
+    s.add_argument("--folder", action="append", help="specs: carpeta propia (repetible, solo con custom)")
 
     s = sub.add_parser("agents"); s.set_defaults(fn=cmd_agents)
-    s.add_argument("action", choices=["list", "doctor", "install", "uninstall", "status"])
+    s.add_argument("action", choices=["list", "doctor", "install", "uninstall", "status", "show"])
+    s.add_argument("name", nargs="?", help="show: nombre del agente (p. ej. encore-dba)")
+    s.add_argument("--path", action="store_true", help="show: solo la ruta del SKILL.md")
     s.add_argument("--agents-root", default=str(AGENTS_ROOT)); s.add_argument("--engine", action="append")
     s.add_argument("--buckets", default="core,extended,vendored"); s.add_argument("--only", action="append")
     s.add_argument("--project", default=""); s.add_argument("--user", default=""); s.add_argument("--output", default=DEFAULT_OUTPUT)
@@ -936,7 +1267,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--role", default="critic", choices=["critic", "optimizer"])
     s.add_argument("--engine", help="claude | codex | gemini (run)"); s.add_argument("--reviewer", help="nombre del fiscal (record)")
     s.add_argument("--file", help="record: archivo con el JSON del fiscal (default stdin)")
+    s.add_argument("--out", help="prompt: escribirlo en este archivo (ej. .encorelab/review/prompt-critic.txt)")
     s.add_argument("--timeout", type=int, default=900); s.add_argument("--apply", action="store_true")
+    s.add_argument("--by", default=None, help="decide: quién decide la propuesta (human | piloto); obligatorio en piloto automático")
+    s.add_argument("--note", default="", help="decide: por qué se acepta o rechaza")
 
     s = sub.add_parser("odd", help="EncoreBuild: documentos de feature ODD"); s.set_defaults(fn=cmd_odd)
     s.add_argument("action", choices=["new", "check"]); s.add_argument("name", nargs="?", default="feature")
@@ -968,20 +1302,69 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--metric", default="manual", help="quality.cc_per_function, parity.ratio, security.open_blocking, db.open_high o manual")
     s.add_argument("--op", default="<=", help="<=, >=, <, > o =="); s.add_argument("--target", default=None, help="número, o %% relativo al legado (-30%%)")
     s.add_argument("--result", default="", help="al cerrar: confirmada, refutada o descartada"); s.add_argument("--note", default="")
-    s.add_argument("--by", default="human"); s.add_argument("--json", action="store_true")
+    s.add_argument("--by", default=None); s.add_argument("--json", action="store_true")
 
     s = sub.add_parser("resume", help="Dónde quedó el trabajo y qué comando correr ahora"); s.set_defaults(fn=cmd_resume)
+    s.add_argument("--json", action="store_true")
+
+    s = sub.add_parser("mode", help="Ver o cambiar el modo: paso a paso o piloto automático"); s.set_defaults(fn=cmd_mode)
+    s.add_argument("value", nargs="?", choices=["paso", "piloto"]); s.add_argument("--json", action="store_true")
+
+    s = sub.add_parser("decide", help="Piloto automático: decisiones tomadas sin preguntar, para que la persona las revise")
+    s.set_defaults(fn=cmd_decide)
+    s.add_argument("action", nargs="?", choices=["list", "add", "review"], default="list"); s.add_argument("id_pos", nargs="?")
+    s.add_argument("--question", default="", help="lo que el agente habría preguntado a la persona")
+    s.add_argument("--option", action="append", help="opción considerada (repetible)")
+    s.add_argument("--chosen", default="", help="la opción elegida")
+    s.add_argument("--why", default="", help="por qué es la que mejor sirve al objetivo del brief")
+    s.add_argument("--impact", default="medio", choices=["alto", "medio", "bajo"])
+    s.add_argument("--agent", default=None, help="agente que decide (por defecto, el de la fase actual)")
+    s.add_argument("--claim", default=None, help="cacho (🔴) que esta decisión resuelve por supuesto: pasa a 🟡")
+    s.add_argument("--ok", action="store_true", help="review: la persona confirma la decisión")
+    s.add_argument("--change", default="", help="review: la persona indica lo que corresponde")
+    s.add_argument("--note", default=""); s.add_argument("--by", default=None)
+    s.add_argument("--pending", action="store_true", help="list: solo las que faltan por revisar")
+    s.add_argument("--to-apply", action="store_true", help="list: solo las que la persona cambió y aún no se aplican")
     s.add_argument("--json", action="store_true")
 
     s = sub.add_parser("export", help="Empaquetar para Claude Code (plugin) o claude.ai/API (skill zip)"); s.set_defaults(fn=cmd_export)
     s.add_argument("target", choices=["plugin", "claude-ai"]); s.add_argument("--dest", default="dist")
 
-    s = sub.add_parser("doctor"); s.set_defaults(fn=cmd_doctor); s.add_argument("--agents-root", default=str(AGENTS_ROOT))
+    s = sub.add_parser("doctor", help="Diagnóstico: tu equipo, los agentes y el proyecto"); s.set_defaults(fn=cmd_doctor)
+    s.add_argument("--agents-root", default=str(AGENTS_ROOT)); s.add_argument("--json", action="store_true")
+
+    s = sub.add_parser("setup", help="Una vez por equipo: /encorelab disponible en todos tus proyectos"); s.set_defaults(fn=cmd_setup)
+    s.add_argument("--engine", action="append", choices=["claude", "agents", "claude-code", "codex", "gemini", "gemini-cli", "antigravity"],
+                   help="limitar a un asistente (por defecto, todos): claude = Claude Code · agents = Codex, Gemini CLI y Antigravity")
+    s.add_argument("--status", action="store_true", help="ver qué hay instalado a nivel de usuario")
+    s.add_argument("--uninstall", action="store_true", help="quitar los comandos de usuario (solo lo que EncoreLab instaló)")
+    s.add_argument("--agents-root", default=str(AGENTS_ROOT)); s.add_argument("--json", action="store_true")
+
+    s = sub.add_parser("update", help="Pone al día los agentes, el hook y las reglas de este proyecto"); s.set_defaults(fn=cmd_update)
+    s.add_argument("--agents-root", default=str(AGENTS_ROOT)); s.add_argument("--json", action="store_true")
+
+    s = sub.add_parser("hook", help="Uso interno: lo llaman los hooks de los asistentes"); s.set_defaults(fn=cmd_hook)
+    s.add_argument("name", nargs="?", default="policy", choices=["policy"])
     return p
+
+
+def _utf8_streams() -> None:
+    """La salida lleva ✓, 🟢 y tildes. En Windows, cuando no va a una consola (un agente o un `|` la capturan), Python
+    usa la página de códigos del sistema y un solo carácter fuera de ella detiene el comando. Se fija UTF-8, que es
+    lo que leen los agentes; si algo no se puede representar, se reemplaza en vez de fallar."""
+    for stream in (sys.stdout, sys.stderr, sys.stdin):
+        try:
+            if (getattr(stream, "encoding", None) or "").lower().replace("-", "").replace("_", "") != "utf8":
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            elif stream is not sys.stdin:
+                stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError, OSError):
+            pass
 
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
+    _utf8_streams()
     # `--target -30%` : argparse < 3.14 toma "-30%" por una opción; se une como `--target=-30%`
     fixed, i = [], 0
     while i < len(argv):
@@ -991,11 +1374,15 @@ def main(argv: list[str] | None = None) -> int:
             fixed.append(argv[i]); i += 1
     argv = fixed
     if not argv:
-        from .setup_wizard import UI, menu
-        menu(UI(sys.stdout.isatty() and not __import__("os").environ.get("NO_COLOR")))
+        from .setup_wizard import UI, menu, use_color
+        menu(UI(use_color()))
         return 0
     p = build_parser()
     a = p.parse_args(argv)
+    if a.fn not in (cmd_hook, cmd_setup):          # tras actualizar el paquete, los comandos de usuario se renuevan solos
+        from . import global_setup
+        if global_setup.refresh_if_stale(AGENTS_ROOT):
+            print(f"encorelab: comandos de usuario actualizados a la versión {__version__}", file=sys.stderr)
     try:
         return int(a.fn(a) or 0)
     except FileNotFoundError as e:

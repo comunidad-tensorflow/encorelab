@@ -10,6 +10,10 @@ Usa esta escala en **toda** afirmación de las specs. Sin excepciones.
 | 🟡 | AL OJÍMETRO | Deducido de patrones, nombres, convenciones o contexto — puede estar equivocado |
 | 🔴 | CACHO | No fue posible determinarlo a partir del código — requiere validación humana |
 
+En piloto automático un 🔴 no detiene el trabajo: el agente adopta un supuesto de trabajo, lo registra con
+`encorelab decide add --claim <id>` y la claim pasa a 🟡 por supuesto. La validación humana llega en la revisión de
+fin de ciclo.
+
 ## Cuándo usar cada nivel
 
 ### 🟢 FIRME
@@ -48,6 +52,8 @@ Acción: reformula la afirmación como inferencia, no como certeza.
 ### Ascenso: 🔴 → 🟢
 Condiciones: el usuario confirma con evidencia concreta (ej.: "sí, esa es la regla").
 Acción: actualiza la spec y registra la confirmación.
+Vale igual en piloto automático: nadie espera esa confirmación, pero un supuesto del agente nunca llega a 🟢
+(su techo es 🔴 → 🟡).
 
 ### Descenso: 🟢 → 🟡
 Condiciones: encontrar una contradicción entre la spec y el código real.
@@ -55,7 +61,8 @@ Acción: señala la contradicción y reclasifica.
 
 ### Descenso: 🟡 → 🔴
 Condiciones: encontrar evidencia de que la inferencia era errónea.
-Acción: reclasifica y crea una pregunta para el usuario si es necesario.
+Acción: reclasifica y crea una pregunta para el usuario si es necesario (en piloto automático la pregunta queda
+escrita y se resuelve por supuesto; no se hace en vivo).
 
 ---
 

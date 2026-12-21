@@ -5,10 +5,21 @@ import json
 import re
 from pathlib import Path
 
+from ..db import decode_text
+
+
+def _read(path: Path) -> str:
+    """Texto de un manifiesto, venga como venga de Windows.
+
+    Un ``package.json`` guardado con BOM de UTF-8 daba cero dependencias, y un ``requirements.txt`` creado con
+    ``pip freeze > requirements.txt`` en PowerShell 5.1 (UTF-16) también. ``decode_text`` respeta el BOM.
+    """
+    return decode_text(path.read_bytes())
+
 
 def _pkg_json(path: Path) -> list[dict]:
     try:
-        data = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+        data = json.loads(_read(path))
     except json.JSONDecodeError:
         return []
     out = []
@@ -21,7 +32,7 @@ def _pkg_json(path: Path) -> list[dict]:
 
 def _requirements(path: Path) -> list[dict]:
     out = []
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+    for line in _read(path).split("\n"):
         line = line.split("#", 1)[0].strip()
         if not line or line.startswith(("-", "git+", "http")):
             continue
@@ -32,7 +43,7 @@ def _requirements(path: Path) -> list[dict]:
 
 
 def _pyproject(path: Path) -> list[dict]:
-    text = path.read_text(encoding="utf-8", errors="replace")
+    text = _read(path)
     out = []
     # [project] dependencies = [...]
     m = re.search(r"^dependencies\s*=\s*\[(.*?)\]", text, re.S | re.M)
@@ -53,14 +64,14 @@ def _pyproject(path: Path) -> list[dict]:
 
 def _go_mod(path: Path) -> list[dict]:
     out = []
-    text = path.read_text(encoding="utf-8", errors="replace")
+    text = _read(path)
     for name, ver in re.findall(r"^\s*([\w./\-]+\.[\w./\-]+)\s+(v[\w.\-+]+)", text, re.M):
         out.append({"name": name, "version": ver, "scope": "runtime"})
     return out
 
 
 def _pom(path: Path) -> list[dict]:
-    text = path.read_text(encoding="utf-8", errors="replace")
+    text = _read(path)
     out = []
     for block in re.findall(r"<dependency>(.*?)</dependency>", text, re.S):
         g = re.search(r"<groupId>(.*?)</groupId>", block)
@@ -74,7 +85,7 @@ def _pom(path: Path) -> list[dict]:
 
 
 def _gradle(path: Path) -> list[dict]:
-    text = path.read_text(encoding="utf-8", errors="replace")
+    text = _read(path)
     out = []
     for scope, coord in re.findall(r"^\s*(implementation|api|compile|testImplementation|runtimeOnly)\s*\(?\s*['\"]([^'\"]+)['\"]", text, re.M):
         parts = coord.split(":")
@@ -86,13 +97,13 @@ def _gradle(path: Path) -> list[dict]:
 
 def _gemfile(path: Path) -> list[dict]:
     out = []
-    for name, ver in re.findall(r"^\s*gem\s+['\"]([^'\"]+)['\"](?:\s*,\s*['\"]([^'\"]+)['\"])?", path.read_text(encoding="utf-8", errors="replace"), re.M):
+    for name, ver in re.findall(r"^\s*gem\s+['\"]([^'\"]+)['\"](?:\s*,\s*['\"]([^'\"]+)['\"])?", _read(path), re.M):
         out.append({"name": name, "version": ver or "*", "scope": "runtime"})
     return out
 
 
 def _cargo(path: Path) -> list[dict]:
-    text = path.read_text(encoding="utf-8", errors="replace")
+    text = _read(path)
     out = []
     for section, scope in (("dependencies", "runtime"), ("dev-dependencies", "dev")):
         m = re.search(rf"^\[{section}\]\n(.*?)(?=^\[|\Z)", text, re.S | re.M)
@@ -109,7 +120,7 @@ def _cargo(path: Path) -> list[dict]:
 
 def _composer(path: Path) -> list[dict]:
     try:
-        data = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+        data = json.loads(_read(path))
     except json.JSONDecodeError:
         return []
     out = []
@@ -120,7 +131,7 @@ def _composer(path: Path) -> list[dict]:
 
 
 def _csproj(path: Path) -> list[dict]:
-    text = path.read_text(encoding="utf-8", errors="replace")
+    text = _read(path)
     return [{"name": n, "version": v or "*", "scope": "runtime"}
             for n, v in re.findall(r"<PackageReference\s+Include=\"([^\"]+)\"(?:\s+Version=\"([^\"]+)\")?", text)]
 

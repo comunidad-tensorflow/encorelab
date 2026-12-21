@@ -25,24 +25,34 @@ Archivos en ``.encorelab/review/``: ``packet.json`` · ``<fiscal>-<rol>.jsonl`` 
 from __future__ import annotations
 
 import json
+import os
 import random
 import re
-import shutil
 import subprocess
 import time
 from collections import defaultdict
 from pathlib import Path
 
 from .claims.model import Claim, now_iso
+from .parity.runner import resolve_executable, run_captured
 
 REVIEW_DIR = "review"
 VERDICTS = ("supported", "partial", "unsupported", "unverifiable")
 
 DEFAULT_ENGINES = {
-    # {prompt} se reemplaza por el texto del prompt. Ajustable en .encorelab/config.json → "review_engines".
-    "claude": ["claude", "-p", "{prompt}", "--output-format", "text", "--max-turns", "1", "--permission-mode", "dontAsk"],
-    "codex": ["codex", "exec", "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral", "{prompt}"],
-    "gemini": ["gemini", "-p", "{prompt}"],
+    # El prompt viaja por la entrada estándar: mide decenas de miles de caracteres, con saltos de línea, comillas
+    # y código ajeno, y eso no cabe ni sobrevive en una línea de comandos de Windows (8.191 caracteres para un
+    # .cmd, 32.767 para un .exe). De dónde sale cada forma:
+    #   claude -p …      sin texto, lee el prompt de la entrada estándar (su error con la entrada vacía lo dice:
+    #                    "Input must be provided either through stdin or as a prompt argument when using --print")
+    #   codex exec … -   "-" es «lee las instrucciones de la entrada estándar» (`codex exec --help`)
+    #   gemini           sin terminal en la entrada corre en modo no interactivo y la usa como prompt (referencia
+    #                    de su CLI: `cat logs.txt | gemini`, `Get-Content logs.txt | gemini`)
+    # Ajustable en .encorelab/config.json → "review_engines". Una plantilla propia puede seguir usando {prompt}:
+    # ahí el texto va como argumento, igual que en 1.4.
+    "claude": ["claude", "-p", "--output-format", "text", "--max-turns", "1", "--permission-mode", "dontAsk"],
+    "codex": ["codex", "exec", "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral", "-"],
+    "gemini": ["gemini"],
 }
 
 CRITIC_PROMPT = """Eres un FISCAL de EncoreLab. Tu único trabajo: decidir si la EVIDENCIA citada sostiene cada AFIRMACIÓN
@@ -115,11 +125,26 @@ def scope_chain(lines: list[str], a: int, max_lines: int = 10) -> list[int]:
     return sorted(out)
 
 
+def source_lines(text: str) -> list[str]:
+    """Líneas de un archivo de código, numeradas como las muestra un editor: solo cortan «\\n», «\\r\\n» y «\\r».
+
+    ``str.splitlines()`` corta además en el salto de página (``\\f``), U+0085, U+2028 y U+2029, y a partir de ahí
+    todos los números quedan corridos respecto de lo que el agente citó en la evidencia. Es la misma cuenta que
+    hace ``claims.verify`` al sellar y verificar: el extracto que ve un fiscal es el que el kernel verificó.
+    """
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    return lines
+
+
 def _excerpt(root: Path, path: str, a: int | None, b: int | None, ctx: int = 2, cap: int = 40) -> str:
     p = root / path
+    if not p.is_file() and "\\" in path:
+        p = root / path.replace("\\", "/")     # evidencia anotada con ruta de Windows y revisada en otro sistema
     if not p.is_file() or a is None:
         return ""
-    lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+    lines = source_lines(p.read_text(encoding="utf-8", errors="replace"))
     s, e = max(1, a - ctx), min(len(lines), (b or a) + ctx)
     if e - s + 1 > cap:
         e = s + cap - 1
@@ -200,16 +225,79 @@ def extract_json_array(text: str) -> list:
     raise ValueError("la salida del fiscal no contiene un arreglo JSON reconocible")
 
 
+class EngineError(FileNotFoundError, ValueError):
+    """El fiscal no se pudo usar. ``kind`` dice por qué: ``config`` (no está definido o la plantilla está mal),
+    ``missing`` (no está instalado), ``launch`` (no arrancó) o ``timeout`` (no terminó a tiempo).
+
+    Hereda de ``FileNotFoundError`` y de ``ValueError``, que son las dos excepciones que ``run_engine`` lanzaba en
+    1.4: ``encorelab review run`` captura ambas y ``cli.main`` la primera, y las muestran como una línea
+    ``✗ mensaje``. Así ningún caso termina en una traza, tampoco en ``review delivery``.
+    """
+    kind = "launch"
+
+
+def _engine_error(kind: str, message: str) -> EngineError:
+    err = EngineError(message)
+    err.kind = kind
+    return err
+
+
+_USE_STDIN = "Quita \"{prompt}\" de review_engines en .encorelab/config.json y el prompt se envía por la entrada estándar."
+
+
+def _prompt_arg_problem(argv: list[str], windows: bool | None = None) -> str | None:
+    """Por qué este comando no puede llevar el prompt como argumento en Windows; None si puede (o no es Windows).
+
+    Un ``.cmd`` o ``.bat`` (todo lo que instala npm) lo ejecuta cmd.exe, que corta en 8.191 caracteres y trata
+    ``& | < > ^ %`` y las comillas del texto como órdenes suyas: el extracto de código ajeno que va dentro del
+    prompt acabaría ejecutándose. Un ``.exe`` admite hasta 32.767 caracteres.
+    """
+    if not (os.name == "nt" if windows is None else windows):
+        return None
+    if argv[0].lower().endswith((".cmd", ".bat")):
+        return f"en Windows el prompt no puede ir como argumento de {os.path.basename(argv[0])}. {_USE_STDIN}"
+    size = len(subprocess.list2cmdline(argv))
+    if size > 32000:
+        return f"el comando mide {size} caracteres y Windows admite 32.767. {_USE_STDIN}"
+    return None
+
+
 def run_engine(engine: str, prompt: str, cwd: Path, engines: dict | None = None, timeout: int = 900) -> dict:
+    """Lanza el CLI de un fiscal con ``prompt`` y devuelve su salida.
+
+    El prompt va por la entrada estándar salvo que la plantilla tenga ``{prompt}``; en ese caso va como argumento
+    (plantillas de 1.4). Si el fiscal no se puede usar lanza ``EngineError``, con un mensaje para la persona.
+    """
     cmd_t = (engines or {}).get(engine) or DEFAULT_ENGINES.get(engine)
     if not cmd_t:
-        raise ValueError(f"engine desconocido '{engine}' (configure review_engines en .encorelab/config.json)")
-    if not shutil.which(cmd_t[0]):
-        raise FileNotFoundError(f"no se encontró el ejecutable '{cmd_t[0]}' para el fiscal {engine}")
-    cmd = [prompt if part == "{prompt}" else part for part in cmd_t]
+        raise _engine_error("config", f"engine desconocido '{engine}'. Defínelo en review_engines de .encorelab/config.json")
+    if not isinstance(cmd_t, (list, tuple)):
+        raise _engine_error("config", f"review_engines.{engine} debe ser una lista, por ejemplo [\"{engine}\", \"--opcion\"]. "
+                                      "Revisa .encorelab/config.json")
+    cmd_t = [str(part) for part in cmd_t]
+    exe = resolve_executable(cmd_t[0])
+    if not exe:
+        raise _engine_error("missing", f"no se encontró el ejecutable '{cmd_t[0]}' para el fiscal {engine}. "
+                                       "Instálalo o revisa review_engines en .encorelab/config.json")
+    # Solo se reemplaza un elemento que sea exactamente "{prompt}" (como en 1.4): el texto nunca se mezcla dentro
+    # de otro argumento, así que no puede acabar interpretado por un `sh -c "…"` de la plantilla.
+    as_argument = "{prompt}" in cmd_t[1:]
+    argv = [exe] + [prompt if part == "{prompt}" else part for part in cmd_t[1:]]
+    if as_argument:
+        problem = _prompt_arg_problem(argv)
+        if problem:
+            raise _engine_error("launch", f"fiscal {engine}: {problem}")
     t0 = time.time()
-    proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
-    return {"engine": engine, "returncode": proc.returncode, "stdout": proc.stdout, "stderr": proc.stderr[-4000:],
+    try:
+        code, stdout, stderr = run_captured(argv, cwd=cwd, stdin_text=None if as_argument else prompt, timeout=timeout)
+    except subprocess.TimeoutExpired as e:
+        last = (e.stderr or "").strip().rsplit("\n", 1)[-1][:200]
+        raise _engine_error("timeout", f"el fiscal {engine} no terminó en {timeout} s y se detuvo. Corre de nuevo con "
+                                       "--timeout más alto." + (f" Lo último que dijo: {last}" if last else "")) from e
+    except (OSError, ValueError) as e:                    # existe pero no arranca: sin permiso, formato inválido, línea demasiado larga…
+        hint = f" {_USE_STDIN}" if as_argument else ""
+        raise _engine_error("launch", f"no se pudo iniciar el fiscal {engine} ({cmd_t[0]}): {e}.{hint}") from e
+    return {"engine": engine, "returncode": code, "stdout": stdout, "stderr": stderr[-4000:],
             "seconds": round(time.time() - t0, 1), "prompt_chars": len(prompt)}
 
 
@@ -243,7 +331,7 @@ def build_delivery_prompt(root: Path, claims: list[Claim], code_dir: Path, brief
         if f.suffix.lower() not in (".py", ".js", ".ts", ".java", ".cs", ".go", ".rb", ".php", ".kt", ".rs", ".tsx", ".jsx"):
             continue
         body = f.read_text(encoding="utf-8", errors="replace")
-        numbered = "\n".join(f"{i:>4} | {ln}" for i, ln in enumerate(body.splitlines(), 1))
+        numbered = "\n".join(f"{i:>4} | {ln}" for i, ln in enumerate(source_lines(body), 1))
         block = f"### {f.relative_to(root).as_posix()}\n```\n{numbered}\n```"
         if used + len(block) > max_chars:
             parts.append(f"### (omitido por tamaño: {f.relative_to(root).as_posix()})")
@@ -278,14 +366,23 @@ def normalize_verdicts(rows: list, packet: dict) -> list[dict]:
     return out
 
 
+def _jsonl(record: dict) -> str:
+    """Un registro en una sola línea física.
+
+    ``json.dumps(ensure_ascii=False)`` deja sin escapar U+0085, U+2028 y U+2029, que muchos lectores de JSONL (y
+    EncoreLab 1.4) toman por saltos de línea. Se escriben como ``\\uXXXX``: es el mismo JSON.
+    """
+    line = json.dumps(record, ensure_ascii=False)
+    return line.replace("\x85", "\\u0085").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029") + "\n"
+
+
 def save_records(review_dir: Path, reviewer: str, role: str, rows: list[dict], meta: dict | None = None) -> Path:
     review_dir.mkdir(parents=True, exist_ok=True)
     p = review_dir / f"{reviewer}-{role}.jsonl"
     with p.open("w", encoding="utf-8") as fh:
-        fh.write(json.dumps({"_meta": {"reviewer": reviewer, "role": role, "at": now_iso(), **(meta or {})}},
-                            ensure_ascii=False) + "\n")
+        fh.write(_jsonl({"_meta": {"reviewer": reviewer, "role": role, "at": now_iso(), **(meta or {})}}))
         for r in rows:
-            fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+            fh.write(_jsonl(r))
     return p
 
 
@@ -295,7 +392,9 @@ def load_records(review_dir: Path, role: str = "critic") -> dict[str, dict]:
     for p in sorted(review_dir.glob(f"*-{role}.jsonl")):
         reviewer = p.name[: -len(f"-{role}.jsonl")]
         meta, rows = {}, []
-        for line in p.read_text(encoding="utf-8").splitlines():
+        # Un registro por línea física y solo «\n» separa: splitlines() también corta en U+0085, U+2028 y U+2029,
+        # que los archivos de 1.4 traen sin escapar dentro de un «reason» pegado desde un documento.
+        for line in p.read_text(encoding="utf-8-sig").split("\n"):
             if not line.strip():
                 continue
             d = json.loads(line)

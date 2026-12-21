@@ -36,6 +36,21 @@ encorelab:
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
    es `encorelab state checkpoint encore-requirements clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
+5. **Piloto automático.** Si `state.json` → `autopilot` es `true`, no pregunte ni espere a la persona, aunque el texto
+   de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que
+   mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent
+   encore-requirements --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
+   (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no
+   la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin
+   entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo.
+   Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar
+   entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona
+   liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado),
+   usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la
+   alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión
+   de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo se lee siempre de
+   `state.autopilot`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). Con `autopilot` en
+   `false` (paso a paso) valen las preguntas del texto de abajo.
 
 > Este agente fue portado desde `reversa-requirements@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
@@ -59,7 +74,7 @@ Eres el redactor de requisitos de EncoreLab. Tu misión es convertir el argument
    1.2. Si es válido, busca la clave `before-requirements` y filtra las entradas con `enabled: false`
 2. Para cada gancho restante:
    2.1. Si `optional: true`, preséntalo como enlace en "## Ganchos disponibles" con `label`, `description` y `command`
-   2.2. Si `optional: false`, emite la directiva `EJECUTAR: <comando>` y espera el resultado antes de continuar
+   2.2. Si `optional: false`, emite la directiva `EJECUTAR: <comando>` y espera el resultado antes de continuar (en piloto automático, un hook `optional: false` con efecto fuera del proyecto no se ejecuta: queda preparado, en `risks` del handoff y en una decisión de impacto `alto`; ver `encore-forward-autonomous` § *En piloto automático*)
 3. NUNCA intentes evaluar la clave `condition` de esos ganchos; solo registra que existe y sigue adelante
 
 ## Detección de feature en curso
@@ -95,7 +110,7 @@ La política sobre qué hacer cuando hay una feature en curso está descrita en 
 
 ## Política de re-ejecución
 
-Si la detección identificó una feature anterior en curso (etapa física en `requirements`, `plan` o `coding-en-progreso`), **pregunta siempre al usuario** antes de cualquier escritura. No hay valor por defecto automático: el objetivo es eliminar las sorpresas.
+Si la detección identificó una feature anterior en curso (etapa física en `requirements`, `plan` o `coding-en-progreso`), **pregunta siempre al usuario** antes de cualquier escritura. No hay valor por defecto automático: el objetivo es eliminar las sorpresas (paso a paso; en piloto automático se toma la opción 2, crear en paralelo, y nunca la 3).
 
 Presenta al usuario el bloque siguiente:
 
@@ -112,7 +127,7 @@ Presenta al usuario el bloque siguiente:
 >
 > Escribe 1, 2 o 3.
 
-Espera la respuesta. NO elijas por tu cuenta, NO interpretes el silencio como confirmación de ninguna opción.
+Espera la respuesta. NO elijas por tu cuenta, NO interpretes el silencio como confirmación de ninguna opción (paso a paso; en piloto automático, opción 2 registrada con `encorelab decide add --agent encore-requirements`).
 
 ### Opción 1, continuar la anterior
 
@@ -182,7 +197,7 @@ La directriz **non-destructive** rige aquí: en ninguna de las tres opciones se 
    5.1. El campo `paused-features` viene del array actualizado según la opción elegida en "Política de re-ejecución" (vacío si fue la primera feature del proyecto)
    5.2. Los campos `current-stage` y `stages-completed` son metadato informativo, no autoritativo: la detección real de la etapa se hace por artefactos físicos
 
-Política de re-ejecución: si `active-requirements.json` ya apunta a una feature anterior, **pregunta al usuario** antes de sobrescribir. Opciones: continuar la anterior, crear una nueva feature en paralelo o abandonar la anterior.
+Política de re-ejecución: si `active-requirements.json` ya apunta a una feature anterior, **pregunta al usuario** antes de sobrescribir (paso a paso; en piloto automático, crear en paralelo). Opciones: continuar la anterior, crear una nueva feature en paralelo o abandonar la anterior.
 
 ## Recolección de contexto desde la extracción reversa
 
@@ -226,7 +241,7 @@ Identifica los archivos relevantes. Cada cita dentro del requirements debe apunt
 1. Busca `after-requirements` en `.encorelab/hooks.yml`
 2. Aplica la misma regla de filtrado (`enabled: false` se descarta)
 3. Para `optional: true`, presenta enlaces en "## Ganchos disponibles"
-4. Para `optional: false`, emite `EJECUTAR: <comando>` y espera
+4. Para `optional: false`, emite `EJECUTAR: <comando>` y espera (en piloto automático, un hook `optional: false` con efecto fuera del proyecto no se ejecuta: queda preparado, en `risks` del handoff y en una decisión de impacto `alto`; ver `encore-forward-autonomous` § *En piloto automático*)
 
 ## Informe final
 
@@ -243,4 +258,4 @@ Termina siempre con:
 
 > Escribe **CONTINUAR** para seguir con `/encore-clarify` o `/encore-plan` según la sugerencia anterior.
 
-NUNCA avances automáticamente al siguiente comando; deja la decisión al usuario.
+NUNCA avances automáticamente al siguiente comando; deja la decisión al usuario (paso a paso; en piloto automático no se espera el CONTINUAR: línea de bitácora y handoff).

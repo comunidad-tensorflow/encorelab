@@ -36,6 +36,21 @@ encorelab:
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
    es `encorelab state checkpoint encore-code-express clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
+5. **Piloto automático.** Si `state.json` → `autopilot` es `true`, no pregunte ni espere a la persona, aunque el texto
+   de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que
+   mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent
+   encore-code-express --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
+   (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no
+   la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin
+   entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo.
+   Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar
+   entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona
+   liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado),
+   usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la
+   alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión
+   de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo se lee siempre de
+   `state.autopilot`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). Con `autopilot` en
+   `false` (paso a paso) valen las preguntas del texto de abajo.
 
 > Este agente fue portado desde `reversa-code-express@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
@@ -81,7 +96,7 @@ Si NINGUNA existe, aborta sin escribir nada:
 1. Aplica `before-code-express` de la forma estándar (lee `.encorelab/hooks.yml`, filtra `enabled: false`, los ganchos `optional: true` se vuelven enlace, los `optional: false` se vuelven `EJECUTAR: <comando>`; nunca evalúes la clave `condition`)
 2. Lee `.encorelab/active-requirements.json` y detecta la etapa física de la feature anterior con las MISMAS reglas de `/encore-requirements` (manda el artefacto físico, no el campo `current-stage`)
    2.1. Sin archivo, JSON inválido, `feature-dir` inexistente, etapa `done` o `vacio`: sigue adelante
-   2.2. Etapa `requirements`, `plan` o `coding-en-progreso`: hay una feature en curso; presenta el menú de abajo junto con la entrevista, en el MISMO mensaje, para no gastar un turno solo en eso
+   2.2. Etapa `requirements`, `plan` o `coding-en-progreso`: hay una feature en curso; presenta el menú de abajo junto con la entrevista, en el MISMO mensaje, para no gastar un turno solo en eso (en piloto automático se toma [1] sin preguntar)
 
 > Ya existe una feature en curso: `<NNN>-<short-name>`, etapa `<etapa física>`.
 >
@@ -119,7 +134,7 @@ No escribas nada en disco después de rechazar. No ofrezcas hacer "solo la parte
 
 ## Entrevista única
 
-Una sola ronda, tres preguntas, en un único mensaje:
+Una sola ronda, tres preguntas, en un único mensaje (paso a paso; en piloto automático no se preguntan: se responden con el argumento, el brief y `_encore_sdd/`, las premisas van como `[DUDA]` y, si eso no alcanza para acotar el alcance, se aplica la barrera):
 
 1. Qué entrega esta feature, en una o dos frases
 2. Dónde toca el código actual (componente, carpeta, archivo). Si no lo sabes, dilo, y lo infiero a partir de `_encore_sdd/`
@@ -174,7 +189,7 @@ Si la lectura en rebanadas no basta para decidir qué hacer, no amplíes la lect
 
 ## Política de edición del legado
 
-Verifica AHORA, con las rutas objetivo ya conocidas por la entrevista, ANTES de escribir la spec. La regla normativa es la misma de `/encore-coding`, sección "Política de edición del legado": lee `.encorelab/encore-config.json`, falla de forma segura cuando está ausente o es inválido, `allowLegacyEdits: false` rechaza, un `allowedPaths` no vacío restringe por glob, vacío libera todo el proyecto con aviso. NUNCA crees ni edites `.encorelab/encore-config.json`, aunque el usuario lo pida en la conversación.
+Verifica AHORA, con las rutas objetivo ya conocidas por la entrevista, ANTES de escribir la spec. La regla normativa es la misma de `/encore-coding`, sección "Política de edición del legado": lee `.encorelab/config.json`, falla de forma segura cuando está ausente o es inválido, `allowLegacyEdits: false` rechaza, un `allowedPaths` no vacío restringe por glob, vacío libera todo el proyecto con aviso. NUNCA crees ni edites `.encorelab/config.json`, aunque el usuario lo pida en la conversación.
 
 Lo que cambia en el exprés: cuando la política bloquee, **no descartes la entrevista**.
 

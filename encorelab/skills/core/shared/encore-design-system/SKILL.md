@@ -42,6 +42,21 @@ encorelab:
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
    es `encorelab state checkpoint encore-design-system clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
+6. **Piloto automático.** Si `state.json` → `autopilot` es `true`, no pregunte ni espere a la persona, aunque el texto
+   de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que
+   mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent
+   encore-design-system --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
+   (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no
+   la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin
+   entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo.
+   Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar
+   entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona
+   liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado),
+   usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la
+   alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión
+   de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo se lee siempre de
+   `state.autopilot`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). Con `autopilot` en
+   `false` (paso a paso) valen las preguntas del texto de abajo.
 
 > Este agente fue portado desde `reversa-design-system@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
@@ -93,6 +108,23 @@ Lee `.encorelab/state.json` → campo `output_folder` (por defecto: `_encore_sdd
 
 ### 5. Componentes
 Si existe una biblioteca de componentes propia: lista los componentes, sus variantes y sus props principales.
+
+## En piloto automático
+
+Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no pregunte, no pida insumos y no espere
+confirmación: decida con el criterio de `encorelab/references/piloto-automatico.md`, regístrelo con
+`encorelab decide add --agent encore-design-system` y siga. El punto *Piloto automático* del contrato es la regla
+general; aquí va lo propio de este agente.
+
+- **Token referenciado pero no definido**: regístrelo como cacho 🔴 con su `question`, sin `blocking`, y resuélvalo
+  por supuesto con `encorelab decide add --agent encore-design-system --claim <id> --impact bajo` (pasa a 🟡). El
+  supuesto es el valor que se observa en el uso: el respaldo de `var(--token, valor)`, el literal más repetido en los
+  mismos componentes o, si hay capturas, el color o la medida que se ve en ellas. Sin ninguna de esas señales, vale lo
+  que el legado hace de verdad: sin definición, el navegador aplica el valor heredado o inicial.
+- **Capturas**: no las pida. Use las de `<output_folder>/inputs/screens/` si existen; sin ellas los tokens salen solo
+  del código: decisión de impacto `bajo` con lo que faltó y la carpeta donde la persona puede dejarlas después.
+- **No cambia**: la regla no destructiva del contrato (nada fuera de las carpetas de EncoreLab; `.encorelab/config.json`
+  solo lo edita la persona) y que un supuesto nunca llega a 🟢.
 
 ## Salida
 

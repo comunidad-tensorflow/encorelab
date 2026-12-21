@@ -20,13 +20,24 @@ Protocolo de cada lado: un proceso por escenario, ``input`` serializado en stdin
 un objeto JSON en stdout. ``expect`` es un subconjunto: cada clave presente debe
 coincidir (recursivo en objetos; listas completas). Números enteros y decimales se
 comparan por valor; booleanos no se confunden con números.
+
+Las dos tuberías van en UTF-8 en cualquier sistema. A un lado escrito en Python se le fija
+``PYTHONIOENCODING=utf-8`` salvo que el propio lado defina otra cosa en ``env``.
+
+La paridad solo queda en verde (``ok``) si corrieron **todos** los lados pedidos: un lado omitido
+(falta ``node``, falta ``python3``…) es un fallo, no un aviso. Con ``--side`` se pide un solo lado
+a propósito; esa corrida vale para ese lado y el informe la marca como ``partial``.
 """
 from __future__ import annotations
 
+import codecs
 import json
 import os
 import shutil
+import signal
 import subprocess
+import sys
+import threading
 import time
 from pathlib import Path
 
@@ -37,7 +48,12 @@ TIMEOUT_S = 30
 
 
 def load_parity(path: str | os.PathLike) -> dict:
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    try:
+        data = json.loads(Path(path).read_bytes())      # desde bytes: acepta UTF-8 con BOM y UTF-16 (PowerShell 5.1)
+    except (UnicodeDecodeError, ValueError) as e:
+        raise ValueError(f"{Path(path).name} no es JSON válido: {e}") from e
+    if not isinstance(data, dict):
+        raise ValueError(f"{Path(path).name} debe ser un objeto JSON con 'sides' y 'scenarios'")
     errs = []
     if data.get("schema") not in (None, "encorelab.parity/1"):
         errs.append(f"schema no soportado: {data.get('schema')}")
@@ -84,48 +100,304 @@ def subset_diff(expect, actual, path: str = "") -> list[str]:
     return []
 
 
-def _run_side(side: dict, base: Path, payload: dict) -> tuple[dict | None, str | None, float]:
-    cmd = side["cmd"]
+# ------------------------------------------------------------------ procesos externos
+# Lo usan la paridad y los Fiscales (review.py). Cuatro cosas que en Windows no salen solas:
+#   1. CreateProcess solo completa «.exe». `npx`, `codex` o `claude` instalados con npm son «.cmd»: hay que lanzar
+#      la ruta que encuentra shutil.which, no el nombre.
+#   2. Sin `encoding`, Python 3.9 a 3.14 lee y escribe las tuberías con la página de códigos (cp1252), y los
+#      programas de hoy hablan UTF-8. Aquí las tuberías van en bytes y se convierten a mano: así el texto que
+#      se envía llega idéntico (sin cambiar «\n» por «\r\n») y una salida ilegible nunca detiene el comando.
+#   3. Al vencer el plazo, matar el «.cmd» deja vivo al `node.exe` que hay debajo, con las tuberías abiertas.
+#   4. `communicate(input)` escribe toda la entrada antes de empezar a contar el plazo (ver `_feed`).
+
+
+def _pathext() -> list[str]:
+    return [e for e in (os.environ.get("PATHEXT") or ".COM;.EXE;.BAT;.CMD").split(";") if e]
+
+
+def _with_pathext(exe: str, pathext: list[str] | None = None) -> str:
+    """``exe`` con la extensión ejecutable que le falte (``codex`` → ``codex.cmd``). Solo tiene sentido en Windows.
+
+    npm deja juntos ``codex`` (un script de sh) y ``codex.cmd``; Python 3.12.0 devolvía el primero, que Windows
+    no sabe ejecutar. También sirve para ``cmd: ["run"]`` cuando en la carpeta del lado lo que hay es ``run.cmd``.
+    """
+    exts = _pathext() if pathext is None else pathext
+    if os.path.splitext(exe)[1].lower() in [e.lower() for e in exts]:
+        return exe
+    for ext in exts:
+        if os.path.isfile(exe + ext):
+            return exe + ext
+    return exe
+
+
+def resolve_executable(name: str, path: str | None = None) -> str | None:
+    """Ruta completa del ejecutable ``name``, que es lo que hay que pasarle a subprocess; None si no está.
+
+    ``path`` reemplaza al PATH del entorno (para buscar con el PATH que va a recibir el proceso hijo).
+    """
+    exe = shutil.which(str(name), path=path)
+    if not exe:
+        return None
+    if os.name == "nt":
+        exe = _with_pathext(exe)
+    return os.path.abspath(exe)
+
+
+def _decode(raw: bytes | None, encoding: str | None = None, windows: bool | None = None, ansi: str = "mbcs") -> str:
+    """Salida de un proceso como texto, con saltos «\\n».
+
+    Con ``encoding`` (la clave ``encoding`` de un lado de ``parity.json``) se lee en esa codificación. Sin ella se lee
+    como UTF-8; si no lo es y estamos en Windows, con la página de códigos del sistema (``ansi``), que es en la que
+    escriben por una tubería una JVM o un programa nativo (así leía la 1.4). Lo que no se pueda leer queda como
+    U+FFFD, no como error.
+    """
+    raw = raw or b""
+    windows = os.name == "nt" if windows is None else windows
+    enc = encoding or "utf-8"
+    try:
+        codecs.lookup(enc)
+    except LookupError:                                   # codificación que Python no conoce: se lee como UTF-8
+        enc, encoding = "utf-8", None
+    try:
+        text = raw.decode(enc)
+    except UnicodeDecodeError:
+        try:
+            text = raw.decode(ansi if windows and not encoding else enc, errors="replace")
+        except LookupError:                               # «mbcs» solo existe en Windows
+            text = raw.decode(enc, errors="replace")
+    if text.startswith("\ufeff"):
+        text = text[1:]
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def _kill_tree(proc: subprocess.Popen) -> None:
+    """Termina el proceso y también a sus hijos (ver el punto 3 de arriba).
+
+    Windows: ``taskkill /T``. En los demás el proceso arranca en su propio grupo (``run_captured``) y se termina el
+    grupo entero: un CLI instalado con npm es un lanzador que arranca el programa real, y sin esto el programa real
+    seguía corriendo después del plazo.
+    """
+    if os.name != "nt":
+        try:
+            if os.getpgid(proc.pid) == proc.pid:           # solo si de verdad encabeza su propio grupo
+                os.killpg(proc.pid, signal.SIGKILL)
+        except (OSError, AttributeError):
+            pass
+    if os.name == "nt":
+        taskkill = os.path.join(os.environ.get("SystemRoot") or r"C:\Windows", "System32", "taskkill.exe")
+        try:
+            subprocess.run([taskkill if os.path.isfile(taskkill) else "taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    try:
+        proc.kill()
+        proc.wait(timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def _feed(pipe, data: bytes) -> None:
+    """Escribe la entrada del proceso y cierra la tubería. Corre en un hilo aparte.
+
+    En Windows ``communicate(input)`` escribe la entrada entera antes de empezar a vigilar el plazo. Si el programa
+    no la lee (un CLI que se queda esperando otra cosa) y el texto pasa del búfer de la tubería (4 KB), esa
+    escritura no vuelve nunca y el ``timeout`` no se cumple. Con el hilo, el plazo corre desde el principio.
+    """
+    try:
+        pipe.write(data)
+    except (OSError, ValueError):
+        pass                                              # el proceso terminó, o lo terminamos, sin leerlo todo
+    finally:
+        try:
+            pipe.close()
+        except (OSError, ValueError):
+            pass
+
+
+def run_captured(argv: list[str], cwd: str | os.PathLike | None = None, env: dict | None = None,
+                 stdin_text: str | None = None, timeout: float | None = None,
+                 encoding: str | None = None) -> tuple[int, str, str]:
+    """Ejecuta ``argv`` sin shell y devuelve ``(código de salida, stdout, stderr)`` como texto.
+
+    ``argv[0]`` debe ser una ruta ya resuelta (``resolve_executable``). ``stdin_text`` se entrega en UTF-8 tal
+    cual por la entrada estándar; sin él, el proceso recibe una entrada vacía en vez de heredar la del terminal.
+
+    Lanza ``OSError`` si el proceso no arranca y ``subprocess.TimeoutExpired`` si no termina en ``timeout``
+    segundos (con lo que alcanzó a escribir, ya como texto, en ``.output`` y ``.stderr``).
+    """
+    data = None if stdin_text is None else stdin_text.encode("utf-8", errors="replace")
+    proc = subprocess.Popen([str(a) for a in argv], cwd=None if cwd is None else str(cwd), env=env,
+                            stdin=subprocess.DEVNULL if data is None else subprocess.PIPE,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            start_new_session=os.name != "nt")      # grupo propio: ver _kill_tree
+    if data is not None:
+        feeder = threading.Thread(target=_feed, args=(proc.stdin, data), daemon=True)
+        proc.stdin = None                                 # la tubería queda a cargo del hilo: communicate() no la toca
+        feeder.start()
+    try:
+        out, err = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        _kill_tree(proc)
+        out, err = exc.output, exc.stderr                 # POSIX: lo leído hasta ahora
+        try:
+            out, err = proc.communicate(timeout=5)        # y lo que quedaba en las tuberías
+        except (subprocess.TimeoutExpired, OSError, ValueError):
+            pass                                          # un nieto sigue vivo con la tubería abierta: basta con lo anterior
+        raise subprocess.TimeoutExpired(argv, timeout, output=_decode(out, encoding), stderr=_decode(err, encoding)) from None
+    except BaseException:                                 # Ctrl+C incluido: no dejar al hijo corriendo
+        _kill_tree(proc)
+        raise
+    return proc.returncode, _decode(out, encoding), _decode(err, encoding)
+
+
+# ------------------------------------------------------------------ lados
+_PYTHONS = ("python3", "python")
+
+
+def _child_env(side: dict) -> dict:
+    """Entorno del lado: el actual, más su ``env``, más UTF-8 para Python si el lado no dice otra cosa."""
+    own = {(str(k).upper() if os.name == "nt" else str(k)): str(v) for k, v in (side.get("env") or {}).items()}
+    env = {**os.environ, **own}
+    if "PYTHONIOENCODING" not in own:
+        env["PYTHONIOENCODING"] = "utf-8"
+    return env
+
+
+def _find(name: str, cwd: Path, path: str | None) -> str | None:
+    """Ejecutable de un lado. Un nombre suelto se busca en el PATH y, si no está, en la carpeta del lado. Una ruta
+    relativa se busca desde la carpeta del lado (así lo hacía POSIX; Windows partía de la carpeta del kernel)."""
+    if os.path.isabs(name):
+        candidates = [name]
+    elif os.path.dirname(name):
+        candidates = [os.path.join(str(cwd), name), name]
+    else:
+        exe = resolve_executable(name, path)
+        if exe:
+            return exe
+        candidates = [os.path.join(str(cwd), name)]
+    for cand in candidates:
+        if os.name == "nt":
+            cand = _with_pathext(cand)
+        if os.path.isfile(cand):
+            return os.path.abspath(cand)                  # abspath y no resolve(): no seguir el enlace de un venv
+    return None
+
+
+def _is_store_alias(exe: str, windows: bool | None = None) -> bool:
+    """``python.exe`` y ``python3.exe`` de ``…\\Microsoft\\WindowsApps``: sin el Python de la Store instalado son un
+    aviso que sale con código 9009. Vienen en el PATH de Windows 10 y 11, así que ``python3`` casi siempre «está»."""
+    if not (os.name == "nt" if windows is None else windows):
+        return False
+    return "windowsapps" in exe.lower().replace("/", "\\").split("\\")
+
+
+def _python_runs(exe: str) -> bool:
+    try:
+        return subprocess.run([exe, "-c", "pass"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL, timeout=20).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def _python_ok(exe: str | None) -> bool:
+    return bool(exe) and (not _is_store_alias(exe) or _python_runs(exe))
+
+
+def _resolve_side(side: dict, base: Path) -> tuple[str | None, str | None]:
+    """``(ejecutable, aviso)`` de un lado. Sin ejecutable el lado no se puede correr.
+
+    ``python3`` no existe en un Windows con el instalador de python.org, y ``python`` no existe en muchos macOS y
+    Linux. Si el lado pide uno y no está, se prueba el otro y al final el Python que corre encorelab; el aviso lo
+    cuenta. Un Python que sí está en el PATH nunca se cambia: puede tener paquetes que el del kernel no tiene.
+    """
+    name = str(side["cmd"][0])
+    path = _child_env(side).get("PATH")
+    exe = _find(name, base / side.get("cwd", "."), path)
+    key = name.lower()[:-4] if name.lower().endswith(".exe") else name.lower()
+    if key not in _PYTHONS:
+        return exe, None
+    if _python_ok(exe):
+        return exe, None
+    other = _PYTHONS[1 - _PYTHONS.index(key)]
+    alt = resolve_executable(other, path)
+    if _python_ok(alt):
+        return alt, f"'{name}' no está disponible; se usó '{other}'"
+    if sys.executable:
+        return sys.executable, f"'{name}' no está disponible; se usó el Python que corre encorelab"
+    return None, None
+
+
+def _run_side(side: dict, base: Path, payload: dict, exe: str | None = None) -> tuple[dict | None, str | None, float]:
+    cmd = [str(c) for c in side["cmd"]]
     cwd = base / side.get("cwd", ".")
+    limit = side.get("timeout", TIMEOUT_S)
+    if exe is None:
+        exe = _resolve_side(side, base)[0]
+    if exe is None:
+        return None, f"comando no encontrado: {cmd[0]}", 0.0
+    if not cwd.is_dir():
+        return None, f"carpeta no encontrada: {side.get('cwd', '.')}", 0.0
     t0 = time.perf_counter()
     try:
-        proc = subprocess.run(cmd, cwd=cwd, input=json.dumps(payload, ensure_ascii=False), capture_output=True,
-                              text=True, timeout=side.get("timeout", TIMEOUT_S), env={**os.environ, **side.get("env", {})})
-    except FileNotFoundError:
-        return None, f"comando no encontrado: {cmd[0]}", 0.0
+        # La entrada va en ASCII (los demás caracteres como \\uXXXX, que todo lector de JSON entiende): así da igual
+        # con qué codificación lea su entrada el programa del lado (una JVM en Windows lee en la página del sistema).
+        enc = side.get("encoding") if isinstance(side.get("encoding"), str) else None
+        code, stdout, stderr = run_captured([exe, *cmd[1:]], cwd=cwd, env=_child_env(side),
+                                            stdin_text=json.dumps(payload, ensure_ascii=True), timeout=limit,
+                                            encoding=enc)
     except subprocess.TimeoutExpired:
-        return None, f"timeout ({side.get('timeout', TIMEOUT_S)} s)", 0.0
+        return None, f"timeout ({limit} s)", 0.0
+    except (OSError, ValueError) as e:                    # existe pero no arranca: sin permiso, formato inválido…
+        return None, f"no se pudo iniciar {cmd[0]}: {e}", 0.0
     ms = (time.perf_counter() - t0) * 1000
-    if proc.returncode != 0:
-        return None, f"exit {proc.returncode}: {proc.stderr.strip()[:300]}", ms
+    if code != 0:
+        return None, f"exit {code}: {stderr.strip()[:300]}", ms
     try:
-        out = json.loads(proc.stdout)
+        out = json.loads(stdout)
     except json.JSONDecodeError:
-        return None, f"salida no es JSON: {proc.stdout.strip()[:200]}", ms
+        return None, f"salida no es JSON: {stdout.strip()[:200]}", ms
     return out, None, ms
 
 
 def run_parity(spec: dict, base: str | os.PathLike, sides: list[str] | None = None, claims: list | None = None) -> dict:
+    """Corre los escenarios en los lados pedidos (``sides``; sin él, todos los de ``parity.json``).
+
+    ``ok`` exige que corran todos los lados pedidos y que pasen todos los escenarios. ``reasons`` dice por qué no.
+    """
     base = Path(base)
-    wanted = sides or list(spec["sides"])
-    available, skipped = [], {}
+    wanted = list(dict.fromkeys(sides)) if sides else list(spec["sides"])
+    available, skipped, exes, fallback = [], {}, {}, {}
     for name in wanted:
         side = spec["sides"].get(name)
         if side is None:
             skipped[name] = "lado no definido en parity.json"
-        elif shutil.which(side["cmd"][0]) is None and not (base / side.get("cwd", ".") / side["cmd"][0]).exists():
-            skipped[name] = f"ejecutable '{side['cmd'][0]}' no disponible"
-        else:
-            available.append(name)
+            continue
+        cmd = side.get("cmd") if isinstance(side, dict) else None
+        if not isinstance(cmd, list) or not cmd:
+            skipped[name] = "lado sin 'cmd' (una lista con el comando) en parity.json"
+            continue
+        exe, note = _resolve_side(side, base)
+        if exe is None:
+            skipped[name] = f"ejecutable '{cmd[0]}' no disponible"
+            continue
+        available.append(name)
+        exes[name] = exe
+        if note:
+            fallback[name] = note
     results = []
+    not_applicable = []
     for sc in spec.get("scenarios", []):
         row = {"id": sc["id"], "title": sc.get("title", ""), "claims": sc.get("claims", []), "sides": {}}
         outputs = {}
         only = sc.get("sides")  # cambio intencional (ruta rebuild): el escenario aplica solo a esos lados
+        if only and not any(n in only for n in wanted):
+            not_applicable.append(sc["id"])     # corrida de un lado: el escenario es del otro, no cuenta como fallo
+            continue
         for name in available:
             if only and name not in only:
                 continue
-            out, err, ms = _run_side(spec["sides"][name], base, sc["input"])
+            out, err, ms = _run_side(spec["sides"][name], base, sc["input"], exes[name])
             if err:
                 row["sides"][name] = {"passed": False, "error": err, "ms": round(ms, 1)}
                 continue
@@ -156,15 +428,28 @@ def run_parity(spec: dict, base: str | os.PathLike, sides: list[str] | None = No
             "ratio": round(len(ids & set(covered)) / len(ids), 3) if ids else None,
         }
     passed = sum(1 for r in results if r["passed"])
+    failed = len(results) - passed
+    # Por qué la paridad no está en verde. Un lado que no corrió es un fallo aunque el otro pase todo:
+    # sin él no se comparó nada (es lo que pasa en un Windows sin `python3` o en un equipo sin `node`).
+    reasons = [f"lado {n} omitido: {why}" for n, why in skipped.items()]
+    if not wanted:
+        reasons.append("parity.json no define ningún lado")
+    if failed:
+        reasons.append(f"{failed} de {len(results)} escenarios fallan")
     return {
         "schema": "encorelab.parity-report/1",
         "ran_at": now_iso(),
         "sides_run": available,
         "sides_skipped": skipped,
+        "sides_requested": list(wanted) if sides else None,       # None: se pidieron todos los de parity.json
+        "partial": bool(sides) and any(n not in wanted for n in spec["sides"]),   # corrida de un solo lado (--side)
+        "sides_fallback": fallback,
+        "not_applicable": not_applicable,
         "scenarios": len(results),
         "passed": passed,
-        "failed": len(results) - passed,
-        "ok": bool(available) and passed == len(results),
+        "failed": failed,
+        "ok": bool(available) and not reasons,
+        "reasons": reasons,
         "coverage": coverage,
         "results": results,
     }
@@ -179,6 +464,13 @@ def render_parity_report(report: dict, path: str | os.PathLike) -> Path:
              f"en {', '.join(sides) or 'ningún lado'}."]
     for n, why in report["sides_skipped"].items():
         lines.append(f"- Lado `{n}` omitido: {why}")
+    if report["sides_skipped"]:
+        lines.append("- La paridad no pasa mientras falte un lado. Instala lo que falta y corre `encorelab parity` otra vez.")
+    for n, note in (report.get("sides_fallback") or {}).items():
+        lines.append(f"- Lado `{n}`: {note}")
+    if report.get("partial"):
+        lines.append(f"- Corrida parcial (solo {', '.join(report.get('sides_requested') or sides)}). "
+                     "Para la entrega corre `encorelab parity` sin `--side`.")
     cov = report.get("coverage")
     if cov:
         r = f"{cov['ratio'] * 100:.0f}%" if cov["ratio"] is not None else "n/d"

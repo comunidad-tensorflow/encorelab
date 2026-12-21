@@ -73,7 +73,7 @@ def load(root: Path) -> list[dict]:
     if not p.exists():
         return []
     out = []
-    for line in p.read_text(encoding="utf-8").splitlines():
+    for line in p.read_text(encoding="utf-8").split("\n"):    # solo «\n» separa registros (U+2028 puede venir dentro de uno)
         try:
             out.append(json.loads(line))
         except json.JSONDecodeError:

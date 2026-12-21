@@ -43,7 +43,7 @@ def test_brief_rules_for_new_routes():
 
 
 def test_route_nuevo_skips_forge(legacy):
-    assert run_cli(legacy, "init", "--project", "idea") == 0
+    assert run_cli(legacy, "init", "--bare", "--project", "idea") == 0
     sm = StateMachine(legacy)
     sm.advance()
     _pass_preflight(legacy, sm, route="nuevo", idea="App para agendar horas en una peluquería",
@@ -59,9 +59,9 @@ def test_security_scan_finds_and_masks_secrets(tmp_path):
         'API_KEY = "sk-ant-abcdefghijklmnopqrstuvwxyz123456"\n'
         'import os\nos.system("rm -rf " + user_input)\n'
         'q = "SELECT * FROM users WHERE id=" + uid\n'
-        'ok = 1  # nada\n')
+        'ok = 1  # nada\n', encoding="utf-8")
     (tmp_path / "node_modules").mkdir()
-    (tmp_path / "node_modules" / "x.js").write_text("eval(code)\n")
+    (tmp_path / "node_modules" / "x.js").write_text("eval(code)\n", encoding="utf-8")
     f = security.scan(tmp_path)
     rules = {x["rule"] for x in f}
     assert {"SEC-SECRET-TOKEN", "SEC-SHELL", "SEC-SQL-CONCAT"} <= rules
@@ -70,40 +70,40 @@ def test_security_scan_finds_and_masks_secrets(tmp_path):
 
 
 def test_sereno_gates_legacy_alerts_target_blocks(legacy):
-    assert run_cli(legacy, "init", "--project", "shop") == 0
-    (legacy / "config.js").write_text('const password = "superSecreto123";\n')
+    assert run_cli(legacy, "init", "--bare", "--project", "shop") == 0
+    (legacy / "config.js").write_text('const password = "superSecreto123";\n', encoding="utf-8")
     sm = StateMachine(legacy)
     sm.state["phase"], sm.state["route"] = "ronda", "rebuild"
     sm.save()
     assert any("escaneo" in r for r in security.gate_reasons(legacy, "legacy"))
     assert run_cli(legacy, "security") == 0                       # legado: solo alerta
     assert security.gate_reasons(legacy, "legacy") == []
-    rep = json.loads((legacy / ENCORE_DIR / "security-legacy.json").read_text())
+    rep = json.loads((legacy / ENCORE_DIR / "security-legacy.json").read_text(encoding="utf-8"))
     assert rep["counts"]["alta"] >= 1 and (legacy / "_encore_sdd/seguridad/escaneo-legado.md").exists()
     # código nuevo con el mismo problema: la compuerta no deja pasar
     nxt = legacy / "_encore_next"; nxt.mkdir()
-    (nxt / "config.py").write_text('password = "superSecreto123"\n')
+    (nxt / "config.py").write_text('password = "superSecreto123"\n', encoding="utf-8")
     assert run_cli(legacy, "security", "--target") == 1
     reasons = security.gate_reasons(legacy, "target")
     assert reasons and "sin corregir" in reasons[0]
-    fid = json.loads((legacy / ENCORE_DIR / "security-target.json").read_text())["findings"][0]["id"]
+    fid = json.loads((legacy / ENCORE_DIR / "security-target.json").read_text(encoding="utf-8"))["findings"][0]["id"]
     assert run_cli(legacy, "security", "accept", fid, "--note", "x") == 2            # sin motivo no se acepta
     assert run_cli(legacy, "security", "accept", fid, "--note", "valor de prueba, no es un secreto real") == 0
     assert security.gate_reasons(legacy, "target") == []
-    (nxt / "config.py").write_text('import os\npassword = os.environ["APP_PASSWORD"]\n')
+    (nxt / "config.py").write_text('import os\npassword = os.environ["APP_PASSWORD"]\n', encoding="utf-8")
     assert run_cli(legacy, "security", "--target") == 0
 
 
 def test_memory_bitacora_and_resume(legacy, capsys):
-    assert run_cli(legacy, "init", "--project", "shop") == 0
+    assert run_cli(legacy, "init", "--bare", "--project", "shop") == 0
     sm = StateMachine(legacy)
     sm.advance()
     _pass_preflight(legacy, sm, route="forge")
     bit = legacy / "_encore_sdd/memoria/bitacora.md"
     assert bit.exists()
-    text = bit.read_text()
+    text = bit.read_text(encoding="utf-8")
     assert "preflight → reconocimiento" in text and "encore-strategist" in text and "/encoreforge" in text
-    res = json.loads((legacy / ENCORE_DIR / "resume.json").read_text())
+    res = json.loads((legacy / ENCORE_DIR / "resume.json").read_text(encoding="utf-8"))
     assert res["phase"] == "reconocimiento" and res["next_agent"] == "encore-scout"
     sm.state["phase"] = "reconocimiento"; sm.save()
     capsys.readouterr()
@@ -113,7 +113,7 @@ def test_memory_bitacora_and_resume(legacy, capsys):
 
 
 def test_decisions_go_to_decisiones_md(legacy):
-    assert run_cli(legacy, "init", "--project", "shop") == 0
+    assert run_cli(legacy, "init", "--bare", "--project", "shop") == 0
     sm = StateMachine(legacy)
     sm.advance()
     from tests.test_state_handoff_render import write_brief
@@ -121,7 +121,7 @@ def test_decisions_go_to_decisiones_md(legacy):
     sm.advance(_handoff(legacy, agent="encore-strategist", phase="preflight", artifacts=["_encore_sdd/brief.md"],
                         decisions=["Ruta forge: primero entender, después decidir"],
                         next={"agent": "encore-scout", "reason": "ok"}), None)
-    dec = (legacy / "_encore_sdd/memoria/decisiones.md").read_text()
+    dec = (legacy / "_encore_sdd/memoria/decisiones.md").read_text(encoding="utf-8")
     assert "Ruta forge: primero entender" in dec
 
 

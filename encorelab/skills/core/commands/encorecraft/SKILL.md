@@ -28,7 +28,8 @@ gente. Conduces la fase `diseno` con **El Copuchento** (`encore-ux-researcher`, 
 2. Existen `_encore_sdd/target/architecture.md` y `plan.md` (de /encoreshift) y, si el Forge corrió UX,
    `_encore_sdd/ux/` (recorridos y fricciones del sistema actual).
 3. **Marca**: `brief.branding` = `keep` (mantener la identidad actual), `evolve` (evolucionarla) o `new` (crear otra).
-   "El branding y los colores se preguntan al principio": si falta, pregúntalo ahora, una sola vez.
+   "El branding y los colores se preguntan al principio": si falta, pregúntalo ahora, una sola vez (paso a paso; en
+   piloto automático, ver *En piloto automático*).
 
 ## Secuencia
 
@@ -38,13 +39,37 @@ gente. Conduces la fase `diseno` con **El Copuchento** (`encore-ux-researcher`, 
 2. **UI después (El Vitrinero).** Lee `encore-ui-designer/SKILL.md` y ejecútalo: plan de diseño → revisión contra el
    brief → `tokens.json` → prototipo de las pantallas clave → autocrítica con capturas.
 3. Con `keep`/`evolve`, el Vitrinero parte de los tokens del legado: si no existe `_encore_sdd/design-system.md`, ofrece
-   antes `encore-design-system` (extrae paleta, tipografía y componentes del sistema actual).
+   antes `encore-design-system` (extrae paleta, tipografía y componentes del sistema actual); en piloto automático lo
+   ejecutas directo.
 4. Opcional: `impeccable` (vendorizado) para `critique`/`audit`/`polish` del prototipo.
 
-## Revisión humana
+## Revisión humana (paso a paso)
 
-Muestra el prototipo (ruta del `index.html`; si hay herramienta de navegador, ábrelo y toma capturas). Pide al usuario
-elegir o ajustar **una** dirección. "La idea es ver cómo sale al final": prototipo navegable antes de construir.
+Muestra el prototipo (ruta del `index.html`; si hay herramienta de navegador, ábrelo y toma capturas). En paso a paso,
+pide al usuario elegir o ajustar **una** dirección. "La idea es ver cómo sale al final": prototipo navegable antes de
+construir. En piloto automático nadie revisa antes de construir: la dirección se elige como indica
+*En piloto automático*.
+
+## En piloto automático
+
+Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
+confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
+`encorelab decide add --agent encorecraft` y sigues.
+
+- **Marca** (`brief.branding` vacío): `keep` si hay UI legada y la ruta es `shift`, `evoluciona` o `mejora`; `evolve`
+  en `rebuild`; `new` en `nuevo`. Impacto `medio`.
+- **`encore-design-system`** (con `keep` o `evolve` y sin `_encore_sdd/design-system.md`): lo ejecutas directo, sin
+  ofrecerlo; solo lee el sistema actual y mejora el diseño. Impacto `bajo`.
+- **`impeccable`**: lo corres si el `level` de `.encorelab/setup.json` es `completo` o `detallado` y lo omites en
+  `ligero`. Impacto `bajo`. Sus compuertas de preguntas y sus entrevistas de `init` y `shape` no se corren en piloto
+  automático, diga lo que diga su texto: las prioridades, el tono y el alcance salen del brief y del `ux-brief.md`,
+  las registra `impeccable` una sola vez (`encorelab decide add --agent impeccable`, tú no las repites) y la crítica
+  cierra con la línea «Preguntas omitidas: piloto automático».
+- **Dirección visual y capturas que falten**: como indica `encore-ui-designer` § *En piloto automático*. No pides
+  capturas; con branding `new` El Vitrinero esboza dos direcciones en el plan y construye solo la que gana, y con
+  `keep` o `evolve` vale la única dirección. Las dos decisiones las registra El Vitrinero, una sola vez, con el
+  impacto que indica su sección; tú no las repites.
+- **Cierre**: no esperas a que la persona escriba `/encorebuild`: una línea de bitácora y sigue la construcción.
 
 ## Cierre
 

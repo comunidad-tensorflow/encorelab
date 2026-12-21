@@ -12,5 +12,5 @@
   "repository": "https://github.com/pbakaus/impeccable",
   "syncedAt": "2026-10-21T00:46:46.141Z",
   "syncedBy": "scripts/sync-impeccable.mjs",
-  "modifications": "none: upstream .claude/skills/impeccable copied verbatim, plus agents/ (Codex marker) from .agents/skills/impeccable, LICENSE and NOTICE.md"
+  "modifications": "upstream .claude/skills/impeccable plus agents/ (Codex marker) from .agents/skills/impeccable, LICENSE and NOTICE.md; texts translated to Spanish by EncoreLab since 1.4 (each modified file says so at the top); since 1.5 SKILL.md and reference/critique.md carry an EncoreLab autopilot note that is not in the original; scripts/, LICENSE and NOTICE.md are unmodified"
 }

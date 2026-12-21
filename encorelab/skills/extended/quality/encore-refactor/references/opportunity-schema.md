@@ -53,7 +53,7 @@ change_set:
     file: <ruta>
     purpose: <qué cambia>
 approval:
-  by: user
+  by: user | piloto                   # piloto: la aplicó el piloto automático; el cuerpo cita su D-00N
   at: <ISO 8601>
 reversible_via: [CHG-001.diff, ...]
 ---

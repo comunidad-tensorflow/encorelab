@@ -19,16 +19,30 @@ from .model import Claim, Evidence, hash_lines, now_iso
 _FILE_CACHE: dict[str, list[str] | None] = {}
 
 
+def split_lines(text: str) -> list[str]:
+    """Líneas de un archivo, numeradas como las muestra un editor: solo cortan ``\\n``, ``\\r\\n`` y ``\\r``.
+
+    ``str.splitlines()`` corta además en el salto de página, U+0085, U+2028 y U+2029, y corre la numeración de todo lo
+    que viene después. El salto final del archivo no cuenta como una línea más.
+    """
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    return lines
+
+
 def _read_lines(root: Path, rel: str) -> list[str] | None:
     key = str(root / rel)
     if key in _FILE_CACHE:
         return _FILE_CACHE[key]
     p = root / rel
+    if not p.is_file() and "\\" in rel:
+        p = root / rel.replace("\\", "/")      # evidencia anotada con ruta de Windows y verificada en otro sistema
     if not p.is_file():
         _FILE_CACHE[key] = None
         return None
     try:
-        lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+        lines = split_lines(p.read_text(encoding="utf-8", errors="replace"))
     except OSError:
         lines = None
     _FILE_CACHE[key] = lines
@@ -51,7 +65,27 @@ def check_evidence(root: Path, ev: Evidence) -> tuple[str, str | None]:
     current = hash_lines(lines[start - 1:end])
     if ev.hash is None:
         return "unstamped", current
+    if ev.hash != current and _stamped_by_1_4(root, ev, start, end):
+        return "ok", current
     return ("ok" if ev.hash == current else "drifted"), current
+
+
+def _stamped_by_1_4(root: Path, ev: Evidence, start: int, end: int) -> bool:
+    """¿El sello es de la 1.4 y el archivo sigue igual?
+
+    Hasta la 1.4 las líneas se contaban con ``str.splitlines()``, que también corta en el salto de página, U+0085,
+    U+2028 y U+2029. En un archivo con esos caracteres, un sello de la 1.4 corresponde a otras líneas y se vería
+    como desplazado sin que el código haya cambiado. Si el hash guardado coincide con el rango contado a la manera
+    antigua, la evidencia está intacta.
+    """
+    p = root / ev.path
+    if not p.is_file() and "\\" in ev.path:
+        p = root / ev.path.replace("\\", "/")
+    try:
+        old = p.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return False
+    return 1 <= start and end <= len(old) and hash_lines(old[start - 1:end]) == ev.hash
 
 
 def stamp_evidence(root: str | os.PathLike, claims: list[Claim]) -> int:

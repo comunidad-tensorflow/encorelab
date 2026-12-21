@@ -6,6 +6,7 @@ de que el agente se acuerde: si la fase cerró, su entrada existe.
 - ``<output>/memoria/bitacora.md``   historia legible del ciclo, una entrada por fase cerrada.
 - ``<output>/memoria/decisiones.md`` decisiones declaradas en los handoffs (campo opcional ``decisions``).
 - ``<output>/memoria/respuestas.md`` cada cacho que respondió una persona (``encorelab claims answer``).
+- ``<output>/memoria/decisiones-piloto.md`` lo que el piloto automático decidió en vez de preguntar (``encorelab decide``).
 - Avance a mitad de fase: cada ``encorelab state checkpoint`` deja una línea en la bitácora.
 - ``.encorelab/resume.json``          lo que lee la máquina: última fase, agente, archivos y siguiente paso.
 
@@ -35,8 +36,8 @@ def _now() -> str:
 
 def _read_json(p: Path):
     try:
-        return json.loads(p.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        return json.loads(p.read_bytes())      # desde bytes: vale con BOM y en UTF-16 (lo que guarda PowerShell 5.1)
+    except (OSError, UnicodeDecodeError, ValueError):
         return None
 
 
@@ -147,7 +148,8 @@ def questions_view(root: Path, st: dict) -> dict:
             pending.append({"id": c.id, "question": c.question or c.statement, "blocking": c.blocking})
         elif human or any(h.get("from") == "gap" for h in c.history):
             h = (human or [h for h in c.history if h.get("from") == "gap"])[-1]
-            answered.append({"id": c.id, "answer": h.get("reason"), "at": h.get("at"), "by": h.get("by")})
+            answered.append({"id": c.id, "answer": h.get("reason"), "at": h.get("at"), "by": h.get("by"),
+                             "assumed": h.get("by") == "piloto"})
     pending.sort(key=lambda q: (not q["blocking"], q["id"]))
     answered.sort(key=lambda q: q.get("at") or "", reverse=True)
     return {"pending": pending, "answered": answered,
@@ -187,7 +189,42 @@ def resume_view(sm) -> dict:
             "cycle": st.get("cycle", 1), "phase": sm.phase, "agent": spec.get("agent"), "alias": spec.get("alias"),
             "command": spec.get("command"), "steps": steps, "last": last, "progress": progress,
             "autopilot": bool(st.get("autopilot")), "questions": questions_view(sm.root, st),
+            "decisions": _decisions(sm.root), "manual_hypotheses": _manual_hypotheses(sm.root),
+            "outdated": _outdated(sm.root),
             "bitacora": bit.relative_to(sm.root).as_posix() if bit.exists() else None}
+
+
+def _manual_hypotheses(root) -> list[str]:
+    """Hipótesis que solo una persona puede cerrar (métrica fuera del sistema) y siguen abiertas."""
+    try:
+        from .hypothesis import OPEN, load
+        return [h["id"] for h in load(Path(root)) if h.get("metric") == "manual" and h.get("status") in OPEN]
+    except Exception:
+        return []
+
+
+def _outdated(root) -> str | None:
+    """Versión de los agentes instalados en el proyecto si no coincide con la del kernel."""
+    from . import __version__
+    try:
+        v = (Path(root) / ENCORE_DIR / "version").read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    return v if v and v != __version__ else None
+
+
+def _decisions(root) -> dict:
+    try:
+        from .decisions import REPORT, summary
+        d = summary(Path(root))
+        d["report"] = f"memoria/{REPORT}"
+        return d
+    except Exception:                                   # un archivo dañado no debe impedir retomar
+        return {"total": 0, "pending": [], "confirmed": 0, "to_apply": []}
+
+
+AUTOPILOT_RULE = ("PILOTO AUTOMÁTICO: no preguntes ni esperes a la persona. Ante cada duda elige la opción que mejor sirve "
+                  "al objetivo del brief, regístrala con `encorelab decide add --question … --chosen … --why …` y sigue.")
 
 
 def render_resume(v: dict) -> str:
@@ -209,14 +246,31 @@ def render_resume(v: dict) -> str:
         for x in q["pending"][:3]:
             out.append(f"  🔴 {x['id']}{' ⛔' if x['blocking'] else ''}: {str(x['question'])[:110]}")
         for x in q["answered"][:3]:
-            out.append(f"  ✓ {x['id']} respondido: {str(x['answer'] or '')[:110]}")
+            what = "resuelto por supuesto" if x.get("assumed") else "respondido"
+            out.append(f"  ✓ {x['id']} {what}: {str(x['answer'] or '')[:110]}")
     elif last.get("open_questions"):
         out.append("Preguntas abiertas: " + " · ".join(last["open_questions"][:3]))
+    d = v.get("decisions") or {}
+    if d.get("total"):
+        out.append(f"Decisiones del piloto: {len(d['pending'])} por revisar · {d['confirmed']} confirmada(s) · "
+                   f"{len(d['to_apply'])} cambiada(s) por aplicar → {d.get('report', '')} (`encorelab decide list`)")
+    mh = v.get("manual_hypotheses") or []
+    if mh:
+        out.append(f"Hipótesis que cierra una persona (se miden fuera del sistema): {', '.join(mh)} → "
+                   "`encorelab hypothesis close <id> --result confirmada|refutada|descartada --note …`")
+    if v.get("outdated"):
+        from . import __version__
+        out.append(f"Los agentes de este proyecto son de la versión {v['outdated']} y el kernel es {__version__}: "
+                   "corre `encorelab update` para ponerlos al día (no toca tu trabajo ni lo que hayas modificado).")
     if v["phase"] == "concluido":
         out.append("Ciclo concluido. Siguiente: /encoreloop (otra ronda o un nuevo ciclo).")
+        if d.get("pending"):
+            out.append("Antes del siguiente ciclo, la persona revisa las decisiones del piloto: `encorelab decide review <id> --ok | --change …`")
     else:
         mode = "piloto automático: sigue sin pausas con /encoreauto" if v.get("autopilot") else "paso a paso: al terminar la fase, pide confirmación"
         out.append(f"Ahora: {v['alias']} con {v['command']} (fase «{v['phase']}») · modo {mode}")
+        if v.get("autopilot"):
+            out.append(AUTOPILOT_RULE)
     if v.get("bitacora"):
         out.append(f"Bitácora completa: {v['bitacora']}")
     return "\n".join(out)

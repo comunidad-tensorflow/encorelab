@@ -37,8 +37,26 @@ de `encorelab/SKILL.md`.
 ## Al activarte
 
 1. `encorelab resume`. Si no existe `.encorelab/`, pide `encorelab init` (y elegir «Una idea → algo nuevo») o ejecuta
-   `encorelab init --yes --project <nombre> --route nuevo --idea "<la idea>"`.
-2. Si la fase es `preflight`, lee `encore-strategist/SKILL.md` y haz el brief con `route: nuevo`.
-3. Desde ahí, cada fase con su agente según la tabla. Al reanudar, la bitácora (`_encore_sdd/memoria/bitacora.md`) dice
+   `encorelab init --yes --project <nombre> --route nuevo --idea "<la idea>"`. Si la idea ya vino en el mensaje, ejecuta
+   esa variante sin pedir el asistente (agrega `--autopilot` si la persona pidió piloto automático).
+2. Si `state.autopilot` es `true`, lee `encoreauto/SKILL.md` y sigue en piloto automático desde aquí: no mandas a la
+   persona a hacer el brief ni hay entrevista (ver *En piloto automático*).
+3. En paso a paso, si la fase es `preflight`, lee `encore-strategist/SKILL.md` y haz el brief con `route: nuevo`.
+4. Desde ahí, cada fase con su agente según la tabla. Al reanudar, la bitácora (`_encore_sdd/memoria/bitacora.md`) dice
    dónde quedó el último.
-4. Si `state.autopilot` es `true`, sigue con `encoreauto/SKILL.md`.
+
+## En piloto automático
+
+Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
+confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
+`encorelab decide add --agent encorenew` y sigues. El vuelo lo conduce `encoreauto/SKILL.md`, con la secuencia de
+la tabla.
+
+- **El brief**: La Brújula lo completa con el setup, `_encore_sdd/inputs/contexto.md` y la idea, sin ronda de
+  preguntas ni confirmación. Cada campo que habría preguntado es una decisión; la ruta y el objetivo, con impacto
+  `alto`.
+- **Lo que la idea no dice** (público, alcance, si hay UI o base de datos, stack): cada agente adopta el supuesto que
+  mejor sirve a la idea y a las métricas del brief y lo registra, con `--claim <id>` si hay cacho. Impacto `medio`;
+  `alto` si cambia el alcance.
+- **Sin ninguna idea escrita** (ni en el setup, ni en el contexto, ni en el mensaje): no hay qué construir y no la
+  inventas. Lo dices en una línea («escribe `/encoreauto <tu idea en una frase>`») y terminas.

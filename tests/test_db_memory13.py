@@ -38,8 +38,8 @@ def test_parse_ddl_and_lint():
 
 
 def test_detect_engines(tmp_path):
-    (tmp_path / "package.json").write_text('{"dependencies": {"pg": "^8", "ioredis": "^5", "@pinecone-database/pinecone": "1"}}')
-    (tmp_path / "app.py").write_text("from pymongo import MongoClient\n")
+    (tmp_path / "package.json").write_text('{"dependencies": {"pg": "^8", "ioredis": "^5", "@pinecone-database/pinecone": "1"}}', encoding="utf-8")
+    (tmp_path / "app.py").write_text("from pymongo import MongoClient\n", encoding="utf-8")
     e = db.detect_engines(tmp_path)["engines"]
     assert {"postgresql", "redis", "pinecone", "mongodb"} <= set(e)
     assert e["mongodb"]["family"] == "documental" and e["pinecone"]["family"] == "vectorial"
@@ -47,7 +47,7 @@ def test_detect_engines(tmp_path):
 
 
 def test_db_phases_follow_the_database(legacy):
-    assert run_cli(legacy, "init", "--project", "shop") == 0
+    assert run_cli(legacy, "init", "--bare", "--project", "shop") == 0
     assert run_cli(legacy, "facts") == 0                       # el fixture tiene migrations/001_init.sql
     sm = StateMachine(legacy)
     sm.advance()
@@ -60,39 +60,39 @@ def test_db_phases_follow_the_database(legacy):
 
 
 def test_db_gates(legacy, capsys):
-    assert run_cli(legacy, "init", "--project", "shop") == 0
+    assert run_cli(legacy, "init", "--bare", "--project", "shop") == 0
     assert db.gate_reasons(legacy, "legacy")
     assert run_cli(legacy, "db") == 0
     assert db.gate_reasons(legacy, "legacy") == []
-    rep = json.loads((legacy / ENCORE_DIR / "db-legacy.json").read_text())
+    rep = json.loads((legacy / ENCORE_DIR / "db-legacy.json").read_text(encoding="utf-8"))
     assert set(rep["tables"]) == {"users", "orders"} and "postgresql" in rep["engines"]
-    assert (legacy / "_encore_sdd/datos/esquema-detectado.md").read_text().count("erDiagram") == 1
+    assert (legacy / "_encore_sdd/datos/esquema-detectado.md").read_text(encoding="utf-8").count("erDiagram") == 1
     # la base nueva: cada tabla antigua necesita destino
     out = legacy / "_encore_sdd/datos"
     assert any("mapeo.json" in r for r in db.gate_reasons(legacy, "target"))
-    (out / "mapeo.json").write_text(json.dumps({"tables": [{"legacy": "users", "target": "usuarios", "action": "migrar"}]}))
+    (out / "mapeo.json").write_text(json.dumps({"tables": [{"legacy": "users", "target": "usuarios", "action": "migrar"}]}), encoding="utf-8")
     assert any("orders" in r for r in db.gate_reasons(legacy, "target"))
     (out / "mapeo.json").write_text(json.dumps({"tables": [
         {"legacy": "users", "target": "usuarios", "action": "migrar"},
-        {"legacy": "orders", "target": None, "action": "descartar", "note": "x"}]}))
+        {"legacy": "orders", "target": None, "action": "descartar", "note": "x"}]}), encoding="utf-8")
     assert any("nota" in r for r in db.gate_reasons(legacy, "target"))
     (out / "mapeo.json").write_text(json.dumps({"tables": [
         {"legacy": "users", "target": "usuarios", "action": "migrar"},
-        {"legacy": "orders", "target": "pedidos", "action": "transformar", "note": "total a NUMERIC"}]}))
+        {"legacy": "orders", "target": "pedidos", "action": "transformar", "note": "total a NUMERIC"}]}), encoding="utf-8")
     assert db.gate_reasons(legacy, "target") == []
     # entrega: el esquema nuevo se revisa y una tabla sin clave primaria bloquea
     assert any("--target" in r for r in db.gate_reasons(legacy, "build"))
     nxt = legacy / "_encore_next" / "migrations"; nxt.mkdir(parents=True)
-    (nxt / "001.sql").write_text("CREATE TABLE pedidos (cliente_id INT NOT NULL, total NUMERIC(12,0) NOT NULL);")
+    (nxt / "001.sql").write_text("CREATE TABLE pedidos (cliente_id INT NOT NULL, total NUMERIC(12,0) NOT NULL);", encoding="utf-8")
     assert run_cli(legacy, "db", "--target") == 1
-    fid = json.loads((legacy / ENCORE_DIR / "db-target.json").read_text())["findings"][0]["id"]
+    fid = json.loads((legacy / ENCORE_DIR / "db-target.json").read_text(encoding="utf-8"))["findings"][0]["id"]
     assert fid.startswith("D-no-pk") and db.gate_reasons(legacy, "build")
-    (nxt / "001.sql").write_text("CREATE TABLE pedidos (id BIGSERIAL PRIMARY KEY, total NUMERIC(12,0) NOT NULL, created_at TIMESTAMPTZ);")
+    (nxt / "001.sql").write_text("CREATE TABLE pedidos (id BIGSERIAL PRIMARY KEY, total NUMERIC(12,0) NOT NULL, created_at TIMESTAMPTZ);", encoding="utf-8")
     assert run_cli(legacy, "db", "--target") == 0 and db.gate_reasons(legacy, "build") == []
 
 
 def test_db_asks_for_schema_when_missing(tmp_path, capsys):
-    (tmp_path / "package.json").write_text('{"dependencies": {"mysql2": "^3"}}')
+    (tmp_path / "package.json").write_text('{"dependencies": {"mysql2": "^3"}}', encoding="utf-8")
     assert run_cli(tmp_path, "init", "--bare") == 0
     assert run_cli(tmp_path, "db") == 0
     out = capsys.readouterr().out
@@ -100,7 +100,7 @@ def test_db_asks_for_schema_when_missing(tmp_path, capsys):
 
 
 def test_resume_shows_progress_and_answers(legacy, capsys):
-    assert run_cli(legacy, "init", "--project", "shop") == 0
+    assert run_cli(legacy, "init", "--bare", "--project", "shop") == 0
     sm = StateMachine(legacy)
     sm.advance()
     _pass_preflight(legacy, sm, route="forge")
@@ -109,11 +109,11 @@ def test_resume_shows_progress_and_answers(legacy, capsys):
     for q in ("¿Quién aprueba pedidos grandes?", "¿El despacho paga IVA?"):
         assert run_cli(legacy, "claims", "add", "--agent", "encore-detective", "--unit", "orders", "--kind", "business_rule",
                        "--confidence", "cacho", "--statement", "Regla sin evidencia suficiente", "--question", q) == 0
-    first = json.loads((legacy / "_encore_sdd/claims/encore-detective.jsonl").read_text().splitlines()[0])["id"]
+    first = json.loads((legacy / "_encore_sdd/claims/encore-detective.jsonl").read_text(encoding="utf-8").splitlines()[0])["id"]
     assert run_cli(legacy, "claims", "answer", first, "--confidence", "firme", "--note", "Solo gerencia comercial") == 0
-    bit = (legacy / "_encore_sdd/memoria/bitacora.md").read_text()
+    bit = (legacy / "_encore_sdd/memoria/bitacora.md").read_text(encoding="utf-8")
     assert "avance en «reconocimiento» · encore-scout: progress=3/7" in bit and f"respuesta a {first}" in bit
-    assert "Solo gerencia comercial" in (legacy / "_encore_sdd/memoria/respuestas.md").read_text()
+    assert "Solo gerencia comercial" in (legacy / "_encore_sdd/memoria/respuestas.md").read_text(encoding="utf-8")
     capsys.readouterr()
     assert run_cli(legacy, "resume") == 0
     out = capsys.readouterr().out

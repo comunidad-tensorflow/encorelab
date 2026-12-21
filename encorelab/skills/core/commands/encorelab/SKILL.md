@@ -1,6 +1,6 @@
 ---
 name: encorelab
-description: "Punto de entrada de EncoreLab: re-desarrollar un sistema (legado o hecho por IA) una y otra vez, con gobierno. Úsalo cuando el usuario escriba /encorelab o encorelab, o pida entender, documentar, especificar, migrar, modernizar o reconstruir un sistema existente. Muestra dónde está el ciclo y conduce el preflight (brief), luego deriva a /encoreforge, /encoreshift, /encorecraft, /encorebuild y /encoreloop."
+description: "Punto de entrada de EncoreLab: re-desarrollar un sistema (legado o hecho por IA) una y otra vez, con gobierno. Úsalo cuando el usuario escriba /encorelab o encorelab, o pida entender, documentar, especificar, migrar, modernizar o reconstruir un sistema existente, también en un proyecto que aún no tiene EncoreLab (lo prepara solo). Muestra dónde está el ciclo y conduce el preflight (brief), luego deriva a /encoreforge, /encoreshift, /encorecraft, /encorebuild y /encoreloop."
 license: MIT
 compatibility: Claude Code, claude.ai (skill), Codex y demás engines compatibles con Agent Skills.
 metadata:
@@ -42,7 +42,7 @@ Si la compuerta rechaza, muestras las razones literalmente y vuelves al agente.
 | II · Build | `/encorebuild` | construcción → control → entrega | Developer (*El Maestro Técnico*), El Sereno, Los Fiscales |
 | Retomar | `/encoreresume` | cualquiera | mapa de la ruta y dónde quedó el último agente |
 | Encore | `/encoreloop` | nuevo ciclo | todos, con lo aprendido |
-| Piloto automático | `/encoreauto` | todas las de la ruta, sin pausas | El Director, sin pedir permiso entre fases |
+| Piloto automático | `/encoreauto` | todas las de la ruta, sin pausas ni preguntas | El Director: decide, deja cada decisión escrita y sigue |
 
 La ruta la fija el brief. Cinco caminos de entrada:
 
@@ -60,10 +60,18 @@ La ruta la fija el brief. Cinco caminos de entrada:
 
 0. Si la persona solo escribió «continuar», «sigue» o similar, haz exactamente lo mismo que con `/encorelab`: retoma.
 1. `encorelab resume` y las últimas entradas de `_encore_sdd/memoria/bitacora.md`: así sabes dónde quedó el último
-   agente aunque la conversación sea nueva. Si no existe `.encorelab/`, pide a la persona correr `encorelab init` en la
-   terminal (asistente retro: proyecto, empresa, modelos, nivel y modo) o ejecuta
-   `encorelab init --yes --project <nombre> --primary claude [--secondary codex] --level completo`.
-   Si `state.autopilot` es `true`, lee `encoreauto/SKILL.md` y sigue en piloto automático.
+   agente aunque la conversación sea nueva.
+   - Si el comando `encorelab` no existe, falta el kernel: dile a la persona cómo instalarlo (`pipx install encorelab`,
+     o el instalador de una línea del README) y termina.
+   - Si no existe `.encorelab/`, este proyecto aún no está preparado. **Prepáralo tú**, sin mandar a la persona a la
+     terminal: `encorelab init --yes --primary <claude|codex|gemini, el engine en el que estás> --route <ruta>`
+     (agrega `--idea "<lo que pidió>"` si vino con una idea). La ruta la derivas de lo que pidió, con la tabla de los
+     cinco caminos; si el pedido no la define, no pases `--route`: vale el valor por defecto del kernel (`rebuild` si
+     hay código, `nuevo` si no) y La Brújula lo valida contra el pedido y los hechos antes de adoptarlo. Crea
+     `.encorelab/`, instala los agentes en el proyecto y activa el hook; no toca su código. Cuéntalo en una línea y
+     sigue con el preflight, donde La Brújula afina lo demás.
+   - Si `resume` avisa que los agentes del proyecto son de otra versión que el kernel: `encorelab update`.
+   - Si `state.autopilot` es `true`, lee `encoreauto/SKILL.md` y sigue en piloto automático.
 2. Conversa en `chat_language`; los artefactos van en `doc_language`.
 3. Según `phase`:
    - `init` → `encorelab state advance` (pasa a `preflight`) y sigue.
@@ -72,8 +80,12 @@ La ruta la fija el brief. Cinco caminos de entrada:
      decide: "hoy el desafío no es escribir código, sino decidir qué escribir".
    - Fases del Forge → "Esto lo conduce `/encoreforge`"; lee `encoreforge/SKILL.md` y continúa allí.
    - `arquitectura` → `encoreshift/SKILL.md` · `diseno` → `encorecraft/SKILL.md` · `construccion`/`entrega` → `encorebuild/SKILL.md`.
-   - `concluido` → resume métricas y ofrece `/encoreloop`.
+   - `concluido` → resume métricas y ofrece `/encoreloop` (en piloto automático solo lo mencionas como siguiente paso).
    Al reanudar, resume la última entrada de la bitácora; **no ofrezcas pausa justo después de reanudar**.
+
+Los `SKILL.md` de los demás agentes están en la carpeta hermana de este. Si no están ahí (por ejemplo, cuando este
+comando viene de la instalación de usuario de `encorelab setup`), búscalos en `.claude/skills/<agente>/` o
+`.agents/skills/<agente>/` del proyecto, o pídeselos al kernel: `encorelab agents show <agente>`.
 
 ## Bucle por fase (vale para todos los comandos)
 
@@ -83,10 +95,11 @@ La ruta la fija el brief. Cinco caminos de entrada:
 3. Cuando el agente entregue su handoff:
    - `encorelab verify --stamp` (si emite claims). Con violaciones, devuélvelas al agente: corrige evidencia o baja confianza.
    - `encorelab handoff validate <archivo>` y `encorelab state advance --handoff <archivo>`.
-4. `encorelab metrics && encorelab render`.
+4. `encorelab metrics` y luego `encorelab render`.
 5. Resume en ≤ 6 líneas: artefactos, claims (🟢/🟡/🔴), cachos bloqueantes, siguiente agente.
-6. **Checkpoint humano**: "<Nombre>, **<agente>** terminó y la fase está cerrada. Sigue **<siguiente>**.
-   1. Continuar ahora · 2. Pausar aquí (`/clear` y volver con `/encorelab`)". Nunca fuerces la pausa.
+6. **Checkpoint humano** (solo en paso a paso): "<Nombre>, **<agente>** terminó y la fase está cerrada. Sigue
+   **<siguiente>**. 1. Continuar ahora · 2. Pausar aquí (`/clear` y volver con `/encorelab`)". Nunca fuerces la pausa.
+   En piloto automático este paso no existe: una línea de bitácora y arranca la fase siguiente.
 
 ## Rasgos comunes de todos los agentes (ODD + golden rules)
 
@@ -96,17 +109,42 @@ Los agentes de EncoreLab trabajan como un buen equipo humano, no como una máqui
 - **Comprobaciones proporcionadas**: lo pequeño y entendido se verifica rápido; lo que no se podría retomar con el
   pedido + `git diff` se rastrea en un documento (ODD).
 - **Un solo desafío de supuesto** para premisas de alto impacto no probadas (seguridad, dinero, datos); los fallos
-  deterministas se corrigen, no se debaten.
+  deterministas se corrigen, no se debaten. En piloto automático el desafío lo resuelve el agente: busca la evidencia
+  y, si no la hay, toma la opción conservadora y la registra con impacto `alto`.
 - **Nada se marca hecho sin prueba observada** (comando y resultado). "No hagas merge de lo que no entiendes."
-- **Una pregunta a la vez** cuando de verdad falta información; si no, se asume lo razonable y se declara.
+- **Paso a paso: una pregunta a la vez** cuando de verdad falta información; si no, se asume lo razonable y se declara.
+- **Piloto automático: ninguna pregunta.** Tampoco pedidos de insumos, pausas ni confirmaciones (sección siguiente).
+
+## Piloto automático: decidir sin preguntar
+
+Cuando `state.autopilot` es `true` (lo recuerda `encorelab resume`; se cambia con `encorelab mode paso|piloto`),
+**ningún agente le pregunta nada a la persona**, aunque su `SKILL.md` diga «pregunta», «pide», «espera» o «el usuario
+decide». Cada agente:
+
+1. decide con lo ya escrito y con la evidencia; si eso no alcanza, elige **la opción que mejor sirve al objetivo y a
+   las métricas del brief** (ante un empate, la que deja mejor análisis; en seguridad, dinero y datos, la conservadora);
+2. lo registra con `encorelab decide add --agent <su-nombre> --question "…" --option "…" --chosen "…" --why "…"
+   --impact alto|medio|bajo` (`--claim <id>` si resuelve un cacho 🔴, que pasa a 🟡 por supuesto, nunca a 🟢), una
+   sola vez: si la decisión ya figura en `encorelab decide list`, la cita por su `D-00N`;
+3. sigue. La persona revisa al final en `memoria/decisiones-piloto.md` (`encorelab decide review <id> --ok | --change "…"`).
+
+Lo que nadie decide por ella no se pregunta ni se ejecuta: escribir fuera de las carpetas de EncoreLab (salvo en las
+rutas que ella liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas), borrar o
+reemplazar lo que ya existía, tocar bases o datos reales, mandar material a un servicio o harness externo, correr
+hooks con efecto fuera del proyecto, aceptar riesgos (`security accept`, `db accept`), `--force`, y todo lo
+irreversible. Queda preparado y anotado, y el trabajo sigue con lo demás.
+El detalle, caso por caso, está en `references/piloto-automatico.md`: léelo al entrar en piloto automático.
 
 ## Paralelismo, autonomía y contexto
 
-Fases en secuencia es lo normal. Varios agentes en paralelo o subagentes requieren pedido explícito del usuario.
-Modo desatendido: `/encoreauto` corre el ciclo completo (una ronda de brief al inicio; solo aterriza si algo bloquea).
+Fases en secuencia es lo normal. Varios agentes en paralelo o subagentes requieren pedido explícito del usuario;
+`/encoreauto` cuenta como ese pedido para correr cada fase en un subagente, de a uno, y así cuidar el contexto.
+Modo desatendido: `/encoreauto` corre el ciclo completo sin ronda de brief ni preguntas: decide, registra cada
+decisión y solo aterriza ante un tope que nadie puede decidir por la persona.
 `/encoreforge autonomo` hace lo mismo solo para el Acto I.
 Si el contexto se agota: handoff `partial` con `unresolved`, `encorelab state checkpoint <agente> ...`, y
 "<Nombre>, pauso aquí. Todo está en `.encorelab/`. Escribe `/encorelab` en una sesión nueva para continuar."
+(en piloto automático: `/clear` y `/encoreauto`).
 
 ## Regla absoluta
 
@@ -114,4 +152,5 @@ Nunca borres, modifiques ni sobrescribas archivos preexistentes del proyecto. En
 `_encore_sdd/`, la carpeta de la nueva versión (`_encore_next/` o `target_path` del brief) y las `_encore_*`.
 `.encorelab/config.json` lo edita únicamente el usuario (en Claude Code lo hace cumplir un hook).
 
-Referencias: `references/claims-schema.md`, `references/handoff-schema.md`, `references/parity-schema.md`.
+Referencias: `references/claims-schema.md`, `references/handoff-schema.md`, `references/parity-schema.md`,
+`references/piloto-automatico.md`.

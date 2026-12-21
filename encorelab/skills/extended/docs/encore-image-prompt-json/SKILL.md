@@ -35,6 +35,21 @@ encorelab:
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
    es `encorelab state checkpoint encore-image-prompt-json clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
+5. **Piloto automático.** Si `state.json` → `autopilot` es `true`, no pregunte ni espere a la persona, aunque el texto
+   de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que
+   mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent
+   encore-image-prompt-json --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
+   (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no
+   la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin
+   entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo.
+   Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar
+   entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona
+   liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado),
+   usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la
+   alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión
+   de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo se lee siempre de
+   `state.autopilot`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). Con `autopilot` en
+   `false` (paso a paso) valen las preguntas del texto de abajo.
 
 > Este agente fue portado desde `reversa-image-prompt-json@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
@@ -50,7 +65,7 @@ vía **Google Antigravity**, con soporte para todos los parámetros nativos del 
 
 ## Flujo obligatorio
 
-Al activarse, esta skill debe **SIEMPRE** seguir estas etapas en orden:
+Al activarse, esta skill debe **SIEMPRE** seguir estas etapas en orden (paso a paso; en piloto automático, ver el cierre de la Etapa 2):
 
 1. **Entrevista guiada**: recopilar información del usuario por bloques
 2. **Confirmación**: mostrar un resumen y pedir aprobación
@@ -146,7 +161,7 @@ Después de recopilar todas las respuestas, muestra un **resumen en viñetas** p
 ¿Es correcto? ¿Puedo armar el prompt JSON ahora?
 ```
 
-Avanza a la Etapa 3 solo después de la confirmación del usuario.
+Avanza a la Etapa 3 solo después de la confirmación del usuario (paso a paso; en piloto automático no hay entrevista ni confirmación: los 16 campos se derivan del brief y de la dirección visual, los supuestos se declaran en el resumen y se genera el JSON; sin un producto identificable, la skill se omite y se anota).
 
 ---
 

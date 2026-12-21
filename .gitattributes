@@ -2,3 +2,10 @@
 examples/** linguist-documentation
 encorelab/skills/vendored/** linguist-vendored
 docs/** linguist-documentation
+
+# Mismos bytes en Windows, macOS y Linux: las huellas del instalador y los scripts de shell dependen de ello.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.png binary
+*.pdf binary

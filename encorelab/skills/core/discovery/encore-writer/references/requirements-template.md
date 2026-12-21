@@ -30,7 +30,7 @@
 | Escalabilidad | [ej.: uso de caché Redis] | `ruta/archivo.ext:línea` | 🟢 |
 | Disponibilidad | [ej.: reintento automático ante fallas] | `ruta/archivo.ext:línea` | 🟡 |
 
-> Inferido a partir del código. Validar con el equipo de operaciones.
+> Inferido a partir del código. Validar con el equipo de operaciones (revisión posterior: en piloto automático nada espera esa validación y cada requisito queda 🟡 con su evidencia).
 
 ## Criterios de aceptación
 

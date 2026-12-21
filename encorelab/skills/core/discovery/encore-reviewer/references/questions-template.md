@@ -1,6 +1,8 @@
 # Plantilla — _encore_sdd/questions.md
 
 Este archivo lo genera el Revisor y lo completa el usuario.
+En piloto automático nadie espera a que se complete: cada pregunta se resuelve por supuesto con
+`encorelab decide add --claim <id>` y la respuesta del usuario es opcional y posterior.
 
 ---
 
@@ -19,6 +21,12 @@ Para cada laguna 🔴 que solo el usuario puede resolver, crea una entrada:
 **Respuesta:** <!-- completa aquí -->
 ```
 
+En piloto automático la entrada no bloquea el ciclo: el cacho se resuelve por supuesto y `questions.md` queda como
+lo genera `encorelab render`, que lo reescribe entero y solo con las 🔴 que siguen abiertas: no le agregues campos ni
+le cambies el encabezado. Los cachos ya resueltos se leen, con su supuesto y su decisión `D-00N`, en
+`memoria/decisiones-piloto.md`, que el kernel genera siempre, y además en `gaps.md` cuando `doc_level` es `completo`
+o `detallado`.
+
 ---
 
 ## Cómo responde el usuario
@@ -27,11 +35,14 @@ El usuario debe:
 1. Completar el campo `**Respuesta:**` de cada pregunta
 2. Avisar al Revisor cuando termine (escribir `encorelab` o "respondí las preguntas")
 
+En piloto automático no hay aviso ni espera: el usuario revisa cada supuesto cuando quiera, con
+`encorelab decide review <id> --ok` o `--change "…"`.
+
 ---
 
 ## Cómo procesa el Revisor las respuestas
 
-Después de recibir el aviso del usuario:
+Después de recibir el aviso del usuario (paso a paso):
 1. Lee el archivo completo
 2. Para cada pregunta con respuesta completada:
    - Actualiza la spec correspondiente
@@ -39,6 +50,9 @@ Después de recibir el aviso del usuario:
    - Marca la pregunta como `✅ Respondida` encima del campo Respuesta
 3. Para las preguntas sin respuesta: mantenlas como 🔴 en el informe final
 4. Actualiza `confidence-report.md` con los nuevos porcentajes
+
+En piloto automático este proceso nunca es un estado de espera: el ciclo sigue con los supuestos, y lo que el
+usuario corrija con `encorelab decide review` se aplica en el siguiente encore (`/encoreloop`).
 
 ---
 

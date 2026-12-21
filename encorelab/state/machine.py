@@ -116,9 +116,19 @@ def _now():
 
 def _read_json(p: Path) -> dict | None:
     try:
-        return json.loads(p.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        return json.loads(p.read_bytes())      # desde bytes: vale con BOM y en UTF-16 (lo que guarda PowerShell 5.1)
+    except (OSError, UnicodeDecodeError, ValueError):
         return None
+
+
+def _portable_folder(value, fallback):
+    """La carpeta de la nueva versión, siempre relativa y con ``/`` (un ``apps\\nueva`` escrito en Windows vale igual).
+
+    Si el valor no sirve (absoluto, con ``..``, nombre que Windows no puede crear) se conserva ``fallback``.
+    """
+    from ..brief import normalize_target_path
+    norm, err = normalize_target_path(value)
+    return fallback if err else norm
 
 
 class StateMachine:
@@ -130,11 +140,13 @@ class StateMachine:
     # ------------------------------------------------------------------ io
     def _load(self) -> dict:
         if self.path.exists():
-            st = json.loads(self.path.read_text(encoding="utf-8"))
+            st = json.loads(self.path.read_bytes())
             st.setdefault("route", None)
             st.setdefault("ui", None)
             st.setdefault("cycle", 1)
             st.setdefault("next_folder", DEFAULT_NEXT)
+            # un estado escrito por 1.4 en Windows puede traer «apps\nueva»: el hook y los alcances comparan con «/»
+            st["next_folder"] = _portable_folder(st["next_folder"], st["next_folder"])
             return st
         return self.fresh()
 
@@ -275,7 +287,12 @@ class StateMachine:
             if rep is None:
                 reasons.append(f"ruta {route}: falta `encorelab parity` (paridad legado ↔ nueva versión)")
             elif not rep.get("ok"):
-                reasons.append(f"ruta {route}: paridad en rojo ({rep.get('passed')}/{rep.get('scenarios')})")
+                why = "; ".join(rep.get("reasons") or [])      # un informe de la 1.4 no trae `reasons`
+                reasons.append(f"ruta {route}: paridad en rojo ({rep.get('passed')}/{rep.get('scenarios')})"
+                               + (f": {why}" if why else ""))
+            elif rep.get("partial"):
+                reasons.append(f"ruta {route}: la última paridad corrió solo en {', '.join(rep.get('sides_run') or [])}; "
+                               "corre `encorelab parity` sin --side, con los dos lados")
         if spec.get("security"):
             from ..security import gate_reasons
             reasons += gate_reasons(self.root, spec["security"])
@@ -284,7 +301,7 @@ class StateMachine:
             reasons += db_gate(self.root, spec["db"])
         if self.phase in ("arquitectura", "entrega"):
             from ..hypothesis import gate_reasons as hyp_gate
-            reasons += hyp_gate(self.root, self.phase, route)
+            reasons += hyp_gate(self.root, self.phase, route, autopilot=bool(self.state.get("autopilot")))
         return reasons
 
     def gate_report(self, handoff: dict | None, verification: dict | None) -> list[str]:
@@ -348,13 +365,14 @@ class StateMachine:
         if isinstance(brief.get("database"), bool):
             self.state["database"] = brief["database"]
         if brief.get("target_path"):
-            self.state["next_folder"] = brief["target_path"]
+            self.state["next_folder"] = _portable_folder(brief["target_path"], self.state.get("next_folder") or DEFAULT_NEXT)
 
     def new_cycle(self, reason: str = "") -> int:
         """Encore: archiva el ciclo concluido y reabre en preflight conservando claims y brief.
 
         Las hipótesis del ciclo quedan archivadas y resumidas en ``memoria/aprendizajes.md``; el nuevo ciclo
-        parte sin hipótesis y debe declarar las suyas antes de cerrar la arquitectura."""
+        parte sin hipótesis y debe declarar las suyas antes de cerrar la arquitectura. Las decisiones del piloto
+        que la persona cambió también quedan en ``aprendizajes.md``, para aplicarlas en el ciclo que se abre."""
         if self.phase != "concluido":
             raise GateError([f"el ciclo actual está en '{self.phase}'; un encore parte desde 'concluido'"])
         cyc = int(self.state.get("cycle", 1))
@@ -367,6 +385,8 @@ class StateMachine:
                 (arch / name).write_bytes(src.read_bytes())
         from ..hypothesis import carry_over
         carry_over(self.root, cyc)
+        from ..decisions import carry_over as carry_decisions
+        carry_decisions(self.root, cyc)
         self.state["cycle"] = cyc + 1
         self.state["completed"] = []
         self.state["phase"] = "preflight"
@@ -387,6 +407,7 @@ class StateMachine:
             "route": self.state.get("route"),
             "ui": self.state.get("ui"),
             "cycle": self.state.get("cycle", 1),
+            "autopilot": bool(self.state.get("autopilot")),
             "completed": self.state.get("completed", []),
             "next_phase": self.next_phase(),
             "plan": self.plan(),

@@ -53,8 +53,28 @@ Opcional: `impeccable` (vendorizado) para `critique`, `audit` o `polish`.
 
 ## Revisión humana
 
-Presenta 1 dirección (o 2 si el branding es `new`) con capturas. El usuario elige o ajusta; no avances sin esa
-decisión. Registra la elección al inicio de `design-plan.md`.
+En paso a paso: presenta 1 dirección (o 2 si el branding es `new`) con capturas. El usuario elige o ajusta; no avances
+sin esa decisión. Registra la elección al inicio de `design-plan.md`. En piloto automático no hay revisión que
+esperar: ver *En piloto automático*.
+
+## En piloto automático
+
+Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
+confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
+`encorelab decide add --agent encore-ui-designer` y sigues.
+
+- **Dirección visual**: la eliges tú. Con branding `new` esbozas 2 direcciones en el plan y las puntúas contra las
+  tareas del ux-brief, el objetivo y el público del brief, el piso de calidad y la revisión de elecciones genéricas
+  (paso 2); construyes la que gana y la otra va en `--option`. Con `keep` o `evolve` vale la única dirección.
+  Impacto `alto` con `new`, `medio` con `keep` o `evolve`.
+- **Registro**: al inicio de `design-plan.md` escribes «Dirección elegida en piloto automático», la alternativa
+  descartada y el motivo, con el `D-…` de la decisión; la resumes en `decisions` del handoff y avanzas sin esperar.
+- **Insumos que faltan** (capturas en `inputs/screens/`, sistema de diseño del legado): no los pides. Trabajas con el
+  ux-brief y con el CSS y las plantillas del legado; con `keep` o `evolve` los tokens salen del CSS actual. Decisión de
+  impacto `bajo` con lo que faltó y dónde dejarlo después (`<output_folder>/inputs/screens/`).
+- **Sin navegador** para la autocrítica: revisas el HTML y lo anotas en `risks` del handoff. No pides capturas.
+- **No cambia**: el piso de calidad no se negocia en ningún modo, `tokens.json` sigue siendo la fuente única y
+  escribes solo en `_encore_sdd/target/design/` y tu handoff: el front del legado no se toca.
 
 ## Handoff
 

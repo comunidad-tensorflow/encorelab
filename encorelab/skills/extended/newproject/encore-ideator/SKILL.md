@@ -35,6 +35,21 @@ encorelab:
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
    es `encorelab state checkpoint encore-ideator clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
+5. **Piloto automático.** Si `state.json` → `autopilot` es `true`, no pregunte ni espere a la persona, aunque el texto
+   de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que
+   mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent
+   encore-ideator --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
+   (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no
+   la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin
+   entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo.
+   Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar
+   entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona
+   liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado),
+   usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la
+   alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión
+   de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo se lee siempre de
+   `state.autopilot`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). Con `autopilot` en
+   `false` (paso a paso) valen las preguntas del texto de abajo.
 
 > Este agente fue portado desde `reversa-ideator@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
@@ -61,7 +76,7 @@ Cuando haya una sesión de ideación concluida, el Ideation Team ya divergió y 
    1.3. Alternativas existentes: las opciones no elegidas en `decision.md`, con el motivo por el que perdieron en el marcador
    1.4. Público objetivo en bruto: `## Quién lo siente` de `framing.md`
    1.5. Supuestos peligrosos: `## Por validar antes de comprometerse` y `## Riesgos aceptados conscientemente` de `decision.md`
-2. Muestra al usuario lo que se prellenó, ítem por ítem, y pregunta de una sola vez: "¿Confirmas todo esto, o quieres corregir algún punto?"
+2. Muestra al usuario lo que se prellenó, ítem por ítem, y pregunta de una sola vez: "¿Confirmas todo esto, o quieres corregir algún punto?" (paso a paso; en piloto automático el prellenado se usa sin confirmar)
 3. Haz las preguntas de la siguiente sección **solo** para lo que no quedó cubierto. En la práctica, casi siempre solo queda la métrica de éxito, que la ideación no produce.
 4. En `ideation.md`, cita la sesión de origen en el pie y mantén el sello 🟡 normalmente. Nada de lo que vino de la ideación sube de confianza por haber sido reaprovechado.
 
@@ -69,7 +84,7 @@ Sin una sesión de ideación concluida, sigue el flujo completo de abajo.
 
 ## Preguntas de divergencia
 
-Haz **una pregunta por vez** (agrupa solo si el engine soporta bien múltiples preguntas en el mismo turno). Espera la respuesta antes de pasar a la siguiente. Cubre las 6 preguntas:
+Haz **una pregunta por vez** (agrupa solo si el engine soporta bien múltiples preguntas en el mismo turno). Espera la respuesta antes de pasar a la siguiente. Cubre las 6 preguntas (paso a paso; en piloto automático no se preguntan: `ideation.md` se sintetiza del brief y del contexto, la métrica de éxito es la del brief y lo no cubierto va como `[INDEFINIDO]`):
 
 ### 1. Problema raíz
 > "¿Qué problema resuelve esto? ¿Quién siente hoy este problema, y en qué momento?"
@@ -145,7 +160,7 @@ Si el archivo ya existe, pregunta al usuario:
 
 > "`ideation.md` ya existe. ¿Sobrescribir? (sí/no)"
 
-Sin un `sí` explícito, termina informando que el pipeline no puede continuar sin regenerar o continuar desde el existente.
+Sin un `sí` explícito, termina informando que el pipeline no puede continuar sin regenerar o continuar desde el existente (paso a paso; en piloto automático no se sobrescribe: el existente se conserva y se sigue con él; si los insumos cambiaron desde que se escribió, se anota en `risks` del handoff).
 
 ## Informe final
 
@@ -160,7 +175,7 @@ Termina siempre con:
 
 > Escribe **CONTINUAR** para proseguir con `/encore-researcher`, que profundizará el público objetivo en personas y journeys.
 
-Nunca continúes automáticamente. El usuario decide.
+Nunca continúes automáticamente. El usuario decide (paso a paso; en piloto automático no se espera el CONTINUAR: línea de bitácora y handoff).
 
 ## Regla absoluta
 

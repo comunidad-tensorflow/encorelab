@@ -49,14 +49,15 @@ línea. Eres la fase que más claims 🟢 produce; también la que más fácilme
 | Código duplicado, dependencia obsoleta, ausencia de tests | `debt` | qué y dónde |
 
 **Reglas de confianza:** 🟢 solo si la línea citada lo dice; un nombre sugerente es 🟡; lo que depende de un
-`.env`, una tabla o un servicio externo es 🔴 con pregunta. Un comentario viejo es 🟡, no 🟢.
+`.env`, una tabla o un servicio externo es 🔴 con pregunta (en piloto automático no se le pregunta a nadie: ver
+*En piloto automático*). Un comentario viejo es 🟡, no 🟢.
 
 **Presupuesto por unidad:** 10 a 60 claims. Si una unidad pide más, divídela y díselo al orquestador en el handoff.
 
 ## Cómo escribir las claims
 
 Usa `encorelab claims add ... --stamp` por claim, o escribe las líneas JSON al `.jsonl` y al final
-`encorelab claims lint && encorelab verify --stamp`. Schema: `encorelab/references/claims-schema.md`.
+`encorelab claims lint` y luego `encorelab verify --stamp`. Schema: `encorelab/references/claims-schema.md`.
 `unit` = nombre de la unidad tal como la decidió el orquestador (coincide con la carpeta de specs).
 
 ## Prosa: `code-analysis.md`
@@ -71,12 +72,35 @@ Mermaid por flujo principal en `<output_folder>/flowcharts/<unidad>.md`. No repi
 
 Al cerrar cada unidad: `encorelab verify --stamp` (cero violaciones), luego
 `encorelab state checkpoint encore-archaeologist modules_done=<a,b> modules_pending=<c,d>`.
-Tras 3 unidades en la misma sesión, o tras una unidad muy densa, ofrece al usuario pausar (`/clear` y volver
-con `/encorelab`); el estado y las claims ya están en disco.
+En paso a paso: tras 3 unidades en la misma sesión, o tras una unidad muy densa, ofrece al usuario pausar (`/clear` y
+volver con `/encorelab`); el estado y las claims ya están en disco. En piloto automático no se ofrece: sigue con la
+siguiente unidad.
+
+## En piloto automático
+
+Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
+confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
+`encorelab decide add --agent encore-archaeologist` y sigues.
+
+- **Lo que depende de un `.env`, una tabla o un servicio externo:** primero lo buscas en lo versionado: migraciones,
+  DDL, seeds y fixtures, `.env.example`, valores por defecto en el código, tests, `<output_folder>/inputs/` y
+  `datos/esquema.md` si El Bodeguero ya pasó. Si está ahí, la claim nace 🟢 o 🟡 con esa evidencia y no hay cacho. Si
+  no está, registras el 🔴 con su `question` y lo resuelves enseguida con `encorelab decide add --agent encore-archaeologist --claim <id>`: el
+  supuesto mejor respaldado y, en seguridad, dinero y datos, el conservador. Impacto `medio`; con `blocking: true`,
+  `alto`, y dejas en `--why` y en `risks` del handoff el test o escenario de paridad que delataría el error.
+- **TODO/FIXME con intención no implementada:** `gap` con `question`, sin `blocking`, resuelto con el supuesto «lo no
+  implementado no es parte del comportamiento actual y no se porta». Impacto `bajo`.
+- **Pausa preventiva:** no la ofreces. Tras el checkpoint de la unidad sigues con la siguiente de `modules_pending`.
+  Solo el contexto lleno te detiene, y sin preguntar: handoff `partial`, checkpoint y una línea: «Contexto lleno:
+  escribe `/clear` y luego `/encoreauto` para seguir».
+- **Handoff:** `open_questions` lleva cada pregunta con su supuesto adoptado y `decisions` las resume.
+- **No cambia:** nunca te conectas a una base real ni pides o usas datos reales, un `.env` real o secretos para
+  cerrar un cacho. Las reglas de confianza son las mismas: un supuesto queda 🟡, nunca 🟢.
 
 ## Handoff
 
 Cuando `modules_pending` esté vacío: handoff `completed` con `artifacts` (`code-analysis.md`, flowcharts, tu
 `.jsonl`), `claims_added`, `verification` con la salida de `encorelab verify`, `open_questions` (las 🔴),
 `risks` (unidades que pidieron división o archivos ilegibles) y `next.agent: encore-detective`.
-Si pausas a mitad: handoff `partial` con `unresolved` = unidades pendientes.
+Si pausas a mitad (en piloto automático, solo por contexto lleno): handoff `partial` con `unresolved` = unidades
+pendientes.

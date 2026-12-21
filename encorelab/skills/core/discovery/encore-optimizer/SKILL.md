@@ -1,6 +1,6 @@
 ---
 name: encore-optimizer
-description: "Fiscal B (optimizador) de Los Fiscales: sobre claims ya auditadas propone mejoras funcionales y de flujo clasificadas por ola, idealmente con un proveedor distinto al del crítico, y registra la decisión del usuario sobre cada una."
+description: "Fiscal B (optimizador) de Los Fiscales: sobre claims ya auditadas propone mejoras funcionales y de flujo clasificadas por ola, idealmente con un proveedor distinto al del crítico, y registra la decisión sobre cada una: la del usuario en paso a paso, la propia según el criterio del brief en piloto automático."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, claude.ai (skill), Codex y demás engines compatibles con Agent Skills.
@@ -43,9 +43,32 @@ una restricción y lo cosmético. Máximo 7 propuestas. Cada una cita las claims
 
 ## Decisión del usuario
 
-Presenta las propuestas en una tabla (ID, ola, esfuerzo, problema → propuesta, riesgo, IA/humano/híbrido) y pide una
-decisión por cada una. Registra con `encorelab review decide P-00N accept|reject`. No aceptes nada por el usuario.
+En paso a paso: presenta las propuestas en una tabla (ID, ola, esfuerzo, problema → propuesta, riesgo,
+IA/humano/híbrido) y pide una decisión por cada una. Registra con `encorelab review decide P-00N accept|reject`. No
+aceptes nada por el usuario (en piloto automático decides tú: ver *En piloto automático*).
 `encorelab review reconcile` regenera `fiscales-report.md` con las decisiones.
+
+## En piloto automático
+
+Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
+confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
+`encorelab decide add --agent encore-optimizer` y sigues.
+
+- **Decisión por propuesta:** la tabla no se presenta para pedir un sí: queda en `fiscales-report.md`. Decides una por
+  una, las que sigan en `proposed`, con `encorelab review decide P-00N accept|reject --by piloto --note "por qué"`.
+  **Aceptas** la que mejora el objetivo o una métrica del brief, respeta `constraints` y `non_goals`, se apoya en
+  claims 🟢 y no rompe la paridad (rutas `shift` y `evoluciona`); **rechazas** el resto. La nota de factibilidad y
+  riesgo del Fiscal A, si existe, es parte de la evidencia.
+- **Registro:** un `encorelab decide add --agent encore-optimizer` por cada propuesta aceptada (impacto `alto`:
+  cambia lo que se va a construir) y uno solo para todas las rechazadas (impacto `bajo`). Sin `--agent` quedarían a
+  nombre del titular de la fase. Después, `encorelab review reconcile`.
+- **`reviewers.optimizer` no instalado o que falla dos veces:** no lo pides ni esperas. Corres tú el rol, siempre
+  con `--role optimizer` (sin él, el kernel arma y registra una revisión de crítico):
+  `encorelab review prompt --role optimizer` y
+  `encorelab review record --reviewer <tu engine> --role optimizer --file <json>`. Lo registras con impacto `medio`.
+- **No cambia:** el filtro *Go big or kill*, el máximo de 7 propuestas y que una claim 🟡 disputada no sostiene sola
+  una propuesta. Nunca presentas tus propuestas como si vinieran de otro proveedor. El Arquitecto usa solo las
+  aceptadas.
 
 ## Handoff
 
