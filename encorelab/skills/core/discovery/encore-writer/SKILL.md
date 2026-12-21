@@ -28,7 +28,8 @@ la unidad con fidelidad a partir de ella.
 ## Entrada
 
 1. `.encorelab/state.json` → `output_folder`, `doc_level`, `doc_language`, `specs.granularity`, `specs.custom_folders`.
-   Si `granularity` es `null`, detente y pide al orquestador la decisión de organización.
+   Si `granularity` es `null`, detente y pide al orquestador la decisión de organización (paso a paso; en piloto
+   automático no te detienes: ver *En piloto automático*).
 2. `encorelab render` una vez al empezar: crea `units/<unidad>/requirements.md` y `design.md` con el bloque
    generado de claims para cada unidad que tenga claims. **Tu prosa va fuera de los marcadores**
    `<!-- encorelab:claims:begin/end -->`; el kernel regenera lo de adentro y conserva lo de afuera.
@@ -82,7 +83,31 @@ de otros agentes: eso es del Reviewer.
 **Nunca generes todo de una vez.** Presenta el plan (unidades × archivos), espera CONTINUAR, y genera un archivo
 por vez: "Generando [n/total]: ruta…", escribe, `encorelab state checkpoint encore-writer progress=<n>/<total>`,
 "✅ listo. Siguiente: … CONTINUAR". Tras 3 unidades completas en la sesión ofrece pausa preventiva.
+El plan presentado, la espera de CONTINUAR y la pausa preventiva son de paso a paso. En piloto automático sigues con
+un archivo por vez y su checkpoint, pero sin esperar ni ofrecer pausa (ver *En piloto automático*).
 Si una carpeta de unidad ya existe, añade solo lo que falta; nunca sobrescribas prosa existente.
+
+## En piloto automático
+
+Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
+confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
+`encorelab decide add --agent encore-writer` y sigues.
+
+- **`granularity` en `null`:** no te detienes. Usas la que decidió el Scout (`facts.json → organization_suggestion`;
+  si falta, `module`) y la persistes con `encorelab state specs --granularity <valor>`; `state.json` no se edita a
+  mano. Si ya figura en `encorelab decide list`, la citas por su `D-00N`; si no, la registras con impacto `medio`.
+- **Plan, CONTINUAR y pausas:** el plan (unidades × archivos) va a la bitácora con
+  `encorelab state checkpoint encore-writer progress=0/<total>` y empiezas; tras cada archivo, su checkpoint y el
+  siguiente. Solo el contexto lleno te detiene, y sin preguntar: handoff `partial`, checkpoint y una línea: «Contexto
+  lleno: escribe `/clear` y luego `/encoreauto` para seguir».
+- **Comportamiento no cubierto al escribir Gherkin:** si el código lo muestra, escribes el escenario con lo que hace
+  y lo registras `requirement` 🟡. Solo si nada es observable va `gap` 🔴 con `question`, resuelto enseguida con
+  `encorelab decide add --agent encore-writer --claim <id>`. Impacto `medio`; con `blocking: true`, `alto`, más el escenario Gherkin o la
+  tarea de prueba `TT-NN` que delataría el error.
+- **Lagunas en `design.md` y `tasks.md`:** cada una va con su supuesto adoptado, su decisión (`D-00N`) y la prueba
+  que lo delataría. Las notas «validar con…» son revisión posterior: la reimplementación no espera a nadie.
+- **No cambia:** nunca sobrescribes prosa existente ni escribes dentro de los marcadores del kernel; no reclasificas
+  claims ajenas; lo que no tiene claim no entra en `tasks.md` ni en `esencia.md`. Un supuesto queda 🟡, nunca 🟢.
 
 ## Cierre
 

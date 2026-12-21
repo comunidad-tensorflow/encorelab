@@ -71,8 +71,26 @@ claim con evidencia `ruta:línea` que `encorelab verify` puede comprobar.
 5. Escribe `_encore_sdd/seguridad/entrega.md`: antes y después (legado vs nuevo), riesgos aceptados con su motivo, y
    recomendaciones para producción (rotación de secretos, monitoreo, escaneo de dependencias en CI).
 
+## En piloto automático
+
+Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
+confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
+`encorelab decide add --agent encore-sereno` y sigues.
+
+- **Cachos de seguridad** (🔴, lo que solo sabe una persona: «¿esta base guarda RUT?»): los registras con su
+  `question` y los resuelves enseguida con el peor caso (sí guarda datos personales, sí está expuesto), con
+  `encorelab decide add --agent encore-sereno --claim <id> --impact alto`. El supuesto se vuelve requisito de protección de la versión
+  nueva en `seguridad/legado.md`. Siguen en `open_questions`, ya resueltos por supuesto, y no detienen la fase.
+- **Secreto real en el legado**: es una alerta, no una espera. Va en la primera línea del resumen de
+  `seguridad/legado.md` y en `risks` del handoff, para que abra el resumen final: `ruta:línea` y tipo de secreto,
+  **nunca su valor**. Rotarlo es de la persona; tú sigues con la ronda.
+- No cambia: el legado no se modifica. Aceptar un riesgo es solo de la persona: nunca corres
+  `encorelab security accept`. Un crítico o alto se corrige con El Maestro Técnico; si no se pudo corregir, no
+  preguntas: el handoff sale `blocked` con lo que frenó, lo que se intentó y lo que tiene que hacer la persona.
+
 ## Cierre
 
 Handoff en `_encore_sdd/handoffs/` con `artifacts` (el informe y el escaneo), `claims_added`, `verification`
 (`encorelab security` o `--target`, resultado) y, en `decisions`, los falsos positivos que descartaste y por qué.
-En `open_questions`, los cachos de seguridad que necesita la persona. Luego `encorelab state advance --handoff …`.
+En `open_questions`, los cachos de seguridad que necesita la persona (en piloto automático, ya resueltos por
+supuesto). Luego `encorelab state advance --handoff …`.

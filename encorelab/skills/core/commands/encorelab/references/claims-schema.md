@@ -24,8 +24,8 @@ Una claim es **una** afirmación sobre el sistema legado, con su evidencia. Se g
 | `statement` | sí | una oración verificable, en `doc_language`; sin "probablemente" (eso es `confidence`) |
 | `confidence` | sí | `confirmed` 🟢 · `inferred` 🟡 · `gap` 🔴 |
 | `evidence[]` | 🟢 exige ≥1 de `kind: code` | `path` relativo a la raíz; `line_start`/`line_end` 1-based; `kind`: `code` `artifact` `git` `user` `external`; `note` libre |
-| `question` | sí si `gap` | la pregunta concreta que un humano puede responder |
-| `blocking` | no | `true` si el cacho impide reimplementar con fidelidad |
+| `question` | sí si `gap` | la pregunta concreta que un humano puede responder. En piloto automático no se hace en el chat: el cacho recibe además su `encorelab decide add --claim <id>` y pasa a 🟡 por supuesto |
+| `blocking` | no | `true` si el cacho impide reimplementar con fidelidad. En piloto automático no detiene el ciclo: obliga a resolverlo por supuesto con impacto `alto` |
 | `attrs` | no | detalle estructurado por `kind` (p.ej. `fields` de una `entity`, `from/to/trigger` de una transición) |
 
 ## Reglas de confianza (las aplica el kernel)
@@ -48,4 +48,4 @@ encorelab claims add --agent encore-archaeologist --unit auth --kind business_ru
   --statement "La contraseña debe tener al menos 8 caracteres" --evidence src/auth/auth.service.js:4-8 --stamp
 ```
 
-Alternativa en lote: escriba las líneas JSON directamente al `.jsonl` y luego `encorelab claims lint && encorelab verify --stamp`.
+Alternativa en lote: escriba las líneas JSON directamente al `.jsonl` y luego `encorelab claims lint` y `encorelab verify --stamp`.

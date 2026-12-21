@@ -29,7 +29,7 @@ def test_brief_validation():
 
 
 def test_routes_and_plan(legacy):
-    assert run_cli(legacy, "init", "--project", "shop") == 0
+    assert run_cli(legacy, "init", "--bare", "--project", "shop") == 0
     sm = StateMachine(legacy)
     sm.advance()
     _pass_preflight(legacy, sm, route="forge")
@@ -43,7 +43,7 @@ def test_routes_and_plan(legacy):
 
 
 def test_preflight_gate_rejects_invalid_brief(legacy):
-    assert run_cli(legacy, "init") == 0
+    assert run_cli(legacy, "init", "--bare") == 0
     sm = StateMachine(legacy)
     sm.advance()
     write_brief(legacy, objective="x")
@@ -63,10 +63,10 @@ def _claims(legacy):
 
 
 def test_fiscales_dual_reconcile(legacy):
-    assert run_cli(legacy, "init") == 0
+    assert run_cli(legacy, "init", "--bare") == 0
     _claims(legacy)
     assert run_cli(legacy, "review", "pack", "--sample", "10") == 0
-    pk = json.loads((legacy / ENCORE_DIR / "review/packet.json").read_text())
+    pk = json.loads((legacy / ENCORE_DIR / "review/packet.json").read_text(encoding="utf-8"))
     assert len(pk["items"]) == 3 and all(it["evidence"][0]["excerpt"] for it in pk["items"])
     assert "AFIRMACIÓN" in review.build_prompt("critic", pk)
     ids = [it["claim_id"] for it in pk["items"]]
@@ -75,21 +75,21 @@ def test_fiscales_dual_reconcile(legacy):
          {"claim_id": ids[2], "verdict": "partial"}]
     for name, rows in (("claude", a), ("codex", b)):
         f = legacy / f"{name}.txt"
-        f.write_text("Aquí va mi veredicto:\n```json\n" + json.dumps(rows) + "\n```")
+        f.write_text("Aquí va mi veredicto:\n```json\n" + json.dumps(rows) + "\n```", encoding="utf-8")
         assert run_cli(legacy, "review", "record", "--reviewer", name, "--file", str(f)) == 0
     assert run_cli(legacy, "review", "reconcile", "--apply") == 0
-    rec = json.loads((legacy / ENCORE_DIR / "review/reconcile.json").read_text())
+    rec = json.loads((legacy / ENCORE_DIR / "review/reconcile.json").read_text(encoding="utf-8"))
     assert rec["reviewers"] == 2 and rec["outcomes"]["cross_checked"] == 1 and rec["outcomes"]["disputed"] == 2
-    lines = [json.loads(l) for l in (legacy / "_encore_sdd/claims/encore-archaeologist.jsonl").read_text().splitlines()]
+    lines = [json.loads(l) for l in (legacy / "_encore_sdd/claims/encore-archaeologist.jsonl").read_text(encoding="utf-8").splitlines()]
     downgraded = [c for c in lines if c["confidence"] == "inferred"]
     assert len(downgraded) == 2 and all(c["history"][-1]["by"] == "fiscales" for c in downgraded)
     assert (legacy / "_encore_sdd/fiscales-report.md").exists()
     # propuestas del optimizador
     f = legacy / "opt.txt"
-    f.write_text(json.dumps([{"title": "Bloqueo por intentos", "proposal": "añadir rate limit", "wave": 2, "claims": [ids[1]]}]))
+    f.write_text(json.dumps([{"title": "Bloqueo por intentos", "proposal": "añadir rate limit", "wave": 2, "claims": [ids[1]]}]), encoding="utf-8")
     assert run_cli(legacy, "review", "record", "--reviewer", "codex", "--role", "optimizer", "--file", str(f)) == 0
     assert run_cli(legacy, "review", "decide", "P-001", "accept") == 0
-    props = json.loads((legacy / ENCORE_DIR / "review/proposals.json").read_text())
+    props = json.loads((legacy / ENCORE_DIR / "review/proposals.json").read_text(encoding="utf-8"))
     assert props[0]["status"] == "accepted"
 
 
@@ -104,9 +104,9 @@ def test_odd_feature_checks(tmp_path: Path):
     p = new_feature(d, "Pedidos en Python", "migrar pedidos")
     rep = check_features(d)
     assert rep["tasks"] == 1 and rep["errors"] == []  # la plantilla es válida
-    p.write_text(p.read_text() + "- [x] T-002 Validar RUT · claims: C-customers-001 · acepta: DV K\n"
+    p.write_text(p.read_text(encoding="utf-8") + "- [x] T-002 Validar RUT · claims: C-customers-001 · acepta: DV K\n"
                  "- [x] T-003 Total con IVA · claims: C-pricing-002 · acepta: 3 escenarios · evidencia: `pytest -q` → 6 passed\n"
-                 "- [ ] T-004 Sin criterio · claims: nuevo: idea\n")
+                 "- [ ] T-004 Sin criterio · claims: nuevo: idea\n", encoding="utf-8")
     rep = check_features(d, known_claims={"C-pricing-002", "C-xxx-001"})
     errs = " ".join(rep["errors"])
     assert "T-002" in errs and "evidencia" in errs and "C-customers-001" in errs and "T-004" in errs and "acepta" in errs
@@ -118,7 +118,7 @@ def test_odd_feature_checks(tmp_path: Path):
 
 
 def test_loop_new_cycle(legacy):
-    assert run_cli(legacy, "init") == 0
+    assert run_cli(legacy, "init", "--bare") == 0
     sm = StateMachine(legacy)
     with pytest.raises(GateError):
         sm.new_cycle()
@@ -134,8 +134,8 @@ def test_quality_before_after(tmp_path):
     from encorelab import quality
     old = tmp_path / "old"; new = tmp_path / "new"
     old.mkdir(); new.mkdir()
-    (old / "app.js").write_text("function f(a){ if(a){ if(a>1 && a<5){ return 1 } } for(;;){} return 0 }\n")
-    (new / "app.py").write_text("def f(a):\n    return 1 if 1 < a < 5 else 0\n")
+    (old / "app.js").write_text("function f(a){ if(a){ if(a>1 && a<5){ return 1 } } for(;;){} return 0 }\n", encoding="utf-8")
+    (new / "app.py").write_text("def f(a):\n    return 1 if 1 < a < 5 else 0\n", encoding="utf-8")
     q = quality.compare(quality.measure(old), quality.measure(new))
     assert q["before"]["functions"] == 1 and q["after"]["functions"] == 1
     assert q["delta"]["cc_total"]["after"] < q["delta"]["cc_total"]["before"]
@@ -167,9 +167,9 @@ def test_setup_wizard_noninteractive_and_chilean_labels(tmp_path):
     import json
     assert main(["--root", str(tmp_path), "init", "--yes", "--project", "demo", "--primary", "claude",
                  "--secondary", "codex", "--level", "ligero", "--autopilot", "--company", "Acme"]) == 0
-    setup = json.loads((tmp_path / ".encorelab/setup.json").read_text())
+    setup = json.loads((tmp_path / ".encorelab/setup.json").read_text(encoding="utf-8"))
     assert setup["reviewers"]["mode"] == "dual" and setup["reviewers"]["sample"] == 10 and setup["autopilot"]
-    state = json.loads((tmp_path / ".encorelab/state.json").read_text())
+    state = json.loads((tmp_path / ".encorelab/state.json").read_text(encoding="utf-8"))
     assert state["autopilot"] and state["doc_level"] == "esencial" and set(state["engines"]) == {"claude-code", "codex"}
     assert (tmp_path / ".claude/skills/encoreauto/SKILL.md").exists()
     assert (tmp_path / "_encore_sdd/inputs/contexto.md").exists()

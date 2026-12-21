@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
@@ -47,20 +48,29 @@ def _walk(root: Path, extra_excludes: set[str]):
 def _git_info(root: Path) -> dict | None:
     if not (root / ".git").exists():
         return None
+    git = shutil.which("git")
+
     def run(*args):
+        # El historial es un dato de contexto: si git no está, no responde o escribe algo ilegible, el inventario
+        # sigue sin él. git escribe UTF-8 (los nombres de autor llevan tildes) y, sin `encoding`, Python 3.9 a 3.14
+        # lo leía en Windows con cp1252 y se caía. La entrada va vacía porque `git shortlog` lee de stdin cuando el
+        # repositorio aún no tiene commits, y se quedaba esperando.
+        if not git:
+            return ""
         try:
-            return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, timeout=20).stdout.strip()
-        except (OSError, subprocess.SubprocessError):
+            return subprocess.run([git, *args], cwd=root, capture_output=True, encoding="utf-8", errors="replace",
+                                  stdin=subprocess.DEVNULL, timeout=20).stdout.strip()
+        except Exception:
             return ""
     commits = run("rev-list", "--count", "HEAD")
     first = run("log", "--reverse", "--format=%cI", "--max-count=1")
     last = run("log", "-1", "--format=%cI")
-    authors = run("shortlog", "-sn", "--all")
+    authors = [ln for ln in run("shortlog", "-sn", "--all").split("\n") if ln.strip()]
     return {
         "commits": int(commits) if commits.isdigit() else None,
         "first_commit": first or None,
         "last_commit": last or None,
-        "authors": len(authors.splitlines()) if authors else None,
+        "authors": len(authors) or None,
         "head": run("rev-parse", "--short", "HEAD") or None,
     }
 

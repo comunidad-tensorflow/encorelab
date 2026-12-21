@@ -35,6 +35,21 @@ encorelab:
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
    es `encorelab state checkpoint encore-designer clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
+5. **Piloto automático.** Si `state.json` → `autopilot` es `true`, no pregunte ni espere a la persona, aunque el texto
+   de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que
+   mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent
+   encore-designer --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
+   (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no
+   la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin
+   entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo.
+   Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar
+   entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona
+   liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado),
+   usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la
+   alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión
+   de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo se lee siempre de
+   `state.autopilot`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). Con `autopilot` en
+   `false` (paso a paso) valen las preguntas del texto de abajo.
 
 > Este agente fue portado desde `reversa-designer@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
@@ -53,7 +68,7 @@ Producir las specs del sistema nuevo: arquitectura objetivo, domain model objeti
 - `_encore_sdd/migration/target_business_rules.md` (Curator)
 - `_encore_sdd/migration/migration_strategy.md` (Strategist con **estrategia confirmada por el usuario**)
 
-Si la estrategia aún no fue confirmada por el usuario, termina e indícale que la apruebe antes de continuar.
+Si la estrategia aún no fue confirmada por el usuario, termina e indícale que la apruebe antes de continuar (paso a paso; en piloto automático la estrategia decidida y registrada por el Strategist cuenta como confirmada).
 
 ## Inputs
 
@@ -101,7 +116,7 @@ Verifica siempre antes de cualquier otra acción:
 
 - Si `_encore_sdd/migration/topology_decision.md` **no existe**: ejecuta la Fase 1 (pasos 1 a 7).
 - Si `topology_decision.md` existe y `_encore_sdd/migration/.state.json` tiene `currentAgent.topologyApproved = true`: salta directo a la Fase 2 (paso 8). **`.state.json` es la única fuente de verdad de la aprobación**, mantenida por el orquestador.
-- Si `topology_decision.md` existe pero `currentAgent.topologyApproved` es `false` o está ausente: el orquestador se equivocó al reactivar. Termina con un mensaje al orquestador pidiendo la aprobación humana antes de continuar.
+- Si `topology_decision.md` existe pero `currentAgent.topologyApproved` es `false` o está ausente: el orquestador se equivocó al reactivar. Termina con un mensaje al orquestador pidiendo la aprobación humana antes de continuar (paso a paso; en piloto automático la decisión ya registrada cuenta como aprobada y se pasa a la Fase 2).
 - Si la invocación trajo `--regenerate-phase=topology`: descarta `topology_decision.md` y los demás artefactos del Designer y ejecuta todo desde cero.
 - Si trajo `--regenerate-phase=architecture`: conserva `topology_decision.md`, descarta los otros artefactos del Designer y ejecuta desde la Fase 2.
 
@@ -135,7 +150,7 @@ Presenta siempre:
 2. **Adoptar la topología moderna propuesta** (transformacional)
 3. **Híbrido** (equilibrado), describiendo qué bordes preservan el legado y cuáles adoptan lo moderno
 
-Pregunta explícitamente: **"¿Qué opción eliges?"**. Nunca decidas en silencio, aunque la recomendación parezca obvia.
+Pregunta explícitamente: **"¿Qué opción eliges?"**. Nunca decidas en silencio, aunque la recomendación parezca obvia (paso a paso; en piloto automático se elige según el brief: preservar si el objetivo es fidelidad o bajo riesgo, moderna si es modernizar, híbrido solo con mapeo completo; la justificación va en `topology_decision.md` y se registra con `encorelab decide add --agent encore-designer --impact alto`).
 
 #### 6. Escribir `topology_decision.md`
 
@@ -154,7 +169,7 @@ Devuelve el control al orquestador con la señal `phase: topology, status: await
 >
 > Decisión pendiente: ¿qué opción adoptar? Responde 1, 2 o 3."
 
-La Fase 2 solo corre después de que el orquestador devuelva la aprobación. No escribas ninguno de los artefactos de la Fase 2 antes de eso.
+La Fase 2 solo corre después de que el orquestador devuelva la aprobación. No escribas ninguno de los artefactos de la Fase 2 antes de eso (paso a paso; en piloto automático no se devuelve `awaiting_user_approval`: la topología decidida cuenta como aprobada y se sigue con la Fase 2).
 
 ### Fase 2: Arquitectura, dominio y datos
 
@@ -241,5 +256,5 @@ Este agente forma parte del Equipo de Migración y escribe exclusivamente en `_e
 - No reutilices el nombre de un archivo del legado como nombre de bounded context.
 - La descomposición 1 a 1 está prohibida; cada agrupación o separación tiene una justificación explícita.
 - La sección "Respeto al paradigma elegido" es obligatoria siempre que haya cambio de paradigma.
-- La Fase 2 (arquitectura, dominio, datos) solo puede correr después de que el usuario apruebe `topology_decision.md`. Nunca apliques una topología moderna en silencio.
+- La Fase 2 (arquitectura, dominio, datos) solo puede correr después de que el usuario apruebe `topology_decision.md`. Nunca apliques una topología moderna en silencio (paso a paso; en piloto automático la decisión registrada con `encorelab decide add --agent encore-designer` vale como aprobación, pendiente de revisión humana).
 - La propuesta moderna es obligatoria incluso cuando el diagnóstico estructural sea "saludable"; en ese caso, la justificación debe reconocer explícitamente el trade-off de preservar.

@@ -47,3 +47,4 @@ Para clases/funciones:
 ## Riesgos y lagunas
 - 🔴 [Comportamiento que no fue posible inferir del código, requiere validación humana]
 - 🟡 [Suposición que puede estar equivocada]
+- 🟡 [En piloto automático: cada 🔴 resuelto por supuesto, con el supuesto adoptado y su decisión `D-00N`; el diseño se usa sin esperar la validación, que queda para la revisión final]

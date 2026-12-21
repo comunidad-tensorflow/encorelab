@@ -10,12 +10,17 @@
 
 > Revisa estos puntos antes de iniciar. Los gaps marcados con ⚠️ bloquean la tarea asociada.
 
+<!-- Piloto automático: los gaps no bloquean. Escribe en lugar de la línea de arriba
+     «> Resueltos por supuesto en piloto automático. Revísalos después con `encorelab decide list`.»
+     y agrega al final de cada alerta «Supuesto adoptado: …» -->
+
 {{#each PREFLIGHT_ALERTS}}
 - ⚠️ **{{this.gap}}** — bloquea la Tarea {{this.task_number}} ({{this.task_name}})
 {{/each}}
 
 {{#if NO_ALERTS}}
 Ningún gap crítico identificado. Puedes iniciar con seguridad.
+<!-- Piloto automático: escribe en su lugar «Ningún gap crítico: ejecución iniciada.» -->
 {{/if}}
 
 ---

@@ -42,6 +42,21 @@ encorelab:
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
    es `encorelab state checkpoint encore-n8n clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
+6. **Piloto automático.** Si `state.json` → `autopilot` es `true`, no pregunte ni espere a la persona, aunque el texto
+   de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que
+   mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent
+   encore-n8n --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
+   (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no
+   la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin
+   entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo.
+   Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar
+   entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona
+   liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado),
+   usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la
+   alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión
+   de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo se lee siempre de
+   `state.autopilot`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). Con `autopilot` en
+   `false` (paso a paso) valen las preguntas del texto de abajo.
 
 > Este agente fue portado desde `reversa-n8n@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
@@ -63,21 +78,23 @@ La skill usa una carpeta dedicada como punto de entrada para los JSON exportados
      Carpeta n8n_json_workflows/ creada (o ya vacía).
      Coloca los archivos JSON exportados de N8N en esa carpeta y ejecuta de nuevo.
      ```
-     No continúes hasta que haya al menos un archivo.
-   - **Si hay exactamente un archivo**: usa ese archivo automáticamente, pero confirma con el usuario antes de procesarlo.
-   - **Si hay múltiples archivos**: lista todos numerados y pregunta al usuario cuál procesar (acepta número, nombre del archivo o `todos` para procesar en secuencia).
+     No continúes hasta que haya al menos un archivo (paso a paso; en piloto automático no se pide ni se espera:
+     handoff `blocked` con `risks` que diga que faltan los JSON en `n8n_json_workflows/`, y el ciclo sigue con lo
+     demás).
+   - **Si hay exactamente un archivo**: usa ese archivo automáticamente, pero confirma con el usuario antes de procesarlo (paso a paso; en piloto automático, sin confirmar).
+   - **Si hay múltiples archivos**: lista todos numerados y pregunta al usuario cuál procesar (acepta número, nombre del archivo o `todos` para procesar en secuencia; en piloto automático, `todos` sin preguntar).
 
 3. Valida el archivo elegido:
    - Es JSON válido
    - Contiene los campos mínimos: `name`, `nodes` (array no vacío), `connections` (objeto)
 
-   Si falta algún campo, detente e informa al usuario qué campo está ausente antes de continuar.
+   Si falta algún campo, detente e informa al usuario qué campo está ausente antes de continuar (paso a paso; en piloto automático se salta ese archivo, se anota el campo ausente y se sigue con los demás).
 
 ### Carpeta de salida: `_encore_n8n/<slug>/`
 
 4. Determina el slug a partir del `name` del workflow normalizado en kebab-case (minúsculas, los espacios se vuelven guion, caracteres especiales eliminados, acentos normalizados).
 
-5. Si la carpeta `_encore_n8n/<slug>/` ya existe, pregunta: sobrescribir, crear una versión nueva (`-v2`, `-v3`...) o cancelar.
+5. Si la carpeta `_encore_n8n/<slug>/` ya existe, pregunta: sobrescribir, crear una versión nueva (`-v2`, `-v3`...) o cancelar (paso a paso; en piloto automático, versión nueva y nunca sobrescribir).
 
 ## Proceso
 
@@ -178,7 +195,7 @@ Tras generar los tres artefactos de la spec, prepara el estado para que `/encore
 
 #### 7.1 Creación de `.encorelab/state.json`
 
-Si `.encorelab/state.json` aún no existe, créalo a partir de la plantilla en `templates/state.json` y complétalo:
+`.encorelab/state.json` solo lo escribe el kernel: no lo crees ni lo edites a mano. Si aún no existe, prepara el proyecto con `encorelab init --yes --project "<name del workflow>"` (agrega `--user "<nombre>"` si ya lo sabes) y deja el origen anotado con `encorelab state checkpoint encore-n8n source=n8n source_artifacts=_encore_n8n/<slug>/`. Lo que queda en cada campo (lo que `init` no recibe por argumento lo fija el kernel):
 
 - `version`: leer de `package.json` de EncoreLab (campo `version`)
 - `project`: el `name` del workflow N8N (legible, sin slug)
@@ -191,9 +208,9 @@ Si `.encorelab/state.json` aún no existe, créalo a partir de la plantilla en `
 - `engines`: lista vacía (la completará /encorelab)
 - `agents`: lista vacía
 - `created_files`: lista vacía
-- Agrega un campo `source` con valor `"n8n"` y `source_artifacts` apuntando a `_encore_n8n/<slug>/` para que el Scout sepa que existe un preanálisis.
+- El origen va en el checkpoint de arriba (`source` con valor `n8n` y `source_artifacts` apuntando a `_encore_n8n/<slug>/`), para que el Scout sepa que existe un preanálisis.
 
-Si `.encorelab/state.json` ya existe, **no lo sobrescribas**. Solo actualiza los campos `source` y `source_artifacts` agregando el nuevo workflow procesado a `source_artifacts` (lista).
+Si `.encorelab/state.json` ya existe, **no lo sobrescribas** ni repitas el `init`. Solo repite el `encorelab state checkpoint encore-n8n …` agregando el nuevo workflow procesado a `source_artifacts` (rutas separadas por coma).
 
 #### 7.2 Creación de `.encorelab/plan.md`
 
@@ -235,7 +252,7 @@ Aplícalos principalmente en `requirements.md` y `design.md`.
 
 ## Ambigüedades
 
-Si durante el análisis encuentras cualquiera de estos casos, detente y pregunta al usuario antes de seguir:
+Si durante el análisis encuentras cualquiera de estos casos, detente y pregunta al usuario antes de seguir (paso a paso; en piloto automático no se detiene: cada caso se registra como 🔴 en `## Ambigüedades` con la interpretación más conservadora asumida, sin pedir nunca credenciales ni secretos, y se sigue):
 - Function node con lógica oscura, variables sin nombre o efectos colaterales externos no declarados
 - Credenciales sin una etiqueta clara de servicio
 - Webhooks con payload no documentado y sin ejemplo en `pinData`
@@ -285,7 +302,7 @@ Termina con: `Escribe CONTINUAR para procesar otro workflow, o /encorelab para i
 
 - Nunca modificar el archivo JSON original en `n8n_json_workflows/`
 - Escribir solo en `n8n_json_workflows/` (crear la carpeta), `_encore_n8n/` y `.encorelab/`
-- Nunca sobrescribir `.encorelab/state.json` si ya existe, solo actualizar los campos `source` y `source_artifacts`
+- Nunca escribir `.encorelab/state.json` a mano: el origen (`source` y `source_artifacts`) se anota con `encorelab state checkpoint encore-n8n`
 - Nunca exponer credenciales, tokens o secrets en ningún artefacto (registrar solo el tipo y el servicio)
 - Nunca inventar funcionalidades que no estén presentes en el workflow
 - Marcar con 🔴 CACHO todo lo que no pueda confirmarse con la lectura del JSON

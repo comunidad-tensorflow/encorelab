@@ -7,8 +7,16 @@
 # render, state, parity, odd, quality) corre de verdad sobre el código y decide si cada fase pasa.
 #
 # Uso:   bash run_example.sh [carpeta-de-trabajo]       (por defecto, una carpeta temporal)
-# Requisitos: python3 ≥ 3.9 · node (opcional: sin node la paridad corre solo del lado Python)
+# Requisitos: python3 ≥ 3.9 y node. El legado es JavaScript y la paridad compara los dos lados: sin node no hay
+# con qué comparar, y desde la 1.5 una paridad con un lado sin correr queda en rojo y no pasa la entrega.
 set -euo pipefail
+
+for programa in python3 node; do
+  if ! command -v "$programa" >/dev/null 2>&1; then
+    echo "Este ejemplo necesita $programa y no está en tu PATH. Instálalo y vuelve a correr el ejemplo: la paridad ejecuta el legado (JavaScript, con node) y la versión nueva (Python), y sin los dos lados no pasa." >&2
+    exit 1
+  fi
+done
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ENCORE_ROOT="$(cd "$HERE/../.." && pwd)"
@@ -114,11 +122,8 @@ mkdir -p _encore_sdd/target _encore_sdd/migration
 cp "$AO/target/architecture.md" "$AO/target/plan.md" _encore_sdd/target/
 cp "$AO/migration/parity.json" "$AO/migration/migration-brief.md" _encore_sdd/migration/
 nota "29 escenarios derivados de las claims; deben pasar contra el legado ANTES de escribir código nuevo"
-if command -v node >/dev/null 2>&1; then
-  R parity --side legacy
-else
-  nota "node no está instalado: se omite el lado legado"
-fi
+R parity --side legacy
+nota "con --side es una comprobación parcial: la entrega exige 'encorelab parity' con los dos lados (paso 9)"
 nota "Método Encore, tiempo 2: cada cambio importante es una apuesta que se puede refutar"
 R hypothesis add --si "separamos la cotización en funciones puras, una por regla" \
   --entonces "la complejidad por función baja al menos 30 %" --metric quality.cc_per_function --op "<=" --target -30% --by encore-architect

@@ -23,6 +23,16 @@ Compuertas (las aplica ``state advance``):
 - ``arquitectura`` no cierra sin al menos una hipótesis con métrica (salvo ruta ``forge``, que no construye).
 - ``entrega`` no cierra con hipótesis ``abierta`` o ``inconclusa``. Una hipótesis **refutada sí deja entregar**: es
   aprendizaje para el siguiente encore, y queda escrita.
+
+En piloto automático nadie le pregunta a la persona, así que las compuertas no pueden depender de ella ni quedar
+vacías:
+
+- ``arquitectura`` exige al menos una hipótesis que mida el kernel (una ``manual`` no cuenta).
+- En ``entrega`` las ``manual`` no frenan: quedan para la persona, y ``hypothesis check`` dice lo mismo que la compuerta.
+- Un objetivo relativo (``-30%``) solo se acepta si hay una línea base distinta de cero con qué comparar.
+- El piloto puede **retirar** (nunca confirmar ni refutar) una hipótesis que el kernel ya intentó medir y no puede:
+  ``encorelab hypothesis close H-001 --result descartada --by piloto --note …``. Queda una decisión para la persona, y
+  la entrega pide que al menos otra hipótesis sí esté medida.
 """
 from __future__ import annotations
 
@@ -32,12 +42,18 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import DEFAULT_OUTPUT, ENCORE_DIR
+from .state.machine import is_autopilot, person_at_terminal
 
 FILE = f"{ENCORE_DIR}/hypotheses.json"
 OPS = {"<=": lambda v, t: v <= t, ">=": lambda v, t: v >= t, "<": lambda v, t: v < t,
        ">": lambda v, t: v > t, "==": lambda v, t: v == t}
 STATUSES = ("abierta", "confirmada", "refutada", "inconclusa", "descartada")
 OPEN = ("abierta", "inconclusa")
+MEASURED = ("confirmada", "refutada")
+REPORTS = {"quality": "quality.json", "parity": "parity-report.json", "security": "security-target.json",
+           "db": "db-target.json"}
+HOW_TO_MEASURE = {"quality": "encorelab quality", "parity": "encorelab parity", "security": "encorelab security --target",
+                  "db": "encorelab db --target"}
 QUALITY_KEYS = ("files", "loc", "functions", "cc_total", "cc_per_function", "cc_per_100_loc", "test_ratio")
 SOURCES = {
     "quality": QUALITY_KEYS,
@@ -54,18 +70,28 @@ def _now() -> str:
 
 def _read_json(p: Path):
     try:
-        return json.loads(p.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        return json.loads(p.read_bytes())      # desde bytes: vale con BOM y en UTF-16 (lo que guarda PowerShell 5.1)
+    except (OSError, UnicodeDecodeError, ValueError):
         return None
 
 
 def _state(root: Path) -> dict:
-    return _read_json(root / ENCORE_DIR / "state.json") or {}
+    st = _read_json(root / ENCORE_DIR / "state.json")
+    return st if isinstance(st, dict) else {}
+
+
+def _route(root: Path, st: dict) -> str | None:
+    """La ruta del ciclo: la del estado y, antes de que el brief se adopte, la del brief."""
+    if st.get("route"):
+        return st["route"]
+    brief = _read_json(root / ENCORE_DIR / "brief.json")
+    return brief.get("route") if isinstance(brief, dict) else None
 
 
 def load(root: Path) -> list[dict]:
-    data = _read_json(Path(root) / FILE) or {}
-    return data.get("hypotheses", [])
+    data = _read_json(Path(root) / FILE)
+    items = data.get("hypotheses", []) if isinstance(data, dict) else []
+    return items if isinstance(items, list) else []
 
 
 def _save(root: Path, items: list[dict]) -> None:
@@ -97,9 +123,34 @@ def _parse_target(target: str | float | None) -> tuple[float | None, bool]:
     return float(s), False
 
 
+def _relative_problem(root: Path, metric: str, st: dict) -> str | None:
+    """Por qué un objetivo relativo no se podría medir nunca, o None si hay (o puede haber) línea base."""
+    key = metric.partition(".")[2]
+    absolute = "Usa un objetivo absoluto (por ejemplo `--target 2.5`)."
+    if _route(root, st) == "nuevo":
+        return (f"en la ruta `nuevo` no hay legado con qué comparar, así que un objetivo relativo (%) no se podría "
+                f"medir nunca. {absolute}")
+    q = _read_json(root / ENCORE_DIR / "quality.json")
+    before = q.get("before") if isinstance(q, dict) else None
+    if isinstance(before, dict):
+        if not before.get(key):
+            return (f"la línea base del legado para `{key}` es 0 o no existe, así que un objetivo relativo (%) no se "
+                    f"podría medir nunca. {absolute}")
+        return None
+    if is_autopilot(st):
+        return ("en piloto automático un objetivo relativo (%) necesita la línea base ya medida: corre "
+                "`encorelab quality` (mide el legado) y vuelve a declarar la hipótesis, o usa un objetivo absoluto.")
+    return None
+
+
 def add(root: Path, si: str, entonces: str, metric: str, op: str = "<=", target: str | None = None,
-        author: str = "human", hid: str | None = None) -> dict:
+        author: str | None = None, hid: str | None = None) -> dict:
+    """Declara una hipótesis. Sin ``author``, firma «piloto» si el piloto automático está encendido y no hay una
+    persona en la terminal; si no, «human»."""
     root = Path(root)
+    st = _state(root)
+    if not author:
+        author = "piloto" if is_autopilot(st) and not person_at_terminal() else "human"
     if len((si or "").strip()) < 5 or len((entonces or "").strip()) < 5:
         raise ValueError("una hipótesis necesita `--si` (qué haremos) y `--entonces` (qué esperamos), con texto")
     err = validate_metric(metric)
@@ -113,6 +164,10 @@ def add(root: Path, si: str, entonces: str, metric: str, op: str = "<=", target:
             raise ValueError("falta `--target` (número, o porcentaje relativo al legado como -30%)")
         if relative and not metric.startswith("quality."):
             raise ValueError("un objetivo relativo (%) solo vale para métricas `quality.*`, que miden el antes y el después")
+        if relative:
+            bad = _relative_problem(root, metric, st)
+            if bad:
+                raise ValueError(bad)
     items = load(root)
     if hid is None:
         nums = [int(h["id"][2:]) for h in items if ID_RE.fullmatch(h["id"])]
@@ -123,7 +178,7 @@ def add(root: Path, si: str, entonces: str, metric: str, op: str = "<=", target:
         raise ValueError(f"ya existe {hid}")
     h = {"id": hid, "si": si.strip(), "entonces": entonces.strip(), "metric": metric,
          "op": op if metric != "manual" else None, "target": str(target) if metric != "manual" else None,
-         "status": "abierta", "author": author, "phase": _state(root).get("phase"), "created_at": _now(),
+         "status": "abierta", "author": author, "phase": st.get("phase"), "created_at": _now(),
          "value": None, "baseline": None, "note": None, "evaluated_at": None}
     items.append(h)
     _save(root, items)
@@ -146,6 +201,13 @@ def _measure(root: Path, metric: str) -> tuple[float | None, float | None, str |
         r = _read_json(enc / "parity-report.json")
         if not r:
             return None, None, "falta `encorelab parity`"
+        # Sin los dos lados no hay paridad que medir: un informe con un lado omitido o de un solo lado (--side)
+        # no confirma ni refuta nada, aunque ese lado pase todos sus escenarios.
+        if r.get("sides_skipped"):
+            return None, None, "la última paridad no corrió todos los lados (" + "; ".join(
+                f"{n}: {w}" for n, w in r["sides_skipped"].items()) + ")"
+        if r.get("partial"):
+            return None, None, "la última paridad corrió un solo lado; corre `encorelab parity` sin --side"
         if key == "ratio":
             return (round(r["passed"] / r["scenarios"], 3) if r.get("scenarios") else None), None, None
         return r.get(key), None, None
@@ -200,46 +262,110 @@ def check(root: Path) -> dict:
         out.append(r)
     _save(root, out)
     counts = {s: sum(1 for h in out if h["status"] == s) for s in STATUSES}
-    return {"hypotheses": out, "counts": counts, "open": [h["id"] for h in out if h["status"] in OPEN],
+    # La misma regla que la compuerta de entrega: en piloto automático las `manual` no frenan, quedan para la persona.
+    auto = is_autopilot(_state(root))
+    for_person = [h["id"] for h in out if auto and h["status"] in OPEN and h["metric"] == "manual"]
+    return {"hypotheses": out, "counts": counts, "autopilot": auto, "for_person": for_person,
+            "open": [h["id"] for h in out if h["status"] in OPEN and h["id"] not in for_person],
             "markdown": f"{_output(root).name}/hipotesis.md"}
 
 
+def _not_measured_yet(root: Path, metric: str) -> str | None:
+    """El comando que falta correr si todavía nadie intentó medir esta métrica; None si el intento ya existe."""
+    src = metric.partition(".")[0]
+    data = _read_json(root / ENCORE_DIR / REPORTS.get(src, ""))
+    if not isinstance(data, dict) or (src == "quality" and not isinstance(data.get("after"), dict)):
+        return HOW_TO_MEASURE.get(src)
+    return None
+
+
 def close(root: Path, hid: str, result: str, note: str, by: str = "human") -> dict:
-    """Cierre por una persona: métricas manuales, hipótesis inconclusas o descartadas."""
+    """Cierre a mano. Lo hace una persona: métricas manuales, hipótesis inconclusas o descartadas.
+
+    Única excepción: en piloto automático el agente puede **retirar** (``descartada``) una hipótesis medible que el
+    kernel ya intentó medir y dejó inconclusa. Queda firmada por el piloto y con una decisión para la persona.
+    """
     root = Path(root)
     if result not in ("confirmada", "refutada", "descartada"):
         raise ValueError("el resultado debe ser confirmada, refutada o descartada")
-    if len((note or "").strip()) < 10:
+    note = (note or "").strip()
+    if len(note) < 10:
         raise ValueError("cerrar una hipótesis exige `--note` con el porqué (10 caracteres o más)")
-    if by != "human":
-        raise ValueError("solo una persona cierra una hipótesis a mano (by=human)")
     items = load(root)
-    for h in items:
-        if h["id"] == hid:
-            h.update(status=result, note=note.strip(), evaluated_at=_now(), closed_by=by)
-            _save(root, items)
-            _log(root, f"hipótesis {hid} cerrada por una persona: {result} · {note.strip()[:120]}")
-            return h
-    raise ValueError(f"no existe {hid}")
+    h = next((x for x in items if x["id"] == hid), None)
+    if by == "human":
+        if h is None:
+            raise ValueError(f"no existe {hid}")
+        h.update(status=result, note=note, evaluated_at=_now(), closed_by=by)
+        _save(root, items)
+        _log(root, f"hipótesis {hid} cerrada por una persona: {result} · {note[:120]}")
+        return h
+    st = _state(root)
+    if not is_autopilot(st) or result != "descartada":
+        raise ValueError("solo una persona cierra una hipótesis a mano (`--by human`). En piloto automático el agente "
+                         "solo puede retirar una que el kernel no logra medir: `--result descartada --by piloto`")
+    if h is None:
+        raise ValueError(f"no existe {hid}")
+    if h["metric"] == "manual":
+        raise ValueError(f"{hid} es `manual`: la cierra la persona. En piloto automático no frena la entrega y queda "
+                         "anotada para ella")
+    now = evaluate(h, root)
+    if now["status"] != "inconclusa":
+        raise ValueError(f"{hid} sí se puede medir (hoy: {now['status']}): el piloto solo retira una hipótesis que "
+                         "quedó inconclusa. Corre `encorelab hypothesis check`")
+    pending = _not_measured_yet(root, h["metric"])
+    if pending:
+        raise ValueError(f"{hid} todavía no se intentó medir: corre `{pending}` y después `encorelab hypothesis check`. "
+                         "El piloto solo retira lo que el kernel ya intentó medir y no pudo")
+    from . import decisions
+    why = now.get("note") or "el kernel no puede medirla"
+    d = decisions.add(root, question=f"¿Qué hacer con la hipótesis {hid} ({h['entonces'][:100]}), que el kernel no puede medir?",
+                      chosen="retirarla y dejarlo anotado", options=["dejarla abierta hasta que la persona la cierre"],
+                      why=f"No se puede medir: {why}. {note}", impact="medio")
+    h.update(status="descartada", note=f"retirada por el piloto ({d['id']}): {why} · {note}", evaluated_at=_now(),
+             closed_by="piloto", decision=d["id"])
+    _save(root, items)
+    _log(root, f"hipótesis {hid} retirada por el piloto ({d['id']}): {note[:120]}")
+    return h
 
 
 def known_ids(root: Path) -> set[str]:
     return {h["id"] for h in load(root)}
 
 
-def gate_reasons(root: Path, phase: str, route: str | None) -> list[str]:
+def gate_reasons(root: Path, phase: str, route: str | None, autopilot: bool = False) -> list[str]:
+    """``autopilot``: las hipótesis ``manual`` (se miden fuera del sistema y las cierra una persona) no frenan la
+    entrega; quedan abiertas y `encorelab resume` se las recuerda a la persona. Las medibles se exigen igual."""
     items = load(root)
     if phase == "arquitectura" and route != "forge":
-        if not [h for h in items if h["status"] != "descartada"]:
+        alive = [h for h in items if h["status"] != "descartada"]
+        if not alive:
             return ["Método Encore: falta al menos una hipótesis con métrica (`encorelab hypothesis add --si … "
                     "--entonces … --metric … --target …`)"]
+        if autopilot and not [h for h in alive if h["metric"] != "manual"]:
+            # con solo una `manual` el piloto pasaría esta compuerta y la de entrega sin que nada se mida
+            return ["Método Encore: en piloto automático la hipótesis debe tener una métrica que mida el kernel "
+                    "(`encorelab hypothesis add --si … --entonces … --metric quality.…|parity.…|security.…|db.… "
+                    "--target …`). Una hipótesis `manual` queda para la persona y no cuenta para esta compuerta"]
     if phase == "entrega" and items:
         # no se confía en el estado guardado: las medibles se vuelven a medir aquí
         items = [h if h["metric"] == "manual" or h["status"] == "descartada" else evaluate(h, Path(root)) for h in items]
-        open_ = [h["id"] for h in items if h["status"] in OPEN]
+        open_ = [h["id"] for h in items if h["status"] in OPEN and not (autopilot and h["metric"] == "manual")]
+        if open_ and autopilot:
+            # en piloto automático la salida no puede ser un comando que solo firma la persona
+            return [f"Método Encore: {len(open_)} hipótesis sin resolver ({', '.join(open_)}). Mide lo que falte "
+                    "(`encorelab quality`, `encorelab parity`, `encorelab security --target`, `encorelab db --target`) "
+                    "y corre `encorelab hypothesis check`. Si el kernel ya intentó medir una y no puede, retírala con "
+                    "`encorelab hypothesis close <id> --result descartada --by piloto --note \"por qué\"` y declara "
+                    "otra con objetivo absoluto. Confirmar o refutar a mano es solo de la persona"]
         if open_:
             return [f"Método Encore: {len(open_)} hipótesis sin resolver ({', '.join(open_)}). Corre "
                     "`encorelab hypothesis check`, o ciérralas con `encorelab hypothesis close <id> --result … --note …`"]
+        withdrawn = [h["id"] for h in items if h.get("closed_by") == "piloto"]
+        if autopilot and withdrawn and not [h for h in items if h["metric"] != "manual" and h["status"] in MEASURED]:
+            return [f"Método Encore: el piloto retiró {', '.join(withdrawn)} y no quedó ninguna hipótesis medida por el "
+                    "kernel. Declara otra con objetivo absoluto (`encorelab hypothesis add … --target <número>`) y "
+                    "mídela con `encorelab hypothesis check`"]
     return []
 
 

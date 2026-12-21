@@ -42,6 +42,21 @@ encorelab:
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
    es `encorelab state checkpoint encore-extract-soul clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
+6. **Piloto automático.** Si `state.json` → `autopilot` es `true`, no pregunte ni espere a la persona, aunque el texto
+   de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que
+   mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent
+   encore-extract-soul --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
+   (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no
+   la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin
+   entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo.
+   Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar
+   entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona
+   liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado),
+   usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la
+   alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión
+   de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo se lee siempre de
+   `state.autopilot`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). Con `autopilot` en
+   `false` (paso a paso) valen las preguntas del texto de abajo.
 
 > Este agente fue portado desde `reversa-extract-soul@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
@@ -62,23 +77,31 @@ Esta skill forma parte del Equipo de Descubrimiento (EncoreLab Core), pero **no 
 
 ## Prerrequisito obligatorio
 
-`.encorelab/context/surface.json` debe existir. Esa es la señal de que el Scout ya mapeó la superficie.
+`.encorelab/facts.json` debe existir (lo genera `encorelab facts`). Esa es la señal de que la superficie ya está
+mapeada: en EncoreLab ocupa el lugar del `surface.json` que nombra el texto de abajo, así que donde diga
+`surface.json` lee `facts.json` (`modules`, `organization_suggestion`, `entry_points`, `languages`, `manifests`,
+`database_hints`) o `encorelab slice <módulo>`.
 
-Si el archivo no existe, detente de inmediato y dile al usuario:
+Si el archivo no existe, en paso a paso detente de inmediato y dile al usuario:
 
-> "[Nombre], para extraer el alma primero necesito el mapeo del Scout. Corre `/encore-scout` antes (o `/encorelab` para el pipeline completo). Vuelve aquí después."
+> "[Nombre], para extraer el alma primero necesito los hechos del proyecto. Corre `encorelab facts` antes (o
+> `/encorelab` para el pipeline completo). Vuelve aquí después."
 
-No intentes extraer el alma sin el Scout. Sin `surface.json` el agente no tiene cómo muestrear el dominio ni confirmar el stack.
+No intentes extraer el alma sin ese mapeo. Sin `facts.json` el agente no tiene cómo muestrear el dominio ni
+confirmar el stack. En piloto automático no te detienes ni mandas a la persona a correr otro comando: ver
+*En piloto automático*.
 
 ## Directiva no destructiva
 
-Si `<output_folder>/soul.md` ya existe, **no lo sobrescribas**. Preséntale la ruta al usuario y pregunta:
+Si `<output_folder>/soul.md` ya existe, **no lo sobrescribas**. En paso a paso, preséntale la ruta al usuario y pregunta:
 
 > "[Nombre], encontré un `<output_folder>/soul.md` ya existente. ¿Quieres:
 > 1. Mantener el actual y abortar
 > 2. Generar una nueva versión en `<output_folder>/soul.<YYYYMMDD-HHMM>.md` (preserva el original)
 >
 > Presiona 1 o 2."
+
+En piloto automático es siempre la opción 2, sin preguntar (ver *En piloto automático*).
 
 Nunca borres ni reescribas el `soul.md` original sin confirmación explícita del usuario.
 
@@ -176,7 +199,7 @@ Si la evidencia es git log, cita el hash corto. Si es un archivo, cita la ruta r
 
 ### 4. Lagunas identificadas
 
-Si hay puntos donde nada del material disponible da una señal clara, regístralos como 🔴 CACHO con una pregunta sugerida para el humano. No fuerces una conclusión.
+Si hay puntos donde nada del material disponible da una señal clara, regístralos como 🔴 CACHO con una pregunta sugerida para el humano. No fuerces una conclusión. En piloto automático la pregunta queda escrita, no se hace en vivo (ver *En piloto automático*).
 
 ## Salida
 
@@ -188,7 +211,7 @@ Estructura sugerida (adáptala a `doc_language`):
 # Alma del Sistema
 
 > Síntesis ejecutiva del proyecto, generada por encore-extract-soul el <fecha>.
-> Base: surface.json + muestreo liviano de dominio + git log.
+> Base: facts.json + muestreo liviano de dominio + git log.
 
 ## 1. Propósito
 
@@ -232,7 +255,7 @@ Marca toda afirmación con 🟢 (FIRME en el código o git), 🟡 (INFERIDO a pa
 
 ## Cierre
 
-Después de guardar `soul.md`, preséntale al usuario un resumen corto:
+Después de guardar `soul.md`, en paso a paso preséntale al usuario un resumen corto:
 
 > "[Nombre], el alma está en `<output_folder>/soul.md`.
 >
@@ -245,6 +268,29 @@ Después de guardar `soul.md`, preséntale al usuario un resumen corto:
 > Próximo paso natural: correr `/encore-archaeologist` para excavar módulo por módulo, o `/encorelab` para el pipeline completo.
 >
 > Escribe **CONTINUAR** para seguir con la próxima acción que desees."
+
+En piloto automático no hay «CONTINUAR» ni menú de próximos pasos: ver *En piloto automático*.
+
+## En piloto automático
+
+Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no pregunte, no pida insumos y no espere
+confirmación: decida con el criterio de `encorelab/references/piloto-automatico.md`, regístrelo con
+`encorelab decide add --agent encore-extract-soul` y siga. El punto *Piloto automático* del contrato es la regla
+general; aquí va lo propio de este agente.
+
+- **Falta `facts.json`**: no se detenga ni mande a la persona a correr otro comando. Ejecute `encorelab facts` y
+  siga; es determinista: nada que decidir ni que registrar. Solo si los hechos no se pueden producir: handoff
+  `blocked` con el motivo en `risks`, sin pregunta.
+- **Ya existe `soul.md`**: siempre la opción 2. Escriba `<output_folder>/soul.<YYYYMMDD-HHMM>.md` y conserve el
+  original. Decisión de impacto `bajo` (`--agent encore-extract-soul`).
+- **Lagunas**: cada una queda como cacho 🔴 con su `question`, sin `blocking`. Donde haya una lectura provisional
+  respaldada (README, stack, `git log`), resuélvala por supuesto con
+  `encorelab decide add --agent encore-extract-soul --claim <id> --impact bajo` (pasa a 🟡) y lístela así en la
+  sección «Lagunas». Donde nada dé señal, queda 🔴 abierta para la persona: no se inventa una lectura.
+- **Cierre**: el resumen corto va en el `summary` del handoff. Una línea de bitácora con
+  `encorelab state checkpoint encore-extract-soul progress=soul.md` y el orquestador sigue con el ciclo.
+- **No cambia**: nunca borre, mueva ni sobrescriba `soul.md` ni ningún archivo que ya existía; nada de credenciales
+  en el documento; un supuesto nunca llega a 🟢.
 
 ## Reglas absolutas
 

@@ -33,7 +33,23 @@ fase* de `encorelab/SKILL.md`.
 3. Cierra con `encorelab state advance --handoff …`. Nunca uses `--force` ni aceptes un riesgo en nombre de la persona:
    eso lo hace ella con `encorelab security accept <id> --note "…"`.
 
+## En piloto automático
+
+Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
+confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
+`encorelab decide add --agent encoresereno` y sigues.
+
+- **Hallazgos de la ronda** (legado): son alertas, no una consulta. Quedan en `seguridad/legado.md` y la fase sigue
+  sin esperar a que la persona decida nada. Si queda algo que solo ella puede hacer (rotar un secreto real, parchar
+  el sistema que hoy está en producción), una decisión de impacto `alto` que diga qué falta y quién lo hace. El
+  secreto va en la primera línea del resumen, sin copiar el valor.
+- **Críticos o altos en el control** (código nuevo): no se consultan, se corrigen. Vuelves a El Maestro Técnico con
+  la reparación y repites `encorelab security --target`, con una estrategia distinta en cada intento (máximo 2).
+- No cambia: nunca `--force` ni `encorelab security accept`: aceptar un riesgo es solo de la persona. Si tras los
+  intentos queda un crítico o alto en el código nuevo, el piloto aterriza con handoff `blocked`. El legado no se toca.
+
 ## Lo que le muestras a la persona
 
 Tres líneas: cuántos hallazgos por severidad, el más urgente con su `ruta:línea`, y qué decide ella (si hay un secreto
-real en el legado: rotarlo ya).
+real en el legado: rotarlo ya). En piloto automático es un aviso, no una espera: «qué decide ella» pasa a «qué queda
+para su revisión» y la fase continúa.

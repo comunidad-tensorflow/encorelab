@@ -7,6 +7,16 @@ argument-hint: "[shape · audit|critique · animate|bolder|colorize|delight|layo
 license: Apache 2.0
 ---
 <!-- Traducción al español de EncoreLab: este archivo fue modificado respecto del original (Apache-2.0). -->
+<!-- Agregado de EncoreLab 1.5: la nota «Piloto automático» de abajo no viene del original. -->
+
+> **Nota de EncoreLab: piloto automático.** Con `.encorelab/state.json` → `autopilot` en `true` no se pregunta ni se
+> espera a la persona, ni con la herramienta de preguntas ni escribiendo la pregunta en el mensaje. Las prioridades,
+> el tono y el alcance se eligen por el objetivo del brief (`.encorelab/brief.json`), se registran con
+> `encorelab decide add --agent impeccable …` y la respuesta cierra con la línea literal
+> `Preguntas omitidas: piloto automático`. Las entrevistas de `init` y de `shape` no se corren: lo que habrían
+> preguntado se toma del brief y del repositorio, y lo que no esté escrito se decide con el supuesto mejor
+> respaldado y se registra igual. Vale para todas las referencias de `reference/` que digan «pregunta» o «espera».
+> Con `autopilot` en `false`, o fuera de un proyecto de EncoreLab, vale el texto original.
 
 Esta skill te da las herramientas y el permiso para crear un diseño que se gane el nombre de artesanía fuera de distribución. Trabaja como lo haría un director de diseño galardonado: código de calidad de producción, un punto de vista claro, una comprensión profunda de lo que necesitan el cliente y sus usuarios, y una artesanía excepcional.
 

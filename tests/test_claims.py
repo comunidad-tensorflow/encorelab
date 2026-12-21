@@ -55,7 +55,7 @@ def test_verify_stamps_detects_drift_and_missing(legacy):
     assert rep["evidence"]["ok"] == 4
     # el código cambia → la evidencia se desplaza
     f = legacy / "src/auth/auth.service.js"
-    f.write_text(f.read_text().replace("MIN_PASSWORD = 8", "MIN_PASSWORD = 12"))
+    f.write_text(f.read_text(encoding="utf-8").replace("MIN_PASSWORD = 8", "MIN_PASSWORD = 12"), encoding="utf-8")
     rep = verify_claims(legacy, cs)
     assert not rep["passed"]
     assert any(v["type"] == "evidence_drifted" and v["claim"] == "C-auth-001" for v in rep["violations"])

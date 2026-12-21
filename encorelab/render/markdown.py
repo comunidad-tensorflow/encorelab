@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import os
 import re
+import unicodedata
 from collections import Counter
 from pathlib import Path
 
+from ..brief import name_digest, safe_path
 from ..claims.model import EMOJI, LABEL_ES, Claim
 
 BEGIN = "<!-- encorelab:claims:begin -->"
@@ -83,13 +85,80 @@ def splice_block(existing: str | None, block: str, header: str) -> str:
     return header + "\n\n" + block + "\n"
 
 
+def unit_dir(unit: str) -> str:
+    """Carpeta de una unidad dentro de ``units/``: relativa, con «/», y que existe igual en Windows, macOS y Linux.
+
+    Si el nombre ya sirve como carpeta, es el mismo nombre: los proyectos ya renderizados no se mueven. Una unidad
+    con «/» (``src/orders``) sigue siendo una carpeta dentro de otra, como en la 1.4. A las demás (``pagos:v2``,
+    ``aux``, ``../x``, nombres que terminan en punto) se les cambia lo que Windows no acepta y se les agregan seis
+    caracteres del hash del nombre, así dos unidades distintas no caen en la misma carpeta ni salen de ``units/``.
+    """
+    return safe_path(str(unit))
+
+
+def _plain(unit: str) -> str:
+    """El nombre de la unidad sin tramos vacíos ni «.»: la carpeta en la que la 1.4 la escribía (``src/orders/``,
+    ``./src/orders`` y ``src//orders`` eran ``src/orders``)."""
+    return "/".join(seg for seg in str(unit).split("/") if seg not in ("", "."))
+
+
+def _listed(base: Path, rel: str) -> bool:
+    """¿Existe ``rel`` bajo ``base`` escrito exactamente así, tramo por tramo?
+
+    Mira el listado de cada carpeta en vez de ``exists()``: no confunde mayúsculas en Windows ni en macOS, no sigue
+    un ``..`` y no toma por carpeta un nombre de dispositivo de Windows. Los tramos vacíos y «.» no cuentan.
+    """
+    cur = base
+    segs = _plain(rel).split("/") if _plain(rel) else []
+    if not segs:
+        return False
+    for seg in segs:
+        try:
+            if seg not in os.listdir(cur):
+                return False
+        except OSError:
+            return False
+        cur = cur / seg
+    return True
+
+
+def unit_dirs(units, base: Path | None = None) -> dict:
+    """Unidad → carpeta dentro de ``base`` (``<output>/units``), sin que dos unidades distintas compartan carpeta.
+
+    Parte de ``unit_dir`` y mira lo que ya hay en disco para no mover nada:
+
+    - Una unidad con nombre poco portable que ya tiene su carpeta escrita tal cual (un proyecto renderizado con la
+      1.4 en macOS o Linux) la sigue usando.
+    - ``Pagos`` y ``pagos`` son la misma carpeta en Windows y en macOS, y la segunda borraría el bloque de la
+      primera. Cuando dos carpetas solo difieren en mayúsculas, conserva el nombre la que ya existe escrita así (o
+      la primera en orden alfabético, si ninguna existe) y a las otras se les agrega el hash de su nombre.
+    """
+    out = {}
+    for u in units:
+        out[u] = unit_dir(u)
+        plain = _plain(u)                       # ``./pagos:v2`` ya está en disco como ``pagos:v2``
+        if out[u] != plain and base is not None and _listed(base, plain):
+            out[u] = plain
+    groups: dict[str, list] = {}
+    for u in sorted(out, key=str):
+        groups.setdefault(unicodedata.normalize("NFC", out[u]).casefold(), []).append(u)
+    for same in groups.values():
+        if len(same) > 1:
+            keep = [u for u in same if base is not None and _listed(base, out[u])] or same[:1]
+            for u in same:
+                if u not in keep:
+                    out[u] = f"{out[u]}-{name_digest(str(u))}"
+    return out
+
+
 def render_units(output_dir: Path, claims: list[Claim]) -> list[Path]:
     written = []
     by_unit: dict[str, list[Claim]] = {}
     for c in claims:
         by_unit.setdefault(c.unit, []).append(c)
+    dirs = unit_dirs(by_unit, output_dir / "units")
     for unit, cs in sorted(by_unit.items()):
-        udir = output_dir / "units" / unit
+        udir = output_dir / "units" / dirs[unit]
         udir.mkdir(parents=True, exist_ok=True)
         for fname, title in (("requirements.md", "Requisitos"), ("design.md", "Diseño")):
             p = udir / fname
@@ -138,7 +207,9 @@ def render_confidence_report(output_dir: Path, metrics: dict, verification: dict
 def render_questions(output_dir: Path, claims: list[Claim]) -> Path:
     gaps = [c for c in claims if c.confidence == "gap"]
     lines = ["# Preguntas para validación humana", "",
-             "> Una por cacho 🔴. Responda en el campo **Respuesta**; luego `encorelab claims answer <id> --confidence firme|ojimetro --note \"...\"`.", ""]
+             "> Una por cacho 🔴. Responda en el campo **Respuesta**; luego `encorelab claims answer <id> --confidence firme|ojimetro --note \"...\"`.",
+             "> En piloto automático nadie espera estas respuestas: cada cacho se resuelve por supuesto y queda anotado en "
+             "`memoria/decisiones-piloto.md` (`encorelab decide list`). Responda solo lo que quiera corregir.", ""]
     if not gaps:
         lines.append("_Sin cachos registrados._")
     for c in sorted(gaps, key=lambda x: (not x.blocking, x.unit, x.id)):

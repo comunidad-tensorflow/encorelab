@@ -43,12 +43,14 @@ Elementos que permanecieron sin confirmación después de la revisión:
 ### [Nombre de la Spec]
 - **[Afirmación]** — [por qué no fue posible confirmarla]
   - Pregunta correspondiente: `questions.md#pregunta-N`
+  - Supuesto adoptado en piloto automático, si lo hubo: [supuesto] (decisión `D-00N`)
 
 ---
 
 ## Recomendaciones
 
 - [ ] [Módulo X] tiene [N] lagunas críticas — priorizar la validación con el stakeholder
+- [ ] [Módulo X]: [N] supuestos del piloto automático por validar (`encorelab decide list --pending`)
 - [ ] [Módulo Y] — [observación específica]
 
 ---

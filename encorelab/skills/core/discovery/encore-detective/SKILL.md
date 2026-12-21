@@ -42,7 +42,8 @@ commit, `note` = mensaje). Un hotfix revela un comportamiento esperado: `busines
 ### 2. Reglas implícitas
 Condiciones compuestas, constantes mágicas, validaciones en modelos, enums con nombres de negocio, TODO/FIXME.
 Para cada una: la regla como la diría el negocio + la evidencia de código. Si dos lugares contradicen la misma
-regla, registra ambas y una tercera claim 🔴 `question: "¿Cuál es la regla vigente?"` con `blocking: true`.
+regla, registra ambas y una tercera claim 🔴 `question: "¿Cuál es la regla vigente?"` con `blocking: true` (en
+piloto automático la decides tú por evidencia: ver *En piloto automático*).
 
 ### 3. Máquinas de estado
 Por cada entidad con campo de estado: estados, transiciones y disparadores. Claim `state_machine` con
@@ -62,6 +63,27 @@ commits), consecuencias observadas. En `detallado` añade "alternativas consider
 Si hay archivos de log o `.env.example`: eventos de negocio monitoreados, errores recurrentes, parámetros
 que cambian el comportamiento. Lo que depende de valores no versionados es 🔴.
 
+## En piloto automático
+
+Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
+confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
+`encorelab decide add --agent encore-detective` y sigues.
+
+- **Dos lugares contradicen la misma regla:** registras las tres claims igual y decides tú cuál rige, por evidencia y
+  en este orden: el camino alcanzable desde los puntos de entrada, el que ejercitan los tests, el commit más reciente
+  que lo tocó (`git log`). `encorelab decide add --agent encore-detective --claim <id de la 🔴> --impact alto`, con las dos reglas en
+  `--option`; en `--why` y en `risks` del handoff va el test de caracterización o escenario de paridad que delataría
+  el error. El cacho bloqueante no detiene la fase: pasa a 🟡 por supuesto.
+- **Transición que falta de forma sospechosa:** 🔴 con `question`, resuelta con el supuesto «el código tal como está
+  es el comportamiento a conservar: la transición que falta no está permitida». Impacto `medio`.
+- **Valores no versionados** (logs, `.env`): el supuesto es el valor por defecto del código o de `.env.example`; si no
+  hay ninguno, la convención del framework. Impacto `medio`; `alto` y la opción conservadora en seguridad, dinero o
+  datos.
+- **Handoff:** `open_questions` lleva cada cacho como «pregunta → supuesto adoptado → criterio» y `decisions` los
+  resume. Es material para la revisión del final, no un pedido de respuesta.
+- **No cambia:** nunca pides ni usas un `.env` real, secretos ni datos reales. Casi todo lo tuyo sigue siendo 🟡, un
+  supuesto nunca llega a 🟢 y un porqué sin commit ni código que lo sostenga no se inventa.
+
 ## Salida
 
 - `<output_folder>/domain.md`: glosario (término → definición → claims que lo sostienen), reglas por área,
@@ -71,5 +93,6 @@ que cambian el comportamiento. Lo que depende de valores no versionados es 🔴.
 
 ## Handoff
 
-`next.agent: encore-cartographer`. En `open_questions` van las 🔴 bloqueantes en orden de impacto; en `risks`,
-las contradicciones detectadas entre código y comentarios/commits.
+`next.agent: encore-cartographer`. En `open_questions` van las 🔴 bloqueantes en orden de impacto (en piloto
+automático, cada una con su supuesto adoptado); en `risks`, las contradicciones detectadas entre código y
+comentarios/commits.

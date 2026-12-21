@@ -36,6 +36,21 @@ encorelab:
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
    es `encorelab state checkpoint encore-optimize clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
+5. **Piloto automático.** Si `state.json` → `autopilot` es `true`, no pregunte ni espere a la persona, aunque el texto
+   de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que
+   mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent
+   encore-optimize --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
+   (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no
+   la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin
+   entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo.
+   Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar
+   entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona
+   liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado),
+   usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la
+   alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión
+   de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo se lee siempre de
+   `state.autopilot`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). Con `autopilot` en
+   `false` (paso a paso) valen las preguntas del texto de abajo.
 
 > Este agente fue portado desde `reversa-optimize@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
@@ -76,7 +91,7 @@ Sigue el `control_mode` del README (`gated` por defecto): el análisis, la medic
 1. Señala el cuello de botella con evidencia (medición/complejidad), no por intuición
 2. Propón la optimización y estima la ganancia
 3. Genera `transformations/OPP-.../plan.html` autocontenido: cuello de botella, medición baseline, optimización propuesta, ganancia esperada, prueba de equivalencia planificada. Pide aprobación antes de tocar cualquier archivo
-4. **Gate**: muestra el diff (antes/después), espera la aprobación, aplica
+4. **Gate**: muestra el diff (antes/después), espera la aprobación (paso a paso; en piloto automático no se espera: vale la regla única de `../encore-refactor/SKILL.md` § *En piloto automático*, diga lo que diga el `control_mode` del README), aplica
 5. **Prueba**: corre la red de seguridad (verde) y la medición después. Solo es optimización si el número mejoró. Sin ganancia o con regresión, revierte mediante el diff
 
 ## Persistencia
@@ -99,10 +114,10 @@ Termina con:
 
 ## Política de edición del legado
 
-Un gate aprobado no sustituye la política: antes de aplicar cualquier transformación que toque un archivo fuera de las carpetas propias de EncoreLab, lee `.encorelab/encore-config.json` y obedécelo (vuelve a leerlo en cada activación):
+Un gate aprobado no sustituye la política: antes de aplicar cualquier transformación que toque un archivo fuera de las carpetas propias de EncoreLab, lee `.encorelab/config.json` y obedécelo (vuelve a leerlo en cada activación):
 
 - Ausente, inválido o `allowLegacyEdits: false`: NO apliques la transformación en el proyecto. Informa la ruta rechazada, el estado actual de la config y lo que el usuario debe editar para liberarla (la oportunidad y el plan pueden quedar registrados en `_encore_refactor/` en espera).
 - `allowLegacyEdits: true` con `allowedPaths` no vacío: aplica solo en rutas que coincidan con algún glob de la lista (relativas a la raíz, con `/`); fuera de la lista, rechaza y pide el glob.
 - `allowLegacyEdits: true` sin `allowedPaths`: liberado; avisa una vez por sesión que la liberación es irrestricta.
-- NUNCA crees ni edites `.encorelab/encore-config.json`: la aprobación del gate o un pedido en la conversación no es una liberación; la config solo cambia por mano del usuario.
-- Eliminación de un archivo preexistente liberado: confirma antes con el usuario, listando el archivo.
+- NUNCA crees ni edites `.encorelab/config.json`: la aprobación del gate o un pedido en la conversación no es una liberación; la config solo cambia por mano del usuario.
+- Eliminación de un archivo preexistente liberado: confirma antes con el usuario, listando el archivo (paso a paso; en piloto automático no se elimina: el archivo queda listado en `risks` del handoff).

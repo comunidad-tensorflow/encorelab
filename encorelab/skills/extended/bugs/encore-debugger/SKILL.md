@@ -35,6 +35,21 @@ encorelab:
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
    es `encorelab state checkpoint encore-debugger clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
+5. **Piloto automático.** Si `state.json` → `autopilot` es `true`, no pregunte ni espere a la persona, aunque el texto
+   de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que
+   mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent
+   encore-debugger --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
+   (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no
+   la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin
+   entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo.
+   Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar
+   entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona
+   liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado),
+   usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la
+   alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión
+   de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo se lee siempre de
+   `state.autopilot`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). Con `autopilot` en
+   `false` (paso a paso) valen las preguntas del texto de abajo.
 
 > Este agente fue portado desde `reversa-debugger@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
@@ -89,7 +104,7 @@ Rechazar lo que no cabe forma parte de la ruta: si en medio de ella surge un seg
 Si `_encore_bugs/` no existe:
 
 1. Crea `_encore_bugs/README.md` a partir de `references/bugs-readme-template.md`
-2. Pregunta la **closure policy** del proyecto (menú):
+2. En paso a paso, pregunta la **closure policy** del proyecto (menú; en piloto automático se infiere, ver *En piloto automático*):
 
    ```
    ¿Qué tipo de proyecto es este? Esto define qué exige "resuelto".
@@ -105,7 +120,7 @@ Si `_encore_bugs/` no existe:
 
 El bootstrap crea SOLO esos dos archivos. Ninguna carpeta se crea vacía: las carpetas de contexto nacen bajo demanda (sección siguiente).
 
-Si `_encore_bugs/` existe, solo lee el `README.md` y el `taxonomy.yaml` y continúa.
+Si `_encore_bugs/` existe, solo lee el `README.md` y el `taxonomy.yaml` y continúa. Excepción: si el README trae la nota «asumida por piloto automático» y `autopilot` es `false`, pregunta la closure policy una vez (el menú del punto 2), regístrala y quita la nota.
 
 ## Etapa 0: resolución del contexto (SIEMPRE lo primero)
 
@@ -113,7 +128,7 @@ Todo bug pertenece a un contexto: la feature, módulo o caso de uso del que habl
 
 1. Lista las carpetas de contexto ya existentes en `_encore_bugs/` (todo directorio, excepto los archivos de la raíz)
 2. Haz coincidir lo que dijo el usuario con: primero las carpetas existentes, luego `taxonomy.yaml` (area/module/feature) y los nombres de specs en `_encore_sdd/`
-3. Si el usuario NO dijo dónde está el problema, PREGUNTA mediante un menú (nunca omitas esta pregunta):
+3. Si el usuario NO dijo dónde está el problema, PREGUNTA mediante un menú (en paso a paso nunca omitas esta pregunta; en piloto automático el contexto se elige como indica *En piloto automático*):
 
    ```
    ¿De qué área es este problema?
@@ -133,7 +148,7 @@ Anotar va ANTES de registrar. Un desahogo del usuario suele contener varios prob
 1. Crea `_encore_bugs/<contexto>/intake/relato-<YYYYMMDD-HHMM>.md` y ve anotando cada problema reportado, en orden, con las palabras del usuario y tus observaciones
 2. Toda imagen, captura o documento que pase el usuario: guárdalo en `intake/` junto al reporte (nombres descriptivos, ej.: `intake/teleprompter-retangulo-vermelho.png`) y haz la referencia en el punto correcto del reporte
 3. Pregunta lo que falte de cada problema (esperado vs observado, pasos, frecuencia), sin repetir lo que el usuario ya contó
-4. Sigue anotando hasta que el usuario indique que terminó. Solo entonces pregunta severidad y prioridad, mediante un menú con `critical/high/medium/low` y `P0..P3` explicadas, en un ÚNICO mensaje que cubra todos los problemas anotados (una línea por problema), nunca un turno por problema
+4. Sigue anotando hasta que el usuario indique que terminó. Solo entonces pregunta severidad y prioridad, mediante un menú con `critical/high/medium/low` y `P0..P3` explicadas, en un ÚNICO mensaje que cubra todos los problemas anotados (una línea por problema), nunca un turno por problema (paso a paso; en piloto automático el intake se cierra con lo recibido, ver *En piloto automático*)
 
 ## Etapa 2: registro de los bugs (solo después de anotar todo)
 
@@ -146,7 +161,7 @@ Antes de crear, busca duplicados:
 1. Busca primero dentro del contexto: `_encore_bugs/<contexto>/generated/catalog.jsonl` si existe; si no, grep en `<contexto>/bugs/*/bug.md`
 2. Busca también en los otros contextos (`_encore_bugs/*/generated/catalog.jsonl`): el usuario pudo haber reportado el mismo defecto en otra área
 3. Lee el cuerpo solo de los 5-10 candidatos más cercanos
-4. Si encuentras un duplicado probable, presenta un menú: actualizar el bug existente (agregando la nueva ocurrencia en Evidence), crearlo igual como nuevo, u "Otro". Nunca decidas por tu cuenta.
+4. Si encuentras un duplicado probable, presenta un menú: actualizar el bug existente (agregando la nueva ocurrencia en Evidence), crearlo igual como nuevo, u "Otro". Nunca decidas por tu cuenta (paso a paso; en piloto automático, ver *En piloto automático*).
 5. **Duplicado trabado**: si el duplicado tiene `DONE.md` en la carpeta, es de solo lectura. No lo actualices: propón registrar un bug NUEVO con relación `regression-of` que apunte al trabado (el defecto volvió).
 
 ### 2.2 Identidad
@@ -159,7 +174,7 @@ Antes de crear, busca duplicados:
 
 1. `area`, `module`, `feature` DEBEN usar valores de `taxonomy.yaml`. Si ninguno sirve, usa `unclassified` y registra la propuesta de un término nuevo en Agent Notes (no inventes términos fuera del catálogo).
 2. Registra `origin.type` (`manual-report`, `github-issue`, `ci-failure`, `telemetry`, `inspection`, ...) y `external_ref` cuando exista.
-3. **Sospecha de seguridad**: si el reporte indica bypass de autenticación/autorización, exposición de secretos, inyección, escalamiento de privilegios o similar, marca `security_suspected: true`, define `visibility: restricted`, confirma con el usuario y NO escribas detalles explotables en el bug ni en las vistas. Nunca incluyas regex de credenciales; para el escaneo de secretos indica gitleaks/trufflehog.
+3. **Sospecha de seguridad**: si el reporte indica bypass de autenticación/autorización, exposición de secretos, inyección, escalamiento de privilegios o similar, marca `security_suspected: true`, define `visibility: restricted`, confirma con el usuario (en paso a paso; en piloto automático se aplica sin confirmar) y NO escribas detalles explotables en el bug ni en las vistas. Nunca incluyas regex de credenciales; para el escaneo de secretos indica gitleaks/trufflehog.
 
 ### 2.4 Trazabilidad vertical (rol Tracer)
 
@@ -196,9 +211,36 @@ Registrados los bugs, genera las vistas del contexto SIN esperar a que el usuari
 5. Severidad/prioridad registradas
 6. Si hay `security_suspected`: aviso sobre la visibilidad restringida
 
-Termina con:
+Termina con (solo en paso a paso):
 
 > Escribe **CONTINUAR** para seguir con `/encore-debugger-fix <ID>`, o registra otro bug con `/encore-debugger`. Para el panorama general, ejecuta `/encore-debugger-graph`.
+
+## En piloto automático
+
+Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no pregunte, no pida insumos y no espere confirmación:
+decida con el criterio de `encorelab/references/piloto-automatico.md`, regístrelo con `encorelab decide add --agent
+encore-debugger` y siga. El modo se lee de `state.autopilot` en cada ejecución, nunca del `control_mode` del README.
+Si se cumplen las cuatro señales de la ruta exprés, se toma su opción [1] sin menú. En este equipo:
+
+- **Bootstrap del registro:** `closure_policy` inferida de `facts.json`, también en la ruta exprés: con despliegue o
+  infraestructura (Dockerfile, CI de deploy, IaC), `production-service`; si no, con manifiesto de publicación a un
+  registro, `package`; si no, `local-software`. Va con la nota «asumida por piloto automático; confirma en la primera
+  ejecución en paso a paso». El `control_mode` queda en `gated`, el valor de la plantilla: nunca se escribe
+  `autonomous` por estar en piloto. Impacto `alto`. Un README que ya existe no se reescribe: vale su
+  `closure_policy`.
+- **Contexto sin indicar:** el existente cuyo módulo o rutas coinciden con el reporte (`taxonomy.yaml`,
+  `architecture.md`); si ninguno coincide, uno nuevo con el slug propuesto. Impacto `bajo`.
+- **Intake, severidad y prioridad:** el intake se cierra con lo recibido y lo no informado se anota como tal. Pérdida
+  de datos, seguridad o bloqueo del objetivo del brief: `critical` y `P0`; función principal degradada: `high` y `P1`;
+  lo demás: `medium` o `low`. Van en Agent Notes como asumidas por el piloto. Impacto `medio`.
+- **Duplicado probable:** bug nuevo con relación `duplicate-of` en estado `proposed`; el existente no se toca (`bajo`).
+- **Sospecha de seguridad:** `visibility: restricted` sin confirmar y aviso en la primera línea del informe (`alto`).
+- **CONTINUAR:** una línea de bitácora (`encorelab state checkpoint encore-debugger progress=…`) y sigue
+  `encore-debugger-fix/SKILL.md`, un bug a la vez, de `P0` a `P3`.
+- **No cambia:** esta skill nunca corrige, un bug con `DONE.md` es de solo lectura y una relación `proposed` no se
+  promueve sin evidencia. Los gates obligatorios del corrector no se preguntan ni se ejecutan: lo que exigen queda
+  preparado y anotado en `risks`. La política de edición del legado no se salta: qué se aplica y qué queda como diff
+  pendiente lo fija *Modo de control* de `encore-debugger-fix/SKILL.md`, diga lo que diga el `control_mode` del README.
 
 ## Regla absoluta
 

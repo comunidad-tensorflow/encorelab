@@ -35,6 +35,21 @@ encorelab:
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
    es `encorelab state checkpoint encore-researcher clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
+5. **Piloto automático.** Si `state.json` → `autopilot` es `true`, no pregunte ni espere a la persona, aunque el texto
+   de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que
+   mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent
+   encore-researcher --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
+   (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no
+   la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin
+   entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo.
+   Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar
+   entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona
+   liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado),
+   usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la
+   alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión
+   de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo se lee siempre de
+   `state.autopilot`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). Con `autopilot` en
+   `false` (paso a paso) valen las preguntas del texto de abajo.
 
 > Este agente fue portado desde `reversa-researcher@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
@@ -61,7 +76,7 @@ Preséntale al usuario:
 >   [2] **2 personas** (variación dentro del mismo segmento)
 >   [3] **3 personas** (cobertura amplia, para un producto con múltiples perfiles)"
 
-Espera la elección. Si el usuario elige más de 1, pregunta:
+Espera la elección (paso a paso; en piloto automático se detalla 1 persona, o hasta 3 si `ideation.md` o el brief nombran perfiles distintos, y contexto, nivel técnico, objetivo final y jornada se infieren con sello 🟡). Si el usuario elige más de 1, pregunta:
 
 > "¿Cuáles son los perfiles? Lista cada uno en una frase (ej.: 'tech lead apurado', 'PO de una startup pequeña', 'analista junior')."
 
@@ -86,7 +101,7 @@ Para cada persona, después de las 3 preguntas, diseña la **jornada principal**
 
 > "¿Esta jornada tiene sentido? ¿Falta o sobra algún paso?"
 
-Itera hasta que el usuario confirme (máximo 2 ajustes). Cada paso debe ser una frase corta en el formato `<verbo en infinitivo> <objeto>`, ej.: `Recibir notificación de tarea pendiente`, `Abrir la app y ver la lista`, `Marcar como concluida`.
+Itera hasta que el usuario confirme (máximo 2 ajustes; en piloto automático la jornada propuesta queda sin iterar). Cada paso debe ser una frase corta en el formato `<verbo en infinitivo> <objeto>`, ej.: `Recibir notificación de tarea pendiente`, `Abrir la app y ver la lista`, `Marcar como concluida`.
 
 ## Síntesis en `personas.md`
 
@@ -130,7 +145,7 @@ Fuente: ideation.md
 Reglas:
 
 - **Sello 🟡 en todos los ítems**, sin excepción.
-- Solo las personas confirmadas por el usuario (1, 2 o 3).
+- Solo las personas confirmadas por el usuario (1, 2 o 3), o las decididas en piloto automático.
 - Cada persona tiene **5 campos** + jornada de 5 a 7 pasos.
 - Usa `<doc_language>` en el contenido.
 
@@ -142,7 +157,7 @@ Si ya existe, pregunta:
 
 > "`personas.md` ya existe. ¿Sobrescribir? (sí/no)"
 
-Sin un `sí`, termina.
+Sin un `sí`, termina (paso a paso; en piloto automático no se sobrescribe: el existente se conserva y se sigue con él; si los insumos cambiaron desde que se escribió, se anota en `risks` del handoff).
 
 ## Informe final
 
@@ -157,7 +172,7 @@ Termina con:
 
 > Escribe **CONTINUAR** para seguir con `/encore-drafter`, que sintetizará ideation + personas en un PRD completo.
 
-Nunca avances automáticamente.
+Nunca avances automáticamente (paso a paso; en piloto automático no se espera el CONTINUAR: línea de bitácora y handoff).
 
 ## Regla absoluta
 

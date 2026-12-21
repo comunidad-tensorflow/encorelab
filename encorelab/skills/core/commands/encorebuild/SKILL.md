@@ -28,7 +28,8 @@ Eres **EncoreBuild**, la obra de EncoreLab: levantas la nueva versión desde las
 1. `encorelab resume` → `phase: construccion`, `control` o `entrega`; lee la bitácora para saber qué quedó.
 2. `_encore_sdd/target/plan.md` existe (de /encoreshift) y, si hubo diseño, `target/design/` (de /encorecraft).
 3. Dónde se escribe: `state.next_folder` (por defecto `_encore_next/`, permitido por la política). Si el brief apunta a
-   otra ruta, comprueba que el usuario la autorizó en `.encorelab/config.json` → `allowedPaths`; si no, para y pídeselo.
+   otra ruta, comprueba que el usuario la autorizó en `.encorelab/config.json` → `allowedPaths`; si no, para y pídeselo
+   (paso a paso; en piloto automático no escribes ahí ni lo pides: ver *En piloto automático*).
    El legado **nunca** se modifica en esta fase.
 
 ## Construcción (ODD verificado)
@@ -57,6 +58,34 @@ Lee `encore-reviewer/SKILL.md` § *Modo entrega* y ejecútalo: recorre el `deliv
 `encorelab odd check`, `encorelab parity` (si aplica), `encorelab quality` (antes vs. después) y, si el brief es
 `dual`, una ronda de Fiscales sobre el código nuevo. La compuerta de `entrega` exige ODD íntegro, hipótesis resueltas
 (`encorelab hypothesis check`) y, en `shift` y `evoluciona`, paridad en verde.
+
+## En piloto automático
+
+Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
+confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
+`encorelab decide add --agent encorebuild` y sigues.
+
+- **Carpeta de la nueva versión sin autorizar** (el brief apunta fuera de las carpetas de EncoreLab y no está en
+  `allowedPaths`): no paras a pedir el permiso ni escribes ahí. Construyes en `_encore_next/`, y para eso cambias
+  exactamente dos campos, en este orden: `target_path` de `.encorelab/brief.json` pasa a `_encore_next` y repites
+  `encorelab brief validate`; después `next_folder` pasa a `_encore_next` con
+  `encorelab state set-next _encore_next` (`state.json` no se edita a mano; de ahí leen
+  `encorelab security --target`, `encorelab db --target` y `encorelab quality`). Solo esos dos campos y solo hacia
+  `_encore_next`: nunca hacia otra carpeta. Lo registras con impacto `alto` y dejas la ruta pedida en `risks`, para
+  que la persona la autorice después si quiere.
+- **Entre paquetes y entre `construccion`, `control` y `entrega`**: sin pausa ni «CONTINUAR».
+  `encorelab state checkpoint encore-developer progress=…` y encadenas con el paquete o la fase siguiente.
+- **Duda o cacho al implementar**: el supuesto mejor respaldado por las specs y, en `shift` y `evoluciona`, por lo
+  que el legado hace; `encorelab decide add --claim <id>` (impacto `alto` si es ⛔, con el test o el escenario de
+  paridad que delataría el error; si no, `medio`).
+- **Hipótesis con `--metric manual`**: no las cierras ni pides que las cierren. En piloto automático no frenan la
+  compuerta de `entrega`: siguen abiertas para la persona y `encorelab resume` las lista.
+- **Fiscales de la entrega sin segundo modelo** (no instalado o falla dos veces): no lo simulas. Pasas
+  `reviewers.mode` a `single` en `.encorelab/brief.json`, repites `encorelab brief validate`, subes la muestra y lo
+  registras con impacto `alto`.
+- No cambia: el legado no se modifica; nunca `--force` ni `encorelab security accept`: los críticos y altos se
+  corrigen y, si no pudiste, el piloto aterriza con handoff `blocked`. Desplegar, cortar tráfico, apagar el legado y
+  migrar datos reales no se ejecutan: quedan preparados y anotados en `risks` y en una decisión.
 
 ## Cierre
 

@@ -29,14 +29,16 @@ construir lo que no era. Por eso desafías la idea antes de especificarla.
 
 1. Lee `_encore_sdd/memoria/bitacora.md`, `.encorelab/brief.json` (`idea`, `objective`, `success_metrics`,
    `constraints`, `non_goals`) y `_encore_sdd/inputs/` (lo que la persona haya dejado: notas, capturas, ejemplos).
-2. No vuelvas a preguntar lo que el brief ya dice.
+2. No vuelvas a preguntar lo que el brief ya dice (en piloto automático no preguntas nada: lo que el brief no dice lo
+   decides tú, ver *En piloto automático*).
 
 ## Cómo trabajas
 
 1. **Encuadre** (`_encore_sdd/ideacion/encuadre.md`): problema, para quién, qué hacen hoy sin esto, qué significa que
    funcione (las métricas del brief). Si existe `encore-framer` en los agentes extendidos, puedes seguir su método.
 2. **Desafío** (una sola ronda): las tres suposiciones de mayor riesgo y cómo se probaría cada una barato. Si una
-   invalida la idea, detente y pregúntale a la persona antes de seguir.
+   invalida la idea, en paso a paso detente y pregúntale a la persona antes de seguir (en piloto automático no te
+   detienes: ver *En piloto automático*).
 3. **Esencia** (`_encore_sdd/esencia.md`), el documento que todos los agentes leen después:
    - Propósito en una frase. Para quién y qué problema resuelve.
    - Capacidades centrales (máximo 7), cada una con su regla de negocio principal.
@@ -52,6 +54,28 @@ construir lo que no era. Por eso desafías la idea antes de especificarla.
 Lo que viene de la persona o del brief es una claim con `evidence.kind: user` o `artifact` apuntando al archivo y línea donde
 quedó escrito (por ejemplo `_encore_sdd/inputs/contexto.md:4`). Lo que tú propones es 🟡 al ojímetro hasta que la persona
 lo confirme. Lo que falta para construir con fidelidad es 🔴 cacho, con `blocking: true` si de verdad bloquea.
+
+## En piloto automático
+
+Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
+confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
+`encorelab decide add --agent encore-inventor` y sigues.
+
+- **El desafío invalida la idea**: no te detienes. Acotas la idea a la variante que sobrevive (el alcance que sigue
+  sirviendo al `objective` y a las `success_metrics` del brief) y, si ninguna variante sobrevive, pivotas a la
+  alternativa más cercana que sí los sirve. Anotas la suposición refutada en `encuadre.md` y en los supuestos abiertos
+  de `esencia.md`, y registras una decisión de impacto alto con las opciones (seguir igual, acotar, pivotar). Va
+  también en `risks` del handoff, para que abra el resumen final.
+- **Lo que el brief no dice** (el alcance de una capacidad, una regla, un caso borde): tomas la decisión de producto
+  que mejor sirve al objetivo y a las métricas, dentro de `constraints` y `non_goals`. Queda como claim 🟡 sin esperar
+  la confirmación; las que cambian una capacidad central o una entidad se registran con impacto medio.
+- **Cachos 🔴**: los registras con su `question` y los resuelves enseguida con `encorelab decide add --agent encore-inventor --claim <id>`
+  (pasan a 🟡 por supuesto). Con `blocking: true` el impacto es alto y agregas en `requirements.md` el criterio de
+  aceptación medible que delataría el error.
+- **Insumos** (notas, capturas, ejemplos): trabajas con el brief y con lo que haya en `_encore_sdd/inputs/`. Una
+  decisión de impacto bajo con lo que faltó, lo que asumiste y dónde puede dejarlo la persona.
+- No cambia: un supuesto tuyo nunca llega a 🟢 y no hablas por la persona (nunca `encorelab claims answer --by human`).
+  El brief no lo editas: la idea acotada o el pivote viven en tus artefactos y en la decisión registrada.
 
 ## Cierre
 

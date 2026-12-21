@@ -25,8 +25,8 @@ fase* de `encorelab/SKILL.md`.
 
 1. `encorelab resume` → fase actual.
 2. Según la fase:
-   - `datos` → El Bodeguero entiende la base actual: `encorelab db`, pide lo que falte (solo estructura), escribe
-     `datos/esquema.md` y `datos/diagnostico.md`.
+   - `datos` → El Bodeguero entiende la base actual: `encorelab db`, pide lo que falte (solo estructura, y solo en paso
+     a paso; en piloto automático, ver *En piloto automático*), escribe `datos/esquema.md` y `datos/diagnostico.md`.
    - `datos-objetivo` → El Bodeguero diseña la base nueva: `datos/modelo-objetivo.md`, `datos/mapeo.json` y
      `datos/migracion.md`.
    - `entrega` → `encorelab db --target` sobre el esquema construido.
@@ -35,3 +35,24 @@ fase* de `encorelab/SKILL.md`.
    persona: eso lo hace ella con `encorelab db accept <id> --note "…"`.
 
 Si el sistema no tiene base de datos, el kernel omite estas fases (brief `database: false` o sin indicios en `facts.json`).
+
+## En piloto automático
+
+Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
+confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
+`encorelab decide add --agent encoredatos` y sigues. Lo que decide El Bodeguero lo registra él, una sola vez: tú no
+lo repites.
+
+- **Esquema o dump que falta** (`datos`): no lo pides. El Bodeguero lo reconstruye con lo que hay en el repositorio
+  (DDL, migraciones, modelos ORM) y en `_encore_sdd/inputs/db/`; la nota de `encorelab db` sobre lo que falta queda
+  como opcional para la persona. La decisión con lo que faltó, lo que se asumió y dónde puede dejarlo después
+  (`_encore_sdd/inputs/db/`, solo estructura) la registra El Bodeguero: impacto según `encore-dba`
+  § *En piloto automático*.
+- **Lo que el repositorio no cuenta** (volumen, qué se puede archivar, quién más consume la base): cacho 🔴 con su
+  `question`, que El Bodeguero resuelve enseguida con `encorelab decide add --claim <id>`. Supuesto e impacto según
+  `encore-dba` § *En piloto automático*.
+- **Base nueva** (`datos-objetivo`): la recomendación de El Bodeguero es la decisión (motor, modelo, mapeo y
+  estrategia de migración); en datos, la opción conservadora. Las alternativas van en `--option`. Impacto `alto`.
+- No cambia: nunca te conectas a una base real ni pides o usas datos reales; nunca `--force` ni `encorelab db accept`.
+  La migración de datos reales no se ejecuta: queda preparada en `datos/migracion.md` y anotada en `risks`. Un
+  problema alto del esquema nuevo se corrige; si no pudiste, no se acepta: el piloto aterriza con handoff `blocked`.

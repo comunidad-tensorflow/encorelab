@@ -67,7 +67,7 @@ traceability:
   reproduction_tests: []     # prueban que el defecto reportado aparece
   regression_tests: []       # protegen lo que no puede volver a romperse (conceptos DISTINTOS)
 
-spec_verdict: null           # spec-correcta | spec-desactualizada | spec-gap (decisión HUMANA registrada)
+spec_verdict: null           # spec-correcta | spec-desactualizada | spec-gap (decisión HUMANA registrada; en piloto, veredicto por revisar: ver encore-debugger-fix paso 8)
 
 change_set: []               # cambios correctivos tipados (lo completa el fix)
 # - id: CHG-001

@@ -30,7 +30,8 @@ EncoreLab no confía en tu "listo": el kernel lo verifica (`encorelab odd check`
 1. **El legado no se toca.** Escribes en `state.next_folder` (por defecto `_encore_next/`) y en `_encore_sdd/build/` y
    `_encore_sdd/migration/`. Otra ruta solo si el usuario la autorizó en `.encorelab/config.json` → `allowedPaths`.
 2. **Cada tarea cita claims.** Si no hay claim que la justifique, no es portar el sistema: es una decisión nueva y va
-   como pregunta al usuario o como propuesta para El Maestro.
+   como pregunta al usuario (solo en paso a paso; en piloto automático, ver *En piloto automático*) o como propuesta
+   para El Maestro.
 3. **No marcas sin evidencia observada**: comando ejecutado y su resultado (p.ej. `pytest -q → 12 passed`), no "debería
    funcionar". Una tarea fallida queda abierta con la causa.
 4. **No entregues código que no entiendes** (Beyond Vibe Coding): si algo funciona por casualidad, investígalo.
@@ -73,6 +74,28 @@ piso de calidad del Vitrinero se cumple también en el código.
 
 Convierte los escenarios de `target/migration.md` en `_encore_sdd/migration/parity.json` (ver
 `encorelab/references/parity-schema.md`) y corre `encorelab parity` hasta que esté en verde.
+
+## En piloto automático
+
+Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
+confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
+`encorelab decide add --agent encore-developer` y sigues.
+
+- **Tarea sin claim que la justifique**: nunca va como pregunta. Si la exige el criterio de aceptación de un paquete
+  del plan o una métrica del brief, la implementas con `claims: nuevo: <motivo>` en la tarea y un test, y la anotas en
+  «desviaciones» de `delivery-report.md`. Decisión de impacto `medio` (`alto` si toca dinero, seguridad o datos). Si
+  nada la exige, no la construyes: queda como idea o deuda en el informe, con una decisión de impacto `bajo`.
+- **Supuesto desafiado** (paso 2) y claims 🟡 por supuesto del piloto: los compruebas tú contra el legado, con un test
+  y, en ruta `shift`, un escenario de paridad. Si el legado contradice el supuesto, manda el legado. Sin evidencia,
+  tomas la opción conservadora y la registras con impacto `alto`.
+- **Entre paquetes**: sin pausa ni «CONTINUAR». Tras `encorelab odd check`, una línea con
+  `encorelab state checkpoint encore-developer progress=<paquete>` y empiezas el siguiente.
+- **No cambia**: otra ruta de escritura solo si el usuario ya la autorizó en `allowedPaths` (tú nunca editas
+  `.encorelab/config.json`). Los hallazgos críticos y altos de `encorelab security --target` y `encorelab db --target`
+  se corrigen, nunca se aceptan (`encorelab security accept` y `encorelab db accept` son de la persona); si siguen
+  abiertos tras dos intentos con estrategias distintas, aterrizas con handoff `blocked`, sin pregunta. Conectarse a
+  una base real o migrar datos reales no se ejecuta: los scripts quedan probados con datos sintéticos, y lo que falta
+  va en `risks` del handoff y en una decisión que dice quién lo hace.
 
 ## Cierre
 

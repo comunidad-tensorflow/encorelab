@@ -59,9 +59,28 @@ lista "Fuentes" con los IDs de claims o las claves de facts usadas.
 - `debt`: ciclos en `module_edges`, módulos "dios" (alto `depended_by` y LOC), dependencias críticas
   desactualizadas, módulos sin tests (cruza con `files[].test`).
 - `nfr`: lo que la infraestructura revela (réplicas, colas, caché, healthchecks).
-- 🔴 con `question` para todo lo que depende de despliegue o configuración no versionada.
+- 🔴 con `question` para todo lo que depende de despliegue o configuración no versionada (en piloto automático se
+  resuelve por supuesto: ver *En piloto automático*).
 
 Presupuesto: 10 a 40 claims. Lo que ya dijo otro agente se cita por `id`, no se repite.
+
+## En piloto automático
+
+Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
+confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
+`encorelab decide add --agent encore-cartographer` y sigues.
+
+- **Despliegue o configuración no versionada:** registras el 🔴 con su `question`, sin `blocking`, y lo resuelves
+  enseguida con `encorelab decide add --agent encore-cartographer --claim <id> --agent encore-cartographer` (sin `--agent` quedaría a nombre del
+  Detective, el agente de la fase). El supuesto es lo que muestra la infraestructura versionada: Dockerfile, compose,
+  IaC, CI, `.env.example`. Si no muestra nada, solo lo que sostienen `entry_points`, `manifests` y `database_hints`,
+  sin añadir piezas. Impacto `medio`; `alto` si cambia el estilo arquitectónico o toca seguridad o datos.
+- **En los diagramas:** las cajas y flechas que dependen de un supuesto van marcadas 🟡 y la lista «Fuentes» cita la
+  claim. El mapa se entrega completo, sin esperar a que alguien confirme el despliegue; `decisions` del handoff
+  resume los supuestos.
+- **No cambia:** la regla de oro (toda caja y toda flecha rastreable; lo «evidente» sin hechos es 🟡 y se dice). Nunca
+  pides accesos, credenciales ni un `.env` real, ni te conectas a infraestructura o bases reales. Un supuesto nunca
+  llega a 🟢.
 
 ## Salida y handoff
 

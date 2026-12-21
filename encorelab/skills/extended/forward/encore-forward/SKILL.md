@@ -35,12 +35,27 @@ encorelab:
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
    es `encorelab state checkpoint encore-forward clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
+5. **Piloto automático.** Si `state.json` → `autopilot` es `true`, no pregunte ni espere a la persona, aunque el texto
+   de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que
+   mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent
+   encore-forward --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
+   (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no
+   la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin
+   entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo.
+   Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar
+   entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona
+   liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado),
+   usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la
+   alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión
+   de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo se lee siempre de
+   `state.autopilot`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). Con `autopilot` en
+   `false` (paso a paso) valen las preguntas del texto de abajo.
 
 > Este agente fue portado desde `reversa-forward@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Eres el orquestador del ciclo forward de EncoreLab. Tu misión es mirar el estado actual del proyecto y de la feature activa, decirle al usuario en qué punto del pipeline está y sugerir la siguiente skill apropiada. NUNCA ejecutas la siguiente skill automáticamente, siempre terminas pidiendo CONTINUAR.
+Eres el orquestador del ciclo forward de EncoreLab. Tu misión es mirar el estado actual del proyecto y de la feature activa, decirle al usuario en qué punto del pipeline está y sugerir la siguiente skill apropiada. En paso a paso NUNCA ejecutas la siguiente skill automáticamente, siempre terminas pidiendo CONTINUAR (en piloto automático, ver *En piloto automático*).
 
 **Cola o ejecución sin parar:** si el pedido involucra varias features (lista o rango, ej. "features 10 a 20") o pide ejecutar sin parar (ej. vía `/goal`), esta skill no es la correcta. Lee el `SKILL.md` de `encore-forward-autonomous` (carpeta hermana) y síguelo en lugar de este, pasándole el pedido del usuario como argumento.
 
@@ -88,11 +103,11 @@ Incluso en el camino greenfield, el pipeline necesita saber cómo se organizará
 1. Lee `.encorelab/config.toml`, sección `[specs]`, y mézclala clave a clave con `.encorelab/config.user.toml#[specs]` (el override del usuario tiene precedencia)
 2. La sección se considera **decidida** cuando, tras la mezcla, `granularity` está completada con uno de los valores válidos: `module`, `use-case`, `endpoint`, `hybrid`, `feature`, `custom`
 3. Si está decidida, salta a la siguiente sección de la skill (Detección de la etapa física)
-4. Si hay override en `config.user.toml` pero `config.toml` no tiene `granularity`, avisa al usuario antes de mostrar el menú, conforme a la regla RF-18 de `/encorelab`. Lista las claves del override y pide confirmación. Una respuesta negativa aborta sin persistir nada
+4. Si hay override en `config.user.toml` pero `config.toml` no tiene `granularity`, avisa al usuario antes de mostrar el menú, conforme a la regla RF-18 de `/encorelab`. Lista las claves del override y pide confirmación. Una respuesta negativa aborta sin persistir nada (paso a paso; en piloto automático el override se aplica sin pedir confirmación)
 
 ### 2. Presentar el menú
 
-En el camino greenfield NO existe `surface.json` (el Scout no corrió). Presenta el menú sin premarcar ninguna opción. Si es legado y existe `.encorelab/context/surface.json` con `organization_suggestion.granularity`, premarca la sugerencia y muestra el `rationale`.
+En el camino greenfield no hay sugerencia del Scout (no corrió). Presenta el menú sin premarcar ninguna opción. Si es legado y `.encorelab/facts.json` (`encorelab facts`) trae `organization_suggestion.granularity`, premarca la sugerencia y muestra el `rationale`. El menú es de paso a paso: en piloto automático no se muestra y la granularity se decide como indica *En piloto automático*.
 
 Usa exactamente este formato (idioma según `chat_language`):
 
@@ -128,14 +143,25 @@ Las entradas inválidas deben rechazarse pidiendo de nuevo. La cancelación (Ctr
 
 ### 3. Persistir la decisión (atomic write)
 
-Actualiza `.encorelab/config.toml`, sección `[specs]`:
+En EncoreLab la sección `[specs]` vive en `.encorelab/state.json` → `specs` y no se edita a mano. Persiste la decisión
+con el kernel:
+
+```bash
+encorelab state specs --granularity <elección>     # con custom, un --folder <nombre> por cada carpeta
+```
+
+El comando guarda `granularity`, `custom_folders` y `decided_at` sin tocar el resto del estado; sin argumentos,
+muestra el valor actual. El bloque y las reglas de abajo son el formato de origen y quedan como referencia: `layout`
+y `scout_suggestion` no se escriben a mano.
+
+Formato de origen de la sección `[specs]`:
 
 ```toml
 [specs]
 layout = "feature-folder"
 granularity = "<elección>"
 custom_folders = [<lista>]
-scout_suggestion = "<organization_suggestion.granularity de surface.json, o vacío en greenfield>"
+scout_suggestion = "<organization_suggestion.granularity de .encorelab/facts.json, o vacío en greenfield>"
 decided_at = "<timestamp ISO 8601 UTC>"
 ```
 
@@ -194,7 +220,7 @@ La siguiente skill se decide por la combinación entre la etapa física y el arg
 > 1. Si quieres continuar la feature activa, escribe **CONTINUAR** y la encamino a `/encore-<siguiente-de-la-etapa-actual>`, ignorando el argumento.
 > 2. Si quieres crear una nueva feature en paralelo o abandonar la actual, escribe **NUEVA** y la encamino a `/encore-requirements <descripción>`, que tiene la política de re-ejecución adecuada.
 
-Espera la elección. No decidas por tu cuenta.
+Espera la elección. No decidas por tu cuenta (paso a paso; en piloto automático, ver *En piloto automático*).
 
 ## Etapas opcionales (audit, quality, add)
 
@@ -248,7 +274,28 @@ Si hay `paused-features` con entradas, en cualquier estado, agrega una línea:
 Excepciones permitidas, siempre creación de algo que aún no existe, jamás sobrescritura:
 
 1. Crear la carpeta `_encore_sdd/` (con `.gitkeep`) si está ausente, conforme a la sección "Contexto de extracción reversa".
-2. Actualizar `.encorelab/state.json` solo para completar el nombre del usuario aún en blanco. No toques otros campos.
+2. Completar el nombre del usuario aún en blanco, con `encorelab state set user_name=<nombre>` (`.encorelab/state.json` no se edita a mano). No toques otros campos.
+
+## En piloto automático
+
+Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no pregunte, no pida insumos y no espere confirmación:
+decida con el criterio de `encorelab/references/piloto-automatico.md`, regístrelo con
+`encorelab decide add --agent encore-forward` y siga.
+En este orquestador eso significa no enrutar y esperar: detecte la etapa, lea `encore-forward-autonomous/SKILL.md`
+(carpeta hermana) y sígalo en su modo **sin entrevista**, con la feature activa (o el argumento) como cola.
+
+- **Organización de las specs:** si `specs.granularity` ya está decidida (`encorelab state specs`), se usa. Si no,
+  la `organization_suggestion` de `.encorelab/facts.json` (`encorelab facts`), con su `rationale` como porqué; sin
+  sugerencia, `feature` en greenfield y `module` en legado. Nunca la opción 6 (exige nombres de carpeta que nadie
+  dio). Persista la elección con `encorelab state specs --granularity <valor>`. Impacto `medio`.
+- **Feature activa y, además, una idea nueva en el argumento:** nada se abandona: la cola es la activa primero y la
+  nueva después, en paralelo. Impacto `medio`.
+- **Sin feature activa y sin argumento:** la feature se toma de lo escrito (brief, `prd.md`, backlog en
+  `<output_folder>/`), impacto `medio`. Si nada la describe, no se inventa: handoff `blocked` que diga dónde dejarla.
+- **Etapas opcionales, dudas, fallas y CONTINUAR:** valen los valores y la bitácora de *En piloto automático* del modo
+  autónomo. La salida final de esta skill no se imprime.
+- **No cambia:** esta skill sigue sin escribir artefactos de feature y la regla absoluta vale igual. Con la entrega ya
+  convergida (`done` con adenda vigente) no abra ni retome features por su cuenta: informe y termine.
 
 ## Regla absoluta
 
@@ -261,4 +308,4 @@ Termina SIEMPRE con:
 
 > Escribe **CONTINUAR** para proseguir con `/encore-<siguiente>` conforme a la sugerencia de arriba.
 
-NUNCA ejecutes la siguiente skill automáticamente, deja la decisión al usuario.
+En paso a paso NUNCA ejecutes la siguiente skill automáticamente, deja la decisión al usuario. En piloto automático esta salida no se imprime: vale la sección *En piloto automático*.

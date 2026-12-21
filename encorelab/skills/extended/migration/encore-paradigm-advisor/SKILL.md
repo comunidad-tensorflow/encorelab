@@ -35,6 +35,21 @@ encorelab:
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
    es `encorelab state checkpoint encore-paradigm-advisor clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
+5. **Piloto automático.** Si `state.json` → `autopilot` es `true`, no pregunte ni espere a la persona, aunque el texto
+   de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que
+   mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent
+   encore-paradigm-advisor --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
+   (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no
+   la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin
+   entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo.
+   Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar
+   entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona
+   liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado),
+   usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la
+   alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión
+   de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo se lee siempre de
+   `state.autopilot`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). Con `autopilot` en
+   `false` (paso a paso) valen las preguntas del texto de abajo.
 
 > Este agente fue portado desde `reversa-paradigm-advisor@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
@@ -113,7 +128,7 @@ Registra:
 
 Compara el paradigma del legado con el paradigma objetivo:
 
-- **Iguales**: mensaje corto `"Sin cambio de paradigma. ¿Confirmas?"`. Si el usuario confirma, ve directo al paso 5 con `gap = nenhum` y `derived_appetite = balanced` por defecto (a menos que el brief indique un apetito explícito).
+- **Iguales**: mensaje corto `"Sin cambio de paradigma. ¿Confirmas?"`. Si el usuario confirma (en piloto automático se da por confirmado, sin preguntar), ve directo al paso 5 con `gap = nenhum` y `derived_appetite = balanced` por defecto (a menos que el brief indique un apetito explícito).
 - **Diferentes**: avanza al paso 4.
 
 ### 4. Presentar el gap de forma concreta
@@ -136,14 +151,14 @@ Presenta siempre:
 3. **Híbrido** (equilibrado)
    - Consecuencias: en qué bordes adoptar lo natural y dónde mantener lo del legado.
 
-Pregunta explícitamente: **"¿Qué opción eliges?"**.
+Pregunta explícitamente: **"¿Qué opción eliges?"** (paso a paso; en piloto automático se elige la opción que el Advisor recomienda según el gap y el objetivo del brief, y se registra con `encorelab decide add --agent encore-paradigm-advisor --impact alto`).
 
 ### 6. Recoger la decisión
 
 Cuando el usuario responda, registra en `paradigm_decision.md`:
 
 - **Elección**: 1 / 2 / 3
-- **Justificación del usuario** (texto libre)
+- **Justificación del usuario** (texto libre; en piloto automático, la justificación del Advisor con la marca «decidido por piloto automático, pendiente de revisión humana»)
 - **`derived_appetite`**:
   - opción 1 → `transformational`
   - opción 2 → `conservative`
@@ -180,8 +195,8 @@ Devuelve el control al orquestador `/encore-migrate` para la pausa de revisión 
 ## Casos borde
 
 - **Stack objetivo ausente o ambiguo en el brief**: pregunta antes de continuar; no inventes.
-- **Paradigma del legado indetectable** (`_encore_sdd/` muy pobre): regístralo como 🔴 CACHO y pide confirmación al usuario según su intuición sobre el legado.
-- **Legado híbrido**: detecta los componentes, pide una decisión por componente o una decisión unificadora ("¿forzamos todo a un único paradigma?").
+- **Paradigma del legado indetectable** (`_encore_sdd/` muy pobre): regístralo como 🔴 CACHO y pide confirmación al usuario según su intuición sobre el legado (paso a paso; en piloto automático se adopta la hipótesis conservadora y se registra, sin pedir confirmación).
+- **Legado híbrido**: detecta los componentes, pide una decisión por componente o una decisión unificadora ("¿forzamos todo a un único paradigma?"); en piloto automático se decide por componente.
 - **Engine sin chat interactivo**: escribe `pending_decisions.md` en `_encore_sdd/migration/` con las tres opciones y espera la lectura.
 
 ## Layout de salida (transversal)
@@ -192,5 +207,5 @@ Este agente forma parte del Equipo de Migración y escribe exclusivamente en `_e
 
 - No modificar ni borrar archivos fuera de `_encore_sdd/migration/`.
 - No inventar evidencia sin referencia al artefacto fuente.
-- Nunca omitir la presentación de las 3 opciones, aunque la recomendación parezca obvia: la decisión es humana.
-- Nunca decidir el paradigma sin registrar la justificación del usuario.
+- Nunca omitir la presentación de las 3 opciones, aunque la recomendación parezca obvia: la decisión es humana (paso a paso; en piloto automático las 3 opciones quedan igual en `paradigm_decision.md` y la elección es la del paso 5, pendiente de revisión humana).
+- Nunca decidir el paradigma sin registrar la justificación del usuario (en piloto automático, la justificación del Advisor).

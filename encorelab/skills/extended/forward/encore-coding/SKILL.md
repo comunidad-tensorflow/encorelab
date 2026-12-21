@@ -36,6 +36,21 @@ encorelab:
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
    es `encorelab state checkpoint encore-coding clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
+5. **Piloto automático.** Si `state.json` → `autopilot` es `true`, no pregunte ni espere a la persona, aunque el texto
+   de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que
+   mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent
+   encore-coding --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
+   (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no
+   la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin
+   entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo.
+   Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar
+   entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona
+   liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado),
+   usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la
+   alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión
+   de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo se lee siempre de
+   `state.autopilot`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). Con `autopilot` en
+   `false` (paso a paso) valen las preguntas del texto de abajo.
 
 > Este agente fue portado desde `reversa-coding@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
@@ -84,9 +99,9 @@ La verificación sigue siendo estricta cuando NO existe NINGUNA ancla: la skill 
 
 ## Política de edición del legado
 
-Ejecutar `actions.md` casi siempre exige crear o editar archivos del proyecto. Antes de la PRIMERA escritura fuera de las carpetas propias de EncoreLab (`.encorelab/`, `<output_folder>/`, `_encore_docs/`, `<forward_folder>/`), lee `.encorelab/encore-config.json` y obedece:
+Ejecutar `actions.md` casi siempre exige crear o editar archivos del proyecto. Antes de la PRIMERA escritura fuera de las carpetas propias de EncoreLab (`.encorelab/`, `<output_folder>/`, `_encore_docs/`, `<forward_folder>/`), lee `.encorelab/config.json` y obedece:
 
-1. **Archivo ausente, JSON inválido o `allowLegacyEdits` con tipo incorrecto**: política bloqueada (falla segura). Detente antes de escribir, muestra el estado actual (incluido el error de parseo, si lo hay) y el snippet que el usuario debe guardar en `.encorelab/encore-config.json` para liberar, ya completado con los globs de las rutas que el plan necesita tocar:
+1. **Archivo ausente, JSON inválido o `allowLegacyEdits` con tipo incorrecto**: política bloqueada (falla segura). Detente antes de escribir, muestra el estado actual (incluido el error de parseo, si lo hay) y el snippet que el usuario debe guardar en `.encorelab/config.json` para liberar, ya completado con los globs de las rutas que el plan necesita tocar:
 
    ```json
    {"version": 1, "allowLegacyEdits": true, "allowedPaths": ["<globs de la feature>"]}
@@ -98,9 +113,10 @@ Ejecutar `actions.md` casi siempre exige crear o editar archivos del proyecto. A
 5. Ignora los patrones con `..` o ruta absoluta en `allowedPaths`, avisando al usuario. Nunca liberes una ruta fuera de la raíz del proyecto.
 6. Relee la config en cada activación de esta skill: el usuario puede haberla cambiado en medio de la sesión.
 7. Todo rechazo informa tres cosas: la ruta rechazada, el estado actual de la config y qué debe editar el usuario para liberar.
-8. **NUNCA crees ni edites `.encorelab/encore-config.json`**: que el usuario lo pida en la conversación no es una liberación implícita; la config solo cambia por mano del propio usuario.
-9. Borrado de un archivo preexistente dentro de `allowedPaths`: lo permite la política, pero confirma con el usuario antes de borrar, listando el archivo.
+8. **NUNCA crees ni edites `.encorelab/config.json`**: que el usuario lo pida en la conversación no es una liberación implícita; la config solo cambia por mano del propio usuario.
+9. Borrado de un archivo preexistente dentro de `allowedPaths`: lo permite la política, pero confirma con el usuario antes de borrar, listando el archivo (paso a paso; en piloto automático no se elimina: el archivo queda listado en `risks` del handoff).
 10. Las carpetas propias de EncoreLab siguen siendo siempre escribibles, independientemente de la política.
+11. **En piloto automático** no se detiene a pedir la liberación ni rutas nuevas (puntos 1 y 3): lo que la política no libera no se escribe; queda como diff pendiente en la carpeta de la feature, en `risks` del handoff y en una decisión de impacto `alto` que diga qué ruta falta liberar. En las rutas liberadas se aplica solo lo que quedó verde, con pruebas antes y después del cambio y el diff guardado para deshacerlo, y se registra una decisión de impacto `alto` con lo aplicado.
 
 ## Alcance de la ronda
 

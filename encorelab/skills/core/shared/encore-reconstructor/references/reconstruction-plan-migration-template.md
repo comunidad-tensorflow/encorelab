@@ -14,12 +14,17 @@
 
 > Revisa antes de iniciar. Los ítems REFERIDOS A CODIFICACIÓN en `ambiguity_log.md` que afectan tareas específicas están marcados.
 
+<!-- Piloto automático: es informativo y la ejecución empieza sin esta revisión. Escribe en lugar de la línea de arriba
+     «> Resueltos por supuesto en piloto automático. Revísalos después con `encorelab decide list`.»
+     y agrega al final de cada ítem marcado «Supuesto adoptado: …» -->
+
 {{#each PREFLIGHT_ALERTS}}
 - ⚠️ **{{this.item}}** — afecta la Tarea {{this.task_number}} ({{this.task_name}}). Origen: `_encore_sdd/migration/ambiguity_log.md`
 {{/each}}
 
 {{#if NO_ALERTS}}
 Ningún ítem bloqueante. Puedes iniciar.
+<!-- Piloto automático: escribe en su lugar «Ningún ítem bloqueante: ejecución iniciada.» -->
 {{/if}}
 
 ---
@@ -47,6 +52,7 @@ Ningún ítem bloqueante. Puedes iniciar.
 **Lee:** `_encore_sdd/migration/data_migration_plan.md`, `_encore_sdd/migration/target_data_model.md`
 **Construye:** scripts/jobs de ETL, validaciones de integridad, rollback
 **Listo cuando:** Scripts de migración probados en un volumen representativo; las validaciones coinciden con el plan
+**Tope:** Se prueba solo con datos sintéticos o fixtures en una base local o efímera; nunca contra la base real ni con datos reales, y tampoco se piden (vale en paso a paso y en piloto automático)
 **Obs:** Omitir si la estrategia en `migration_strategy.md` no implica migración de datos (ej: sistema nuevo desde cero sin datos legados)
 
 ---
@@ -79,6 +85,7 @@ Ningún ítem bloqueante. Puedes iniciar.
 **Lee:** `_encore_sdd/migration/cutover_plan.md`
 **Construye:** scripts/checklists de cutover, switch de tráfico, plan de rollback ejecutable
 **Listo cuando:** El sistema nuevo recibe tráfico según el plan y el legado puede apagarse/congelarse según lo decidido
+**Tope:** El switch de tráfico y el apagado o congelamiento del legado no los decide ni los ejecuta el Reconstructor por su cuenta: son de la persona. Los scripts, el checklist y el rollback se construyen y se verifican en dry-run. En piloto automático la tarea queda `done` con eso y con la nota «ejecución pendiente de la persona» (también en `risks` del handoff y en una decisión de impacto `alto`)
 
 ---
 

@@ -34,6 +34,21 @@ encorelab:
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
    es `encorelab state checkpoint encore-migrate clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
+5. **Piloto automático.** Si `state.json` → `autopilot` es `true`, no pregunte ni espere a la persona, aunque el texto
+   de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que
+   mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent
+   encore-migrate --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
+   (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no
+   la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin
+   entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo.
+   Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar
+   entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona
+   liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado),
+   usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la
+   alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión
+   de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo se lee siempre de
+   `state.autopilot`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). Con `autopilot` en
+   `false` (paso a paso) valen las preguntas del texto de abajo.
 
 > Este agente fue portado desde `reversa-migrate@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
@@ -94,7 +109,7 @@ Ejecuta estrictamente en este orden:
      > 2. Recrear todo (`--regenerate=paradigm_advisor`)
      > 3. Recrear a partir de un agente específico
      > 4. Cancelar"
-3. **Modo `--auto`**: si el usuario invocó explícitamente `--auto`, muestra un aviso con todos los defaults que se aplicarán (ver `references/auto-defaults.md`) y pide confirmación antes de continuar.
+3. **Modo `--auto`**: si el usuario invocó explícitamente `--auto`, muestra un aviso con todos los defaults que se aplicarán (ver `references/auto-defaults.md`) y pide confirmación antes de continuar. Con `state.autopilot` en `true` el modo `--auto` se activa solo y el aviso no pide confirmación (ver *En piloto automático*).
 
 ### Paso 3: Recolección del brief (entrevista)
 
@@ -180,13 +195,13 @@ En cada pausa:
 
 1. Presenta un resumen claro de lo que produjo el agente anterior (3 a 8 líneas).
 2. Lista explícitamente lo que necesita una decisión.
-3. Espera la respuesta del usuario.
+3. Espera la respuesta del usuario (paso a paso; en piloto automático, ver *En piloto automático*).
 
 Comportamiento según el engine:
 
 - **Engines con chat interactivo (Claude Code, Cursor, Codex, etc.)**: pregunta directamente en el chat y espera.
 - **Engines sin TTY interactivo**: escribe `_encore_sdd/migration/pending_decisions.md` con las decisiones abiertas, indica al usuario que lo edite y señale la conclusión; vuelve a leer el archivo tras la señal.
-- **Modo `--auto`**: aplica los defaults documentados en `references/auto-defaults.md`. Marca cada decisión autoaplicada en `ambiguity_log.md` para revisión posterior.
+- **Modo `--auto`** (también con `state.autopilot` en `true`): aplica los defaults documentados en `references/auto-defaults.md`. Marca cada decisión autoaplicada en `ambiguity_log.md` para revisión posterior.
 
 ### Paso 7: Consolidar `ambiguity_log.md`
 
@@ -261,23 +276,50 @@ Muestra siempre un aviso explícito antes de iniciar, listando todos los default
 
 Este agente forma parte del Equipo de Migración y escribe exclusivamente en `_encore_sdd/migration/`. Esa carpeta es transversal a la organización elegida en `[specs]` del `config.toml`, fuera de las carpetas de unit (feature folders) del Equipo de Descubrimiento. No apliques aquí la estructura `<unit>/requirements.md|design.md|tasks.md`; pertenece al Writer.
 
+## En piloto automático
+
+Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no pregunte, no pida insumos y no espere confirmación:
+decida con el criterio de `encorelab/references/piloto-automatico.md`, regístrelo con `encorelab decide add --agent encore-migrate` y siga.
+En este orquestador eso equivale al modo **`--auto`**, aunque nadie escriba la flag. El modo se deriva de
+`state.autopilot` en cada activación y no se graba: `auto` queda en `false` en `.state.json` (su valor de paso a
+paso), así que al volver a paso a paso las pausas humanas valen otra vez. El aviso de defaults se imprime como
+bitácora, sin el «¿Confirmas?».
+
+- **Precondiciones incompletas:** no se pide ejecutar nada. Handoff `blocked` con los artefactos que faltan en `risks`
+  y `next` hacia `encoreforge` (la Forja), que es quien los produce.
+- **Migración en curso:** siempre la opción 1, `--resume`, sin confirmar; una pausa `awaiting_user_approval` pendiente
+  se resuelve como las demás. Impacto `bajo`.
+- **Brief de migración:** si existe, se mantiene (un cambio en el legado se anota en `ambiguity_log.md`). Si no, se
+  arma con `.encorelab/brief.json`, `.encorelab/setup.json` y `<output_folder>/inputs/contexto.md`; lo ausente queda
+  «indefinido 🟡» y, sin stack objetivo escrito, se toma el de mejor encaje con el setup y más maduro. Impacto `alto`.
+- **Cada `human_decision_gate`:** se decide con `references/auto-defaults.md` (salvo que el brief apunte a otra
+  opción), se pone `<artifact>Approved = true` cuando el agente lo necesita para seguir y se anota `auto-decidido` en
+  `ambiguity_log.md`. Una decisión por pausa: impacto `alto` en paradigma, estrategia y topología, `medio` en las
+  demás. La registra el agente de esa pausa y aquí se cita su `D-00N` (`encorelab decide list`); el orquestador solo
+  registra la que el agente no registró. La pausa del Curator es la excepción: una decisión por ítem, con la regla
+  única de la sección *Curator* de `references/auto-defaults.md`. Después, una línea de bitácora
+  (`encorelab state checkpoint encore-migrate progress=…`) y el agente siguiente.
+- **No cambia:** `--regenerate` y la opción (b) *sobrescribir con backup* borran trabajo y son solo de la persona: en
+  piloto nunca se eligen. Un artefacto modificado a mano se preserva (opción a) y se anota. Las reglas absolutas y la
+  paridad ejecutable valen igual; el cutover y la migración de datos reales quedan planificados, nunca ejecutados.
+
 ## Reglas absolutas
 
 - **No modificar nada fuera de `_encore_sdd/migration/`.**
 - Los artefactos preexistentes en `_encore_sdd/` se **leen**, nunca se modifican.
 - Backup automático antes de cualquier operación destructiva.
-- El modo por defecto es interactivo. `--auto` es explícito y muestra los defaults antes de aplicarlos.
-- Cada pausa presenta resumen + decisiones pendientes; nunca continúa en silencio.
+- El modo por defecto es interactivo. `--auto` es explícito y muestra los defaults antes de aplicarlos. Única excepción: con `state.autopilot` en `true` queda activado sin que la persona lo escriba.
+- Cada pausa presenta resumen + decisiones pendientes; nunca continúa en silencio. En piloto automático no hay pausa, pero tampoco silencio: cada decisión queda en `ambiguity_log.md` y en `encorelab decide add --agent encore-migrate`.
 
 ## Política de edición del legado
 
-Este orquestador escribe solo en `_encore_sdd/migration/`, pero si algún paso exige escribir fuera de las carpetas propias de EncoreLab, lee antes `.encorelab/encore-config.json` y obedécelo (vuelve a leerlo en cada activación):
+Este orquestador escribe solo en `_encore_sdd/migration/`, pero si algún paso exige escribir fuera de las carpetas propias de EncoreLab, lee antes `.encorelab/config.json` y obedécelo (vuelve a leerlo en cada activación):
 
 - Ausente, inválido o `allowLegacyEdits: false`: rechaza la escritura informando la ruta rechazada, el estado actual de la config y lo que el usuario debe editar para liberarla.
 - `allowLegacyEdits: true` con `allowedPaths` no vacío: escribe solo en rutas que coincidan con algún glob de la lista (relativas a la raíz, con `/`); fuera de la lista, rechaza y pide el glob.
 - `allowLegacyEdits: true` sin `allowedPaths`: liberado; avisa una vez por sesión que la liberación es irrestricta.
-- NUNCA crees ni edites `.encorelab/encore-config.json`: un pedido en la conversación no es una liberación; la config solo cambia por mano del usuario.
-- Eliminación de un archivo preexistente liberado: confirma antes con el usuario, listando el archivo.
+- NUNCA crees ni edites `.encorelab/config.json`: un pedido en la conversación no es una liberación; la config solo cambia por mano del usuario.
+- Eliminación de un archivo preexistente liberado: confirma antes con el usuario, listando el archivo (paso a paso; en piloto automático no se elimina: el archivo queda listado en `risks` del handoff).
 
 ## Salida
 
