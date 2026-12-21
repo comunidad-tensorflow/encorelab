@@ -150,9 +150,14 @@ def questions_view(root: Path, st: dict) -> dict:
             h = (human or [h for h in c.history if h.get("from") == "gap"])[-1]
             answered.append({"id": c.id, "answer": h.get("reason"), "at": h.get("at"), "by": h.get("by"),
                              "assumed": h.get("by") == "piloto"})
+    try:
+        from .render.markdown import unapplied_answers
+        written = sorted(unapplied_answers(out_dir, claims))
+    except Exception:
+        written = []
     pending.sort(key=lambda q: (not q["blocking"], q["id"]))
     answered.sort(key=lambda q: q.get("at") or "", reverse=True)
-    return {"pending": pending, "answered": answered,
+    return {"pending": pending, "answered": answered, "written": written,       # written: respondidas en questions.md, sin aplicar
             "blocking": sum(1 for q in pending if q["blocking"])}
 
 
@@ -199,6 +204,7 @@ def _proposed_route(sm):
 
 def resume_view(sm) -> dict:
     """Lo que necesita alguien (persona o agente) que llega en frío: dónde estamos y qué hacer ahora."""
+    from .hooks.check_policy import stage_closed
     from .state.machine import PHASES, is_autopilot, stage_of, work_mode
     st = sm.state
     seq = sm.plan()
@@ -221,7 +227,7 @@ def resume_view(sm) -> dict:
     return {"project": st.get("project"), "route": route, "route_label": label,
             "cycle": st.get("cycle", 1), "phase": sm.phase, "agent": spec.get("agent"), "alias": spec.get("alias"),
             "command": spec.get("command"), "steps": steps, "last": last, "progress": progress,
-            "autopilot": is_autopilot(st), "mode": work_mode(st), "stage": stage_of(sm.phase),
+            "autopilot": is_autopilot(st), "mode": work_mode(st), "stage": stage_of(sm.phase), "stage_closed": stage_closed(st),
             "ask_mode": _ask_mode(sm), "setup_changes": _setup_changes(sm), "goal": brief_goal(sm.root), "questions": questions_view(sm.root, st),
             "decisions": _decisions(sm.root), "manual_hypotheses": _manual_hypotheses(sm.root),
             "notes": list(getattr(sm, "notes", [])),
@@ -291,7 +297,7 @@ def _decisions(root) -> dict:
         d["report"] = report_path(Path(root)).relative_to(root).as_posix()
         return d
     except Exception as e:                              # un archivo dañado no debe impedir retomar, pero se avisa
-        return {"total": 0, "pending": [], "confirmed": 0, "to_apply": [], "to_apply_now": [], "answers": [],
+        return {"total": 0, "pending": [], "confirmed": 0, "to_apply": [], "to_apply_now": [], "answers": [], "unclear": [],
                 "damaged": f"no pude leer las decisiones ({type(e).__name__}: {e})"}
 
 
@@ -305,8 +311,12 @@ STAGE_RULE = ("ETAPA AUTÓNOMA: corre la etapa {stage} completa ({command}) sin 
               "se responden en {report}. No empieces la etapa siguiente.")
 STEP_RULE = ("PASO A PASO: corre la etapa {stage} completa ({command}) y pregunta solo lo decisivo, de a una pregunta: lo "
              "que cambia el camino, no está escrito ni en la evidencia y obligaría a rehacer trabajo si te equivocas. Lo "
-             "demás decídelo, regístralo con `encorelab decide add --question … --chosen … --why …` y sigue. Al cerrar la "
-             "etapa detente y pide confirmación para la siguiente.")
+             "demás decídelo, regístralo con `encorelab decide add --question … --chosen … --why …` y sigue. {close}")
+STEP_CLOSE = "Al cerrar la etapa detente y pide confirmación para la siguiente."
+STEP_CLOSE_BRIEF = "Pide que confirme el brief: con ese sí empieza también la etapa siguiente, sin volver a preguntar."
+CLOSED_RULE = ("La etapa {closed} cerró y {stage} todavía no empieza. Si la cerraste en este mismo turno, termina aquí: "
+               "resume lo hecho y di que la siguiente es {stage}, con {command}. Si la persona escribió /encorelab, "
+               "/encoreresume, «continuar» o {command}, eso es pedir la etapa siguiente: córrela.")
 ASK_MODE = ("Falta saber cómo prefiere trabajar la persona. Pregúntaselo una sola vez, antes que lo demás, y guárdalo con "
             "`encorelab mode <valor>`: `paso` (por etapas, le preguntas solo lo decisivo) · `etapa` (por etapas, sin "
             "preguntas: guardas las dudas y las responde ella en el archivo) · `piloto` (todas las etapas seguidas, sin preguntas).")
@@ -333,7 +343,11 @@ def render_resume(v: dict) -> str:
         for x in q["answered"][:3]:
             what = "resuelto por supuesto" if x.get("assumed") else "respondido"
             out.append(f"  ✓ {x['id']} {what}: {str(x['answer'] or '')[:110]}")
-    elif last.get("open_questions"):
+    if q.get("written"):
+        out.append(f"La persona respondió en questions.md {len(q['written'])} cacho(s) ({', '.join(q['written'][:8])}): aplica "
+                   "sus respuestas antes de suponer nada, con `encorelab claims answer <id> --confidence firme|ojimetro "
+                   "--note \"…\" --by human`.")
+    if not (q.get("pending") or q.get("answered")) and last.get("open_questions"):
         out.append("Preguntas abiertas: " + " · ".join(last["open_questions"][:3]))
     for note in v.get("notes") or []:
         out.append(f"⚠ {note}")
@@ -346,13 +360,17 @@ def render_resume(v: dict) -> str:
     if d.get("answers"):
         out.append(f"La persona respondió en el archivo {len(d['answers'])} decisión(es) ({', '.join(d['answers'])}): "
                    "aplícalas con `encorelab decide review --from-file --by human`, que son respuestas suyas.")
+    if d.get("unclear"):
+        out.append(f"En el archivo hay {len(d['unclear'])} respuesta(s) que no dicen con claridad qué hacer "
+                   f"({', '.join(d['unclear'])}): siguen pendientes, no las interpretes por la persona.")
     now = [i for i in d.get("to_apply") or [] if i in (d.get("to_apply_now") or [])]
     later = [i for i in d.get("to_apply") or [] if i not in now]
     if now:
         # lo que la persona cambió manda en este ciclo: se nombra, no solo se cuenta
         out.append(f"Aplica en este ciclo lo que la persona cambió: {', '.join(now)} "
-                   "(`encorelab decide list --to-apply` muestra lo que indicó). Corrige primero lo que ya dependía de eso.")
-    if later:                   # cambiadas en este mismo ciclo: no lo rehacen, entran en el siguiente encore
+                   "(`encorelab decide list --to-apply` muestra lo que indicó). Corrige primero lo que ya dependía de eso y "
+                   f"anótalo con `encorelab decide applied {now[0]} --note \"qué corregiste\"`: sin eso el ciclo no concluye.")
+    if later:                   # cambiadas durante el vuelo o con el ciclo concluido: entran en el siguiente encore
         out.append(f"Lo que la persona cambió en {', '.join(later)} se aplica en el siguiente encore (/encoreloop evolve), "
                    "no en este ciclo (`encorelab decide list --to-apply` muestra lo que indicó).")
     mh = v.get("manual_hypotheses") or []
@@ -373,7 +391,7 @@ def render_resume(v: dict) -> str:
         out.append("Ciclo concluido. Siguiente: /encoreloop (revisar deriva u otra ronda) o /encoreloop evolve (un ciclo nuevo).")
         if d.get("pending"):
             out.append(f"Antes del siguiente ciclo, la persona responde las decisiones pendientes en {d.get('report', '')} "
-                       "(o con `encorelab decide review <id> --ok | --change …`)")
+                       "(o con `encorelab decide review <id> --ok | --change … --by human`)")
     else:
         mode = {"piloto": "piloto automático: sigue sin pausas con /encoreauto",
                 "etapa": "etapa autónoma: la etapa corre sola y se detiene al cerrar",
@@ -384,8 +402,11 @@ def render_resume(v: dict) -> str:
         else:
             from .hooks.check_policy import STAGES
             stage = v.get("stage") or "Preflight"
+            by_step = v.get("mode") != "etapa"
+            if v.get("stage_closed") and not (by_step and v["stage_closed"] == "Preflight"):    # el sí al brief ya la lanzó
+                out.append(CLOSED_RULE.format(closed=v["stage_closed"], stage=stage, command=STAGES[stage][0]))
             out.append((STAGE_RULE if v.get("mode") == "etapa" else STEP_RULE).format(
-                stage=stage, command=STAGES[stage][0], report=d.get("report") or "memoria/decisiones-piloto.md"))
+                stage=stage, command=STAGES[stage][0], close=STEP_CLOSE_BRIEF if stage == "Preflight" else STEP_CLOSE, report=d.get("report") or "memoria/decisiones-piloto.md"))
         if v.get("ask_mode"):
             out.append(ASK_MODE)
         if v.get("setup_changes") and v["phase"] in ("init", "preflight"):

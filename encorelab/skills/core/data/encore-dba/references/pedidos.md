@@ -1,11 +1,13 @@
 # Cómo pedirle el esquema a la persona (sin datos)
 
-**En piloto automático** (`state.autopilot: true`) esto no es un pedido: no lo escribes en el chat ni esperas respuesta.
+**En piloto automático y en etapa autónoma** (`encorelab mode`) esto no es un pedido: no lo escribes en el chat ni
+esperas respuesta.
 El mismo contenido queda como nota opcional en `_encore_sdd/datos/diagnostico.md`, sección «Lo que la persona puede
 aportar después», dirigido a quien administre la base y sin el «y me avisas» ni la pregunta final. El ciclo sigue sin
 esperarlo; si el archivo aparece en `_encore_sdd/inputs/db/`, lo toma el siguiente `encorelab db`.
 
-En paso a paso: un solo mensaje, en su idioma, con este formato:
+En paso a paso: un solo mensaje, en su idioma, con este formato, y sigues sin esperar. Si ya se avisó en el brief o al
+abrir la Forja, no lo repitas:
 
 > Para entender la base de datos necesito **solo su estructura**, sin ningún dato de clientes ni registros. Es seguro
 > compartirlo: describe tablas y columnas, no su contenido. Déjalo en `_encore_sdd/inputs/db/` y me avisas.
@@ -20,8 +22,8 @@ En paso a paso: un solo mensaje, en su idioma, con este formato:
 
 `encorelab db` imprime los comandos de esquema ya con la carpeta de entradas del proyecto (`<output>/inputs/db/`,
 entre comillas si tiene espacios): copia esos. Ninguno usa `>` ni tuberías, así que sirven igual en PowerShell, cmd
-y bash. La primera línea de esa lista dice para quién es: en paso a paso se le pide a la persona, en piloto automático
-queda como nota opcional. En ningún modo los ejecutas tú.
+y bash. La primera línea de esa lista dice para quién es: en paso a paso se le pide a la persona, en los
+modos sin preguntas queda como nota opcional. En ningún modo los ejecutas tú.
 
 | Motor | Esquema (solo estructura) | Tamaño | Consultas lentas |
 |---|---|---|---|
@@ -39,6 +41,6 @@ queda como nota opcional. En ningún modo los ejecutas tú.
 
 Con ORM o migraciones versionadas en el repositorio, el esquema ya suele estar ahí: en paso a paso, pide el volcado solo
 si dudas de que la base real coincida con las migraciones (pasa mucho en sistemas viejos con cambios hechos a mano en
-producción). En piloto automático no lo pidas: toma las migraciones como verdad, registra el riesgo de deriva con
+producción). En los modos sin preguntas no lo pidas: toma las migraciones como verdad, registra el riesgo de deriva con
 `encorelab decide add` (impacto alto) y agrega en `datos/migracion.md` un paso de validación que compare el esquema
 real antes de migrar.

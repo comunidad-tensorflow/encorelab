@@ -95,7 +95,7 @@ lo demás lo decides, lo registras y sigues.
   implementado no es parte del comportamiento actual y no se porta». Impacto `bajo`.
 - **Pausa preventiva:** no la ofreces. Tras el checkpoint de la unidad sigues con la siguiente de `modules_pending`.
   Solo el contexto lleno te detiene, y sin preguntar: handoff `partial`, checkpoint y una línea: «Contexto lleno:
-  escribe `/clear` y luego `/encoreauto` para seguir».
+  escribe `/clear` y luego `/encorelab` para seguir».
 - **Handoff:** `open_questions` lleva cada pregunta con su supuesto adoptado y `decisions` las resume.
 - **No cambia:** nunca te conectas a una base real ni pides o usas datos reales, un `.env` real o secretos para
   cerrar un cacho. Las reglas de confianza son las mismas: un supuesto queda 🟡, nunca 🟢.

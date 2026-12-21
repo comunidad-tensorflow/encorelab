@@ -35,7 +35,9 @@ apuestas, rediseño desde cero cuando corresponde, y gobierno desde el día uno.
    definitivo, salvo una `setup.route` que solo sea el valor por defecto del kernel: ver *En piloto automático*).
    `setup.reviewers` es la propuesta de Fiscales (si hay modelo secundario, `dual`); `setup.level` fija
    `reviewers.sample` (ligero 10, completo 20, detallado 40). Si `encorelab resume` muestra cambios de la persona hechos
-   con `encorelab init --force`, mandan sobre el brief anterior.
+   con `encorelab init --force`, mandan sobre el brief anterior. Si `setup.json` y `contexto.md` no dicen lo mismo, vale
+   `setup.json`: guarda lo último que respondió la persona, y `contexto.md` no se reescribe si ella lo editó o si las
+   claims ya lo citan.
    Si `state.autopilot` es `true` o `state.answer_mode` es `file` no hay entrevista ni confirmación: completa el brief
    como indica *En piloto automático*.
 1. `.encorelab/state.json` (nombre, idiomas, `autopilot`). Si existe `facts.json`, úsalo para proponer valores
@@ -58,20 +60,20 @@ que aparezcan en el camino?»
 
 Desde ahí vale el modo elegido, también para el resto de este brief. Con `piloto`, sigue con `encoreauto/SKILL.md`.
 
-## Entrevista (máximo dos rondas, propone valores por defecto, nunca un cuestionario largo)
+## Entrevista (de a una pregunta, con un valor propuesto, nunca un cuestionario)
 
 Solo en paso a paso, y solo lo decisivo: un campo ya escrito en el setup o el contexto, o que los hechos resuelven, no se
 pregunta. Lo propones resuelto en el resumen final, donde la persona lo confirma o lo corrige de una vez. Lo que casi
-siempre hay que preguntar es el objetivo, el camino y la decisión de reconstruir o no; lo demás se decide como indica la
-tabla de *En piloto automático* y se registra. Sin preguntas no hay rondas: todos los campos se deciden así.
+siempre hay que preguntar es el objetivo, el camino y la decisión de reconstruir o no, de a una pregunta; lo demás se
+decide como indica la tabla de *En piloto automático* y se registra. Sin preguntas, todos los campos se deciden así.
 
-Ronda 1 — el porqué:
+Campos del porqué:
 1. **Objetivo** del ciclo en una frase: qué debe lograr y para quién.
 2. **Ola** (BOI): 1 *eficiencia* (mismo sistema, más barato de mantener) · 2 *mejor calidad* ("no hagas procesos más
    rápidos, hazlos mejores") · 3 *sistema nuevo* ("si la IA hiciera el 70 % de esto, ¿cómo sería el proceso?").
 3. **Métricas de éxito** (2-3 observables: paridad 100 %, tiempo de un flujo, defectos, costo de cambio, NPS…).
 
-Ronda 2 — el cómo (propón y deja que confirme):
+Campos del cómo (los propones resueltos; preguntas solo los decisivos):
 4. **Decisión re-ingeniería vs. crear desde cero** con los cuatro criterios: ¿la lógica de negocio es sólida y probada?
    ¿hay documentación o solo código? ¿el negocio tolera fallos o detenciones? ¿presupuesto y tiempo para todo o mejoras
    progresivas? → `reengineer` · `rebuild` · `retire` · `keep`.
@@ -88,8 +90,8 @@ Ronda 2 — el cómo (propón y deja que confirme):
    **Toda ruta que construye trabaja en una copia aparte** (`target_path`, por defecto `_encore_next/`): nunca en el
    sistema original. El kernel rechaza `.` o rutas fuera del proyecto. En `mejora`, la Forja se limita al `scope`.
 6. **Base de datos** (`database`): ¿el sistema usa una o la necesitará? Propón según `facts.json → database_hints`
-   (`true`, `false` o `null` si no se sabe; El Bodeguero lo confirma). Con `true`, en paso a paso pide ya el esquema
-   sin datos: `encore-dba/references/pedidos.md` (en piloto automático no se pide).
+   (`true`, `false` o `null` si no se sabe; El Bodeguero lo confirma). El esquema no se pide aquí: basta el
+   aviso de insumos de más abajo.
 7. **Interfaz y marca**: ¿hay UI que rediseñar? Si sí: `keep` / `evolve` / `new` de la identidad visual.
 8. **Stack objetivo**: preferencia del usuario o "recomendar" (El Maestro recomendará con lo que vean los agentes).
 9. **Fiscales**: detecta con `encorelab doctor` (línea «Asistentes») qué proveedores hay. Propón `dual` con dos
@@ -97,9 +99,10 @@ Ronda 2 — el cómo (propón y deja que confirme):
    hay uno.
 10. **TDD** on/off y comando de pruebas (si ya existe en el legado, propónlo).
 
-Si es ola 3 o `rebuild`, haz un **pre-mortem** en una pregunta: "Es dentro de un año y este re-desarrollo fracasó:
-¿cuál fue la causa más probable?" → `pre_mortem`. Y pide (solo en paso a paso) los insumos que el código no cuenta:
-capturas, dump de BD, documentos, contactos que conocen las reglas (`stakeholders`). Van a `_encore_sdd/inputs/`.
+Si es ola 3 o `rebuild`, escribe un **pre-mortem** ("Es dentro de un año y este re-desarrollo fracasó: ¿cuál fue la causa
+más probable?") en `pre_mortem`; la persona lo ve en el resumen y lo corrige si quiere. En paso a paso, avísale también
+ahí, una sola vez y sin esperar nada, que puede dejar en `_encore_sdd/inputs/` lo que el código no cuenta: capturas, esquema
+de la base sin datos, documentos y quién conoce las reglas (`stakeholders`). El aviso queda en `brief.md`.
 
 ## En piloto automático
 
@@ -109,7 +112,7 @@ lo demás lo decides, lo registras y sigues.
 
 Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
 pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
-registras con `encorelab decide add --agent encore-strategist` y sigues. Para ti eso es **cero rondas**: completas el
+registras con `encorelab decide add --agent encore-strategist` y sigues. Para ti eso es **cero preguntas**: completas el
 brief entero con `setup.json`, `inputs/contexto.md`, el pedido y los hechos (`encorelab facts`), lo validas con
 `encorelab brief validate` y entregas el handoff. Lo escrito se usa tal cual (la ruta, como indica la tabla). Cada
 campo que habrías preguntado o propuesto es una decisión registrada, una sola vez:
@@ -134,14 +137,14 @@ campo que habrías preguntado o propuesto es una decisión registrada, una sola 
   y las capturas no entran en ella: los registra, una sola vez y con su impacto, el agente que después trabaja sin
   ellos (El Bodeguero; El Copuchento o `encore-visor`).
 - Modo *encore*: partes del brief anterior, de `memoria/aprendizajes.md` y de las decisiones que la persona cambió.
-  Las que cambió antes de abrir el ciclo las dejó el kernel en `memoria/aprendizajes.md` (`encorelab loop new` las
-  marca como aplicadas a este ciclo); las que siguen por aplicar salen en `encorelab decide list --to-apply`. Cada
-  campo que modificas es una decisión.
+  `encorelab loop new` las pasa a este ciclo y las deja en `memoria/aprendizajes.md`; las que siguen por aplicar salen en
+  `encorelab decide list --to-apply`. Cada campo que modificas es una decisión.
 - El resumen de ≤ 6 líneas es un aviso, no una pregunta. El handoff sale enseguida, con las decisiones de impacto alto
   resumidas en `decisions`.
 - No cambia: `target_path` es siempre una copia aparte dentro del proyecto y `.encorelab/config.json` no se toca.
   Único caso sin salida: ruta `nuevo` sin ninguna idea escrita (ni en el setup, ni en el contexto, ni en el pedido).
-  No hay qué construir: dilo en una línea («escribe `/encoreauto <tu idea en una frase>`») y termina.
+  No hay qué construir: dilo en una línea y termina: en piloto automático,
+  «escribe `/encoreauto <tu idea en una frase>`»; en etapa autónoma, «escribe `/encorenew <tu idea en una frase>`».
 
 ## Salida
 
@@ -154,8 +157,9 @@ campo que habrías preguntado o propuesto es una decisión registrada, una sola 
 2. `encorelab brief validate` → verde.
 3. `_encore_sdd/brief.md`: una página legible para el negocio (objetivo, ola, decisión y su porqué, métricas, ruta,
    riesgos del pre-mortem, qué NO se hará).
-4. Resume al usuario en ≤ 6 líneas y, en paso a paso, pide confirmación explícita del brief antes del handoff (en
-   piloto automático el resumen es un aviso y el handoff sigue sin esperar).
+4. Resume al usuario en ≤ 6 líneas y, en paso a paso, pide confirmación explícita del brief antes del handoff. Su sí
+   vale también para seguir con la etapa siguiente: no lo vuelvas a preguntar al cerrar Preflight. Sin preguntas, el
+   resumen es un aviso y el handoff sigue sin esperar.
 
 ## Handoff
 

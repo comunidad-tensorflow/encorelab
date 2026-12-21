@@ -61,10 +61,10 @@ pueden esperar: las tomas tú en los tres modos y quedan registradas (ver *En pi
    Persiste la elección con `encorelab state specs --granularity <valor>` (con `custom`, un `--folder <carpeta>` por
    cada carpeta propia); `state.json` no se edita a mano.
 
-En paso a paso, menciona una sola vez los insumos que el código no cuenta (**capturas de pantalla** del sistema, **dump o
-DDL de la base de datos**, documentos) y dónde dejarlos: `_encore_sdd/inputs/` (`screens/`, `db/`, `docs/`). Es un aviso:
-sigues sin esperarlos. Con capturas en `inputs/screens/`, ejecutas `encore-visor` directo. El esquema de la base lo ve El
-Bodeguero en la fase `datos`, solo estructura y nunca datos reales.
+En paso a paso, si `brief.md` no trae ya ese aviso, menciona una sola vez los insumos que el código no cuenta (**capturas
+de pantalla** del sistema, **dump o DDL de la base de datos**, documentos) y dónde dejarlos: `_encore_sdd/inputs/`
+(`screens/`, `db/`, `docs/`). Es un aviso: sigues sin esperarlos. Con capturas en `inputs/screens/`, ejecutas
+`encore-visor` directo. El esquema de la base lo ve El Bodeguero en la fase `datos`, solo estructura y nunca datos reales.
 
 ## Excavación (de lo general a lo específico)
 
@@ -93,9 +93,19 @@ Writer, un archivo a la vez. Las tablas de claims las genera `encorelab render`;
 
 `encore-reviewer` (Fiscal A) audita, y si `brief.reviewers.mode` es `dual` ejecuta la ronda cruzada con otro proveedor
 (`encorelab review pack · record · run --engine codex · reconcile --apply`). Después `encore-optimizer` (Fiscal B)
-propone mejoras por ola. En paso a paso, al cierre de la etapa le presentas a la persona, en un solo bloque, las propuestas
-que cambian lo que se construirá y los cachos ⛔ que sigan abiertos; lo demás lo decides tú y queda registrado. Sin
-preguntas, las propuestas y los cachos los decides tú (ver *En piloto automático*).
+propone mejoras por ola.
+
+**Qué decide la persona en paso a paso.** Dos cosas: las propuestas que cambian lo que se construirá y los cachos ⛔ que
+sigan abiertos. Durante la fase quedan en `proposed` y en 🔴, con tu recomendación en `open_questions` del handoff, y se
+los presentas juntos, una sola vez, en el mensaje de cierre de la Forja, en una tabla que ella responde de una vez. Con
+sus respuestas:
+
+- `encorelab review decide P-00N accept|reject --by human` por propuesta y
+  `encorelab claims answer <id> --confidence confirmed|inferred --by human --note "<respuesta textual>"` por cacho;
+- corriges las specs que dependían de eso y corres `encorelab verify --stamp` y `encorelab render`.
+
+Lo demás lo decides tú y queda registrado: las propuestas menores con `encorelab review decide … --by piloto` y los otros
+cachos con `encorelab decide add --claim <id>`. Sin preguntas, todo lo decides tú (ver *En piloto automático*).
 
 ## En piloto automático
 
@@ -143,8 +153,9 @@ fiscales y tasa de alucinación, cachos bloqueantes. Recuerda: el índice resume
 precisión; la precisión se mide cuando el usuario responde (`encorelab claims answer`).
 Después de Los Fiscales viene la **ronda de El Sereno** (fase `ronda`): lee `encore-sereno/SKILL.md` y ejecútalo
 (`encorelab security`, análisis, `seguridad/legado.md`). Solo alerta: el legado no se toca.
-Si la ruta es `forge`, el ciclo concluye tras la ronda (ofrece `/encoreloop`; en piloto automático solo lo mencionas
-como siguiente paso). En las demás: "Sigue **/encoreshift**".
+Si la ruta es `forge`, el ciclo concluye tras la ronda (ofrece `/encoreloop`; en los modos sin preguntas solo lo
+mencionas como siguiente paso). En las demás: "Sigue **/encoreshift**". En paso a paso, este mensaje lleva la tabla de propuestas y
+cachos ⛔ (§ *Revisión: Los Fiscales*).
 En la ruta `mejora`, todo el Acto I se limita al `scope` del brief (`encorelab slice <módulo>` por cada área).
 
 ## Reextracciones

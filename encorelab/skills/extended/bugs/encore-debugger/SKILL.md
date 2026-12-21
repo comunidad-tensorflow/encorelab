@@ -123,7 +123,7 @@ Si `_encore_bugs/` no existe:
 
 El bootstrap crea SOLO esos dos archivos. Ninguna carpeta se crea vacía: las carpetas de contexto nacen bajo demanda (sección siguiente).
 
-Si `_encore_bugs/` existe, solo lee el `README.md` y el `taxonomy.yaml` y continúa. Excepción: si el README trae la nota «asumida por piloto automático» y `autopilot` es `false`, pregunta la closure policy una vez (el menú del punto 2), regístrala y quita la nota.
+Si `_encore_bugs/` existe, solo lee el `README.md` y el `taxonomy.yaml` y continúa. Excepción: si el README trae la nota «asumida por piloto automático» y `encorelab mode` dice `paso`, pregunta la closure policy una vez (el menú del punto 2), regístrala y quita la nota.
 
 ## Etapa 0: resolución del contexto (SIEMPRE lo primero)
 

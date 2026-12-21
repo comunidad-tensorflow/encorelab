@@ -83,9 +83,9 @@ Escribe `_encore_sdd/datos/diagnostico.md` con dos columnas honestas:
   negocio escondida en triggers, ausencia de auditoría, datos personales sin clasificar, índices duplicados o inútiles,
   N+1 visibles en el ORM, ausencia de migraciones versionadas.
 - **Datos sensibles**: tabla y columna de cada dato personal o financiero. El Sereno los usa en su ronda.
-- **Preguntas** (🔴) para la persona, solo en paso a paso: cuánto pesa, qué se puede archivar, quién más consume la
-  base. En piloto automático se registran como cachos y se resuelven por supuesto, sin preguntar (ver
-  *En piloto automático*).
+- **Preguntas** (🔴) para la persona: cuánto pesa, qué se puede archivar, quién más consume la base. Se registran como
+  cachos. En paso a paso, las ⛔ esperan al cierre de la Forja (`encoreforge/SKILL.md` § *Revisión: Los Fiscales*); las
+  demás, y todas en los modos sin preguntas, se resuelven por supuesto (ver *En piloto automático*).
 
 Cierra con un handoff (`decisions` con lo que diste por bueno y por qué) y `encorelab state advance --handoff …`.
 

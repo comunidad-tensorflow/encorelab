@@ -77,6 +77,11 @@ ASK_DENIED_STAGE = ("EncoreLab está en etapa autónoma: durante la etapa no se 
                     "--option \"…\" --chosen \"…\" --why \"…\"` (agrega `--claim <id>` si resuelve un cacho) y sigue "
                     "hasta cerrar la etapa. Ahí te detienes, y la persona responde las dudas en el archivo de decisiones. "
                     "El modo solo lo cambia la persona: no lo cambies tú.")
+ASK_DENIED_BORDER = ("EncoreLab está en etapa autónoma y la etapa {closed} acaba de cerrar: no hace falta preguntar si se sigue. "
+                     "Si la cerraste en este turno, termina: resume lo hecho y di que la siguiente es {stage}, con {command}. "
+                     "Si la persona ya pidió seguir (escribió /encorelab, «continuar» o {command}), corre {stage} completa sin "
+                     "preguntar: ante cada duda decide y regístralo con `encorelab decide add`. El modo solo lo cambia la "
+                     "persona: no lo cambies tú.")
 STOP_REASON = ("Piloto automático: el ciclo sigue en «{phase}». Si ibas a preguntar o a esperar a la persona, decide tú, "
                "regístralo con encorelab decide add y continúa. Si la persona te pidió otra cosa en este turno o ya "
                "dejaste el aterrizaje anotado, termina.")
@@ -332,12 +337,37 @@ def stage_of(phase) -> str | None:
 
 
 def stage_open(state) -> str | None:
-    """La etapa que está a medio camino: ya cerró al menos una de sus fases en este ciclo y le falta otra."""
+    """La etapa que está a medio camino: ya empezó en este ciclo y le falta cerrar.
+
+    Empezó si cerró al menos una de sus fases, o si el agente de la fase actual anotó un avance
+    (``encorelab state checkpoint``) después de cerrar la anterior. El de otro agente no cuenta: puede ser el último
+    apunte de la etapa que cerró, y tomarlo por inicio haría empezar la siguiente sin que la persona la lance.
+    """
     if not cycle_running(state):
         return None
-    stage, done = stage_of(state.get("phase")), state.get("completed")
+    stage = stage_of(state.get("phase"))
+    if stage and stage == stage_of(_last_done(state)):
+        return stage
+    events = state.get("events")
+    for ev in reversed(events if isinstance(events, list) else []):
+        if isinstance(ev, dict) and ev.get("type") in ("advance", "encore"):
+            break
+        if isinstance(ev, dict) and ev.get("type") == "checkpoint" and ev.get("own") is True:
+            return stage
+    return None
+
+
+def _last_done(state) -> str | None:
+    done = state.get("completed")
     last = done[-1] if isinstance(done, list) and done else None
-    return stage if stage and isinstance(last, str) and stage_of(last) == stage else None
+    return last if isinstance(last, str) else None
+
+
+def stage_closed(state) -> str | None:
+    """La etapa que se acaba de cerrar, si la siguiente todavía no empieza. None a mitad de una etapa."""
+    if not cycle_running(state) or stage_open(state):
+        return None
+    return stage_of(_last_done(state))
 
 
 def cycle_running(state) -> bool:
@@ -361,7 +391,12 @@ def ask_denied(root: Path) -> str | None:
     st = _state(root)
     if not decides_alone(st) or st.get("phase") == "concluido":
         return None
-    return ASK_DENIED if is_autopilot(st) else ASK_DENIED_STAGE
+    if is_autopilot(st):
+        return ASK_DENIED
+    closed, stage = stage_closed(st), stage_of(st.get("phase"))
+    if closed and stage:
+        return ASK_DENIED_BORDER.format(closed=closed, stage=stage, command=STAGES[stage][0])
+    return ASK_DENIED_STAGE
 
 
 def answers_rel(root: Path) -> str:
@@ -387,7 +422,7 @@ def _protected_reason(prot: str) -> str:
                 "el agente corrige el hallazgo y vuelve a correr el escaneo.")
     if prot.endswith(ANSWERS_NAME):
         return (f"`{prot}` lo escribe el kernel con `encorelab decide add`, y las respuestas las escribe la persona: el "
-                "agente no contesta por ella. Lo que ya respondió se aplica con `encorelab decide review --from-file`.")
+                "agente no contesta por ella. Lo que ya respondió se aplica con `encorelab decide review --from-file --by human`.")
     return (f"`{DECISIONS_REL}` solo se escribe con `encorelab decide add`: el agente declara la decisión, "
             "el kernel la deja escrita y la persona la revisa con `encorelab decide review`.")
 

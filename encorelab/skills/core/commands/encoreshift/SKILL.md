@@ -26,13 +26,13 @@ con **El Maestro** (`encore-architect`). Sigues el *Bucle por fase* y los *Rasgo
 1. `encorelab state show` → `phase: arquitectura`. Si el Forge no terminó, vuelve a `/encoreforge`: El Maestro diseña
    sobre una base **validada**, nunca sobre claims sin auditar (decisión de diseño de EncoreLab: el Arquitecto va
    después de Los Fiscales).
-2. Cachos bloqueantes: `encorelab claims list --confidence gap` con ⛔. Si una afecta a una unidad que el plan va a
-   reconstruir, pregunta al usuario antes de seguir (paso a paso; en piloto automático, ver *En piloto automático*)
-   o deja esa unidad fuera del plan con motivo.
-3. Propuestas de Los Fiscales: `.encorelab/review/proposals.json`. Solo entran las `accepted`. Si hay `proposed` sin
-   decidir, preséntalas en bloque (paso a paso; en piloto automático las decides tú) y registra cada decisión con
-   `encorelab review decide P-00N accept|reject` (en piloto automático, siempre con `--by piloto --note "por qué"`:
-   sin `--by` el kernel la rechaza o la deja a nombre de la persona).
+2. Cachos bloqueantes: `encorelab claims list --confidence gap` con ⛔. Si uno quedó sin respuesta al cierre de la
+   Forja y afecta a una unidad que el plan va a reconstruir, pregunta al usuario antes de seguir (paso a paso; en piloto
+   automático, ver *En piloto automático*) o deja esa unidad fuera del plan con motivo.
+3. Propuestas de Los Fiscales: `.encorelab/review/proposals.json`. Solo entran las `accepted`. Si quedó alguna
+   `proposed` sin decidir al cierre de la Forja, preséntalas en bloque (paso a paso; en piloto automático las decides
+   tú) y registra cada decisión con `encorelab review decide P-00N accept|reject` (en piloto automático, siempre con
+   `--by piloto --note "por qué"`: sin `--by` el kernel la rechaza o la deja a nombre de la persona).
 
 ## Ejecución
 

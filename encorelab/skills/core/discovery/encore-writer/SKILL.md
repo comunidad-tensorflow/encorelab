@@ -101,7 +101,7 @@ lo demás lo decides, lo registras y sigues.
 - **Plan, CONTINUAR y pausas:** el plan (unidades × archivos) va a la bitácora con
   `encorelab state checkpoint encore-writer progress=0/<total>` y empiezas; tras cada archivo, su checkpoint y el
   siguiente. Solo el contexto lleno te detiene, y sin preguntar: handoff `partial`, checkpoint y una línea: «Contexto
-  lleno: escribe `/clear` y luego `/encoreauto` para seguir».
+  lleno: escribe `/clear` y luego `/encorelab` para seguir».
 - **Comportamiento no cubierto al escribir Gherkin:** si el código lo muestra, escribes el escenario con lo que hace
   y lo registras `requirement` 🟡. Solo si nada es observable va `gap` 🔴 con `question`, resuelto enseguida con
   `encorelab decide add --agent encore-writer --claim <id>`. Impacto `medio`; con `blocking: true`, `alto`, más el escenario Gherkin o la

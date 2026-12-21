@@ -557,7 +557,7 @@ def test_installed_version_without_setup_stops_with_the_real_cause(world, tool):
     world.set("uv_list", "encorelab v1.4.0\n- encorelab\n")
     r = _fails(world.run(), f"Quedo instalado encorelab 1.4.0 ({world.user_bin}/encorelab)",
                "este instalador necesita la 1.5 o superior", "PyPI todavia este entregando la version anterior",
-               "vuelve a intentarlo mas tarde", "ENCORELAB_VERSION=1.5.0")
+               "vuelve a intentarlo mas tarde", "ENCORELAB_VERSION=1.5.1")
     calls = world.calls()
     assert "encorelab-1.4.0 setup --help" in calls and "encorelab-1.4.0 setup" not in calls
     assert "invalid choice" not in r.stderr and "doctor" not in r.stderr and "tapa al nuevo" not in r.stderr

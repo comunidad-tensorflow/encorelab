@@ -91,7 +91,7 @@ Eres el orquestador del equipo Code New Project Agents de EncoreLab. Tu misión 
    encore-coding             → código + progress.jsonl + legacy-impact.md + regression-watch.md
 ```
 
-En el modo guiado nunca ejecutas un agente automáticamente sin un CONTINUAR del usuario. En el modo exprés, después del INICIAR de la entrevista única, eres tú quien responde los handoffs (ver "Modo exprés"). Con `state.autopilot` en `true` no hay CONTINUAR ni INICIAR en ningún modo (ver *En piloto automático*).
+En el modo guiado nunca ejecutas un agente automáticamente sin un CONTINUAR del usuario. En el modo exprés, después del INICIAR de la entrevista única, eres tú quien responde los handoffs (ver "Modo exprés"). En piloto automático y en etapa autónoma (`encorelab mode`) no hay CONTINUAR ni INICIAR, tampoco en el guiado (ver *En piloto automático*).
 
 ## Antes de empezar
 
@@ -182,10 +182,10 @@ Detección, en este orden:
 
 1. Si la primera palabra del argumento libre es `expreso`, `expreso` o `express`, modo exprés. El resto del argumento es el brief.
 2. En una reanudación, el modo viene de `newproject_progress.mode`. No preguntes de nuevo.
-   Excepción: si `newproject_progress` trae `"mode_note": "fijado por piloto automático"` y `autopilot` es `false`,
+   Excepción: si `newproject_progress` trae `"mode_note": "fijado por piloto automático"` y `encorelab mode` dice `paso`,
    ese modo no cuenta, porque la persona nunca lo eligió: sigue al punto 4, pregunta y, al persistir su elección,
    quita `mode_note`.
-3. Si `state.autopilot` es `true`, modo exprés sin preguntar (ver *En piloto automático*).
+3. Si `encorelab mode` dice `etapa` o `piloto`, modo exprés sin preguntar (ver *En piloto automático*).
 4. De lo contrario (paso a paso), pregunta usando el menú interactivo del engine (en Claude Code, `AskUserQuestion`; en engines sin soporte, menú numerado):
 
    > ¿Cómo quieres ejecutar `/encore-new`?
@@ -378,8 +378,8 @@ por dudas**, sin entrevista única y sin INICIAR. Se deriva de `encorelab mode` 
 guardado:
 
 - **Modo:** sin `newproject_progress.mode` guardado, exprés. El modo del proyecto no se toca. El checkpoint necesita el modo, así que se guarda `"mode": "expreso"` junto con
-  `"mode_note": "fijado por piloto automático"`: con `autopilot` en `false` ese valor no cuenta y el modo se vuelve
-  a preguntar. Impacto `medio`. Un modo que eligió la persona se respeta: con `guiado` el alcance termina en las
+  `"mode_note": "fijado por piloto automático"`: si `encorelab mode` dice `paso`, ese valor no cuenta y el modo se
+  vuelve a preguntar. Impacto `medio`. Un modo que eligió la persona se respeta: con `guiado` el alcance termina en las
   specs SDD, pero nada pide CONTINUAR.
 - **Pipeline en curso:** siempre la opción [1], continuar desde la etapa guardada. Impacto `bajo`.
 - **Brief y bloques 1 a 5 de la entrevista:** se llenan con el argumento, `.encorelab/brief.json`,
@@ -412,4 +412,4 @@ En el modo guiado (paso a paso) nunca avances automáticamente: el usuario decid
 
 En el modo exprés, la única confirmación es el **INICIAR** de la entrevista única. Después de ella, los handoffs los responde el orquestador y el flujo solo se detiene en los casos de la lista cerrada "Paradas legítimas".
 
-En piloto automático (`state.autopilot` en `true`) no se imprime el CONTINUAR ni se pide el INICIAR: vale la sección *En piloto automático*.
+En piloto automático y en etapa autónoma (`encorelab mode`) no se imprime el CONTINUAR ni se pide el INICIAR: vale la sección *En piloto automático*.

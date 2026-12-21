@@ -150,7 +150,9 @@ Tres cosas más:
 - Se corre una vez por carpeta. Si ya está preparada, te avisa y no cambia nada.
 - Si entraste directo o quieres cambiar una respuesta, corre `encorelab init --force`. Conserva el avance y te propone
   lo que ya habías respondido. El nivel y la forma de trabajar cambian de inmediato. Si el plan del ciclo ya está
-  cerrado, el camino y el objetivo nuevos quedan anotados y entran en el ciclo siguiente: te lo dice en pantalla.
+  cerrado, el camino y el objetivo nuevos quedan anotados y entran en el ciclo siguiente: te lo dice en pantalla. Si el
+  ciclo va en piloto automático, la forma de trabajar se cambia aparte, con `encorelab mode paso --by human` o
+  `encorelab mode etapa --by human`.
 
 ## Tres formas de trabajar
 
@@ -163,19 +165,25 @@ versión nueva, diseñar las pantallas y construir.
 | **Te pregunta** | Solo lo decisivo: lo que cambia el camino y no está escrito en ninguna parte | Nada | Nada |
 | **Las dudas que pueden esperar** | Las decide y las anota | Las decide y las anota | Las decide y las anota |
 | **Cuándo respondes** | Lo decisivo en el momento, el resto cuando quieras | Todo junto, al cierre de cada etapa | Todo junto, al final |
-| **Para elegirla** | `encorelab mode paso` | `encorelab mode etapa` | `/encoreauto` o `encorelab mode piloto` |
+| **Para elegirla** | `encorelab mode paso --by human` | `encorelab mode etapa --by human` | `/encoreauto` o `encorelab mode piloto` |
+
+`--by human` dice que el cambio lo pides tú. Sin esa parte, EncoreLab no te deja salir del piloto automático a mitad de un
+ciclo.
 
 En las tres, lo que EncoreLab decide sin preguntarte queda en un solo archivo, con la opción elegida y el motivo.
 
 ### Responder las dudas en el archivo
 
-1. Abre `_encore_sdd/memoria/decisiones-piloto.md` con cualquier editor. Cada decisión tiene una línea «Tu respuesta».
-2. Escribe ahí `ok` si estás de acuerdo o, si no, lo que corresponde. Las que dejes vacías quedan pendientes.
+1. Abre `_encore_sdd/memoria/decisiones-piloto.md` con cualquier editor. Cada decisión por revisar tiene una línea «Tu
+   respuesta».
+2. Escribe ahí `ok` si estás de acuerdo o, si no, lo que corresponde. Puedes usar varias líneas y listas. Las que dejes
+   vacías, o respondas con «no sé» o «pendiente», siguen pendientes.
 3. Guarda el archivo y escribe `/encorelab` en tu asistente: aplica tus respuestas y sigue. También puedes aplicarlas tú,
-   en la terminal, con `encorelab decide review --from-file`.
+   en la terminal, con `encorelab decide review --from-file --by human`.
 
-Si trabajas por etapas, lo que corriges se aplica antes de seguir con la etapa siguiente. En piloto automático no rehace
-lo ya hecho: se aplica en el ciclo siguiente, que abres en tu asistente con `/encoreloop evolve`.
+Si trabajas por etapas, lo que corriges se aplica antes de seguir con la etapa siguiente, y el ciclo no se cierra mientras
+quede una corrección tuya sin aplicar. En piloto automático no rehace lo ya hecho: tus correcciones entran en el ciclo
+siguiente, que abres en tu asistente con `/encoreloop evolve`. Ese comando también toma lo que escribiste en el archivo.
 
 ## Paso 4 · Trabajar con tu asistente (en cada carpeta)
 
@@ -219,9 +227,9 @@ escribiste la idea, o si queda un riesgo grave que no pudo corregir. Lo resuelve
 1. Escribe `/encorelab`, con lo que quieres lograr si ya lo sabes.
 2. Si no corriste `encorelab init`, prepara la carpeta por su cuenta y te pregunta cómo prefieres trabajar.
 3. La Brújula arma el plan inicial: objetivo, métricas de éxito, camino y si un segundo modelo revisa. Si elegiste que te
-   pregunte, consulta solo lo que no se puede deducir y lo demás te lo propone para que lo confirmes de una vez. Si
-   elegiste sin preguntas, lo completa y lo deja anotado.
-4. Al cerrar cada etapa se detiene, te resume qué hizo y cuántas dudas esperan tu respuesta. Tú revisas.
+   pregunte, consulta solo lo que no se puede deducir y lo demás te lo propone para que lo confirmes de una vez. Con tu
+   confirmación empieza también la etapa siguiente. Si elegiste sin preguntas, lo completa y lo deja anotado.
+4. Al cerrar cada etapa se detiene y te resume qué hizo, cuántas dudas esperan tu respuesta y qué etapa sigue. Tú revisas.
 5. Para seguir, escribe `/encorelab` o «continuar», ese día u otro: retoma donde quedó.
 6. Al terminar la última etapa te muestra las métricas. Otro ciclo se abre con `/encoreloop evolve`.
 
@@ -231,11 +239,11 @@ escribiste la idea, o si queda un riesgo grave que no pudo corregir. Lo resuelve
 |---|---|
 | Ver en qué modo está la carpeta | `encorelab mode` en la terminal |
 | Pasar a piloto automático | `/encoreauto` en tu asistente |
-| Trabajar por etapas, sin preguntas | `encorelab mode etapa` en la terminal |
+| Trabajar por etapas, sin preguntas | `encorelab mode etapa --by human` en la terminal |
 | Volver a que te pregunte | `encorelab mode paso --by human` en la terminal. Solo puedes hacerlo tú: el asistente no vuelve por su cuenta |
 | Retomar otro día | `/encorelab` en tu asistente, en la misma carpeta |
 | Ver qué se hizo y qué sigue | `encorelab resume` en la terminal |
-| Cambiar lo que respondiste | `encorelab init --force` en la terminal |
+| Cambiar lo que respondiste en el paso 3 | `encorelab init --force` en la terminal. La forma de trabajar, con las filas de arriba |
 
 Los comandos de terminal de esta tabla se corren dentro de la carpeta del proyecto.
 
@@ -270,4 +278,5 @@ En la terminal, dentro de cada proyecto que ya tenías preparado:
 encorelab update
 ```
 
-Renueva los agentes y las reglas de ese proyecto. No toca el avance, la memoria ni tus documentos.
+Renueva los agentes y las reglas de ese proyecto. No toca el avance, la memoria ni tus documentos. La única excepción es
+`decisiones-piloto.md`: si viene de una versión anterior, le agrega la línea «Tu respuesta» para que puedas responder ahí.

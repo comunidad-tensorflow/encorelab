@@ -90,7 +90,7 @@ se detiene al cerrar. En **piloto automático** (`/encoreauto`) corren todas las
 lo que un agente decide sin preguntarte queda escrito en `_encore_sdd/memoria/decisiones-piloto.md`: respondes ahí mismo, en
 «Tu respuesta», y vuelves a `/encorelab`. Lo que nadie decide por ti (borrar, tocar datos reales, aceptar riesgos, todo lo
 irreversible) no se ejecuta sin ti: queda preparado y anotado. `encorelab mode` muestra el modo actual; lo cambias tú con
-`encorelab mode etapa`, `encorelab mode piloto` o `encorelab mode paso --by human`.
+`encorelab mode paso`, `encorelab mode etapa` o `encorelab mode piloto`. Si vas en piloto automático, agrega `--by human`.
 
 ---
 
@@ -154,7 +154,7 @@ El biógrafo exprés visita al personaje, lee las anotaciones del corredor (Scou
 
 El arqueólogo excava el terreno con paciencia, capa por capa. Cataloga cada artefacto encontrado: tamaño, material, ubicación, forma. No interpreta la civilización, solo describe con precisión lo que hay allí.
 
-> Usa el Archaeologist para analizar el código módulo por módulo. Extrae funciones, algoritmos, estructuras de datos y flujos de control. **Corre un módulo por sesión** para ahorrar tokens.
+> Usa el Archaeologist para analizar el código módulo por módulo. Extrae funciones, algoritmos, estructuras de datos y flujos de control. Avanza sin pausas y guarda el avance después de cada módulo.
 
 ---
 
@@ -261,7 +261,7 @@ Fijar precios:   /encore-pricing → advisor → profile → product | size → 
 Frontend:        /impeccable init → /impeccable <comando> <objetivo>
 
 Pipeline legado manual:
-Scout → Archaeologist (N sesiones) → Detective → Architect → Writer → Reviewer
+Scout → Archaeologist (módulo por módulo) → Detective → Architect → Writer → Reviewer
 
 Opcionales en cualquier fase:
 Soul Extractor · Visor · Data Master · Design System · EncoreLab Docs

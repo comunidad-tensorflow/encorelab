@@ -56,8 +56,9 @@ de `encorelab/SKILL.md`.
 
 Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
 pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
-registras con `encorelab decide add --agent encorenew` y sigues. El vuelo lo conduce `encoreauto/SKILL.md`, con la
-secuencia de la tabla.
+registras con `encorelab decide add --agent encorenew` y sigues. En piloto automático el vuelo lo conduce
+`encoreauto/SKILL.md`, con la secuencia de la tabla. En etapa autónoma corres tú solo la etapa en curso, con el agente
+de la tabla, y al cerrarla nombras el comando que sigue (lo dice `encorelab state advance`).
 
 Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa y no empiezas
 la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*);
@@ -70,4 +71,5 @@ lo demás lo decides, lo registras y sigues.
   mejor sirve a la idea y a las métricas del brief y lo registra, con `--claim <id>` si hay cacho. Impacto `medio`;
   `alto` si cambia el alcance.
 - **Sin ninguna idea escrita** (ni en el setup, ni en el contexto, ni en el mensaje): no hay qué construir y no la
-  inventas. Lo dices en una línea («escribe `/encoreauto <tu idea en una frase>`») y terminas.
+  inventas. Lo dices en una línea y terminas: en piloto automático, «escribe `/encoreauto <tu idea en una frase>`»; en
+  etapa autónoma, «escribe `/encorenew <tu idea en una frase>`».

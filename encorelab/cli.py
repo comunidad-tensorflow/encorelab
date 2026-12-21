@@ -22,7 +22,7 @@
   encorelab db          El Bodeguero: motores, esquema y problemas de la base (o --target, la nueva) · accept <id>
   encorelab resume      Dónde quedó el trabajo: mapa de la ruta, último agente y el comando para seguir
   encorelab mode        paso | etapa | piloto           (ver o cambiar cómo trabajas; volver a paso: --by human)
-  encorelab decide      add | list | review             (decisiones tomadas sin preguntar; --from-file aplica tus respuestas)
+  encorelab decide      add | list | review | applied   (decisiones tomadas sin preguntar; --from-file aplica tus respuestas)
   encorelab hook        policy | stop                   (uso interno: lo llaman los hooks de Claude Code)
   encorelab setup       Una vez por computador: deja /encorelab disponible en todos tus proyectos (Claude Code, Codex, Gemini)
   encorelab upgrade     Revisa si hay una versión nueva del programa y la instala (--check: solo revisa)
@@ -248,7 +248,7 @@ def cmd_claims(a):
     return 2
 
 
-def _who(root: Path, a, agent_way: str) -> str | None:
+def _who(root: Path, a, agent_way: str, own_work: bool = False) -> str | None:
     """Quién firma un acto que por defecto es de la persona (``--by``).
 
     En piloto automático con el ciclo en curso el flag es obligatorio siempre: el agente trabaja en la misma terminal
@@ -256,16 +256,19 @@ def _who(root: Path, a, agent_way: str) -> str | None:
     concluido basta con que haya una persona en la terminal (terminal de verdad y fuera de una sesión de asistente).
     Fuera del piloto automático firma la persona, como siempre. Un agente tiene que decir quién es, y si dice
     ``human`` está hablando por ella. En etapa autónoma basta con que haya una persona en la terminal, también con el
-    ciclo en curso: entre etapas es ella quien responde. Devuelve ``None`` (y explica por qué) cuando no se puede asumir.
+    ciclo en curso: entre etapas es ella quien responde. ``own_work``: revisar una decisión del propio agente; ahí se
+    exige en los tres modos dentro de una sesión de asistente, porque en paso a paso también registra decisiones que la
+    persona no ha visto. Devuelve ``None`` (y explica por qué) cuando no se puede asumir.
     """
     if getattr(a, "by", None):
         return a.by
-    from .state.machine import MODE_NAME, cycle_running, is_autopilot, person_at_terminal, work_mode
+    from .state.machine import MODE_NAME, cycle_running, in_assistant_session, is_autopilot, person_at_terminal, work_mode
     try:
         st = json.loads((root / ENCORE_DIR / "state.json").read_bytes())
     except (OSError, ValueError):
         st = None
-    if (is_autopilot(st) and cycle_running(st)) or (work_mode(st) != "paso" and not person_at_terminal()):
+    if ((is_autopilot(st) and cycle_running(st)) or (work_mode(st) != "paso" and not person_at_terminal())
+            or (own_work and in_assistant_session() and not person_at_terminal())):
         print(f"✗ {MODE_NAME[work_mode(st)]} indica quién firma: `--by human` solo si lo pide o lo hace la persona. "
               f"Si decide el agente, {agent_way}", file=sys.stderr)
         return None
@@ -517,8 +520,27 @@ def cmd_state(a):
         if isinstance(u, dict):
             telemetry.record(root, {"kind": "handoff", "phase": phase_before, "agent": h.get("agent"), **{k: u.get(k) for k in ("model", "tokens_in", "tokens_out", "seconds")}})
         print(f"✓ fase → {nxt} (agente: {sm.status()['agent']})")
+        closing = _stage_closing(sm, phase_before)
+        if closing:
+            print(closing)
         return 0
     return 2
+
+
+def _stage_closing(sm: StateMachine, before: str) -> str | None:
+    """Al cerrar una etapa, el kernel lo dice: es donde se detienen los dos modos por etapas."""
+    from .hooks.check_policy import STAGES, stage_of, work_mode
+    mode, closed, after = work_mode(sm.state), stage_of(before), stage_of(sm.phase)
+    if mode == "piloto" or not closed or closed == after:
+        return None
+    if not after:
+        return f"Etapa {closed} cerrada y ciclo concluido. Detente: resume lo hecho y di qué decisiones quedan por revisar."
+    if mode == "paso" and closed == "Preflight":         # confirmar el brief ya es pedir que siga
+        return (f"Etapa Preflight cerrada. El sí de la persona al brief vale para seguir: corre {after} "
+                f"({STAGES[after][0]}) sin volver a preguntárselo.")
+    ask = "pide confirmación para seguir con" if mode == "paso" else "di que la siguiente es"
+    return (f"Etapa {closed} cerrada. Detente aquí, resume lo hecho y {ask} {after} ({STAGES[after][0]}). "
+            "No empieces la etapa siguiente en este turno.")
 
 
 def cmd_agents(a):
@@ -558,7 +580,8 @@ def cmd_agents(a):
             print(path.read_text(encoding="utf-8", errors="replace"))
         return 0
     if a.action == "install":
-        engines = a.engine or ["claude-code"]
+        # sin --engine, los asistentes con los que ya se preparó el proyecto: uno de Codex no se llena de archivos de Claude
+        engines = a.engine or [e for e in manifest_status(root).get("engines") or [] if e in ENGINES] or ["claude-code"]
         bad = [e for e in engines if e not in ENGINES]
         if bad:
             print(f"engines desconocidos: {bad}. Válidos: {', '.join(ENGINES)}", file=sys.stderr)
@@ -799,11 +822,15 @@ def cmd_upgrade(a):
         print(f"Hay una versión nueva de EncoreLab: {new} (tienes la {res['installed']}).")
         print("  Para instalarla:   encorelab upgrade")
         print(f"  Qué cambia:        {up.RELEASES_URL}")
+        for n in res["notes"]:
+            print(f"  {n}")
     elif status == "manual":
         print(f"Hay una versión nueva de EncoreLab: {new} (tienes la {res['installed']}).")
         print("En Windows un programa no se puede reemplazar mientras está en uso. Cópialo en esta misma terminal:"
               if res["installer"] in ("pipx", "uv") and os.name == "nt" else "Actualízala con:")
         print(f"  {res['command']}")
+        for n in res["notes"]:
+            print(f"  {n}")
         print("Después, en cada proyecto que ya usa EncoreLab: encorelab update")
     elif status == "actualizado":
         print(f"✓ EncoreLab {res['installed']} → {res['installed_after']}.")
@@ -857,6 +884,13 @@ def cmd_update(a):
     for n in res.get("notes", []):
         print("•", n)
     print("El estado del ciclo, la memoria y tus documentos no cambian.")
+    try:
+        from . import decisions as dc
+        if dc.refresh_report(root):
+            print(f"Ahora puedes responder las decisiones pendientes en {dc.report_path(root).relative_to(root).as_posix()}, "
+                  "en «Tu respuesta» de cada una.")
+    except (OSError, ValueError):
+        pass                                             # la puesta al día no depende del informe de decisiones
     from . import global_setup as gs
     if not gs.load():
         print("¿Aún no corres `encorelab setup`? Una sola vez por computador deja /encorelab disponible en todos tus proyectos.")
@@ -1133,6 +1167,8 @@ def cmd_loop(a):
                 mm = json.loads(m.read_text(encoding="utf-8"))
                 print(f"  ciclo {d.name}: claims {mm.get('claims_total')} · índice {mm.get('confidence_index')}% · bloqueantes {mm.get('blocking_gaps')}")
         return 0
+    if sm.phase == "concluido":
+        _apply_written(root)
     try:
         n = sm.new_cycle(a.reason or "")
     except GateError as e:
@@ -1141,6 +1177,16 @@ def cmd_loop(a):
     sm.save()
     print(f"✓ encore: ciclo {n} abierto en preflight (claims y specs se conservan; `encorelab verify` mostrará lo que cambió)")
     return 0
+
+
+def _apply_written(root: Path) -> None:
+    """Antes de abrir el encore se aplica lo que la persona escribió en el archivo: si no, entraría un ciclo tarde."""
+    from . import decisions as dc
+    try:
+        if dc.file_answers(root):
+            _print_review(dc.review_file(root, "human"))
+    except ValueError as e:                              # un registro dañado ya lo explica `new_cycle`
+        print(f"! {e}", file=sys.stderr)
 
 
 # ---------------------------------------------------------------- calidad
@@ -1410,20 +1456,24 @@ def _when(d: dict) -> str:
     return " · se aplica en este ciclo, antes de seguir" if d.get("applied_cycle") else f" · se aplica en el siguiente encore ({NEXT_ENCORE})"
 
 
-def _review_file(root: Path, a) -> int:
-    """``encorelab decide review --from-file``: aplica lo que la persona respondió en el archivo de decisiones."""
-    from . import decisions as dc
-    who = _who(root, a, "no contestes por ella: solo se aplica lo que la persona escribió en el archivo.")
-    if who is None:
-        return 2
-    where = dc.report_path(root).relative_to(root).as_posix()
-    rep = dc.review_file(root, who)
+def _print_review(rep: dict) -> None:
     for d in rep["confirmed"]:
         print(f"✓ {d['id']} confirmada: {d['chosen'][:90]}")
     for d in rep["changed"]:
         print(f"✓ {d['id']} cambiada: {d['review']['value'][:90]}{_when(d)}")
     for did, why in rep["skipped"]:
         print(f"! {did} sin aplicar: {why}")
+
+
+def _review_file(root: Path, a) -> int:
+    """``encorelab decide review --from-file``: aplica lo que la persona respondió en el archivo de decisiones."""
+    from . import decisions as dc
+    who = _who(root, a, "no contestes por ella: solo se aplica lo que la persona escribió en el archivo.", own_work=True)
+    if who is None:
+        return 2
+    where = dc.report_path(root).relative_to(root).as_posix()
+    rep = dc.review_file(root, who)
+    _print_review(rep)
     if not any(rep.values()):
         print(f"No hay respuestas nuevas en {where}. Escríbelas después de «Tu respuesta:» y guarda el archivo.")
     left = len(dc.pending_ids(root))
@@ -1440,6 +1490,12 @@ def cmd_decide(a):
             print(f"✓ {d['id']} registrada ({d['agent']}, impacto {d['impact']}): {d['chosen'][:100]}")
             print(f"→ {dc.report_path(root).relative_to(root).as_posix()} · sigue sin esperar respuesta")
             return 0
+        if a.action == "applied":
+            for d in dc.mark_applied(root, a.id_pos or [], a.note, a.by or "piloto"):
+                print(f"✓ {d['id']} aplicada: {d['review']['value'][:90]}")
+            left = dc.summary(root)["to_apply_now"]
+            print(f"Por aplicar en este ciclo: {', '.join(left) if left else 'ninguna'}")
+            return 0
         if a.action == "review":
             ids = list(dict.fromkeys(a.id_pos or []))
             if a.from_file:
@@ -1453,24 +1509,27 @@ def cmd_decide(a):
                       "  varias a la vez: encorelab decide review <D-001> <D-002> --ok · todas las que faltan: "
                       "encorelab decide review --ok --pending [--impact bajo|medio|alto]\n"
                       "  lo que respondiste en el archivo: encorelab decide review --from-file\n"
+                      "  dentro de un asistente o en piloto automático se agrega --by human: firma la persona.\n"
                       "  `--change` va con una sola decisión.", file=sys.stderr)
                 return 2
-            who = _who(root, a, "no revisa sus propias decisiones: la revisión es de la persona.")
+            who = _who(root, a, "no revisa sus propias decisiones: la revisión es de la persona.", own_work=True)
             if who is None:
                 return 2
             if bulk:
-                ids = dc.pending_ids(root, [a.impact] if a.impact else None)
-                if not ids:
+                done, left = dc.confirm_pending(root, [a.impact] if a.impact else None, a.note, who)
+                if not done and not left:
                     print("Sin decisiones por revisar" + (f" de impacto {a.impact}" if a.impact else "") + ".")
-                    return 0
-            if a.change or len(ids) == 1:
+                for did, said in sorted(left.items()):
+                    print(f"! {did} queda fuera: en el archivo respondiste «{said[:90]}». Aplícala con "
+                          "`encorelab decide review --from-file --by human`")
+            elif a.change or len(ids) == 1:
                 done = [dc.review(root, ids[0], "change" if a.change else "ok", a.change or "", a.note, who)]
             else:
                 done = dc.confirm(root, ids, a.note, who)
             for d in done:
                 print(f"✓ {d['id']} {dc.LABEL[d['status']]}"
                       + (_when(d) if d["status"] == "cambiada" else "")
-                      + (f": {d['chosen'][:90]}" if len(done) > 1 else ""))
+                      + (f": {d['chosen'][:90]}" if len(done) > 1 or bulk else ""))
             return 0
     except ValueError as e:
         print(f"✗ {e}", file=sys.stderr)
@@ -1505,11 +1564,13 @@ def cmd_decide(a):
     print(f"→ {dc.report_path(root).relative_to(root).as_posix()}")
     if sm.get("answers"):
         print(f"Respondidas en el archivo y sin aplicar: {', '.join(sm['answers'])} · aplícalas con "
-              "`encorelab decide review --from-file`")
-    print(f"Por revisar: {len(sm['pending'])} · responde en ese archivo, o confirma con `encorelab decide review <id> --ok` o cambia con `--change \"…\"`")
+              "`encorelab decide review --from-file --by human`")
+    if sm.get("unclear"):
+        print(f"Respuestas del archivo que no dicen con claridad qué hacer: {', '.join(sm['unclear'])}")
+    print(f"Por revisar: {len(sm['pending'])} · responde en ese archivo, o confirma con `encorelab decide review <id> --ok --by human` o cambia con `--change \"…\"`")
     if len(sm["pending"]) > 1:
-        print("Varias a la vez: `encorelab decide review <id> <id> --ok` · todas las de un impacto: "
-              "`encorelab decide review --ok --pending --impact bajo`")
+        print("Varias a la vez: `encorelab decide review <id> <id> --ok --by human` · todas las de un impacto: "
+              "`encorelab decide review --ok --pending --impact bajo --by human`")
     return 0
 
 
@@ -1714,11 +1775,12 @@ def build_parser() -> argparse.ArgumentParser:
                                    "elegida y por qué sirve al objetivo del brief). list: las decisiones, con --pending "
                                    "solo las que faltan por revisar. review: la persona confirma (--ok) o corrige "
                                    "(--change) una o varias, o aplica de una vez lo que respondió en el archivo (--from-file); "
-                                   "cuando la corre un agente exige --by human. Todo queda en "
+                                   "cuando la corre un agente exige --by human. applied: el agente deja constancia de que "
+                                   "aplicó lo que la persona cambió (--note, qué corrigió). Todo queda en "
                                    "<carpeta de salida>/memoria/decisiones-piloto.md.")
     s.set_defaults(fn=cmd_decide)
-    s.add_argument("action", nargs="?", choices=["list", "add", "review"], default="list")
-    s.add_argument("id_pos", nargs="*", help="review: una o varias decisiones (D-001 D-002)")
+    s.add_argument("action", nargs="?", choices=["list", "add", "review", "applied"], default="list")
+    s.add_argument("id_pos", nargs="*", help="review y applied: una o varias decisiones (D-001 D-002)")
     s.add_argument("--question", default="", help="lo que el agente habría preguntado a la persona")
     s.add_argument("--option", action="append", help="opción considerada (repetible)")
     s.add_argument("--chosen", default="", help="la opción elegida")
@@ -1824,9 +1886,13 @@ def main(argv: list[str] | None = None) -> int:
         from . import global_setup
         for line in global_setup.refresh_notice(global_setup.refresh_if_stale(AGENTS_ROOT)):
             print(line, file=sys.stderr)   # «actualizados» solo si algo se renovó; lo que no se pudo, se dice aparte
+    from .state.machine import DamagedState
     try:
         return int(a.fn(a) or 0)
-    except FileNotFoundError as e:
+    except KeyboardInterrupt:
+        print("\nCancelado.", file=sys.stderr)
+        return 130
+    except (FileNotFoundError, DamagedState) as e:
         print(f"✗ {e}", file=sys.stderr)
         return 1
     except BrokenPipeError:

@@ -212,7 +212,8 @@ def test_changed_decision_is_shown_during_the_cycle_that_applies_it(tmp_path, ca
     out = render_resume(resume_view(StateMachine(tmp_path)))
     assert "1 cambiada(s) por aplicar" in out and "Aplica en este ciclo lo que la persona cambió: D-001" in out
     assert "por aplicar en el ciclo 2" in _read(tmp_path / "_encore_sdd" / "memoria" / "decisiones-piloto.md")
-    # cuando ese ciclo concluye ya no está por aplicar, y el encore siguiente la deja en el archivo
+    # cuando el agente deja constancia ya no está por aplicar, y el encore siguiente la deja en el archivo
+    assert run_cli(tmp_path, "decide", "applied", "D-001", "--note", "borrado físico y tabla de auditoría") == 0
     sm = StateMachine(tmp_path)
     sm.state["phase"] = "concluido"
     sm.save()
@@ -246,7 +247,7 @@ def test_ids_are_never_reused_and_past_cycles_stay_in_the_report(tmp_path):
     # ni borrando el registro vivo y su respaldo se vuelve a D-001
     (tmp_path / dc.FILE).unlink()
     (tmp_path / dc.BACKUP).unlink()
-    assert dc.add(tmp_path, "¿Y después de borrarlo todo?", "seguir numerando", "los ids viejos ya están en la bitácora")["id"] == "D-003"
+    assert dc.add(tmp_path, "¿Y después de borrarlo todo?", "seguir numerando", "los ids viejos ya están en la bitácora")["id"] == "D-004"
 
 
 # ------------------------------------------------------------------ el registro no se pierde

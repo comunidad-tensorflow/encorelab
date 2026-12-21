@@ -95,7 +95,7 @@ Son variables de entorno, con el mismo nombre en los dos instaladores:
 
 | Variable | Efecto |
 |---|---|
-| `ENCORELAB_VERSION=1.5.0` | Instala esa versión exacta |
+| `ENCORELAB_VERSION=1.5.1` | Instala esa versión exacta |
 | `ENCORELAB_INSTALLER=pipx` o `uv` | Elige la herramienta |
 | `ENCORELAB_NO_SETUP=1` | Solo instala el paquete, sin `encorelab setup`. El instalador termina recordándote que falta ese paso |
 | `ENCORELAB_DRY_RUN=1` | Muestra lo que haría, sin cambiar nada |
@@ -108,19 +108,19 @@ significan apagado, y cualquier otro valor las enciende.
 En macOS y Linux la variable va delante de `sh`, no delante de `curl`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/comunidad-tensorflow/encorelab/main/install.sh | ENCORELAB_VERSION=1.5.0 sh
+curl -fsSL https://raw.githubusercontent.com/comunidad-tensorflow/encorelab/main/install.sh | ENCORELAB_VERSION=1.5.1 sh
 ```
 
 En PowerShell se define antes de la línea del instalador y se quita después, para que no afecte a la próxima vez:
 
 ```powershell
-$env:ENCORELAB_VERSION = "1.5.0"
+$env:ENCORELAB_VERSION = "1.5.1"
 powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/comunidad-tensorflow/encorelab/main/install.ps1 | iex"
 Remove-Item Env:ENCORELAB_VERSION
 ```
 
 Para fijar el instalador a una versión publicada, cambia `main` por la etiqueta en la dirección, por ejemplo
-`.../encorelab/v1.5.0/install.sh`.
+`.../encorelab/v1.5.1/install.sh`.
 
 ## Instalación manual por sistema
 
@@ -237,7 +237,7 @@ claude
 
 Con Codex o Gemini CLI, abre `codex` o `gemini` en lugar de `claude`. Dentro del asistente escribe:
 
-| Asistente | Paso a paso | Piloto automático | Desde una idea |
+| Asistente | Por etapas | Piloto automático | Desde una idea |
 |---|---|---|---|
 | Claude Code, Gemini CLI | `/encorelab` | `/encoreauto` | `/encorenew` |
 | Codex | `$encorelab` | `$encoreauto` | `$encorenew` |
@@ -251,8 +251,8 @@ en la carpeta antes de abrir el asistente.
 Tres cosas que conviene saber sobre esa preparación:
 
 - **El bloqueo existe solo en Claude Code.** Es un hook en `.claude/settings.json` que impide escribir fuera de las
-  carpetas de EncoreLab y, en piloto automático, hacerte preguntas. En Codex y Gemini CLI la misma regla va escrita en
-  `AGENTS.md` o `GEMINI.md`, sin un bloqueo que la haga cumplir.
+  carpetas de EncoreLab y, en piloto automático y en etapa autónoma, hacerte preguntas. En Codex y Gemini CLI la misma
+  regla va escrita en `AGENTS.md` o `GEMINI.md`, sin un bloqueo que la haga cumplir.
 - **Si el proyecto ya tenía `.claude/settings.json`, EncoreLab no lo modifica** y el bloqueo queda pendiente.
   `encorelab init` te muestra la entrada exacta para pegar dentro de `"hooks"` y `encorelab doctor` lo marca con ✗
   hasta que lo resuelvas. Si no quieres el bloqueo en ese proyecto, corre `encorelab update --no-claude-hook`.
@@ -299,7 +299,7 @@ sistema.
 | En cada proyecto | `.encorelab/`, las carpetas de skills de tus asistentes (`.claude/skills/`, `.agents/skills/`), un bloque en `CLAUDE.md`, `AGENTS.md` o `GEMINI.md` según tus asistentes, y `.claude/settings.json` si usas Claude Code y no existía | igual |
 
 La carpeta del comando es la habitual de pipx y de uv. Si la tuya es otra, el instalador muestra la ruta exacta
-(«encorelab 1.5.0 en …»). Si moviste la configuración de Claude Code con `CLAUDE_CONFIG_DIR`, sus comandos de usuario
+(«encorelab 1.5.1 en …»). Si moviste la configuración de Claude Code con `CLAUDE_CONFIG_DIR`, sus comandos de usuario
 van a `skills/` dentro de esa carpeta.
 
 EncoreLab anota la huella de cada archivo que instala. Nunca pisa una carpeta que no instaló ni un archivo que tú
@@ -397,7 +397,8 @@ encorelab update
 ```
 
 `encorelab update` renueva los agentes, el bloqueo de Claude Code y las reglas del proyecto sin tocar el estado del
-ciclo, la memoria ni tus documentos. Si editaste un agente a mano, lo respeta y te avisa.
+ciclo, la memoria ni tus documentos. Si editaste un agente a mano, lo respeta y te avisa. La única excepción en la memoria
+es `decisiones-piloto.md`: si viene de una versión anterior, le agrega la línea «Tu respuesta».
 
 | Opción | Para qué |
 |---|---|
@@ -467,7 +468,7 @@ Quítala con `pip uninstall encorelab` en ese entorno, o pon antes en tu PATH la
 
 **El instalador termina con «Quedo instalado encorelab 1.4.0 … y este instalador necesita la 1.5 o superior».** El
 índice de paquetes todavía entrega la versión anterior. Vuelve a correr el instalador más tarde, o fija la versión con
-`ENCORELAB_VERSION=1.5.0` como se muestra en [Opciones del instalador](#opciones-del-instalador).
+`ENCORELAB_VERSION=1.5.1` como se muestra en [Opciones del instalador](#opciones-del-instalador).
 
 **El instalador termina con «que no instalo pipx y tapa al nuevo».** En la carpeta donde pipx deja el comando ya había
 un `encorelab` de otra instalación, casi siempre de un `pip install --user`, y pipx no lo reemplaza. Quítalo con

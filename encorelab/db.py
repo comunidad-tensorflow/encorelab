@@ -522,8 +522,8 @@ def run(root: str | os.PathLike, scope: str = "legacy") -> dict:
                 "comandos (nunca te conectes a una base real); sigue con lo que muestra el código (modelos del ORM, "
                 "migraciones, consultas) y regístralo con `encorelab decide add`. Si la persona quiere afinarlo después, "
                 "le sirve un volcado SOLO de estructura (sin datos):" if autopilot else
-                "No encontré el esquema en archivos. Pide a la persona un volcado SOLO de estructura (sin datos); no lo "
-                "ejecutes tú:"))
+                "No encontré el esquema en archivos. Pide a la persona, una sola vez y sin quedarte esperando, un volcado "
+                "SOLO de estructura (sin datos); no lo ejecutes tú:"))
         elif requests:
             requests.insert(0, (
                 "Opcional, para la persona después. No lo pidas ni lo ejecutes: nunca te conectes a una base real; sigue "

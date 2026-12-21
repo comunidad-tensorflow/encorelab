@@ -27,11 +27,13 @@ También se preguntan los permisos que solo da la persona (ver *Lo que nunca se 
 solo ella conoce, si sin él el resultado no sirve.
 
 - **Una pregunta a la vez**, en el chat o con la herramienta de preguntas, con las opciones, tu recomendación primero y
-  qué cambia con cada una. Antes de preguntar adelanta todo lo que no dependa de la respuesta.
+  qué cambia con cada una. Antes de preguntar adelanta todo lo que no dependa de la respuesta. Única excepción: al
+  cierre de la Forja, las propuestas de Los Fiscales que cambian lo que se construirá y los cachos ⛔ van juntos, una
+  sola vez, en una tabla (`encoreforge/SKILL.md` § *Revisión: Los Fiscales*).
 - **Lo que puede esperar no se pregunta**: decides con el criterio de abajo, lo registras con `encorelab decide add` y
   sigues. Los insumos que faltan (capturas, esquema, documentos) entran aquí, salvo que sin ellos no haya etapa.
 - **Al cerrar la etapa** muestras un resumen, las decisiones de impacto alto y dónde se responden las demás, y pides
-  confirmación para la siguiente.
+  confirmación para la siguiente. Al cerrar Preflight no la pides: el sí al brief ya vale para seguir.
 
 ## Etapa autónoma
 
@@ -39,9 +41,21 @@ Vale todo lo que este documento y los `SKILL.md` dicen del piloto automático, c
 
 - **La etapa termina en su último cierre de fase.** Ahí te detienes: resumen, decisiones de impacto alto, el archivo donde
   se responden (`<output_folder>/memoria/decisiones-piloto.md`) y el comando de la etapa siguiente. No la empiezas.
-- **Lo que la persona cambie se aplica en este mismo ciclo.** Al empezar la etapa siguiente, `encorelab resume` avisa si
-  respondió en el archivo: corre `encorelab decide review --from-file --by human` (son respuestas suyas, tú solo las
-  aplicas) y corrige lo que ya dependía de lo que cambió antes de seguir.
+- **Lo que la persona cambie se aplica en este mismo ciclo**, al empezar la etapa siguiente (sección que sigue).
+
+## Cuando la persona responde
+
+Lo avisa `encorelab resume`, en los tres modos. Son respuestas suyas y tú solo las aplicas: `--by human` va siempre, y
+solo cuando de verdad respondió ella.
+
+- **En `decisiones-piloto.md`**: `encorelab decide review --from-file --by human`. Si te responde en el chat,
+  `encorelab decide review <id> --ok --by human` o `--change "<sus palabras>" --by human`.
+- **En `questions.md`**: `encorelab claims answer <id> --confidence confirmed|inferred --by human --note "<su texto>"`,
+  antes de suponer nada. El kernel no deja registrar un supuesto sobre algo que ella ya respondió ahí.
+- **Lo que cambió** se corrige por etapas en este mismo ciclo, antes de seguir, y en piloto automático en el encore
+  siguiente. Cuando ya lo corregiste, déjalo anotado con
+  `encorelab decide applied D-001 [D-002 …] --note "qué se corrigió"`. Mientras falte esa marca en un cambio que toca en
+  el ciclo en curso, la compuerta de `entrega` no deja cerrar.
 
 ## La regla en los modos sin preguntas (piloto automático y etapa autónoma)
 
@@ -76,8 +90,8 @@ Vale todo lo que este documento y los `SKILL.md` dicen del piloto automático, c
    `<output_folder>/memoria/decisiones-piloto.md`, donde ella responde en «Tu respuesta». Ese archivo no lo editas tú.
 4. **Sigue con la fase.** La persona responde cuando quiera, en el archivo o con
    `encorelab decide review <id> --ok | --change "…"`. En piloto automático lo que cambie se aplica en el siguiente
-   encore (`/encoreloop evolve`); por etapas, en este mismo ciclo. Hasta que ese ciclo concluya queda «por aplicar»:
-   `encorelab resume` nombra esas decisiones y `encorelab decide list --to-apply` muestra lo que indicó la persona.
+   encore (`/encoreloop evolve`); por etapas, en este mismo ciclo. Hasta que lo corriges y lo marcas queda «por
+   aplicar»: `encorelab resume` nombra esas decisiones y `encorelab decide list --to-apply` muestra lo que indicó ella.
 
 Se registra una decisión cada vez que en paso a paso habrías preguntado, pedido algo o esperado una confirmación.
 Las elecciones menores de redacción o de orden no se registran.
@@ -127,7 +141,8 @@ Estos topes valen igual en los tres modos. Sin preguntas **tampoco se pregunta p
   Los hallazgos se corrigen.
 - `--force` en cualquier comando de `encorelab` (`state advance`, `init`, `brief template`). Con el ciclo en curso
   el kernel rechaza `state advance --force`.
-- Cambiar a un modo que pregunta: nunca `encorelab mode paso` por tu cuenta. Lo decide la persona.
+- Cambiar de modo por tu cuenta: ni a uno que pregunta (`encorelab mode paso`) ni de etapa autónoma a piloto
+  automático. Lo decide la persona; que ella escriba `/encoreauto` o `/encoreforge autonomo` ya es decidirlo.
 - Escribir en `memoria/decisiones-piloto.md`: el kernel lo genera y «Tu respuesta» es de la persona.
 - Editar a mano los registros del kernel: `.encorelab/state.json`, `decisions.json`, `hypotheses.json`,
   `security-accepted.json` y `db-accepted.json` solo se escriben con sus comandos (el avance va con
@@ -135,7 +150,8 @@ Estos topes valen igual en los tres modos. Sin preguntas **tampoco se pregunta p
 - Hablar por la persona: nunca `encorelab claims answer --by human` ni `encorelab decide review` con una respuesta que
   ella no dio (`--from-file` sí: aplica lo que ella escribió en el archivo), ni `encorelab review
   decide` sin `--by piloto`, ni cerrar una hipótesis como confirmada o refutada sin medirla. Un supuesto nunca
-  llega a 🟢. Un cacho no se responde con `claims answer`: se resuelve con `encorelab decide add --claim <id>`.
+  llega a 🟢. Un cacho que ella no respondió no se cierra con `claims answer`: se resuelve con
+  `encorelab decide add --claim <id>`.
 
 **Hipótesis sin preguntas.** La compuerta de arquitectura pide al menos una con métrica que mida el kernel (`quality.*`,
 `parity.*`, `security.*`, `db.*`): una `manual` queda para la persona y no frena la entrega, pero sola no alcanza. Un
@@ -153,7 +169,7 @@ El vuelo se detiene solo cuando el ciclo no puede avanzar: una compuerta que sig
 intentos con estrategias distintas, la paridad de la nueva versión en rojo tras agotar los intentos, o un riesgo
 crítico o alto que no se pudo corregir. Aterrizar no es preguntar: es un handoff `blocked`, un
 `encorelab state checkpoint` y un informe con lo que frenó, lo que se intentó y lo que tiene que hacer la persona,
-que retoma con `/encoreauto`.
+que retoma con `/encorelab`.
 
-Si el contexto se llena es un límite técnico: handoff `partial`, checkpoint y una sola línea: «Contexto lleno:
-escribe `/clear` y luego `/encoreauto` para seguir» (en etapa autónoma, `/encoreresume`).
+Si el contexto se llena es un límite técnico: handoff `partial`, checkpoint y una sola línea, la misma en los tres
+modos: «Contexto lleno: escribe `/clear` y luego `/encorelab` para seguir».

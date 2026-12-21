@@ -8,24 +8,41 @@
     trabajo sigue. Antes los agentes preguntaban también lo menor y ofrecían pausas a mitad de etapa.
   - **Etapa autónoma** (`etapa`), nueva: cada etapa corre sola, sin preguntas, y se detiene al cerrar.
   - **Piloto automático** (`piloto`): todas las etapas seguidas, como hasta ahora.
-  - Se cambia con `encorelab mode paso|etapa|piloto` y, en scripts, con `encorelab init --mode`. En Claude Code, el
-    bloqueo de preguntas y el aviso para no terminar antes de tiempo valen también en etapa autónoma.
-- **Respondes en el archivo.** Cada decisión de `memoria/decisiones-piloto.md` trae una línea «Tu respuesta». Escribes
-  `ok` o lo que corresponde, guardas y vuelves a `/encorelab`; también lo aplica `encorelab decide review --from-file`.
-  - Lo que escribes se conserva aunque el archivo se vuelva a generar, igual que las respuestas de `questions.md`.
-  - Una respuesta que no se entiende no se aplica: queda en el archivo y te lo dice.
-  - Por etapas, lo que corriges se aplica antes de la etapa siguiente. En piloto automático, en el siguiente encore.
+  - Por etapas, al cerrar una, `encorelab state advance` lo dice y nombra el comando de la siguiente.
+  - Se cambia con `encorelab mode paso|etapa|piloto` y, en scripts, con `encorelab init --mode`. Para salir del piloto
+    automático con un ciclo en curso, agrega `--by human`.
+  - En Claude Code, el bloqueo de preguntas vale también en etapa autónoma. Ahí el aviso para no terminar antes de tiempo
+    actúa cuando la etapa ya empezó: cuando cerró una de sus fases o el agente de la fase anotó un avance con
+    `encorelab state checkpoint`.
+  - Si tu proyecto tenía `answer_mode=file`, esa preferencia de no detenerte por dudas ahora se llama etapa autónoma y se
+    mantiene. Para que te vuelvan a preguntar: `encorelab mode paso --by human`.
+- **Respondes en el archivo.** Cada decisión por revisar de `memoria/decisiones-piloto.md` trae una línea «Tu respuesta».
+  Escribes `ok` o lo que corresponde, en las líneas que necesites, guardas y vuelves a `/encorelab`. También lo aplican
+  `encorelab decide review --from-file --by human` y `/encoreloop evolve`.
+  - Lo que escribes se conserva tal cual aunque el archivo se vuelva a generar, igual que las respuestas de
+    `questions.md`. `encorelab resume` avisa si hay respuestas ahí sin aplicar y ningún agente puede suponer lo que ya
+    respondiste.
+  - Una respuesta que no se entiende no se aplica: queda en el archivo y te lo dice. Con «no sé» o «pendiente», la
+    decisión sigue pendiente. Confirmar todas de una vez (`--ok --pending`) deja fuera las que respondiste con otra cosa.
+  - Por etapas, lo que corriges se aplica antes de la etapa siguiente y el agente lo marca con `encorelab decide applied`,
+    nuevo. Sin esa marca, la entrega no deja cerrar el ciclo. En piloto automático se aplica en el siguiente encore.
+  - Desde un asistente, `encorelab decide review` pide `--by human` en los tres modos. Antes, paso a paso no lo pedía.
+  - `encorelab update` agrega «Tu respuesta» al archivo de un proyecto que viene de una versión anterior.
 - **`encorelab upgrade`**, nuevo: revisa si hay una versión nueva del programa y la instala con pipx o uv, según cómo lo
   instalaste. `--check` solo revisa. En Windows, y si no se instaló con pipx o uv, muestra el comando exacto.
 - **`encorelab init --force`, arreglado.**
   - El nivel que eliges ahora sí cambia la profundidad del trabajo. Antes se guardaba y el ciclo seguía con el anterior.
   - La forma de trabajar también se puede cambiar ahí. Antes la respuesta se ignoraba.
-  - Propone lo que ya habías respondido. Antes volvía a los valores de fábrica.
+  - Propone lo que ya habías respondido, también lo que confirmaste en el brief y el no al bloqueo de Claude Code. Antes
+    volvía a los valores de fábrica.
   - Si el brief ya está cerrado, avisa qué cambios quedan para el ciclo siguiente y se los recuerda a La Brújula.
 - **Documentación.** Nuevos [EncoreLab en 4 pasos](docs/EN-4-PASOS.md) y [guía de los 96 agentes](docs/AGENTES.md), con
   los 28 del flujo estándar, los 3 de apoyo y los 65 que se llaman a pedido.
 - **Arreglos menores.** El Viejo retoma las unidades pendientes donde quedaron (buscaba su avance con otro nombre). El
-  Vitrinero encuentra la guía `frontend-design` aunque no esté instalada en el proyecto.
+  Vitrinero encuentra la guía `frontend-design` aunque no esté instalada en el proyecto, y también el sistema de diseño
+  que ya se había extraído (lo buscaba en otra carpeta). `/encoreresume` continúa de inmediato, sin preguntar si sigue.
+  `encorelab agents install` sin `--engine` usa los asistentes del proyecto; antes instalaba siempre para Claude Code.
+  Cancelar con Ctrl-C o tener `state.json` dañado se explica en una línea.
 
 ## 1.5.0 · 2026-12-21
 

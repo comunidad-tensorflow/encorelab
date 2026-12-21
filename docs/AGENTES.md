@@ -8,21 +8,23 @@ trabajan solos dentro del ciclo de los que llamas tú cuando los necesitas.
 | Grupo | Cuántos | Quién los llama |
 |---|---:|---|
 | [En el flujo estándar](#en-el-flujo-estándar) | 28 | EncoreLab, en cada etapa. Tú solo escribes el comando de la etapa |
-| [De apoyo](#de-apoyo) | 3 | Tú, en cualquier momento del ciclo |
+| [De apoyo](#de-apoyo) | 3 | Tú, en cualquier momento del ciclo. `/encorecraft` también puede usar `impeccable` |
 | [A pedido](#a-pedido) | 65 | Tú, cuando los necesitas. Ninguna etapa los usa |
 
 ## Cómo llamarlos
 
 - En **Claude Code** y **Gemini CLI** escribe `/` y el nombre, por ejemplo `/encore-debugger`. En **Codex**, `$encore-debugger`.
 - En el flujo normal no necesitas llamar a ninguno por su nombre: `/encorelab` te dice qué etapa toca.
-- `encorelab init` instala los 31 principales. Los otros 65 (63 extendidos y 2 de diseño de terceros) se agregan
-  respondiendo que sí en la entrevista, o después, desde la carpeta del proyecto:
+- `encorelab init` instala los 31 principales. Los otros 65 (63 extendidos, más `impeccable` y `frontend-design`) se
+  agregan respondiendo que sí en la entrevista, o después, desde la carpeta del proyecto:
 
   ```bash
   encorelab agents install
   ```
 
-  Para agregar solo un equipo o un agente: `encorelab agents install --only bugs` o `--only encore-docs`.
+  Los deja en los asistentes que el proyecto ya usa. Para otro, agrega `--engine claude-code`, `--engine codex` o
+  `--engine gemini-cli`. Para agregar solo un equipo o un agente: `encorelab agents install --only bugs` o
+  `--only encore-docs`.
 - `encorelab agents show <agente>` muestra las instrucciones completas de uno.
 
 Lo que un agente te pregunta depende de [cómo elegiste trabajar](MANUAL.md#cómo-prefieres-trabajar). Donde una ficha dice
@@ -30,7 +32,7 @@ Lo que un agente te pregunta depende de [cómo elegiste trabajar](MANUAL.md#cóm
 
 ## En el flujo estándar
 
-Estos 28 hacen el ciclo completo. 10 son comandos, que conducen una etapa, y 18 son especialistas, que hacen el trabajo.
+Estos 28 hacen el ciclo completo. 10 son comandos, que conducen el trabajo, y 18 son especialistas, que lo hacen.
 
 | Etapa | Para qué | Comando | Especialistas, en orden |
 |---|---|---|---|
@@ -40,8 +42,11 @@ Estos 28 hacen el ciclo completo. 10 son comandos, que conducen una etapa, y 18 
 | **Giro** | Diseñar la versión nueva: arquitectura, tecnología, base de datos y plan | `/encoreshift` | [`encore-architect`](#encore-architect--el-maestro), [`encore-dba`](#encore-dba--el-bodeguero) |
 | **Oficio** | Diseñar la experiencia y las pantallas, solo si hay interfaz | `/encorecraft` | [`encore-ux-researcher`](#encore-ux-researcher--el-copuchento), [`encore-design-system`](#encore-design-system), [`encore-ui-designer`](#encore-ui-designer--el-vitrinero), [`frontend-design`](#frontend-design) |
 | **Obra** | Construir, revisar la seguridad y entregar | `/encorebuild` | [`encore-developer`](#encore-developer--el-maestro-técnico), [`encore-sereno`](#encore-sereno--el-sereno), [`encore-reviewer`](#encore-reviewer--los-fiscales) |
-| **Encore** | La siguiente vuelta de mejora | `/encoreloop` | ninguno |
+| **Encore** | La siguiente vuelta de mejora | `/encoreloop` | [`encore-strategist`](#encore-strategist--la-brújula) con `evolve`, [`encore-reviewer`](#encore-reviewer--los-fiscales) con `fiscales` |
 | **Todas las etapas** | Correr el ciclo completo sin preguntas | `/encoreauto` | todos los anteriores |
+
+La tabla nombra el comando que corre cada etapa. Los otros dos, `/encoredatos` y `/encoresereno`, conducen la base de datos
+y la seguridad dentro de la Forja, el Giro y la Obra: no necesitas escribirlos.
 
 Un especialista puede trabajar en más de una etapa: `encore-dba` entiende la base actual en la Forja y diseña la nueva en
 el Giro; `encore-sereno` y `encore-reviewer` vuelven en la Obra. Su ficha está en la primera etapa donde aparece.
@@ -66,7 +71,7 @@ Es la puerta de entrada y el orquestador: no analiza código, coordina a los dem
 
 #### encore-strategist · La Brújula
 
-Define qué vale la pena hacer, para qué y cómo se sabrá que funcionó, antes de tocar código. Si todavía no dijiste cómo prefieres trabajar, es lo primero que te pregunta. En paso a paso te entrevista en un máximo de dos rondas y solo sobre lo decisivo: el objetivo, el camino y si se reconstruye o no; lo demás te lo propone resuelto y lo confirmas de una vez. Usa lo que ya respondiste en `encorelab init` y no lo vuelve a preguntar. En los modos sin preguntas completa el brief solo y registra cada decisión.
+Define qué vale la pena hacer, para qué y cómo se sabrá que funcionó, antes de tocar código. Si todavía no dijiste cómo prefieres trabajar, es lo primero que te pregunta. En paso a paso te pregunta solo lo decisivo: el objetivo, el camino y si se reconstruye o no; lo demás te lo propone resuelto y lo confirmas de una vez. Usa lo que ya respondiste en `encorelab init` y no lo vuelve a preguntar. En los modos sin preguntas completa el brief solo y registra cada decisión.
 
 - **Fase:** preflight.
 - **Cuándo se usa:** Al comienzo de cada ciclo, cuando hay que acordar el objetivo y el camino.
@@ -174,7 +179,7 @@ Reconstruye la experiencia que esconde el código: quién usa el sistema, para q
 
 #### encoredatos
 
-Conduce la etapa de base de datos con El Bodeguero y hace algo distinto según la fase. En `datos` entiende la base actual, y en paso a paso te pide lo que falte si no hay ninguna pista de ella, siempre solo la estructura. En `datos-objetivo` diseña la base nueva, el destino de los datos antiguos y la migración con su vuelta atrás. En la entrega revisa el esquema construido. Nunca se conecta a una base real ni usa datos reales.
+Conduce la parte de base de datos con El Bodeguero y hace algo distinto según la fase. En `datos` entiende la base actual, y en paso a paso te pide lo que falte si no hay ninguna pista de ella, siempre solo la estructura. En `datos-objetivo` diseña la base nueva, el destino de los datos antiguos y la migración con su vuelta atrás. En la entrega revisa el esquema construido. Nunca se conecta a una base real ni usa datos reales.
 
 - **Fase:** datos y datos-objetivo.
 - **Cuándo se usa:** Cuando toca la fase de base de datos, o cuando quieres revisar la base en cualquier momento sin cerrar una fase.
@@ -210,11 +215,11 @@ Es el auditor. Al cerrar el análisis vuelve al código, toma al menos el 20 % d
 - **Cuándo se usa:** Antes de diseñar sobre las especificaciones, para saber cuánto confiar en ellas, y al final, para decidir si la versión nueva se puede entregar.
 - **Qué necesita:** En la revisión, las afirmaciones y las especificaciones de `_encore_sdd/units/`; en la entrega, el código nuevo, `_encore_sdd/target/plan.md` y `_encore_sdd/build/delivery-report.md`.
 - **Qué deja:** En la revisión, `_encore_sdd/confidence-report.md`, `_encore_sdd/questions.md`, `_encore_sdd/gaps.md`, `_encore_sdd/claims/encore-reviewer.jsonl` y, si la revisión fue `dual`, `_encore_sdd/fiscales-report.md`. En la entrega, el veredicto dentro de `_encore_sdd/build/delivery-report.md`, además de `_encore_sdd/quality-report.md` y `_encore_sdd/hipotesis.md`.
-- **Quién lo llama:** `/encoreforge`, `/encorebuild` o `/encorenew`.
+- **Quién lo llama:** `/encoreforge`, `/encorebuild`, `/encorenew` o `/encoreloop`.
 
 #### encore-optimizer · el segundo de Los Fiscales
 
-Busca qué conviene mejorar antes de diseñar la versión nueva. Trabaja sobre afirmaciones ya auditadas y, si se puede, con un modelo de IA distinto al del primer fiscal. Presenta como máximo siete propuestas: descarta las que no mueven una métrica del brief, las que contradicen una restricción y las cosméticas. En paso a paso tú decides las que cambian lo que se construirá. Las menores, y todas en los modos sin preguntas, las decide él con el criterio del brief y lo deja escrito.
+Busca qué conviene mejorar antes de diseñar la versión nueva. Trabaja sobre afirmaciones ya auditadas y, si se puede, con un modelo de IA distinto al del primer fiscal. Presenta como máximo siete propuestas: descarta las que no mueven una métrica del brief, las que contradicen una restricción y las cosméticas. En paso a paso, las que cambian lo que se construirá las decides tú, todas juntas, al cerrar la Forja. Las menores, y todas en los modos sin preguntas, las decide él con el criterio del brief y lo deja escrito.
 
 - **Fase:** revision.
 - **Cuándo se usa:** Después de la auditoría de las especificaciones, cuando quieres decidir qué mejoras entran en la versión nueva.
@@ -224,7 +229,7 @@ Busca qué conviene mejorar antes de diseñar la versión nueva. Trabaja sobre a
 
 #### encoresereno
 
-Conduce la etapa de seguridad con El Sereno, en dos momentos. En la `ronda` revisa el sistema actual y solo deja alertas, sin tocarlo. En el `control` revisa el código nuevo antes de la entrega y, si hay hallazgos críticos o altos, lo devuelve a El Maestro Técnico para que los corrija. Te muestra cuántos hallazgos hay por gravedad y el más urgente con su archivo y línea. Aceptar un riesgo es solo decisión tuya.
+Conduce la parte de seguridad con El Sereno, en dos momentos. En la `ronda` revisa el sistema actual y solo deja alertas, sin tocarlo. En el `control` revisa el código nuevo antes de la entrega y, si hay hallazgos críticos o altos, lo devuelve a El Maestro Técnico para que los corrija. Te muestra cuántos hallazgos hay por gravedad y el más urgente con su archivo y línea. Aceptar un riesgo es solo decisión tuya.
 
 - **Fase:** ronda y control.
 - **Cuándo se usa:** Cuando toca la fase de seguridad, o cuando quieres un escaneo informativo en cualquier momento sin cerrar una fase.
@@ -286,7 +291,7 @@ Diseña la interfaz de la versión nueva. Primero escribe un plan con colores, t
 
 - **Fase:** diseno.
 - **Cuándo se usa:** Cuando la versión nueva tiene interfaz y quieres ver y ajustar el diseño antes de construirla.
-- **Qué necesita:** El brief con la decisión de marca (`keep`, `evolve` o `new`), `_encore_sdd/target/design/ux-brief.md` y `_encore_sdd/target/architecture.md`; `_encore_sdd/design-system.md` y las capturas ayudan si existen.
+- **Qué necesita:** El brief con la decisión de marca (`keep`, `evolve` o `new`), `_encore_sdd/target/design/ux-brief.md` y `_encore_sdd/target/architecture.md`. Si existen, ayudan las capturas y las reglas visuales del sistema actual: `_encore_sdd/design-system/design-system.md`, que las reúne, y `_encore_sdd/design-system/tokens.md`, con los valores.
 - **Qué deja:** `design-plan.md`, `tokens.json` y `prototype/index.html` en `_encore_sdd/target/design/`, y su informe de entrega en `_encore_sdd/handoffs/`.
 - **Quién lo llama:** `/encorecraft` o `/encorenew`.
 
@@ -294,10 +299,10 @@ Diseña la interfaz de la versión nueva. Primero escribe un plan con colores, t
 
 Extrae las reglas visuales del sistema actual: colores, tipografía, espaciados, bordes, sombras y componentes propios. Las busca en los estilos, en los archivos de tema y, si hay, en capturas de pantalla. Marca cada dato según su respaldo: verde si salió de un archivo de configuración, amarillo si lo dedujo del uso y rojo si el código nombra un valor que nadie definió.
 
-- **Fase:** diseno, solo si la marca se mantiene o evoluciona y el documento todavía no existe.
+- **Fase:** diseno, solo si la marca se mantiene o evoluciona y `_encore_sdd/design-system/design-system.md` todavía no existe. `/encorecraft` lo corre sin preguntarte, porque solo lee el sistema actual.
 - **Cuándo se usa:** Cuando vas a mantener o evolucionar la imagen del sistema actual y necesitas saber cuál es.
 - **Qué necesita:** Un sistema con estilos, archivos de tema o capturas de su interfaz.
-- **Qué deja:** La carpeta `_encore_sdd/design-system/` con `color-palette.md`, `typography.md`, `spacing.md`, `tokens.md` y `design-system.md`, más sus afirmaciones con evidencia en `_encore_sdd/claims/encore-design-system.jsonl`.
+- **Qué deja:** La carpeta `_encore_sdd/design-system/` con `color-palette.md`, `typography.md`, `spacing.md`, `tokens.md` y `design-system.md`, más sus afirmaciones con evidencia en `_encore_sdd/claims/encore-design-system.jsonl`. El Vitrinero parte de esos archivos.
 - **Quién lo llama:** `/encorecraft` o tú, con `/encore-design-system`.
 
 #### frontend-design
@@ -340,7 +345,7 @@ La siguiente vuelta de mejora.
 
 #### encoreloop
 
-Mantiene vigente lo aprendido y abre la siguiente vuelta de mejora. Tiene tres modos. `check` compara las especificaciones con el código actual, pone al día las afirmaciones que cambiaron y te dice qué especificaciones quedaron afectadas, sin tocar el código. `fiscales` hace otra revisión sobre una muestra nueva y la compara con la anterior. `evolve` archiva el ciclo terminado y abre uno nuevo que parte de lo ya sabido.
+Mantiene vigente lo aprendido y abre la siguiente vuelta de mejora. Tiene tres modos. `check` compara las especificaciones con el código actual, pone al día las afirmaciones que cambiaron y te dice qué especificaciones quedaron afectadas, sin tocar el código. `fiscales` hace otra revisión sobre una muestra nueva y la compara con la anterior. `evolve` aplica las respuestas que dejaste en el archivo de decisiones, archiva el ciclo terminado y abre uno nuevo que parte de lo ya sabido.
 
 - **Fase:** concluido.
 - **Cuándo se usa:** Cuando terminó un ciclo y quieres otra mejora, o cuando el código cambió y quieres saber si las especificaciones siguen siendo ciertas.
@@ -368,7 +373,7 @@ No cierran ninguna etapa, pero ayudan dentro del ciclo.
 
 #### encoreresume
 
-Recupera el hilo cuando abres una conversación nueva. Corre `encorelab resume`, lee la bitácora y las respuestas que ya diste, y te muestra en pocas líneas qué se hizo, qué quedó pendiente y qué sigue. En paso a paso te pregunta si continúa. En etapa autónoma y en piloto automático sigue directo desde el último avance registrado, sin repetir lo que ya está cerrado.
+Recupera el hilo cuando abres una conversación nueva. Corre `encorelab resume`, lee la bitácora y las respuestas que ya diste, y te muestra en pocas líneas qué se hizo, qué quedó pendiente y qué sigue. Si escribiste `/encoreresume`, «continuar» o «sigue», continúa de inmediato desde el último avance registrado, en los tres modos y sin repetir lo que ya está cerrado. Si solo preguntaste dónde quedó el trabajo, por etapas te lo muestra y espera a que escribas «continuar»; en piloto automático sigue igual.
 
 - **Cuándo se usa:** Cuando vuelves después de `/clear` o de otro día, o cuando no recuerdas en qué quedó el trabajo.
 - **Qué necesita:** Un proyecto que ya tenga la carpeta `.encorelab/`.
@@ -390,7 +395,7 @@ Es un director de diseño para interfaces, creado por Paul Bakaus, con 24 comand
 
 - **Fase:** diseno.
 - **Cuándo se usa:** Cuando quieres diseñar, revisar o mejorar una pantalla concreta; en el ciclo se usa para criticar, auditar o pulir el prototipo.
-- **Qué necesita:** Una interfaz o una idea de pantalla; conviene correr `/impeccable init` una vez por proyecto para crear `PRODUCT.md`.
+- **Qué necesita:** No viene con `encorelab init`: agrégalo con `encorelab agents install --only impeccable`. Después, una interfaz o una idea de pantalla; conviene correr `/impeccable init` una vez por proyecto para crear `PRODUCT.md`.
 - **Qué deja:** Depende del comando: `init` escribe `PRODUCT.md`, `document` escribe `DESIGN.md`, `critique` guarda su informe en `.impeccable/critique/` y otros comandos editan la interfaz.
 - **Quién lo llama:** `/encorecraft` (opcional; en piloto automático lo corre con nivel `completo` o `detallado`) o tú, con `/impeccable`.
 
@@ -1127,13 +1132,13 @@ Lee un flujo de automatización de N8N exportado en JSON y lo explica en documen
 | [`encoreauto`](#encoreauto--el-director-en-piloto-automático) | flujo | Corre todas las fases de la ruta, una tras otra, sin preguntarte ni esperar un sí |
 | [`encorebuild`](#encorebuild) | flujo | Conduce la construcción de la versión nueva por partes, siguiendo el plan |
 | [`encorecraft`](#encorecraft) | flujo | Conduce el diseño de la versión nueva con dos agentes |
-| [`encoredatos`](#encoredatos) | flujo | Conduce la etapa de base de datos con El Bodeguero y hace algo distinto según la fase |
+| [`encoredatos`](#encoredatos) | flujo | Conduce la parte de base de datos con El Bodeguero y hace algo distinto según la fase |
 | [`encoreforge`](#encoreforge) | flujo | Conduce la etapa que entiende el sistema actual y lo deja escrito en especificaciones con evidencia |
 | [`encorelab`](#encorelab--el-director) | flujo | Es la puerta de entrada y el orquestador: no analiza código, coordina a los demás agentes |
 | [`encoreloop`](#encoreloop) | flujo | Mantiene vigente lo aprendido y abre la siguiente vuelta de mejora |
 | [`encorenew`](#encorenew) | flujo | Abre la ruta `nuevo`, para cuando no hay un sistema que entender sino una idea que convertir en producto |
 | [`encoreresume`](#encoreresume) | apoyo | Recupera el hilo cuando abres una conversación nueva |
-| [`encoresereno`](#encoresereno) | flujo | Conduce la etapa de seguridad con El Sereno, en dos momentos |
+| [`encoresereno`](#encoresereno) | flujo | Conduce la parte de seguridad con El Sereno, en dos momentos |
 | [`encoreshift`](#encoreshift) | flujo | Conduce la fase donde se diseña el sistema futuro, con El Maestro |
 | [`frontend-design`](#frontend-design) | flujo | Guía de diseño visual de Anthropic, para que una interfaz no parezca una plantilla |
 | [`impeccable`](#impeccable) | apoyo | Director de diseño para interfaces, con 24 comandos para planificar, criticar y pulir |

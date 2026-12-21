@@ -76,7 +76,7 @@ Si `_encore_refactor/` no existe:
 1. Crea `_encore_refactor/README.md` a partir de `references/refactor-readme-template.md`
 2. En paso a paso, pregunta el `control_mode` y la `safety_net_policy` (menú con los valores de la plantilla explicados). Regístralos en el README. En piloto automático no se pregunta: quedan los valores por defecto de la plantilla (ver *En piloto automático*).
 
-Si existe, solo lee el `README.md` y continúa. Excepción: si el README trae la nota «fijado por piloto automático» y `autopilot` es `false`, pregunta esos valores una vez (el mismo menú del punto 2), regístralos y quita la nota.
+Si existe, solo lee el `README.md` y continúa. Excepción: si el README trae la nota «fijado por piloto automático» y `encorelab mode` dice `paso`, pregunta esos valores una vez (el mismo menú del punto 2), regístralos y quita la nota.
 
 ## Etapa 0: resolución del contexto (SIEMPRE primero)
 

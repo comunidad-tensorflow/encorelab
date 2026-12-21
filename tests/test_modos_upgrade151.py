@@ -451,13 +451,25 @@ def test_upgrade_sends_nothing_about_the_project(monkeypatch):
 
 
 # ------------------------------------------------------------------ los textos de los agentes
+# Un párrafo o un punto de una lista, también dentro de una cita: ahí es donde se lee la condición.
+PASSAGE = re.compile(r"\n\s*(?:>\s*)?\n|\n(?=\s*(?:>\s*)?(?:[-*]|\d+[a-z]?\.)\s)")
+AUTOPILOT_IS = re.compile(r"`?autopilot`?\s*(?::|=|es|en)?\s*`?(?:true|false)`?")
+KNOWS_STAGE = re.compile(r"answer_mode|etapa autónoma|encorelab mode", re.IGNORECASE)
+PILOT_ONLY = {"encorelab", "encorenew"}      # pasan el mando a `encoreauto`, que sí es solo del piloto automático
+
+
 def test_every_agent_that_decides_alone_knows_the_stage_mode():
-    behind = []
-    for p in sorted(Path(AGENTS_ROOT).rglob("SKILL.md")):
-        text = p.read_text(encoding="utf-8")
-        if "autopilot" in text and "answer_mode" not in text and "encorelab mode" not in text:
-            behind.append(p.parent.name)
-    assert behind == []
+    """En etapa autónoma `autopilot` es `false`: una condición que solo mira ese campo deja la regla de paso a paso."""
+    behind, seen = [], 0
+    for p in sorted(Path(AGENTS_ROOT).rglob("*.md")):
+        for passage in PASSAGE.split(p.read_text(encoding="utf-8")):
+            text = " ".join(line.strip().lstrip("> ") for line in passage.splitlines())
+            if not AUTOPILOT_IS.search(text):
+                continue
+            seen += 1
+            if not KNOWS_STAGE.search(text) and not (p.parent.name in PILOT_ONLY and "encoreauto/SKILL.md" in text):
+                behind.append(f"{p.relative_to(AGENTS_ROOT).as_posix()}: {text[:90]}")
+    assert behind == [] and seen > 90        # si `seen` cae, la expresión dejó de encontrar las condiciones
 
 
 def test_the_project_rules_explain_the_three_modes():

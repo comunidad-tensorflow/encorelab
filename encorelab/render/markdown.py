@@ -207,22 +207,33 @@ def render_confidence_report(output_dir: Path, metrics: dict, verification: dict
 _ANSWER = "- **Respuesta:**"
 
 
-def _written_answers(path: Path) -> dict[str, list[str]]:
-    """Lo que la persona ya escribió en ``questions.md``, por claim: regenerar el archivo no se lo borra."""
-    try:
-        text = path.read_text(encoding="utf-8-sig")
-    except (OSError, UnicodeDecodeError):
-        return {}
+# solo abren sección los encabezados que escribe el kernel: otro título dentro de una respuesta es texto de la persona
+_QUESTION_HEAD = re.compile(r"^## (C-\S+)(?: ⛔ bloqueante)?\s*$")
+_LOOSE = "# Respuestas sin aplicar"
+
+
+def _written_answers(path: Path) -> dict[str, str]:
+    """Lo que la persona ya escribió en ``questions.md``, por claim y tal cual: regenerar el archivo no se lo borra."""
+    from ..decisions import read_text
     out: dict[str, list[str]] = {}
     cid, open_ = None, False
-    for line in text.splitlines():
-        if line.startswith("## "):
-            cid, open_ = (line[3:].split() or [""])[0], False
-        elif cid and line.startswith(_ANSWER):
+    for line in (read_text(path) or "").splitlines():
+        head = _QUESTION_HEAD.match(line)
+        if head or line.strip() == _LOOSE:
+            cid, open_ = head.group(1) if head else None, False
+        elif cid and not open_ and line.startswith(_ANSWER):
             out[cid], open_ = [line[len(_ANSWER):].strip()], True
         elif open_:
             out[cid].append(line.rstrip())
-    return {k: v for k, v in out.items() if any(x.strip() for x in v)}
+    joined = {k: "\n".join(v).rstrip() for k, v in out.items()}
+    return {k: v for k, v in joined.items() if v.strip()}
+
+
+def unapplied_answers(output_dir: Path, claims: list[Claim]) -> dict[str, str]:
+    """Respuestas escritas en ``questions.md`` que nadie aplicó: las de claims que la persona todavía no valida."""
+    status = {c.id: c.status for c in claims}
+    return {k: v for k, v in _written_answers(Path(output_dir) / "questions.md").items()
+            if status.get(k, "validated") != "validated"}
 
 
 def render_questions(output_dir: Path, claims: list[Claim]) -> Path:
@@ -232,7 +243,7 @@ def render_questions(output_dir: Path, claims: list[Claim]) -> Path:
     lines = ["# Preguntas para validación humana", "",
              "> Una por cacho 🔴. Responda en el campo **Respuesta**; luego `encorelab claims answer <id> --confidence firme|ojimetro --note \"...\"`.",
              "> En piloto automático y en etapa autónoma nadie espera estas respuestas: cada cacho se resuelve por supuesto "
-             "y queda anotado en `memoria/decisiones-piloto.md`, donde se puede responder.", ""]
+             "y queda anotado en `memoria/decisiones-piloto.md`, donde se puede responder. Si escribes aquí, tu respuesta manda.", ""]
     if not gaps:
         lines.append("_Sin cachos registrados._")
     for c in sorted(gaps, key=lambda x: (not x.blocking, x.unit, x.id)):
@@ -241,8 +252,16 @@ def render_questions(output_dir: Path, claims: list[Claim]) -> Path:
                   f"- **Afirmación:** {c.statement}",
                   f"- **Pregunta:** {c.question or '—'}",
                   f"- **Evidencia parcial:** {_evref(c)}",
-                  "\n".join([f"{_ANSWER} {written[c.id][0]}", *written[c.id][1:]]).rstrip() if c.id in written else f"{_ANSWER} ",
+                  f"{_ANSWER} {written.get(c.id, '')}",
                   ""]
+    # un cacho que se resolvió por supuesto ya no es pregunta, pero lo que la persona escribió sigue valiendo
+    applied = {c.id for c in claims if c.status == "validated"} | {c.id for c in gaps}
+    loose = {k: v for k, v in written.items() if k not in applied}
+    if loose:
+        lines += [_LOOSE, "", "Las escribió la persona y no se han aplicado. Se aplican con `encorelab claims answer <id> "
+                  "--confidence firme|ojimetro --note \"…\" --by human`.", ""]
+        for cid in sorted(loose):
+            lines += [f"## {cid}", "", f"{_ANSWER} {loose[cid]}", ""]
     p.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return p
 

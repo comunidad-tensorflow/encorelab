@@ -59,8 +59,8 @@ Tú eres el **Fiscal A (crítico)**. Lee `.encorelab/brief.json → reviewers`:
 - `mode: single` → tu muestreo del paso 1 basta; sigue al paso 5.
 - `mode: dual` → el mismo paquete lo juzgan **dos proveedores distintos** (p.ej. `critic: claude`, `cross: codex`).
   **No es una pelea para ganar: los dos modelos se complementan.** Cada uno ve lo que al otro se le escapa, y el
-  trabajo de cada ronda es que el otro mejore. El kernel reconcilia los veredictos y, en paso a paso, el humano
-  desempata lo que quede.
+  trabajo de cada ronda es que el otro mejore. El kernel reconcilia los veredictos; en paso a paso, lo que
+  quede en disputa y sea ⛔ lo desempata la persona al cierre de la Forja (paso 5).
 
 ```bash
 encorelab review pack                         # muestra acotada (reviewers.sample, 🟢 primero, por unidad)
@@ -77,8 +77,7 @@ encorelab review reconcile --apply            # cruza, baja 🟢 disputadas a �
 `partial`, `unsupported` o disputada, usa la razón del otro fiscal para **mejorarla**, no para defenderla:
 - separa afirmaciones compuestas en dos claims; añade la condición que faltaba; corrige el rango de líneas;
 - si el otro fiscal tiene razón y no hay evidencia, baja la confianza (🟢 → 🟡 o 🔴) con su pregunta;
-- si crees que el otro se equivocó, deja la claim como está y escribe por qué en `notes` (en paso a paso, el humano
-  decide);
+- si crees que el otro se equivocó, deja la claim como está y escribe por qué en `notes`;
 - marca lo tocado con el tag `fiscales:complementada` y vuelve a pasar `encorelab verify --stamp`.
 Si `reviewers.max_rounds` > 1, repite `review pack` + `review run --engine <cross>` solo sobre las unidades
 corregidas para comprobar que la mejora se sostiene. En la prueba de Gilded Rose esto subió el acuerdo de 35 % a 70 %.
@@ -91,18 +90,20 @@ Si el engine cruzado no está instalado, dilo y, en paso a paso, ofrece `reviewe
 paquete en `fiscales-report.md`). Nunca simules el segundo fiscal tú mismo presentándolo como otro proveedor.
 
 **Fiscal B (optimizador)**: `encorelab review run --engine <reviewers.optimizer> --role optimizer` propone mejoras
-funcionales y de flujo clasificadas por ola (1·2·3). En paso a paso no las aceptas tú: preséntalas al usuario y
-registra su decisión con `encorelab review decide P-00N accept|reject`. El Arquitecto (/encoreshift) solo usa las
-aceptadas.
+funcionales y de flujo clasificadas por ola (1·2·3). En paso a paso, las que cambian lo que se construirá las decide la
+persona: déjalas en `proposed`, con tu recomendación, y se presentan una sola vez al cierre de la Forja, según
+`encoreforge/SKILL.md` § *Revisión: Los Fiscales*. Las demás las decides tú, con `--by piloto`. El Arquitecto
+(/encoreshift) solo usa las aceptadas.
 
 ### 5. Preguntas al humano
 `encorelab render` regenera `questions.md` con todas las 🔴 (bloqueantes primero) y conserva lo que la persona ya
 escribió en **Respuesta**.
-- **Paso a paso**: preguntas solo las `blocking`, en bloques temáticos; por cada respuesta ejecuta
-  `encorelab claims answer <id> --confidence confirmed|inferred --note "<respuesta textual>"` (queda como evidencia
-  `kind: user`). Las demás pueden esperar: cada una se resuelve por supuesto con `encorelab decide add --claim <id>`.
-- **Si `questions.md` ya trae respuestas** escritas por la persona, procésalas igual antes de preguntar o suponer nada:
-  `encorelab claims answer <id> … --by human` con su texto literal.
+- **Paso a paso**: no preguntas durante la fase. Las `blocking` quedan abiertas, con tu recomendación en `open_questions`
+  del handoff, y van en la misma tabla que las propuestas, al cierre de la Forja (`encoreforge/SKILL.md` § *Revisión: Los
+  Fiscales*). Las demás se resuelven por supuesto con `encorelab decide add --claim <id>`.
+- **Si `questions.md` ya trae respuestas** escritas por la persona, procésalas antes de suponer nada, en los tres modos:
+  `encorelab claims answer <id> --confidence confirmed|inferred --by human --note "<su texto literal>"` (queda como
+  evidencia `kind: user`).
 - **Etapa autónoma y piloto automático**: no presentas ninguna ni esperas respuestas: ver *En piloto automático*.
 
 ### 6. Cierre
@@ -179,6 +180,9 @@ una herramienta lo compruebe.
    La compuerta no deja entregar con hipótesis abiertas o inconclusas (en piloto automático las manuales abiertas no
    la frenan: quedan para la persona y las listas en el acta). Una **refutada sí se entrega**: anótala en el acta como
    aprendizaje para el siguiente encore, nunca la escondas.
+5c. **Cambios de la persona**: `encorelab decide list --to-apply`. Los que tocan en este ciclo tienen que estar corregidos
+   y marcados con `encorelab decide applied D-00N --note "qué se corrigió"`; si falta alguno, la compuerta no cierra. Marca
+   solo lo que comprobaste que se corrigió.
 6. **Trazabilidad**: muestrea 10 claims 🟢 de reglas de negocio y comprueba que cada una tiene tarea `[x]` que la cite y
    un test que la ejercite. Las que no, a la sección *Deuda* del acta.
 7. **Ronda dual** (si `reviewers.mode` es `dual`): `encorelab review run --engine <reviewers.cross> --role critic`

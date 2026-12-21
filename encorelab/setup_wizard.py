@@ -11,6 +11,15 @@ Sobre un proyecto ya preparado no hace nada y apunta a ``encorelab update``. Con
 respondido es el valor por defecto) y a instalar los agentes, pero el ciclo sigue donde estaba: ``--force`` nunca lo
 reinicia. El nivel y el modo nuevos valen desde ese momento. Lo que fija el brief (camino, objetivo, modelos) entra en
 el brief si todavía no se cierra; si ya se cerró, se avisa y queda anotado para el del siguiente ciclo.
+
+Con un brief ya cerrado hay dos cosas distintas, y no se mezclan:
+
+- **antes**: lo vigente, que es lo que dice ese brief (y el estado, para el camino y el nivel). ``setup.json`` solo
+  completa lo que falte ahí: el proyecto se pudo preparar solo y las respuestas se las dio la persona a La Brújula.
+- **ahora**: lo que se pide en un argumento o en la entrevista; si no se pide nada, lo que ya estaba anotado para el
+  ciclo siguiente (``pending_changes``); si no hay nada anotado, lo vigente.
+
+Es un cambio lo que alguien pidió y no es igual a lo vigente. Se conserva anotado hasta que el brief siguiente lo adopta.
 """
 from __future__ import annotations
 
@@ -51,6 +60,8 @@ ROUTES = {
     "evoluciona": "Un sistema → evolucionarlo en su misma tecnología",
     "rebuild": "Un sistema → reconstruirlo con mejor tecnología",
 }
+# `shift` no es una de las cinco opciones: entra con `--route shift` o por el brief. Se ofrece solo a quien ya va por ahí.
+ROUTE_TEXT = {**ROUTES, "shift": "Un sistema → reconstruirlo con el mismo comportamiento exacto"}
 MODES = {
     "paso": "Por etapas, preguntándome solo lo decisivo (más lento)",
     "etapa": "Por etapas, sin preguntas: guarda las dudas y las respondo juntas al final de cada etapa",
@@ -231,34 +242,156 @@ def keep_or_backup_state(root: Path, say) -> bool:
     return False
 
 
-def _brief_changes(prev: dict, a: dict, lvl: dict) -> dict:
-    """Qué cambió entre lo que se respondió antes y ahora de lo que fija el brief: ``{nombre: [antes, ahora]}``.
+def _line(value) -> str:
+    return " ".join(str(value or "").split())
 
-    Suma lo que quedó anotado en un ``init --force`` anterior: se compara con lo que valía cuando se cerró el brief, y
-    lo que volvió a como estaba deja de contar.
+
+def _scope_text(value) -> str:
+    return ", ".join(x for x in map(_line, value if isinstance(value, list) else [value]) if x)
+
+
+def _models_text(first, second) -> str:
+    return " + ".join(x for x in (first, second) if x and x != "none")
+
+
+def _dict(value) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def _setup_answers(setup: dict) -> dict:
+    """Lo que guarda ``setup.json`` de lo que después fija el brief."""
+    models = _dict(setup.get("models"))
+    primary, secondary = (m if m in MODELS else None for m in (models.get("primary"), models.get("secondary")))
+    if primary and not secondary:
+        secondary = "none"                     # se respondió: un solo modelo
+    return {"route": setup.get("route") if setup.get("route") in ROUTE_TEXT else None, "idea": _line(setup.get("idea")),
+            "scope": _scope_text(setup.get("scope")), "objective": _line(setup.get("objective_hint")),
+            "primary": primary, "secondary": secondary, "models": _models_text(primary, secondary),
+            "sample": _dict(setup.get("reviewers")).get("sample")}
+
+
+def _brief_answers(root: Path, state: dict) -> dict:
+    """Lo mismo, según el último brief que se cerró. Mientras se prepara el de un ciclo nuevo es el del ciclo anterior,
+    archivado al abrirlo: el de ``.encorelab/brief.json`` puede estar a medio escribir."""
+    base, cycle = root / ENCORE_DIR, state.get("cycle")
+    brief = {}
+    if state.get("phase") == "preflight" and isinstance(cycle, int):
+        brief = _read_json(base / "cycles" / f"{cycle - 1:02d}" / "brief.json")
+    brief = brief or _read_json(base / "brief.json")
+    rev = _dict(brief.get("reviewers"))
+    critic = rev.get("critic")
+    cross = rev.get("cross") if rev.get("mode") == "dual" else None      # con un solo fiscal, `cross` no se usa
+    route = next((r for r in (state.get("route"), brief.get("route")) if r in ROUTE_TEXT), None)
+    return {"route": route, "idea": _line(brief.get("idea")), "scope": _scope_text(brief.get("scope")),
+            "objective": _line(brief.get("objective")), "primary": critic if critic in MODELS else None,
+            "secondary": (cross if cross in MODELS else "none") if critic else None,
+            "models": _models_text(critic, cross) if critic else "", "sample": rev.get("sample")}
+
+
+def _noted_changes(setup: dict) -> dict:
+    """Lo que un ``init --force`` anterior dejó para el brief siguiente: ``{nombre: [antes, ahora]}``."""
+    noted = _dict(setup.get("pending_changes"))
+    return {label: noted[label] for label in BRIEF_FIELDS.values()
+            if isinstance(noted.get(label), list) and len(noted[label]) == 2}
+
+
+def _brief_now(a: dict) -> dict:
+    """Las respuestas de ahora, en la forma en que se comparan."""
+    return {"route": a["route"], "idea": _line(a["idea"]), "scope": _scope_text(a["scope"].split(",")),
+            "objective": _line(a["objective"]), "models": _models_text(a["primary"], a["secondary"]),
+            "sample": LEVELS[a["level"]]["sample"] if a["level"] in LEVELS else None}
+
+
+def _brief_changes(brief: dict, setup: dict, noted: dict, now: dict, asked: set) -> dict:
+    """Qué cambia de lo que fija el brief: ``{nombre: [antes, ahora]}``. ``asked``: lo que se pidió esta vez.
+
+    Lo que nadie pidió no es un cambio aunque ``setup.json`` diga otra cosa. Lo que volvió a como estaba deja de contar.
     """
-    rev = prev.get("reviewers") if isinstance(prev.get("reviewers"), dict) else {}
-    models = prev.get("models") if isinstance(prev.get("models"), dict) else {}
-    scope = prev.get("scope") if isinstance(prev.get("scope"), list) else []
-    names = lambda first, second: " + ".join(x for x in (first, second) if x and x != "none") or "sin datos"
-    now = {"route": a["route"], "idea": a["idea"], "scope": ", ".join(s.strip() for s in a["scope"].split(",") if s.strip()),
-           "objective": a["objective"], "models": names(a["primary"], a["secondary"]), "sample": lvl["sample"]}
-    before = {"route": prev.get("route"), "idea": prev.get("idea"), "scope": ", ".join(str(x) for x in scope),
-              "objective": prev.get("objective_hint"), "models": names(models.get("primary"), models.get("secondary")),
-              "sample": rev.get("sample")}
-    noted = prev.get("pending_changes") if isinstance(prev.get("pending_changes"), dict) else {}
     out = {}
     for k, label in BRIEF_FIELDS.items():
-        first = noted[label][0] if isinstance(noted.get(label), list) and noted[label] else before[k]
-        if (first or "") != (now[k] or ""):
-            out[label] = [first or "", now[k] or ""]
+        if k in asked or label in noted:
+            was = brief.get(k) or (noted[label][0] if label in noted else setup.get(k)) or ""
+            if was != (now[k] or ""):
+                out[label] = [was, now[k] or ""]
     return out
 
 
+def _context_head(setup: dict, scope_sep: str = ", ", routes: dict = ROUTE_TEXT) -> str:
+    """La parte de ``inputs/contexto.md`` que escribe EncoreLab. Sale solo de ``setup.json``: así se reconoce después."""
+    company = _dict(setup.get("company"))
+    scope = scope_sep.join(str(x) for x in setup.get("scope") or [])
+    return (f"# Contexto inicial · {setup.get('project')}\n\n"
+            f"- **Camino:** {setup.get('route')} · {routes.get(setup.get('route'), '')}\n"
+            + (f"- **Idea:** {setup['idea']}\n" if setup.get("idea") else "")
+            + (f"- **Área que toca la mejora:** {scope}\n" if scope else "")
+            + f"- **Sistema:** {setup.get('system') or '(por completar)'}\n"
+            f"- **Empresa:** {company.get('name') or '(por completar)'} · {company.get('industry') or 'rubro por completar'}"
+            f" · {company.get('country') or ''}\n"
+            f"- **Objetivo del ciclo (borrador):** {setup.get('objective_hint') or '(lo afina La Brújula en el Acto 0)'}\n")
+
+
+CONTEXT_TAIL = ("\nAgrega aquí lo que el código no cuenta: capturas de pantalla, dump de la base de datos, manuales,\n"
+                "quién conoce las reglas del negocio. La Brújula lo lee antes de preguntar.\n")
+
+
+def _context_quoted(output: Path, phase: str) -> bool:
+    """¿Las claims citan ``contexto.md``? Lo citan por línea y con su huella: cambiarlo las dejaría desplazadas. En la
+    ideación El Inventor lo está leyendo para eso."""
+    if phase == "ideacion":
+        return True
+    for p in sorted((output / "claims").glob("*.jsonl")):
+        try:
+            if b"contexto.md" in p.read_bytes():
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def write_context(path: Path, setup: dict, prev: dict, quoted: bool = False) -> str:
+    """Escribe ``inputs/contexto.md`` o lo pone al día con las respuestas nuevas. Lo que agregó la persona no se toca.
+
+    Solo se reemplaza la cabecera que escribió EncoreLab, y solo si sigue tal cual. Devuelve ``guardado``, ``igual``
+    (nada que cambiar), ``citado`` (ver ``_context_quoted``) o ``editado`` (la cabecera ya no es la de EncoreLab).
+    """
+    head = _context_head(setup)
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(head + CONTEXT_TAIL, encoding="utf-8")
+        return "guardado"
+    if _context_head(prev) == head:
+        return "igual"
+    if quoted:
+        return "citado"
+    data = path.read_bytes()                       # en bytes: lo demás queda idéntico, con sus fines de línea
+    # la 1.5.0 dejaba el área como se tecleó y `shift` sin explicación
+    known = [_context_head(prev, sep, routes) for sep in (", ", ",") for routes in (ROUTE_TEXT, ROUTES)] if prev else []
+    for eol in (b"\n", b"\r\n"):
+        new = head.encode("utf-8").replace(b"\n", eol)
+        if new in data:
+            return "igual"
+        for old in known:
+            block = old.encode("utf-8").replace(b"\n", eol)
+            if block in data:
+                path.write_bytes(data.replace(block, new, 1))
+                return "guardado"
+    return "editado"
+
+
 def run_wizard(root: Path, args) -> int:
-    from .agents.installer import compare_versions, install, location_problem, manifest_status, newer_message, update
+    writing: list[bool] = []                   # deja de estar vacía cuando se empieza a escribir en la carpeta
+    try:
+        return _run_wizard(root, args, writing)
+    except KeyboardInterrupt:                  # Ctrl-C: una línea que diga cómo quedó, no un volcado de Python
+        print("\nQuedó a medias. Para completarlo: encorelab init --force" if writing else
+              "\nCancelado. No se escribió nada.", file=sys.stderr)
+        return 130
+
+
+def _run_wizard(root: Path, args, writing: list) -> int:
+    from .agents.installer import MANIFEST, compare_versions, install, location_problem, manifest_status, newer_message, update
     from .agents.registry import ENGINES
-    from .state.machine import StateMachine, cycle_running, in_assistant_session, work_mode
+    from .state.machine import StateMachine, cycle_running, in_assistant_session, person_at_terminal, work_mode
 
     # dentro de una sesión de asistente quien corre el comando es el agente, aunque haya una terminal: no se le pregunta
     interactive = sys.stdin.isatty() and not getattr(args, "yes", False) and not in_assistant_session()
@@ -285,9 +418,33 @@ def run_wizard(root: Path, args) -> int:
     kept = prepared and _state_readable(root)
     state0 = _read_json(root / ENCORE_DIR / "state.json") if kept else {}
     prev = _read_json(root / ENCORE_DIR / "setup.json") if prepared else {}
-    company0 = prev.get("company") if isinstance(prev.get("company"), dict) else {}
-    models0 = prev.get("models") if isinstance(prev.get("models"), dict) else {}
-    scope0 = prev.get("scope") if isinstance(prev.get("scope"), list) else []
+    company0 = _dict(prev.get("company"))
+    manifest = _read_json(root / MANIFEST) if prepared else {}
+    registered = [e for e in manifest.get("engines") or [] if e in ENGINES]
+
+    # Lo que fija el brief: «antes» es lo vigente y «ahora» lo que se propone (ver el principio de este archivo). Hay un
+    # brief cerrado si el ciclo pasó del preflight, si ya concluyó o si es el segundo o uno posterior.
+    phase0 = state0.get("phase") or "init"
+    noted, saved = _noted_changes(prev), _setup_answers(prev)
+    closed = bool(noted) or (kept and (phase0 not in ("init", "preflight") or (state0.get("cycle") or 1) != 1))
+    brief0 = _brief_answers(root, state0) if closed else {}
+    if saved["primary"] and brief0.get("primary") and MODELS[brief0["primary"]]["engine"] not in registered:
+        # La plantilla del brief trae a Claude como primer fiscal. Si el proyecto no lo usa, el modelo principal sigue
+        # siendo el suyo y el del brief queda, a lo más, como segundo.
+        other = next((m for m in (brief0["primary"], brief0["secondary"]) if m in MODELS and m != saved["primary"]), "none")
+        brief0.update(primary=saved["primary"], secondary=other if brief0["secondary"] != "none" else "none")
+
+    def offered(key: str):
+        label = BRIEF_FIELDS.get(key) or BRIEF_FIELDS["models"]        # `primary` y `secondary` son los modelos
+        first, second = (saved, brief0) if label in noted else (brief0, saved)
+        return first.get(key) or second.get(key)
+
+    # El nivel vigente es el del estado, que es lo que leen los agentes en cada fase.
+    said_level = prev.get("level") if prev.get("level") in LEVELS else None
+    level0 = next((k for k, v in LEVELS.items() if v["doc_level"] == state0.get("doc_level")), None) or said_level
+    # El modo vigente, también si el estado se dañó: la persona ya lo eligió.
+    mode0 = work_mode(state0) if kept else (prev.get("mode") if prev.get("mode") in MODES else
+                                            "piloto" if prev.get("autopilot") is True else "paso" if prev else None)
 
     a = {
         "project": args.project or state0.get("project") or prev.get("project") or root.name,
@@ -295,27 +452,33 @@ def run_wizard(root: Path, args) -> int:
         "company": getattr(args, "company", "") or company0.get("name") or "",
         "industry": getattr(args, "industry", "") or company0.get("industry") or "",
         "country": getattr(args, "country", "") or company0.get("country") or "",
-        "objective": getattr(args, "objective", "") or prev.get("objective_hint") or "",
-        "primary": getattr(args, "primary", None) or (models0.get("primary") if models0.get("primary") in MODELS else None)
-                   or next((k for k in MODELS if det[k]), "claude"),
-        "secondary": getattr(args, "secondary", None) or (models0.get("secondary") if models0.get("secondary") in MODELS else None)
-                     or "none",
-        "level": getattr(args, "level", None) or (prev.get("level") if prev.get("level") in LEVELS else None) or "completo",
-        "mode": getattr(args, "mode", None) or ("piloto" if getattr(args, "autopilot", False) else "paso"),
-        "hook": not getattr(args, "no_hook", False),
+        "objective": getattr(args, "objective", "") or offered("objective") or "",
+        "primary": getattr(args, "primary", None) or offered("primary") or next((k for k in MODELS if det[k]), "claude"),
+        "secondary": getattr(args, "secondary", None) or offered("secondary") or "none",
+        "level": getattr(args, "level", None) or level0 or "completo",
+        "mode": getattr(args, "mode", None) or ("piloto" if getattr(args, "autopilot", False) else None) or mode0 or "paso",
+        # quien ya dijo que no al bloqueo no lo recibe por repetir la instalación
+        "hook": not getattr(args, "no_hook", False) and manifest.get("claude_hook") is not False,
         "extended": bool(getattr(args, "extended", False)),
-        "route": getattr(args, "route", None) or (prev.get("route") if prev.get("route") in ROUTES else None)
-                 or ("nuevo" if not _has_code(root) else "rebuild"),
-        "idea": getattr(args, "idea", "") or prev.get("idea") or "",
-        "scope": ", ".join(str(x) for x in scope0),
+        "route": getattr(args, "route", None) or offered("route") or ("nuevo" if not _has_code(root) else "rebuild"),
+        "idea": getattr(args, "idea", "") or offered("idea") or "",
+        "scope": offered("scope") or "",
     }
     asked_mode = getattr(args, "mode", None) or ("piloto" if getattr(args, "autopilot", False) else None)
-    mode0 = work_mode(state0) if kept else None
-    # salir del piloto con el ciclo en curso tiene su propio comando, que exige que lo pida la persona
+    # Quién cambia el modo: la misma regla de `encorelab mode`. Salir del piloto con el ciclo en curso tiene su propio
+    # comando; salir de él antes de empezar o después de concluir, o volver a un modo que pregunta, lo hace una persona.
     mode_locked = kept and mode0 == "piloto" and cycle_running(state0)
-    # de un modo que no pregunta a uno que sí, sin una persona tecleando, tampoco
-    if kept and (mode_locked or not asked_mode or (mode0 != "paso" and asked_mode == "paso" and not interactive)):
+    stops_more = (mode0 == "piloto" and a["mode"] != "piloto") or (mode0 == "etapa" and a["mode"] == "paso")
+    mode_denied = stops_more and (mode_locked or not (interactive or person_at_terminal()))
+    if mode_denied:
         a["mode"] = mode0
+    # lo que se pidió esta vez de lo que fija el brief
+    asked = {k for k in ("route", "idea", "objective") if getattr(args, k, None)}
+    if getattr(args, "primary", None) or getattr(args, "secondary", None):
+        asked.add("models")
+    proposed = _brief_now(a)
+    said_other = (f"{ENCORE_DIR}/setup.json decía nivel {said_level}, pero el ciclo va en {level0} y así se propone."
+                  if kept and said_level and said_level != level0 and not getattr(args, "level", None) else "")
 
     if interactive:
         if color:
@@ -330,8 +493,9 @@ def run_wizard(root: Path, args) -> int:
         a["system"] = ui.ask("¿Qué hace el sistema, en una línea? (ej. facturación para farmacias)", a["system"])
 
         ui.step(2, total, "¿Desde dónde partes?")
-        keys = list(ROUTES)
-        a["route"] = ui.choose("Elige el camino", [(k, f"{k:<11} {v}") for k, v in ROUTES.items()],
+        routes = ROUTE_TEXT if "shift" in (a["route"], brief0.get("route")) else ROUTES
+        keys = list(routes)
+        a["route"] = ui.choose("Elige el camino", [(k, f"{k:<11} {v}") for k, v in routes.items()],
                                default=keys.index(a["route"]) + 1 if a["route"] in keys else 1)
         if a["route"] in ("nuevo", "mejora"):
             a["idea"] = ui.ask("Describe la idea en una o dos frases", a["idea"], required=True)
@@ -355,28 +519,31 @@ def run_wizard(root: Path, args) -> int:
             (k, f"{v['label']:<24} " + (ui.c(GREEN, "✓ instalado") if det[k] else ui.c(DIM, "no encontrado")))
             for k, v in MODELS.items() if k != a["primary"]]
         default_sec = next((i + 2 for i, (k, _) in enumerate(sec[1:]) if det.get(k)), 1)
-        if prepared and models0:       # lo que ya se respondió es el valor por defecto
+        if offered("primary"):         # lo que ya se respondió es el valor por defecto
             default_sec = next((i for i, (k, _) in enumerate(sec, 1) if k == a["secondary"]), 1)
         a["secondary"] = ui.choose("¿Quieres un segundo modelo como fiscal?", sec, default=default_sec)
 
         ui.step(6, total, "Nivel de trabajo")
+        if said_other:
+            ui.out(ui.c(DIM, f"   {said_other}"))
         a["level"] = ui.choose("¿Qué tan profundo?", [(k, f"{k:<10} {v['help']}") for k, v in LEVELS.items()],
                                default=list(LEVELS).index(a["level"]) + 1 if a["level"] in LEVELS else 2)
 
         ui.step(7, total, "Cómo prefieres trabajar")
         if mode_locked:
-            ui.out(ui.c(DIM, "   El ciclo ya empezó y sigue en piloto automático. Se cambia con: encorelab mode paso --by human"))
+            ui.out(ui.c(DIM, "   El ciclo ya empezó y sigue en piloto automático. Se cambia aparte, con"))
+            ui.out(ui.c(DIM, "   encorelab mode paso --by human  o  encorelab mode etapa --by human"))
         else:
             for line in MODES_HELP:
                 ui.out(ui.c(DIM, "   " + line))
             a["mode"] = ui.choose("¿Qué hacemos con las dudas que aparezcan en el camino?", list(MODES.items()),
                                   default=list(MODES).index(a["mode"]) + 1)
-        a["hook"] = ui.yes("¿Bloquear en Claude Code cualquier escritura fuera de las carpetas de EncoreLab?", True)
+        a["hook"] = ui.yes("¿Bloquear en Claude Code cualquier escritura fuera de las carpetas de EncoreLab?", a["hook"])
         a["extended"] = ui.yes("¿Instalar también los 63 agentes extendidos (migración, docs, n8n, etc.)?", False)
 
         ui.out()
         ui.out(ui.c(AMBER, " ┌─ RESUMEN " + "─" * 64 + "┐"))
-        for k, v in (("Proyecto", a["project"]), ("Camino", ROUTES.get(a["route"], a["route"])), ("Empresa", " · ".join(x for x in (a["company"], a["industry"], a["country"]) if x) or "sin datos"),
+        for k, v in (("Proyecto", a["project"]), ("Camino", ROUTE_TEXT.get(a["route"], a["route"])), ("Empresa", " · ".join(x for x in (a["company"], a["industry"], a["country"]) if x) or "sin datos"),
                      ("Primario", MODELS[a["primary"]]["label"]),
                      ("Secundario", MODELS[a["secondary"]]["label"] if a["secondary"] != "none" else "ninguno"),
                      ("Nivel", a["level"]), ("Modo", MODE_SHORT[a["mode"]])):
@@ -400,6 +567,8 @@ def run_wizard(root: Path, args) -> int:
 
     engines = [MODELS[a["primary"]]["engine"]] + ([MODELS[a["secondary"]]["engine"]] if a["secondary"] != "none" else [])
     engines = [e for e in dict.fromkeys(engines) if e in ENGINES]
+    if registered and not interactive and "models" not in asked:       # sin pedirlo, no se suma un asistente al proyecto
+        engines = [e for e in engines if e in registered] or engines
     lvl = LEVELS[a["level"]]
     agents_root = Path(__file__).resolve().parent / "skills"
     buckets = ("core", "extended", "vendored") if a["extended"] else ("core",)
@@ -409,13 +578,15 @@ def run_wizard(root: Path, args) -> int:
     # el bloqueo: se pide, se descarta (--no-hook) o, si no hay Claude Code, ni se anota
     hook = None if "claude-code" not in engines else bool(a["hook"])
 
-    # El nivel vale desde ahora aunque el ciclo esté en curso: los agentes lo leen del estado en cada fase. Solo cambia
-    # si se eligió uno distinto del que había; si no, se respeta lo que diga el estado.
-    level0 = prev.get("level") if prev.get("level") in LEVELS else None
-    new_level = kept and (a["level"] != level0 if level0 else bool(getattr(args, "level", None) or interactive))
-    doc_level = lvl["doc_level"] if new_level or not kept else state0.get("doc_level") or lvl["doc_level"]
-    closed = kept and cycle_running(state0) and state0.get("phase") != "preflight"      # el brief de este ciclo ya se adoptó
-    pending = _brief_changes(prev, a, lvl) if closed else {}
+    # El nivel vale desde ahora aunque el ciclo esté en curso: los agentes lo leen del estado en cada fase.
+    doc_level = lvl["doc_level"]
+    now = _brief_now(a)
+    if interactive:                    # en la entrevista, un Enter acepta lo propuesto: pedir algo es cambiarlo
+        asked |= {k for k in BRIEF_FIELDS if k != "sample" and now[k] != proposed[k]}
+    if a["level"] != level0:           # la muestra viene con el nivel: cambia solo si él cambia
+        asked.add("sample")
+    pending = _brief_changes(brief0, saved, noted, now, asked) if closed else {}
+    context = root / out_folder / "inputs" / "contexto.md"
 
     def do_state():
         if kept:                       # --force no reinicia el ciclo: la fase y los eventos quedan como estaban
@@ -445,10 +616,10 @@ def run_wizard(root: Path, args) -> int:
         return res
 
     def do_context():
-        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         setup = {
             "schema": "encorelab.setup/1", "version": __version__,
-            "created_at": prev.get("created_at") or now, **({"updated_at": now} if prev else {}),
+            "created_at": prev.get("created_at") or at, **({"updated_at": at} if prev else {}),
             "project": a["project"], "system": a["system"],
             "company": {"name": a["company"], "industry": a["industry"], "country": a["country"]},
             "objective_hint": a["objective"],
@@ -466,25 +637,13 @@ def run_wizard(root: Path, args) -> int:
         if pending:
             setup["pending_changes"] = pending
         (root / ENCORE_DIR / "setup.json").write_text(json.dumps(setup, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        inp = root / out_folder / "inputs"
-        inp.mkdir(parents=True, exist_ok=True)
-        ctx = inp / "contexto.md"
-        if not ctx.exists():
-            ctx.write_text(
-                f"# Contexto inicial · {a['project']}\n\n"
-                f"- **Camino:** {a['route']} · {ROUTES.get(a['route'], '')}\n"
-                + (f"- **Idea:** {a['idea']}\n" if a['idea'] else "")
-                + (f"- **Área que toca la mejora:** {a['scope']}\n" if a['scope'] else "")
-                + f"- **Sistema:** {a['system'] or '(por completar)'}\n"
-                f"- **Empresa:** {a['company'] or '(por completar)'} · {a['industry'] or 'rubro por completar'} · {a['country'] or ''}\n"
-                f"- **Objetivo del ciclo (borrador):** {a['objective'] or '(lo afina La Brújula en el Acto 0)'}\n\n"
-                "Agrega aquí lo que el código no cuenta: capturas de pantalla, dump de la base de datos, manuales,\n"
-                "quién conoce las reglas del negocio. La Brújula lo lee antes de preguntar.\n", encoding="utf-8")
+        return write_context(context, setup, prev, _context_quoted(root / out_folder, phase0))
 
+    writing.append(True)
     try:
         ui.progress("Conservando el ciclo en curso (.encorelab/)" if kept else "Creando .encorelab/", do_state)
         res = ui.progress(f"Instalando agentes ({', '.join(engines)})", do_agents)
-        ui.progress("Guardando contexto del proyecto", do_context)
+        wrote = ui.progress("Guardando contexto del proyecto", do_context)
     except PermissionError as e:       # carpeta de solo lectura o de otro usuario: mensaje, no un volcado de Python
         ui.out()
         print(f"✗ no pude escribir en {e.filename or root}: sin permiso. Revisa de quién es esa carpeta y repite.", file=sys.stderr)
@@ -500,20 +659,33 @@ def run_wizard(root: Path, args) -> int:
     if res.get("kept"):
         ui.out(f"   {len(res['kept'])} carpeta(s) de agente no se tocaron porque las modificaste: {', '.join(res['kept'][:5])}"
                + (" y otras" if len(res["kept"]) > 5 else ""))
-    if new_level and level0:
+    if kept and level0 and level0 != a["level"]:
         ui.out(f"   Nivel: {level0} → {a['level']}. Vale desde ahora; lo que ya está escrito no se rehace.")
-    if kept and mode0 != a["mode"]:
+    elif said_other and not interactive:
+        ui.out(f"   {ENCORE_DIR}/setup.json decía nivel {said_level}, pero el ciclo iba en {level0} y sigue en {level0}.")
+        ui.out(f"   Para cambiarlo: encorelab init --force --level {said_level}")
+    if mode0 and mode0 != a["mode"]:
         ui.out(f"   Modo: {MODE_SHORT[mode0]} → {MODE_SHORT[a['mode']]}.")
-    elif kept and asked_mode and asked_mode != a["mode"]:
+    elif mode_denied:
         ui.out(ui.c(RED, "   ! ") + f"El modo no cambió: sigue en {MODE_SHORT[a['mode']]}. Si lo pides tú: "
                f"encorelab mode {asked_mode} --by human")
+    if hook is False and not interactive and not getattr(args, "no_hook", False):
+        ui.out("   El bloqueo de Claude Code sigue desactivado, como lo pediste. Para activarlo: encorelab update --claude-hook")
     if pending:                        # el brief ya se adoptó: decirlo, y no dar a entender que el ciclo cambió
+        if phase0 in ("init", "preflight"):
+            title = "Estos cambios entran en el brief que se está preparando:"
+            after = "Quedan guardados, y para La Brújula mandan sobre el brief del ciclo anterior."
+        elif phase0 == "concluido":
+            title = "El ciclo ya concluyó: estos cambios entran en el que abras con /encoreloop evolve."
+            after = "Quedan guardados, y La Brújula los aplica ahí."
+        else:
+            title = f"El plan de este ciclo ya está cerrado (fase {phase0}): estos cambios no entran en él."
+            after = "Quedan guardados, y La Brújula los aplica al abrir el ciclo siguiente con /encoreloop evolve."
         ui.out()
-        ui.out(ui.c(RED, "   ! ") + ui.c(BOLD, f"El plan de este ciclo ya está cerrado (fase {state0.get('phase')}): "
-                                               "estos cambios no entran en él."))
-        for key, (was, now) in pending.items():
-            ui.out(f"     {key}: {was or 'sin dato'} → {now or 'sin dato'}")
-        ui.out("     Quedan guardados, y La Brújula los aplica al abrir el ciclo siguiente con /encoreloop evolve.")
+        ui.out(ui.c(RED, "   ! ") + ui.c(BOLD, title))
+        for key, (was, new) in pending.items():
+            ui.out(f"     {key}: {was or 'sin dato'} → {new or 'sin dato'}")
+        ui.out(f"     {after}")
     if hook_pending:                   # se pidió el bloqueo y no quedó: que no pase por un detalle
         ui.out()
         ui.out(ui.c(RED, "   ! ") + ui.c(BOLD, res["hook"]["text"]))
@@ -543,7 +715,12 @@ def run_wizard(root: Path, args) -> int:
         what = "te pregunta solo lo decisivo" if a["mode"] == "paso" else "no te pregunta"
         ui.out(ui.c(DIM, f"   Por etapas: cada etapa corre sola, {what} y se detiene al cerrar. Las dudas y decisiones quedan en"))
         ui.out(ui.c(DIM, f"   {out_folder}/memoria/decisiones-piloto.md: respóndelas ahí. Para cambiar: encorelab mode paso | etapa | piloto"))
-    ui.out(ui.c(DIM, "   Contexto guardado en _encore_sdd/inputs/contexto.md: agrega ahí capturas, dumps o documentos."))
+    where = f"{out_folder}/inputs/contexto.md"
+    if wrote in ("citado", "editado"):
+        why = "los agentes ya lo citan por línea" if wrote == "citado" else "tiene texto tuyo" if prev else "ya existía"
+        ui.out(f"   {where}: {why} y no lo cambié. Si algo difiere, vale lo último que respondiste.")
+    ui.out(ui.c(DIM, f"   Contexto guardado en {where}: agrega ahí capturas, dumps o documentos." if wrote == "guardado" else
+                f"   En {where} puedes agregar capturas, dumps o documentos."))
     try:
         from . import global_setup
         if not global_setup.load():

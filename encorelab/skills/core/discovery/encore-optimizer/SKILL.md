@@ -43,10 +43,11 @@ una restricción y lo cosmético. Máximo 7 propuestas. Cada una cita las claims
 
 ## Decisión del usuario
 
-En paso a paso: presenta en una sola tabla las propuestas que cambian lo que se construirá (ID, ola, esfuerzo,
-problema → propuesta, riesgo, IA/humano/híbrido), con tu recomendación en cada una, y pide que las decida de una vez.
-Registra con `encorelab review decide P-00N accept|reject`. Esas no las aceptas por el usuario. Las menores, y todas en
-los modos sin preguntas, las decides tú con `--by piloto` (ver *En piloto automático*).
+En paso a paso, las propuestas que cambian lo que se construirá las decide el usuario, y no en esta fase: déjalas en
+`proposed` y anota tu recomendación para cada una en `open_questions` del handoff. Se presentan una sola vez, junto con los
+cachos ⛔, al cierre de la Forja (`encoreforge/SKILL.md` § *Revisión: Los Fiscales*), con ID, ola, esfuerzo, problema,
+propuesta, riesgo y quién la hace (IA, humano o híbrido). Las menores, y todas en los modos sin preguntas, las decides tú
+con `encorelab review decide P-00N accept|reject --by piloto --note "por qué"` (ver *En piloto automático*).
 `encorelab review reconcile` regenera `fiscales-report.md` con las decisiones.
 
 ## En piloto automático

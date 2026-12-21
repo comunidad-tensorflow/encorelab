@@ -38,9 +38,10 @@ gente. Conduces la fase `diseno` con **El Copuchento** (`encore-ux-researcher`, 
    recorridos objetivo, qué paso hace la IA, cuál el humano y cuál ambos (mapa de BOI), contenido y microcopy clave.
 2. **UI después (El Vitrinero).** Lee `encore-ui-designer/SKILL.md` y ejecútalo: plan de diseño → revisión contra el
    brief → `tokens.json` → prototipo de las pantallas clave → autocrítica con capturas.
-3. Con `keep`/`evolve`, el Vitrinero parte de los tokens del legado: si no existe `_encore_sdd/design-system.md`, ofrece
-   antes `encore-design-system` (extrae paleta, tipografía y componentes del sistema actual); en piloto automático lo
-   ejecutas directo.
+3. Con `keep`/`evolve`, el Vitrinero parte de los tokens del legado: `design-system.md` y `tokens.md` en
+   `_encore_sdd/design-system/`. Si no existe `_encore_sdd/design-system/design-system.md`, ejecuta antes
+   `encore-design-system` (extrae paleta, tipografía y componentes del sistema actual), directo en los tres modos: solo
+   lee.
 4. Opcional: `impeccable` (vendorizado) para `critique`/`audit`/`polish` del prototipo.
 
 ## Revisión humana (paso a paso)
@@ -62,13 +63,14 @@ lo demás lo decides, lo registras y sigues.
 
 - **Marca** (`brief.branding` vacío): `keep` si hay UI legada y la ruta es `shift`, `evoluciona` o `mejora`; `evolve`
   en `rebuild`; `new` en `nuevo`. Impacto `medio`.
-- **`encore-design-system`** (con `keep` o `evolve` y sin `_encore_sdd/design-system.md`): lo ejecutas directo, sin
-  ofrecerlo; solo lee el sistema actual y mejora el diseño. Impacto `bajo`.
+- **`encore-design-system`** (con `keep` o `evolve` y sin `_encore_sdd/design-system/design-system.md`): lo ejecutas
+  directo; solo lee el sistema actual y mejora el diseño. Impacto `bajo`.
 - **`impeccable`**: lo corres si el `level` de `.encorelab/setup.json` es `completo` o `detallado` y lo omites en
-  `ligero`. Impacto `bajo`. Sus compuertas de preguntas y sus entrevistas de `init` y `shape` no se corren en piloto
-  automático, diga lo que diga su texto: las prioridades, el tono y el alcance salen del brief y del `ux-brief.md`,
-  las registra `impeccable` una sola vez (`encorelab decide add --agent impeccable`, tú no las repites) y la crítica
-  cierra con la línea «Preguntas omitidas: piloto automático».
+  `ligero`. Impacto `bajo`. `encorelab init` no lo instala: si no está en el proyecto, lo muestra
+  `encorelab agents show impeccable`. En los modos sin preguntas no se corren sus compuertas de preguntas ni sus entrevistas de `init` y
+  `shape`, diga lo que diga su texto: las prioridades, el tono y el alcance salen del brief y del `ux-brief.md`, las
+  registra `impeccable` una sola vez (`encorelab decide add --agent impeccable`, tú no las repites) y la crítica cierra
+  con la línea «Preguntas omitidas: piloto automático».
 - **Dirección visual y capturas que falten**: como indica `encore-ui-designer` § *En piloto automático*. No pides
   capturas; con branding `new` El Vitrinero esboza dos direcciones en el plan y construye solo la que gana, y con
   `keep` o `evolve` vale la única dirección. Las dos decisiones las registra El Vitrinero, una sola vez, con el

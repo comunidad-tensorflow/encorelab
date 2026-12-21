@@ -88,7 +88,7 @@ Revisa la seguridad del legado (alerta sin tocarlo) y no deja entregar código n
 <td valign="top">
 
 ### 🧠 Memoria compartida
-Cada agente deja su bitácora en disco. Haces `/clear` y `/encoreresume` te dice dónde quedó el último y qué sigue.
+Cada agente deja su bitácora en disco. Haces `/clear`, escribes `/encorelab` y sigue donde quedó el último. `/encoreresume` te muestra dónde está.
 
 </td>
 </tr>
@@ -135,16 +135,12 @@ tu PATH o cuando el instalador tuvo que traer uv. En Linux sin `curl`, usa `wget
 
 ### 3. Abre tu asistente
 
-Entra a la carpeta de tu proyecto, abre tu asistente (`claude`, `codex` o `gemini`) y escribe **`/encorelab`** (paso a
-paso) o **`/encoreauto`** (piloto automático). En Codex se escriben con `$`: `$encorelab`. La primera vez en cada
+Entra a la carpeta de tu proyecto, abre tu asistente (`claude`, `codex` o `gemini`) y escribe **`/encorelab`** (por
+etapas) o **`/encoreauto`** (piloto automático). En Codex se escriben con `$`: `$encorelab`. La primera vez en cada
 proyecto, EncoreLab lo prepara solo y no toca tu código.
 
 ¿Primera vez? El manual [EncoreLab en 4 pasos](https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/EN-4-PASOS.md) muestra
 la secuencia completa: qué se hace una sola vez, qué se hace en cada carpeta y qué es opcional.
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/comunidad-tensorflow/encorelab/main/docs/assets/terminal.png" alt="Asistente encorelab init en la terminal" width="760">
-</p>
 
 ### Paso a paso, a mano
 
@@ -372,7 +368,8 @@ anterior, vuelve a correr el instalador de una línea.
 Sí. `encorelab init` te pregunta cómo prefieres trabajar y hay tres respuestas: por etapas y preguntándote solo lo
 decisivo, por etapas sin preguntas, o en piloto automático. En las tres, las dudas que pueden esperar quedan en
 `_encore_sdd/memoria/decisiones-piloto.md`: respondes ahí mismo, en «Tu respuesta», y vuelves a `/encorelab`. Lo
-cambias cuando quieras con `encorelab mode paso`, `encorelab mode etapa` o `encorelab mode piloto`.
+cambias cuando quieras con `encorelab mode paso`, `encorelab mode etapa` o `encorelab mode piloto`. Para salir del piloto
+automático con un ciclo en curso, a `paso` o a `etapa`, agrega `--by human`.
 </details>
 
 <details><summary><b>¿Qué hace exactamente el piloto automático?</b></summary>

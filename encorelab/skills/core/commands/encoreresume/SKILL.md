@@ -24,16 +24,20 @@ equipo está en disco, no en la conversación.
 1. `encorelab resume`: mapa de la ruta (✓ hecho · ▶ ahora · ○ falta), el último agente con su resumen, el **avance
    en curso** dentro de la fase (checkpoints), los **cachos** pendientes y respondidos, el modo (paso a
    paso, etapa autónoma o piloto automático) y el comando para seguir. Si avisa que la persona respondió decisiones en
-   el archivo, `encorelab decide review --from-file --by human`: son respuestas suyas, tú solo las aplicas.
+   el archivo, `encorelab decide review --from-file --by human`: son respuestas suyas, tú solo las aplicas. Lo que cambió
+   y toca en este ciclo se corrige primero y se marca con `encorelab decide applied D-00N --note "qué se corrigió"`. Si
+   respondió en `questions.md`, sigue `encorelab/references/piloto-automatico.md` § *Cuando la persona responde*.
 2. Lee las últimas entradas de `_encore_sdd/memoria/bitacora.md` y, si existen, `decisiones.md` y `respuestas.md`.
-   Lo respondido no se vuelve a preguntar; en paso a paso, de lo pendiente se pregunta una sola vez lo decisivo,
-   empezando por los ⛔ bloqueantes (sin preguntas, nada: ver *En piloto automático*).
-3. Muéstrale a la persona, en no más de 8 líneas: proyecto y ruta, qué se hizo, qué quedó pendiente (cachos y riesgos),
-   y, en paso a paso, la pregunta "¿Sigo con **<alias>** (`<comando>`)?". Si `state.autopilot` es `true`, ni preguntas
-   ni ofreces `/encoreauto`: lees `encoreauto/SKILL.md` y sigues con el paso 4 sin esperar. En etapa autónoma tampoco
-   preguntas: escribir `/encoreresume` es el pedido de correr la etapa en curso, hasta cerrarla.
-4. Con su sí (o directo si la persona ya escribió «continuar» o si el modo es sin preguntas), lee el `SKILL.md` del
-   comando de esa fase y continúa allí, desde el avance registrado. No repitas trabajo que la bitácora da por cerrado.
+   Lo respondido no se vuelve a preguntar, y los cachos pendientes tampoco se preguntan aquí: en paso a paso los ⛔ se
+   presentan al cierre de la Forja (`encoreforge/SKILL.md` § *Revisión: Los Fiscales*) y los que sigan abiertos después,
+   en la etapa que los necesite.
+3. Muéstrale a la persona, en no más de 8 líneas: proyecto y ruta, qué se hizo, qué quedó pendiente (cachos y riesgos)
+   y qué sigue (**<alias>**, `<comando>`). Es un aviso, no una pregunta.
+4. Si escribió `/encoreresume`, «continuar» o «sigue», ese es el pedido, en los tres modos: sin esperar nada más, lee el
+   `SKILL.md` del comando de esa fase (en piloto automático, `encoreauto/SKILL.md`) y continúa allí, desde el avance
+   registrado, hasta cerrar la etapa (en piloto automático, hasta el final). No repitas trabajo que la bitácora da por
+   cerrado. Si solo preguntó dónde quedó el trabajo o qué sigue, por etapas no empieces nada: termina el aviso con
+   «escribe `continuar` para seguir». En piloto automático sigues igual.
 
 ## En piloto automático
 
@@ -45,11 +49,10 @@ Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te 
 la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*);
 lo demás lo decides, lo registras y sigues.
 
-- **«¿Sigo con…?»**: ni la pregunta ni la oferta de `/encoreauto`. Las 8 líneas son un aviso: en piloto automático lees
-  `encoreauto/SKILL.md` y continúas el vuelo desde el avance registrado; en etapa autónoma, el comando de la etapa. No se registra: retomar es lo que pidió.
+- **Retomar** no se registra como decisión, porque es lo que la persona pidió, y no ofreces cambiar de modo.
 - **Cachos pendientes**: no se preguntan. Cada uno se resuelve en su fase con `encorelab decide add --claim <id>`,
   los ⛔ bloqueantes primero y con impacto `alto`; los demás, con el que indica el agente de esa fase.
 - **Decisiones por revisar** (`encorelab decide list`) **e hipótesis `manual` abiertas**: las mencionas en una línea
   como pendientes de la persona y sigues, sin esperar a que las revise.
-- No cambia: nunca respondes por ella, ni con `encorelab claims answer --by human` ni con `encorelab decide review`
-  (`--from-file` sí: solo aplica lo que ella escribió en el archivo).
+- No cambia: nunca respondes por ella, ni con `encorelab claims answer --by human` ni con `encorelab decide review`.
+  Solo aplicas lo que ella escribió, en `questions.md` o en el archivo de decisiones (`--from-file`).

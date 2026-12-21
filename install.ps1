@@ -10,7 +10,7 @@
 # quieras: actualiza.
 #
 # Opciones (variables de entorno):
-#   $env:ENCORELAB_VERSION = "1.5.0"     instalar esa version exacta (por defecto, la ultima)
+#   $env:ENCORELAB_VERSION = "1.5.1"     instalar esa version exacta (por defecto, la ultima)
 #   $env:ENCORELAB_INSTALLER = "pipx"    elegir la herramienta: pipx o uv
 #   $env:ENCORELAB_SOURCE = "<ruta>"     instalar desde un wheel o carpeta local (para pruebas)
 #   $env:ENCORELAB_NO_SETUP = "1"        solo instalar el paquete, sin `encorelab setup`
@@ -262,7 +262,7 @@ function Install-EncoreLab {
             if ($toolVersion -and $toolVersion -ne $exeVersion) {
                 throw "En $exeDir hay un $versionLine que no instalo $tool y tapa al nuevo ($toolVersion). Quitalo (pip uninstall encorelab, o borra $exe) y repite el instalador."
             }
-            throw ("Quedo instalado $versionLine ($exe) y este instalador necesita la 1.5 o superior. Puede que PyPI todavia este entregando la version anterior: vuelve a intentarlo mas tarde, o fija la version con " + '$env:ENCORELAB_VERSION = "1.5.0".')
+            throw ("Quedo instalado $versionLine ($exe) y este instalador necesita la 1.5 o superior. Puede que PyPI todavia este entregando la version anterior: vuelve a intentarlo mas tarde, o fija la version con " + '$env:ENCORELAB_VERSION = "1.5.1".')
         }
         Step "Dejando /encorelab disponible en todos tus proyectos"
         $global:LASTEXITCODE = 0

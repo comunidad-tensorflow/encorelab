@@ -10,7 +10,7 @@
 # Nunca usa sudo ni escribe fuera de tu carpeta de usuario. Se puede correr las veces que quieras: actualiza.
 #
 # Opciones (variables de entorno):
-#   ENCORELAB_VERSION=1.5.0     instalar esa version exacta (por defecto, la ultima)
+#   ENCORELAB_VERSION=1.5.1     instalar esa version exacta (por defecto, la ultima)
 #   ENCORELAB_INSTALLER=pipx|uv  elegir la herramienta
 #   ENCORELAB_SOURCE=<ruta>      instalar desde un wheel o carpeta local (para pruebas)
 #   ENCORELAB_NO_SETUP=1         solo instalar el paquete, sin `encorelab setup`
@@ -285,7 +285,7 @@ require_setup() {
   if [ -n "$installed" ] && [ "$installed" != "${VERSION_LINE##* }" ]; then
     die "En $bin_dir hay un $VERSION_LINE que no instalo $TOOL y tapa al nuevo ($installed). Quitalo (pip uninstall encorelab, o borra $ENCORELAB_BIN) y repite el instalador."
   fi
-  die "Quedo instalado $VERSION_LINE ($ENCORELAB_BIN) y este instalador necesita la 1.5 o superior. Puede que PyPI todavia este entregando la version anterior: vuelve a intentarlo mas tarde, o fija la version con ENCORELAB_VERSION=1.5.0."
+  die "Quedo instalado $VERSION_LINE ($ENCORELAB_BIN) y este instalador necesita la 1.5 o superior. Puede que PyPI todavia este entregando la version anterior: vuelve a intentarlo mas tarde, o fija la version con ENCORELAB_VERSION=1.5.1."
 }
 
 fix_path() {

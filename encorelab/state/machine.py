@@ -139,6 +139,10 @@ def route_sequence(route: str | None) -> list[str]:
     return ["init", "preflight", *FORGE_PHASES, "ronda", *BUILD_PHASES]
 
 
+class DamagedState(ValueError):
+    """``state.json`` existe pero no se puede leer. El CLI lo explica en una línea en vez de mostrar el fallo."""
+
+
 class GateError(Exception):
     def __init__(self, reasons: list[str]):
         super().__init__("; ".join(reasons))
@@ -176,7 +180,13 @@ class StateMachine:
     # ------------------------------------------------------------------ io
     def _load(self) -> dict:
         if self.path.exists():
-            st = json.loads(self.path.read_bytes())
+            try:
+                st = json.loads(self.path.read_bytes())
+                if not isinstance(st, dict):
+                    raise ValueError("no es un objeto JSON")
+            except ValueError as e:              # incluye un archivo cortado o con otra codificación
+                raise DamagedState(f"{STATE_FILE} no se puede leer ({e}). Corre `encorelab init --force`: lo aparta con "
+                                   "fecha y empieza un estado nuevo, sin tocar tus documentos ni la memoria.") from e
             st.setdefault("route", None)
             st.setdefault("ui", None)
             st.setdefault("cycle", 1)
@@ -344,7 +354,8 @@ class StateMachine:
         cp = self.state.setdefault("checkpoints", {}).setdefault(agent, {})
         cp.update(data)
         cp["updated_at"] = _now()
-        self.event("checkpoint", agent=agent)
+        spec = PHASES.get(self.phase, {})        # `own`: lo anotó el agente de la fase, o sea que la fase ya empezó
+        self.event("checkpoint", agent=agent, own=agent in {spec.get("agent"), *spec.get("also", [])})
         from ..memory import record_checkpoint
         record_checkpoint(self, agent, dict(data))
 
@@ -407,6 +418,9 @@ class StateMachine:
             from ..hypothesis import gate_reasons as hyp_gate
             reasons += hyp_gate(self.root, self.phase, route, autopilot=decides_alone(self.state),
                                 mode=MODE_NAME[work_mode(self.state)])
+        if self.next_phase() == "concluido":     # lo que la persona cambió no se da por aplicado sin que alguien lo diga
+            from ..decisions import gate_reasons as decision_gate
+            reasons += decision_gate(self.root)
         return reasons
 
     def gate_report(self, handoff: dict | None, verification: dict | None) -> list[str]:

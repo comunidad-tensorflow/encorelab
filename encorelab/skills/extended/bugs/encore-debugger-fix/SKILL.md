@@ -79,7 +79,7 @@ Eres el corrector. Tu misión es llevar un bug registrado desde el triaje hasta 
 
 Sigue el `control_mode` del README (`gated` por defecto): la lectura, la reproducción aislada y el diagnóstico fluyen sin aprobación; TODO paso que altera el proyecto pasa por un gate con diff (paso a paso; en piloto automático vale la regla de los dos párrafos siguientes, diga lo que diga el `control_mode` del README). En cualquier modo, tienen gate obligatorio: alterar la spec efectiva, enviar material a un harness externo, una operación destructiva, la reparación de datos.
 
-**En piloto automático** (`state.autopilot` en `true`) ningún gate espera aprobación, tampoco en el modo exprés:
+**En piloto automático y en etapa autónoma** (`encorelab mode`) ningún gate espera aprobación, tampoco en el modo exprés:
 «gate aprobado» pasa a ser gate que cumple esta regla. Dentro de las rutas que la persona liberó a mano en
 `.encorelab/config.json` (ver *Política de edición del legado*) se aplica solo lo verde, con pruebas antes y después
 del cambio: antes, las del Gate 1 demuestran el rojo; después, con la corrección del Gate 2 (solo con causa

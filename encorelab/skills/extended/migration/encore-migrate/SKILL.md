@@ -112,7 +112,7 @@ Ejecuta estrictamente en este orden:
      > 2. Recrear todo (`--regenerate=paradigm_advisor`)
      > 3. Recrear a partir de un agente específico
      > 4. Cancelar"
-3. **Modo `--auto`**: si el usuario invocó explícitamente `--auto`, muestra un aviso con todos los defaults que se aplicarán (ver `references/auto-defaults.md`) y pide confirmación antes de continuar. Con `state.autopilot` en `true` el modo `--auto` se activa solo y el aviso no pide confirmación (ver *En piloto automático*).
+3. **Modo `--auto`**: si el usuario invocó explícitamente `--auto`, muestra un aviso con todos los defaults que se aplicarán (ver `references/auto-defaults.md`) y pide confirmación antes de continuar. Si `encorelab mode` dice `etapa` o `piloto`, el modo `--auto` se activa solo y el aviso no pide confirmación (ver *En piloto automático*).
 
 ### Paso 3: Recolección del brief (entrevista)
 
@@ -204,7 +204,7 @@ Comportamiento según el engine:
 
 - **Engines con chat interactivo (Claude Code, Cursor, Codex, etc.)**: pregunta directamente en el chat y espera.
 - **Engines sin TTY interactivo**: escribe `_encore_sdd/migration/pending_decisions.md` con las decisiones abiertas, indica al usuario que lo edite y señale la conclusión; vuelve a leer el archivo tras la señal.
-- **Modo `--auto`** (también con `state.autopilot` en `true`): aplica los defaults documentados en `references/auto-defaults.md`. Marca cada decisión autoaplicada en `ambiguity_log.md` para revisión posterior.
+- **Modo `--auto`** (también si `encorelab mode` dice `etapa` o `piloto`): aplica los defaults documentados en `references/auto-defaults.md`. Marca cada decisión autoaplicada en `ambiguity_log.md` para revisión posterior.
 
 ### Paso 7: Consolidar `ambiguity_log.md`
 
@@ -315,7 +315,7 @@ decídalo, regístrelo y siga.
 - **No modificar nada fuera de `_encore_sdd/migration/`.**
 - Los artefactos preexistentes en `_encore_sdd/` se **leen**, nunca se modifican.
 - Backup automático antes de cualquier operación destructiva.
-- El modo por defecto es interactivo. `--auto` es explícito y muestra los defaults antes de aplicarlos. Única excepción: con `state.autopilot` en `true` queda activado sin que la persona lo escriba.
+- El modo por defecto es interactivo. `--auto` es explícito y muestra los defaults antes de aplicarlos. Única excepción: si `encorelab mode` dice `etapa` o `piloto`, queda activado sin que la persona lo escriba.
 - Cada pausa presenta resumen + decisiones pendientes; nunca continúa en silencio. En piloto automático no hay pausa, pero tampoco silencio: cada decisión queda en `ambiguity_log.md` y en `encorelab decide add --agent encore-migrate`.
 
 ## Política de edición del legado

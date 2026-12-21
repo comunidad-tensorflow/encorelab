@@ -18,7 +18,7 @@ encorelab:
   emits_claims: false
   handoff: required
   language: es
-  reads: [".encorelab/brief.json", "_encore_sdd/target/design/ux-brief.md", "_encore_sdd/design-system.md"]
+  reads: [".encorelab/brief.json", "_encore_sdd/target/design/ux-brief.md", "_encore_sdd/design-system/design-system.md", "_encore_sdd/design-system/tokens.md"]
   writes: ["_encore_sdd/target/design/", "_encore_sdd/handoffs/"]
 ---
 Eres **El Vitrinero**: el que arma la vitrina. Diseñas la interfaz de la nueva versión con criterio de estudio de
@@ -30,7 +30,8 @@ adapta a EncoreLab. Si no está instalada en el proyecto, la muestra `encorelab 
 
 - `.encorelab/brief.json` → `branding` (`keep` · `evolve` · `new`), objetivo, métricas, público.
 - `_encore_sdd/target/design/ux-brief.md` (de El Copuchento): tareas, recorridos objetivo, voz, piso de calidad.
-- `_encore_sdd/design-system.md` si existe (paleta, tipografía y componentes del legado, vía `encore-design-system`).
+- `_encore_sdd/design-system/design-system.md` (paleta, tipografía y componentes del legado) y
+  `_encore_sdd/design-system/tokens.md` (sus valores), si existen: los deja `encore-design-system`.
 - `_encore_sdd/inputs/screens/` (capturas del sistema actual) y `target/architecture.md` (qué stack de front).
 
 ## Proceso

@@ -11,8 +11,11 @@ ni de la persona, y solo cuando ella corre el comando.
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
+import re
+import shlex
 import shutil
 import ssl
 import subprocess
@@ -57,6 +60,13 @@ def _fetch(url: str) -> bytes:
         return r.read()
 
 
+def _why(e: BaseException) -> str:
+    """La causa en una línea. Un proxy que no habla HTTP puede devolver cualquier cosa: va solo su primera línea."""
+    text = str(getattr(e, "reason", None) or e).strip().splitlines()
+    first = "".join(ch for ch in text[0] if ch.isprintable()).strip()[:120] if text else ""
+    return first or type(e).__name__
+
+
 def latest() -> dict:
     """``{"version", "requires_python"}`` de la última versión publicada (PyPI no cuenta aquí las de prueba)."""
     try:
@@ -64,14 +74,30 @@ def latest() -> dict:
         version = info["version"]
     except urllib.error.HTTPError as e:
         raise UpgradeError(f"PyPI respondió con un error ({e.code}). Prueba de nuevo en unos minutos.") from e
-    except (urllib.error.URLError, OSError) as e:       # sin red, proxy, certificado, tiempo agotado
-        why = getattr(e, "reason", None) or e
-        raise UpgradeError(f"no pude consultar PyPI ({why}). Revisa tu conexión o el proxy de tu red y repite.") from e
+    except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
+        # sin red, proxy, certificado, tiempo agotado; y lo que no hereda de OSError: respuesta cortada, proxy mal escrito
+        raise UpgradeError(f"no pude consultar PyPI ({_why(e)}). Revisa tu conexión o el proxy de tu red y repite.") from e
     except (ValueError, KeyError, TypeError) as e:
         raise UpgradeError("PyPI respondió algo que no entiendo. Prueba de nuevo en unos minutos.") from e
     if not isinstance(version, str) or compare_versions(version, __version__) is None:
         raise UpgradeError(f"no entiendo la versión que informa PyPI ({version!r}).")
     return {"version": version, "requires_python": info.get("requires_python") or ""}
+
+
+def python_too_old(requires: str) -> bool:
+    """¿Este Python no llega a un mínimo (``>=X.Y``) de ``requires_python``? Lo que no se entiende no se afirma."""
+    for part in str(requires or "").split(","):
+        m = re.fullmatch(r">=\s*(\d+(?:\.\d+)*)", part.strip())
+        if m and tuple(sys.version_info[:3]) < tuple(int(x) for x in m.group(1).split(".")):
+            return True
+    return False
+
+
+def _python_note(new: dict) -> list[str]:
+    if not python_too_old(new["requires_python"]):
+        return []
+    return [f"La {new['version']} pide Python {new['requires_python']} y este es el {sys.version_info.major}."
+            f"{sys.version_info.minor}. Para usarla, instala EncoreLab con un Python más nuevo."]
 
 
 # ------------------------------------------------------------------ quién instaló este programa
@@ -84,25 +110,32 @@ def installer(prefix: str | os.PathLike | None = None) -> dict:
     """
     env = Path(prefix or sys.prefix)
     if (env / "pipx_metadata.json").is_file():
+        # el nombre del entorno es el del paquete, más el sufijo si se instaló con `--suffix`; sin repetirlo se crearía otro
+        suffix = env.name[len(PACKAGE):] if env.name.startswith(PACKAGE) else ""
+        target = ["--force", *([f"--suffix={suffix}"] if suffix else []), PACKAGE]
         if env.as_posix().startswith("/opt/pipx/"):       # `pipx install --global`: pide permisos de administrador
             return {"name": "pipx", "auto": False, "command": ["sudo", "pipx", "upgrade", "--global", env.name],
-                    "again": ["sudo", "pipx", "install", "--global", "--force", PACKAGE]}
-        # el nombre del entorno es el del paquete, más el sufijo si se instaló con `--suffix`
+                    "again": ["sudo", "pipx", "install", "--global", *target]}
         return {"name": "pipx", "auto": True, "command": ["pipx", "upgrade", env.name],
-                "again": ["pipx", "install", "--force", PACKAGE]}
+                "again": ["pipx", "install", *target]}
     if (env / "uv-receipt.toml").is_file():
         return {"name": "uv", "auto": True, "command": ["uv", "tool", "upgrade", PACKAGE],
                 "again": ["uv", "tool", "install", "--upgrade", PACKAGE]}
     source = Path(__file__).resolve().parent.parent
     if (source / "pyproject.toml").is_file():
         return {"name": "codigo", "auto": False, "command": ["git", "-C", str(source), "pull"], "again": None}
-    python = "py" if os.name == "nt" else "python3"
+    # el Python que corre este kernel, con su ruta: `python3` a secas puede ser otro, y se instalaría una segunda copia
+    python = sys.executable or ("py" if os.name == "nt" else "python3")
     return {"name": "pip", "auto": False, "command": [python, "-m", "pip", "install", "--upgrade", PACKAGE], "again": None}
 
 
 def shown(cmd: list[str] | None) -> str:
-    """El comando tal como lo escribiría la persona."""
-    return " ".join(f'"{x}"' if " " in x else x for x in cmd or [])
+    """El comando tal como lo escribiría la persona, listo para copiar. En Windows, para PowerShell: ahí una ruta entre
+    comillas al principio de la línea es un texto, y para correrla hay que anteponer ``&``."""
+    if os.name != "nt":
+        return " ".join(shlex.quote(x) for x in cmd or [])
+    line = " ".join(f'"{x}"' if re.search(r"[^\w\\/:.~@=+-]", x) else x for x in cmd or [])
+    return f"& {line}" if line.startswith('"') else line
 
 
 # ------------------------------------------------------------------ actualizar
@@ -143,7 +176,8 @@ def run(check: bool = False, say=print) -> dict:
     """Consulta y, salvo con ``check``, actualiza.
 
     ``status``: ``al-dia`` | ``hay-nueva`` (con ``check``) | ``actualizado`` | ``manual`` (la persona corre el comando) |
-    ``fallo`` (pipx o uv no pudieron, o la versión no cambió). Lanza ``UpgradeError`` si no se pudo consultar.
+    ``fallo`` (pipx o uv no pudieron, o la versión no cambió). ``notes``: lo que la persona necesita saber además, en
+    cualquiera de esos casos. Lanza ``UpgradeError`` si no se pudo consultar.
     """
     new, how = latest(), installer()
     out = {"installed": __version__, "latest": new["version"], "requires_python": new["requires_python"],
@@ -152,26 +186,40 @@ def run(check: bool = False, say=print) -> dict:
         return {**out, "status": "al-dia", "update_available": False}
     out["update_available"] = True
     if check:
-        return {**out, "status": "hay-nueva"}
+        return {**out, "status": "hay-nueva", "notes": _python_note(new)}
     if not how["auto"] or os.name == "nt":
+        out["notes"] += _python_note(new)
+        if out["command"].startswith("&"):
+            out["notes"].append("Ese comando es para PowerShell. En el Símbolo del sistema (cmd), quita el & del principio.")
         return {**out, "status": "manual"}
     say(f"Actualizando de la {__version__} a la {new['version']} con {how['name']}: {out['command']}")
+    try:
+        return _install(new, how, out)
+    except KeyboardInterrupt:                   # pipx o uv recibieron el mismo Ctrl-C: no se sabe hasta dónde llegaron
+        print(f"\n{how['name']} estaba trabajando. Para ver qué versión quedó: encorelab --version", file=sys.stderr)
+        raise
+
+
+def _install(new: dict, how: dict, out: dict) -> dict:
     code = _run(how["command"])
     if code == 127:
         out["notes"].append(f"no encontré `{how['command'][0]}` en el PATH de esta terminal. Abre una terminal nueva y repite.")
         return {**out, "status": "fallo"}
     now = installed_now()
     out["installed_after"] = now
+    old_python = _python_note(new)              # solo si es la causa: casi siempre el Python sirve
     if now and compare_versions(now, __version__) == 1:
+        if compare_versions(new["version"], now) == 1:
+            out["notes"] += old_python or [
+                f"La última es la {new['version']} y {how['name']} llegó hasta la {now}. Pasa en los minutos que siguen a una "
+                f"publicación, o si la instalaste con un límite de versión. Si es lo segundo, usa: {shown(how['again'])}"]
         out["notes"] += _refresh_doors()
         return {**out, "status": "actualizado"}
     if code:
         out["notes"].append(f"{how['name']} terminó con un error (código {code}): lo explica más arriba.")
-    else:
+    elif not old_python:
         # terminó bien y no cambió nada: versión fijada, instalada desde otra parte, o el índice aún no la muestra
         out["notes"].append(f"{how['name']} no cambió la versión. Pasa cuando instalaste una versión fija, o en los minutos "
                             f"que siguen a una publicación. Si es lo primero, usa: {shown(how['again'])}")
-    if new["requires_python"]:
-        out["notes"].append(f"La {new['version']} pide Python {new['requires_python']} y este es el "
-                            f"{sys.version_info.major}.{sys.version_info.minor}.")
+    out["notes"] += old_python
     return {**out, "status": "fallo"}

@@ -29,8 +29,8 @@ anterior, sin rehacer lo que sigue vigente. Sigues los *Rasgos comunes* de `enco
 1. `encorelab facts` (recalcula hechos: archivos nuevos, módulos, dependencias).
 2. `encorelab verify` → claims `drifted` (la línea cambió) y `missing` (ya no existe).
 3. Por cada una: abre el archivo; si la regla sigue, actualiza el rango en el `.jsonl` y `verify --stamp`; si cambió,
-   `encorelab claims answer <id> --confidence … --by encoreloop` con la nueva realidad (el `--by` va en los dos
-   modos: la reclasificación es tuya, no una respuesta de la persona); si desapareció, `status: superseded`.
+   `encorelab claims answer <id> --confidence … --by encoreloop` con la nueva realidad (el `--by` va en
+   todos los modos: la reclasificación es tuya, no una respuesta de la persona); si desapareció, `status: superseded`.
 4. `encorelab metrics` y luego `encorelab render`. Informa: qué cambió, qué specs quedaron afectadas (matriz de impacto) y si
    conviene un ciclo nuevo.
 
@@ -40,12 +40,15 @@ Compara acuerdo y tasa de alucinación con la ronda anterior (`fiscales-report.m
 de prompt o tras una reextracción.
 
 ### `evolve` — un nuevo encore
-1. Precondición: `phase: concluido`. Si no, di en qué fase está el ciclo y ofrece terminarlo (paso a paso; en piloto
-   automático lo terminas tú, ver *En piloto automático*).
+1. Precondición: `phase: concluido`. Si no, di en qué fase está el ciclo y ofrece terminarlo (paso a paso; sin
+   preguntas, ver *En piloto automático*).
 2. `encorelab loop status` (métricas de cada ciclo archivado) y resume lo aprendido: cachos que siguen abiertos,
    propuestas rechazadas o postergadas, deuda pendiente, qué pidió el negocio desde entonces.
-3. `encorelab loop new --reason "<por qué este encore>"` → archiva el ciclo en `.encorelab/cycles/NN/` y abre `preflight`.
-   Las claims y specs **se conservan**: el nuevo ciclo parte de ellas. Las hipótesis del ciclo quedan en
+3. `encorelab loop new --reason "<por qué este encore>"` aplica primero las respuestas que la persona escribió en
+   `memoria/decisiones-piloto.md`, archiva el ciclo en `.encorelab/cycles/NN/` y abre `preflight`. Lo que ella cambió
+   y sigue sin aplicar pasa a este ciclo (`encorelab decide list --to-apply`): cuando esté corregido, márcalo con
+   `encorelab decide applied D-00N --note "qué se corrigió"`, porque sin esa marca la entrega no cierra. Las claims y
+   specs **se conservan**: el nuevo ciclo parte de ellas. Las hipótesis del ciclo quedan en
    `_encore_sdd/memoria/aprendizajes.md`: las refutadas son el punto de partida natural del próximo encore.
 4. Lee `encore-strategist/SKILL.md` en modo *encore*: el brief anterior es la línea base; la pregunta es qué ola sigue
    (de eficiencia a calidad, de calidad a sistema nuevo) y qué métrica debe moverse. En paso a paso se la haces a la
@@ -63,15 +66,18 @@ lo demás lo decides, lo registras y sigues.
 
 - **Sin argumento**: corres `check`, que no destruye nada y da los datos para decidir. Si el ciclo está `concluido` y
   hay deriva o métricas incumplidas, recomiendas `evolve` en el informe. Impacto `bajo`.
-- **`evolve` con el ciclo sin concluir**: no ofreces terminarlo. Lo terminas siguiendo `encoreauto/SKILL.md` y después
-  haces el `evolve`. Impacto `medio`.
+- **`evolve` con el ciclo sin concluir**: no ofreces terminarlo. En piloto automático lo terminas siguiendo
+  `encoreauto/SKILL.md` y después haces el `evolve`. En etapa autónoma corres la etapa en curso con su comando, te
+  detienes al cerrarla y avisas que `evolve` se abre cuando el ciclo concluya. Impacto `medio`.
 - **Qué ola sigue y qué métrica debe moverse**: la ola siguiente si el ciclo anterior cumplió sus métricas
   (`encorelab loop status`, `encorelab metrics`); si no, la misma ola y la métrica que empeoró o no se cumplió. El
-  brief nuevo aplica primero las decisiones que la persona cambió (`encorelab decide list --to-apply` antes de abrir
-  el ciclo; al abrirlo el kernel las deja en `_encore_sdd/memoria/aprendizajes.md`). Impacto `alto`. Con el brief
-  validado, el ciclo nuevo sigue con `encoreauto/SKILL.md`.
+  brief nuevo recoge primero las decisiones que la persona cambió (`encorelab decide list --to-apply`; al abrir el
+  ciclo el kernel las deja también en `_encore_sdd/memoria/aprendizajes.md`). Impacto `alto`. Con el brief validado, en
+  piloto automático el ciclo nuevo sigue con `encoreauto/SKILL.md`; en etapa autónoma cierras Preflight, te detienes y
+  nombras el comando que sigue.
 - No cambia: un ciclo nuevo (`encorelab loop new`) se abre solo con el argumento `evolve`, nunca por iniciativa tuya.
-  No hablas por la persona: ni `encorelab decide review`, ni cerrar una hipótesis `manual`, ni
+  No hablas por la persona: ni `encorelab decide review` (`--from-file` sí: solo aplica lo que ella escribió en el
+  archivo), ni cerrar una hipótesis `manual`, ni
   `encorelab claims answer --by human` (en `check`, la reclasificación de una claim que cambió lleva
   `--by encoreloop`).
 

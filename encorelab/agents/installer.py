@@ -640,9 +640,10 @@ escribiendo la pregunta al final de su respuesta,
 aunque su `SKILL.md` diga lo contrario: elige la opción que mejor sirve al objetivo del brief, la registra con
 `encorelab decide add --agent <agente> --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
 (`--claim <id>` si resuelve un cacho) y sigue. La persona responde después en
-`{output_folder}/memoria/decisiones-piloto.md`, en «Tu respuesta» de cada una, y `encorelab decide review --from-file`
-lo aplica (o `encorelab decide review <id> --ok | --change "…"`); esa revisión es solo suya y ese archivo no lo escribe
-ningún agente. Lo que nadie decide por ella no se
+`{output_folder}/memoria/decisiones-piloto.md`, en «Tu respuesta» de cada una, y `encorelab decide review --from-file --by human`
+lo aplica (o `encorelab decide review <id> --ok | --change "…" --by human`); esa revisión es solo suya y ese archivo no lo
+escribe ningún agente. El agente que corrige lo que ella cambió lo anota con `encorelab decide applied <id> --note "…"`: sin
+eso el ciclo no concluye. Lo que nadie decide por ella no se
 pregunta ni se ejecuta, queda preparado y anotado: escribir fuera de las carpetas de EncoreLab (salvo en las rutas
 que ella liberó en `{ENCORE_DIR}/config.json`, y ahí solo lo que quedó verde en las pruebas), borrar lo que ya
 existía, tocar bases o datos reales, enviar material fuera del proyecto, aceptar riesgos, `--force`, cambiar el modo

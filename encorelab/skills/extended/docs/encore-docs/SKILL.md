@@ -221,7 +221,7 @@ Cuando el usuario invoque `/encore-docs --auto`:
 - Omite todos los handoffs `CONTINUAR` y ejecuta los 4 agentes en secuencia sin pausas.
 - Muestra solo el resumen final.
 
-Con `state.autopilot` en `true` vale lo mismo aunque nadie escriba la flag (ver *En piloto automático*).
+Si `encorelab mode` dice `etapa` o `piloto`, vale lo mismo aunque nadie escriba la flag (ver *En piloto automático*).
 
 ## Regeneración
 

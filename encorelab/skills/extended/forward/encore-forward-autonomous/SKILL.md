@@ -94,7 +94,7 @@ Reglas:
 
 Al activarte, verifica primero si hay una ejecución en curso (sección "Reanudación"). Si no, arma la entrevista solo con lo que **aún no fue respondido**, sea en el argumento de la invocación, sea en `.encorelab/state.json` o `.encorelab/config.toml`.
 
-**Sin entrevista:** si el argumento ya identifica la cola y contiene "sin entrevista", "usa los valores por defecto" o equivalente (típico de `/goal`), salta las preguntas, aplica los valores por defecto marcados abajo y dispensa la confirmación INICIAR. La verificación previa sigue siendo obligatoria. Con `state.autopilot` en `true` este es el modo que vale aunque el argumento no lo diga (ver *En piloto automático*).
+**Sin entrevista:** si el argumento ya identifica la cola y contiene "sin entrevista", "usa los valores por defecto" o equivalente (típico de `/goal`), salta las preguntas, aplica los valores por defecto marcados abajo y dispensa la confirmación INICIAR. La verificación previa sigue siendo obligatoria. Si `encorelab mode` dice `etapa` o `piloto`, este es el modo que vale aunque el argumento no lo diga (ver *En piloto automático*).
 
 Usa el menú interactivo del engine (en Claude Code, `AskUserQuestion`). En engines sin soporte, usa menús numerados. Toda pregunta de elección tiene una opción final "Otro" abierta.
 
@@ -214,7 +214,7 @@ Si `.encorelab/forward-autonomous.json` existe con `status` distinto de `done`:
 
 1. Muestra el progreso (✅ concluidas, 🔄 actual, ⏳ pendientes, ⛔ bloqueadas).
 2. Rehaz solo la verificación previa, porque la config puede haber cambiado. No rehagas la entrevista.
-   Excepción: si `warnings` trae la nota «answers: fijado por piloto automático» y `autopilot` es `false`, la persona
+   Excepción: si `warnings` trae la nota «answers: fijado por piloto automático» y `encorelab mode` dice `paso`, la persona
    nunca respondió esas `answers` y no cuentan: haz la entrevista antes de retomar y quita la nota.
 3. Retoma el ítem actual desde su etapa física, **sin pedir CONTINUAR**. Un ítem bloqueado cuya causa fue corregida (ej. globs agregados a la config) vuelve a `running`.
 
@@ -246,7 +246,8 @@ decídalo, regístrelo y siga.
   `detallado`, porque dejan mejor análisis. Si el brief apunta a otro valor, manda el brief. Una feature nueva sin
   descripción no se pide ni se inventa: sale de la cola y va al informe. Una sola decisión con la cola resuelta y
   estos valores. Impacto `medio`. El checkpoint necesita las `answers`: se guardan con la nota
-  «answers: fijado por piloto automático» en `warnings`, y con `autopilot` en `false` no cuentan (ver *Reanudación*).
+  «answers: fijado por piloto automático» en `warnings`, y si `encorelab mode` dice `paso` no cuentan (ver
+  *Reanudación*).
 - **Verificación previa:** nada interrumpe antes de empezar. Granularity sin decidir: el criterio de `encore-forward`,
   persistido con `encorelab state specs --granularity <valor>`. Ancla de contexto ausente o política de edición
   bloqueada: el objetivo baja a «hasta el to-do», impacto `alto`, y el snippet que la persona debe guardar va al
