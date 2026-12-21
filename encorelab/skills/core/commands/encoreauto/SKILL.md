@@ -67,7 +67,9 @@ decide», en piloto se aplica esta regla (cada uno trae su sección *En piloto a
    abra el asistente en la carpeta de su proyecto y termina.
 3. Si existe pero `encorelab mode` dice paso a paso: `encorelab mode piloto` (escribir `/encoreauto` es el pedido).
    Si `encorelab resume` avisa que los agentes del proyecto son de otra versión: `encorelab update`. Si `update`
-   responde que el proyecto es de una versión más nueva que el kernel, no lo bajes de versión: avisa y termina.
+   responde que el proyecto es de una versión más nueva que el kernel, no lo bajes de versión ni sigas con un kernel
+   que no corresponde: si el ciclo ya está en curso, aterriza (handoff `blocked` que diga que hay que actualizar el
+   kernel); si aún no empieza, basta con avisar. Y termina.
 4. Lee `.encorelab/setup.json` y `_encore_sdd/inputs/contexto.md`. Lo que está ahí se usa tal cual, salvo una ruta
    que solo sea el valor por defecto del kernel: esa la valida La Brújula (paso 5).
 5. Acto 0 con La Brújula (`encore-strategist/SKILL.md`) **sin ronda de preguntas ni confirmación**: completa el brief

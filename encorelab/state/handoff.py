@@ -54,7 +54,7 @@ def validate_handoff(root: str | os.PathLike, h: dict) -> list[str]:
         return errs
     if h.get("schema") not in (None, "encorelab.handoff/1"):
         errs.append(f"schema no soportado: {h.get('schema')}")
-    if h["status"] not in HANDOFF_STATUS:
+    if not isinstance(h["status"], str) or h["status"] not in HANDOFF_STATUS:
         errs.append(f"status inválido '{h['status']}' (use {', '.join(HANDOFF_STATUS)})")
     summary = str(h.get("summary", "")).strip()
     if len(summary) < 20 or summary.lower() in ("done", "finished", "ok", "completed", "listo", "hecho"):
@@ -63,14 +63,21 @@ def validate_handoff(root: str | os.PathLike, h: dict) -> list[str]:
         errs.append("artifacts debe ser una lista de rutas")
     else:
         for a in h["artifacts"]:
-            if not (root / a).exists():
+            if not isinstance(a, str) or not a.strip():           # un número o un objeto no es una ruta
+                errs.append(f"artifacts debe ser una lista de rutas (texto) y trae {json.dumps(a, ensure_ascii=False)}")
+            elif not (root / a).exists():
                 errs.append(f"artefacto declarado no existe: {a}")
         if h["status"] == "completed" and not h["artifacts"]:
             errs.append("completed sin artefactos: nada que entregar")
     cf = h.get("claims_file")
-    if cf and not (root / cf).exists():
+    if cf and not isinstance(cf, str):
+        errs.append("claims_file debe ser una ruta (texto)")
+    elif cf and not (root / cf).exists():
         errs.append(f"claims_file no existe: {cf}")
     ver = h.get("verification") or {}
+    if not isinstance(ver, dict):
+        errs.append('verification debe ser un objeto, por ejemplo {"result": "passed"}')
+        ver = {}
     result = str(ver.get("result", "")).lower()
     if h["status"] == "completed":
         if result == "passed":

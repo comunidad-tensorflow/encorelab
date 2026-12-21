@@ -87,7 +87,7 @@ ni espera un «sí»: decide con el criterio del brief, deja cada decisión escr
 `_encore_sdd/memoria/decisiones-piloto.md` y sigue; tú las revisas al final con `encorelab decide list` y
 `encorelab decide review <id> --ok` o `--change "…"`. Lo que nadie decide por ti (borrar, tocar datos reales, aceptar
 riesgos, todo lo irreversible) tampoco se pregunta en piloto automático: no se ejecuta, queda preparado y anotado para
-que lo hagas tú. `encorelab mode` muestra el modo actual; `encorelab mode paso` o `encorelab mode piloto` lo cambia.
+que lo hagas tú. `encorelab mode` muestra el modo actual; lo cambias tú con `encorelab mode piloto` o `encorelab mode paso --by human`.
 
 ---
 

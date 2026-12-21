@@ -274,7 +274,7 @@ def _decisions(root) -> dict:
         d["report"] = f"memoria/{REPORT}"
         return d
     except Exception as e:                              # un archivo dañado no debe impedir retomar, pero se avisa
-        return {"total": 0, "pending": [], "confirmed": 0, "to_apply": [],
+        return {"total": 0, "pending": [], "confirmed": 0, "to_apply": [], "to_apply_now": [],
                 "damaged": f"no pude leer las decisiones del piloto ({type(e).__name__}: {e})"}
 
 
@@ -314,10 +314,15 @@ def render_resume(v: dict) -> str:
     if d.get("total"):
         out.append(f"Decisiones del piloto: {len(d['pending'])} por revisar · {d['confirmed']} confirmada(s) · "
                    f"{len(d['to_apply'])} cambiada(s) por aplicar → {d.get('report', '')} (`encorelab decide list`)")
-    if d.get("to_apply"):
+    now = [i for i in d.get("to_apply") or [] if i in (d.get("to_apply_now") or [])]
+    later = [i for i in d.get("to_apply") or [] if i not in now]
+    if now:
         # lo que la persona cambió manda en este ciclo: se nombra, no solo se cuenta
-        out.append(f"Aplica en este ciclo lo que la persona cambió: {', '.join(d['to_apply'])} "
+        out.append(f"Aplica en este ciclo lo que la persona cambió: {', '.join(now)} "
                    "(`encorelab decide list --to-apply` muestra lo que indicó).")
+    if later:                   # cambiadas en este mismo ciclo: no lo rehacen, entran en el siguiente encore
+        out.append(f"Lo que la persona cambió en {', '.join(later)} se aplica en el siguiente encore (/encoreloop), "
+                   "no en este ciclo (`encorelab decide list --to-apply` muestra lo que indicó).")
     mh = v.get("manual_hypotheses") or []
     if mh:
         out.append(f"Hipótesis que cierra una persona (se miden fuera del sistema): {', '.join(mh)} → "

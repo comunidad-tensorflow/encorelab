@@ -1296,6 +1296,12 @@ def cmd_hypothesis(a):
 def cmd_mode(a):
     root = Path(a.root).resolve()
     if not (root / ENCORE_DIR / "state.json").exists():
+        from .agents.installer import enclosing_project
+        outer = enclosing_project(root)
+        if outer:                        # una subcarpeta de un proyecto ya preparado: el modo es el de ese proyecto
+            print(f"Esta carpeta está dentro del proyecto {outer}, que ya tiene EncoreLab: el modo se ve y se cambia "
+                  f"ahí (encorelab --root \"{outer}\" mode).")
+            return 1
         # sin terminal, `encorelab init` a secas prepara el proyecto en paso a paso: se dice el comando completo
         print("Este proyecto aún no tiene EncoreLab. Empieza con: encorelab init --yes"
               + (" --autopilot" if a.value == "piloto" else ""))
@@ -1425,6 +1431,9 @@ def cmd_resume(a):
         # sin terminal, `encorelab init` a secas no pregunta nada: se dice el comando completo
         from .agents.installer import enclosing_project
         outer = enclosing_project(root)
+        if a.json:                       # quien pide JSON recibe JSON, también cuando no hay proyecto
+            _out({"initialized": False, "inside": str(outer) if outer else None}, True)
+            return 0
         if outer:
             print(f"Esta carpeta está dentro del proyecto {outer}, que ya tiene EncoreLab: retoma el trabajo ahí "
                   f"(encorelab --root \"{outer}\" resume).")

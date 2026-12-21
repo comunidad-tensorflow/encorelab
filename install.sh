@@ -116,8 +116,9 @@ choose_tool() {
 uv_bin_dir() {
   if [ -n "${XDG_BIN_HOME:-}" ]; then printf '%s' "$XDG_BIN_HOME"
   elif [ -n "${XDG_DATA_HOME:-}" ]; then
-    # la carpeta con su nombre real (sin el ".."), que es la que se le muestra a la persona
-    ( cd "$XDG_DATA_HOME/.." 2>/dev/null && printf '%s/bin' "$(pwd -P)" ) || printf '%s' "$XDG_DATA_HOME/../bin"
+    # uv usa "$XDG_DATA_HOME/../bin" tal cual, y el sistema resuelve ese ".." despues de seguir los enlaces: por eso
+    # `cd -P`. Con un cd comun, si XDG_DATA_HOME es un enlace, saldria otra carpeta y uv no apareceria ahi.
+    ( cd -P "$XDG_DATA_HOME/.." 2>/dev/null && printf '%s/bin' "$(pwd -P)" ) || printf '%s' "$XDG_DATA_HOME/../bin"
   else printf '%s' "$HOME/.local/bin"
   fi
 }

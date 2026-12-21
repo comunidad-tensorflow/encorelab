@@ -36,9 +36,11 @@ de `encorelab/SKILL.md`.
 
 ## Al activarte
 
-1. `encorelab resume`. Si no existe `.encorelab/`, pide `encorelab init` (y elegir «Una idea → algo nuevo») o ejecuta
-   `encorelab init --yes --project <nombre> --route nuevo --idea "<la idea>"`. Si la idea ya vino en el mensaje, ejecuta
-   esa variante sin pedir el asistente (agrega `--autopilot` si la persona pidió piloto automático).
+1. `encorelab resume`. Si no existe `.encorelab/`, pide `encorelab init` (y elegir «Una idea → construir algo nuevo»)
+   o ejecuta `encorelab init --yes --project <nombre> --primary <claude|codex|gemini, el engine en el que estás>
+   --route nuevo --idea "<la idea>"`. Si la idea ya vino en el mensaje, ejecuta esa variante sin pedir el asistente
+   (agrega `--autopilot` si la persona pidió piloto automático). `--primary` va siempre: sin él, el proyecto queda
+   preparado para el primer asistente instalado, que puede no ser el que estás usando.
    Lee lo que responde `init`: si dice que el bloqueo de Claude Code **no** quedó activo, díselo a la persona con la
    entrada que el mensaje da para pegar (ese archivo es suyo, no lo edites tú); si se niega porque la carpeta es la de
    usuario o está dentro de otro proyecto ya preparado, pídele abrir el asistente en la carpeta del proyecto y termina.

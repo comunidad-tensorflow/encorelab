@@ -322,7 +322,7 @@ def run_wizard(root: Path, args) -> int:
         ui.step(7, total, "Modo")
         if kept:
             ui.out(ui.c(DIM, f"   El ciclo ya empezó y sigue en modo {'piloto automático' if a['mode'] == 'piloto' else 'paso a paso'}. "
-                             "Se cambia con: encorelab mode paso|piloto"))
+                             "Se cambia con: encorelab mode piloto, o encorelab mode paso --by human"))
         else:
             a["mode"] = ui.choose("¿Cómo quieres avanzar?", [(k, v) for k, v in MODES.items()], default=1)
         a["hook"] = ui.yes("¿Bloquear en Claude Code cualquier escritura fuera de las carpetas de EncoreLab?", True)
@@ -442,11 +442,16 @@ def run_wizard(root: Path, args) -> int:
         ui.out("     Mientras tanto, en Claude Code nada impide escribir fuera de las carpetas de EncoreLab.")
     ui.out()
     start = "/encoreauto" if a["mode"] == "piloto" else ("/encorenew" if a["route"] == "nuevo" else "/encorelab")
-    if "claude-code" in engines:
-        ui.out("   Abre Claude Code aquí y escribe " + ui.c(AMBER, start) + ":")
-        ui.out(ui.c(DIM, "     $ ") + "claude")
-    if "codex" in engines:
-        ui.out("   En Codex: " + ui.c(AMBER, "$" + start.lstrip("/")))
+    # primero el asistente principal, con el comando para abrirlo; después, cómo se escribe en el otro
+    how = {"claude-code": ("Claude Code", "claude", start), "codex": ("Codex", "codex", "$" + start.lstrip("/")),
+           "gemini-cli": ("Gemini CLI", "gemini", start)}
+    for i, eng in enumerate(e for e in engines if e in how):
+        label, binary, typed = how[eng]
+        if i == 0:
+            ui.out(f"   Abre {label} aquí y escribe " + ui.c(AMBER, typed) + ":")
+            ui.out(ui.c(DIM, "     $ ") + binary)
+        else:
+            ui.out(f"   En {label}: " + ui.c(AMBER, typed))
     if a["secondary"] != "none" and not det.get(a["secondary"]):
         ui.out(ui.c(RED, f"   ! {MODELS[a['secondary']]['label']} no está instalado: el segundo fiscal no podrá correr hasta que lo instales."))
     if a["mode"] == "piloto":
@@ -455,7 +460,7 @@ def run_wizard(root: Path, args) -> int:
             ui.out("   no se lo impide. Lo que decidan queda en _encore_sdd/memoria/decisiones-piloto.md")
         else:
             ui.out(ui.c(DIM, "   Piloto automático: no te va a preguntar. Lo que decida queda en _encore_sdd/memoria/decisiones-piloto.md"))
-        ui.out(ui.c(DIM, "   para que lo revises (encorelab decide list). Para volver a paso a paso: encorelab mode paso."))
+        ui.out(ui.c(DIM, "   para que lo revises (encorelab decide list). Para volver a paso a paso: encorelab mode paso --by human"))
     ui.out(ui.c(DIM, "   Contexto guardado en _encore_sdd/inputs/contexto.md: agrega ahí capturas, dumps o documentos."))
     try:
         from . import global_setup

@@ -874,3 +874,22 @@ def test_the_init_wizard_does_not_ask_inside_an_assistant_session(tmp_path, monk
     root.mkdir()
     assert run_cli(root, "init", "--primary", "claude") == 0                # sin --yes: igual no pregunta
     assert (root / ENCORE_DIR / "state.json").is_file()
+
+
+def test_a_decision_changed_in_this_cycle_waits_for_the_next_encore(tmp_path):
+    _project(tmp_path, phase="arquitectura")
+    dc.add(tmp_path, "¿Se conserva el borrado lógico?", "sí", "evita perder historia, según el objetivo")
+    dc.review(tmp_path, "D-001", "change", "no, borrado físico con auditoría")
+    s = dc.summary(tmp_path)
+    assert s["to_apply"] == ["D-001"] and s["to_apply_now"] == []            # todavía no se abre el encore que la aplica
+    out = render_resume(resume_view(StateMachine(tmp_path)))
+    assert "Lo que la persona cambió en D-001 se aplica en el siguiente encore (/encoreloop)" in out
+    assert "Aplica en este ciclo" not in out                                 # lo mismo que dice `decide review`
+    sm = StateMachine(tmp_path)
+    sm.state["phase"] = "concluido"
+    sm.save()
+    sm = StateMachine(tmp_path)
+    sm.new_cycle("aplicar lo que cambió la persona")
+    sm.save()
+    assert dc.summary(tmp_path)["to_apply_now"] == ["D-001"]
+    assert "Aplica en este ciclo lo que la persona cambió: D-001" in render_resume(resume_view(StateMachine(tmp_path)))

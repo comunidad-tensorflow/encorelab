@@ -453,6 +453,25 @@ def test_bootstrap_when_the_user_folder_was_not_on_path(every_world):
     assert "uv tool install --upgrade encorelab" in calls and NEW_TERMINAL in r.stdout
 
 
+def test_bootstrap_finds_uv_when_xdg_data_home_is_a_link(every_world):
+    # uv deja su comando en "$XDG_DATA_HOME/../bin", y el sistema resuelve ese ".." después de seguir el enlace.
+    world = every_world
+    world.have("curl")
+    real = world.root / "disco" / "datos" / "share"
+    real.mkdir(parents=True)
+    (world.home / ".local").mkdir(parents=True, exist_ok=True)
+    os.symlink(real, world.home / ".local" / "share")
+    world.set("descarga", 'mkdir -p "$XDG_DATA_HOME/../bin" && ln -sf "$FAKE_STUBS/uv" "$XDG_DATA_HOME/../bin/uv" '
+                          "&& echo 'uv instalado (de mentira)'\n")
+    env = {"XDG_DATA_HOME": str(world.home / ".local" / "share")}
+    r = _ok(world.run(env=env))
+    assert (real.parent / "bin" / "uv").exists() and not (world.user_bin / "uv").exists()   # quedó en la carpeta real
+    assert "no encuentro uv" not in r.stderr and "uv tool install --upgrade encorelab" in world.calls()
+    r = _ok(world.run(env=env))                       # y al repetir lo encuentra ahí, sin descargarlo otra vez
+    assert not any(c.startswith("curl") for c in world.calls())
+    assert f"Uso el uv que ya tienes en {os.path.realpath(real.parent / 'bin')}" in r.stdout
+
+
 def test_bootstrap_with_wget_and_the_message_when_pipx_exists(world):
     world.have("wget")
     r = _ok(world.run())
@@ -534,12 +553,14 @@ def test_an_older_encorelab_first_on_path_is_not_the_one_used(every_world):
 def test_installed_version_without_setup_stops_with_the_real_cause(world, tool):
     world.have(tool)
     world.package("viejo")                            # el índice todavía entrega la versión anterior
+    world.set("pipx_list", "encorelab 1.4.0\n")       # y la herramienta dice haber instalado esa misma
+    world.set("uv_list", "encorelab v1.4.0\n- encorelab\n")
     r = _fails(world.run(), f"Quedo instalado encorelab 1.4.0 ({world.user_bin}/encorelab)",
                "este instalador necesita la 1.5 o superior", "PyPI todavia este entregando la version anterior",
                "vuelve a intentarlo mas tarde", "ENCORELAB_VERSION=1.5.0")
     calls = world.calls()
     assert "encorelab-1.4.0 setup --help" in calls and "encorelab-1.4.0 setup" not in calls
-    assert "invalid choice" not in r.stderr and "doctor" not in r.stderr
+    assert "invalid choice" not in r.stderr and "doctor" not in r.stderr and "tapa al nuevo" not in r.stderr
     assert "Listo." not in r.stdout
 
     r = _fails(world.run(env={"ENCORELAB_VERSION": "1.4.0"}), "que no tiene el comando setup", "ENCORELAB_NO_SETUP=1")
@@ -598,12 +619,22 @@ def test_an_old_command_the_tool_did_not_install_is_named_as_the_cause(world, to
     world.set("pipx_no_instala")
     world.set("pipx_list", "encorelab 1.5.0\n")
     world.set("uv_list", "encorelab v1.5.0\n- encorelab\n")
-    if tool == "uv":                                   # el uv de mentira siempre enlaza: se le quita el permiso de reemplazar
-        world.set("uv_install_rc", 0)
-        world.set("paquete", "viejo")                  # lo que queda en la carpeta es el viejo
+    if tool == "uv":
+        # El uv de verdad se niega antes («Executable already exists») y el instalador termina con «uv no pudo instalar»:
+        # ver la prueba siguiente. Aquí el uv de mentira deja el comando viejo aunque su lista diga v1.5.0, y lo que se
+        # comprueba es que la lista de uv («encorelab v1.5.0» y la línea «- encorelab») se lee bien.
+        world.set("paquete", "viejo")
     r = _fails(world.run(), f"En {world.user_bin} hay un encorelab 1.4.0 que no instalo {tool} y tapa al nuevo (1.5.0).",
                "pip uninstall encorelab", "repite el instalador")
     assert "PyPI" not in r.stderr and "ENCORELAB_VERSION" not in r.stderr
+
+
+def test_uv_refusing_to_replace_a_foreign_command_stops_with_its_own_message(world):
+    world.have("uv")
+    world.installed("viejo")                          # un encorelab que uv no instaló ocupa su carpeta
+    world.set("uv_install_rc", 2)                     # uv: «Executable already exists: encorelab (use --force to overwrite)»
+    r = _fails(world.run(), "uv no pudo instalar ni actualizar encorelab.")
+    assert "encorelab-1.4.0 setup" not in world.calls() and "Listo." not in r.stdout
 
 
 @pytest.mark.parametrize("login_shell, expected", [
@@ -866,7 +897,11 @@ def test_install_ps1_follows_the_same_decisions_as_install_sh():
     assert "pipx environment --value PIPX_BIN_DIR" in ps and "uv tool dir --bin" in ps
     assert ps.index("pipx environment --value PIPX_BIN_DIR") < ps.index("$startDirs = ")   # primero la carpeta de la herramienta
     assert "& $exe setup --help" in ps and ps.index("& $exe setup --help") < ps.index("& $exe setup\n")
-    for text in ("necesita la 1.5 o superior", "PyPI todavia este entregando la version anterior",
+    assert ps.index("$setupFailed = $true") < ps.index("Agregando la carpeta de EncoreLab al PATH") \
+        < ps.index('throw "encorelab setup no dejo todo instalado')          # el PATH se ajusta aunque setup no deje todo
+    assert ps.count('Write-Host "Listo."') == 1 and "if ($setupFailed) { Warn" in ps and "$toolVersion -ne $exeVersion" in ps
+    for text in ("tapa al nuevo", "encorelab setup no dejo todo en su lugar", "if ($LASTEXITCODE -ne 0) { $setupFailed = $true }",
+                 "necesita la 1.5 o superior", "PyPI todavia este entregando la version anterior",
                  "vuelve a intentarlo mas tarde", "Hay otro encorelab antes en tu PATH",
                  "No pude descargar el instalador de uv", "Revisa tu conexion o el proxy", "instala pipx o uv a mano",
                  "Uso el uv que ya tienes en", "No encuentro uv: lo instalo", "Falta un paso: corre $cmd setup",

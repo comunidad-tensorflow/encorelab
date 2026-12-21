@@ -453,10 +453,11 @@ Quítala con `pip uninstall encorelab` en ese entorno, o pon antes en tu PATH la
 índice de paquetes todavía entrega la versión anterior. Vuelve a correr el instalador más tarde, o fija la versión con
 `ENCORELAB_VERSION=1.5.0` como se muestra en [Opciones del instalador](#opciones-del-instalador).
 
-**El instalador termina con «hay un encorelab 1.4.0 que no instalo pipx (o uv) y tapa al nuevo».** En la carpeta donde
-pipx o uv dejan el comando ya había un `encorelab` de otra instalación, casi siempre de un `pip install --user`, y la
-herramienta no lo reemplaza. Quítalo con `pip uninstall encorelab`, o borra el archivo que nombra el mensaje, y vuelve
-a correr el instalador.
+**El instalador termina con «que no instalo pipx y tapa al nuevo».** En la carpeta donde pipx deja el comando ya había
+un `encorelab` de otra instalación, casi siempre de un `pip install --user`, y pipx no lo reemplaza. Quítalo con
+`pip uninstall encorelab`, o borra el archivo que nombra el mensaje, y vuelve a correr el instalador. Con uv el
+instalador se detiene antes, con «uv no pudo instalar ni actualizar encorelab» y, encima, el aviso de uv de que el
+ejecutable ya existe: la solución es la misma.
 
 **«No pude descargar el instalador de uv».** No hay conexión o un proxy lo impide. Revisa la conexión, o instala uv o
 pipx a mano con la [instalación manual](#instalación-manual-por-sistema), y vuelve a correr el instalador.

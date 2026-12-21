@@ -298,7 +298,14 @@ def _entry_bytes(ep: Path):
         raw.decode("utf-8")
     except UnicodeDecodeError:
         return None, None
-    return raw, (b"\r\n" if b"\r\n" in raw else b"\n")
+    return raw, _newline(raw)
+
+
+def _newline(raw: bytes) -> bytes:
+    """El fin de línea del archivo: CRLF, LF o, si no tiene ningún LF, el CR a secas de los Mac antiguos."""
+    if b"\r\n" in raw:
+        return b"\r\n"
+    return b"\r" if b"\r" in raw and b"\n" not in raw else b"\n"
 
 
 def _block_bytes(block: str, nl: bytes) -> bytes:
@@ -311,6 +318,9 @@ def _append_block(ep: Path, nl: bytes, block: str) -> None:
         fh.write(nl + nl + _block_bytes(block, nl) + nl)
 
 
+BOM = b"\xef\xbb\xbf"
+
+
 def _marker_lines(raw: bytes, marker: str) -> list[tuple[int, int]]:
     """Dónde está una marca del bloque cuando ocupa una línea entera (con o sin espacios alrededor).
 
@@ -320,8 +330,10 @@ def _marker_lines(raw: bytes, marker: str) -> list[tuple[int, int]]:
     mark, out, pos = marker.encode(), [], 0
     for line in raw.splitlines(keepends=True):
         body = line.rstrip(b"\r\n")
-        if body.strip(b" \t") == mark:
-            lead = len(body) - len(body.lstrip(b" \t"))
+        skip = len(BOM) if pos == 0 and body.startswith(BOM) else 0     # un editor guardó el archivo «UTF-8 con BOM»
+        inner = body[skip:]
+        if inner.strip(b" \t") == mark:
+            lead = skip + len(inner) - len(inner.lstrip(b" \t"))
             out.append((pos + lead, pos + lead + len(mark)))
         pos += len(line)
     return out
@@ -363,20 +375,18 @@ def _strip_block(raw: bytes) -> bytes | None:
     if span is None:
         return None
     before, after = raw[:span[0]], raw[span[1]:]
+    nl = _newline(raw)
+    ends = (nl, b"\r\n", b"\n")                    # el del archivo y, por si vienen mezclados, los otros dos
     for _ in range(2):                              # los dos saltos que se añadieron antes del bloque
-        if before.endswith(b"\r\n"):
-            before = before[:-2]
-        elif before.endswith(b"\n"):
-            before = before[:-1]
-    if after.startswith(b"\r\n"):                   # y el que cerraba el bloque
-        after = after[2:]
-    elif after.startswith(b"\n"):
-        after = after[1:]
-    if not before:
-        return after.lstrip(b"\r\n")
+        cut = next((e for e in ends if before.endswith(e)), b"")
+        before = before[:len(before) - len(cut)]
+    cut = next((e for e in ends if after.startswith(e)), b"")      # y el que cerraba el bloque
+    after = after[len(cut):]
+    if before in (b"", BOM):                        # antes del bloque no había texto de la persona
+        return before + after.lstrip(b"\r\n")
     if after and not after.startswith((b"\r", b"\n")) and not before.endswith((b"\r", b"\n")):
         # la persona escribió antes y después: sus líneas no se pegan en una sola
-        before += b"\r\n" if b"\r\n" in raw else b"\n"
+        before += nl
     return before + after
 
 
@@ -615,7 +625,8 @@ equivale a `false`. Ese archivo lo edita solo la persona.
 
 ## Piloto automático: decidir sin preguntar
 
-`encorelab mode` dice en qué modo está el proyecto; el modo lo cambia solo la persona (`encorelab mode paso|piloto`).
+`encorelab mode` dice en qué modo está el proyecto; el modo lo cambia solo la persona (`encorelab mode piloto`,
+o `encorelab mode paso --by human`).
 Con piloto automático (`state.autopilot: true`) **ningún agente le pregunta a la persona, le pide insumos ni espera
 una confirmación**, ni con una herramienta de preguntas (`AskUserQuestion`, `ask_user`, `request_user_input`) ni
 escribiendo la pregunta al final de su respuesta,
@@ -802,10 +813,13 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
     for eng in entry_engines:
         cfg = ENGINES[eng]
         entry = cfg["entry"]
-        if not entry or entry in done_entries:      # AGENTS.md lo comparten varios asistentes: manda el primero
+        if not entry:
             continue
-        done_entries.add(entry)
         ep = root / entry
+        same = {entry, _real(ep)}                   # AGENTS.md lo comparten varios asistentes, y CLAUDE.md puede ser
+        if same & done_entries:                     # un enlace a él: manda el primero
+            continue
+        done_entries |= same
         block = policy_block(output_folder, forward_folder, cfg["slash"])
         if not (ep.exists() or ep.is_symlink()):
             ep.parent.mkdir(parents=True, exist_ok=True)
@@ -817,7 +831,14 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
                 notes.append("CLAUDE.md empieza con `@AGENTS.md`: así Claude Code sigue leyendo las reglas que ya "
                              "tenías en AGENTS.md")
             continue
-        raw, nl = _entry_bytes(ep)
+        try:
+            raw, nl = _entry_bytes(ep)
+        except OSError as e:                        # una carpeta con ese nombre, un enlace roto, sin permiso de lectura
+            stale = True
+            skipped.append(entry)
+            notes.append(f"{entry} no se puede leer como archivo ({e.strerror or e}), así que EncoreLab no lo toca y "
+                         "ese asistente no tiene las reglas de esta versión. Resuélvelo y corre `encorelab update`")
+            continue
         if raw is None:
             stale = True
             skipped.append(entry)
@@ -1093,7 +1114,10 @@ def project_checkup(project_root: str | Path, on_path: bool = True) -> dict:
                 raw, _nl = _entry_bytes(ep) if ep.is_file() else (b"", b"\n")
             except OSError:
                 continue
-            if not ep.is_file():
+            if ep.is_dir():                         # por ejemplo `.clinerules/` usada como carpeta de reglas
+                warn.append(f"{entry} es una carpeta y no un archivo: EncoreLab no puede dejar ahí su bloque de reglas, "
+                            "así que ese asistente trabaja sin ellas")
+            elif not ep.is_file():
                 bad.append(f"falta {entry}, el archivo donde tu asistente lee las reglas de EncoreLab: corre `encorelab update`")
             elif raw is None:
                 bad.append(f"{entry} no está guardado en UTF-8, así que no tiene las reglas de EncoreLab: guárdalo en "

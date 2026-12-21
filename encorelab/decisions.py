@@ -258,6 +258,8 @@ def summary(root: Path) -> dict:
     return {"total": len(items), "pending": [d["id"] for d in by["pendiente"]],
             "confirmed": len(by["confirmada"]),
             "to_apply": [d["id"] for d in by["cambiada"] if _to_apply(d, st)],
+            # de esas, las que ya tienen ciclo: el encore que las aplica está abierto (las demás esperan a /encoreloop)
+            "to_apply_now": [d["id"] for d in by["cambiada"] if d.get("applied_cycle") and _to_apply(d, st)],
             "damaged": bad}
 
 

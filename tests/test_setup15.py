@@ -1428,3 +1428,111 @@ def test_handoff_that_cannot_be_read_is_one_line_not_a_traceback(tmp_path, home,
     bom = root / "con-marca.json"                                            # un editor de Windows lo guardó con marca
     bom.write_bytes(b"\xef\xbb\xbf" + json.dumps({"agent": "x"}).encode("utf-8"))
     assert run_cli(root, "handoff", "validate", str(bom)) == 1               # se lee; lo que falla es su contenido
+
+
+# ---------------------------------------------------------------- lo que encontró la última revisión
+def test_a_bom_before_the_block_does_not_hide_it(tmp_path, home):
+    """Un editor (PowerShell 5.1, Visual Studio) guarda CLAUDE.md como «UTF-8 con BOM»: el bloque sigue siendo el mismo."""
+    from encorelab.agents.installer import BOM
+    root = _installed(tmp_path)
+    entry = root / "CLAUDE.md"
+    block = entry.read_bytes()
+    assert block.startswith(BLOCK_BEGIN.encode())                            # el bloque empieza en el primer byte
+    entry.write_bytes(BOM + _aged_block(block))
+    _age(root)
+    res = update(root, AGENTS_ROOT)
+    assert entry.read_bytes() == BOM + block                                 # renovado en su lugar: ni un segundo bloque
+    assert entry.read_bytes().count(BLOCK_BEGIN.encode()) == 1 and any(u.startswith("CLAUDE.md") for u in res["updated"])
+    update(root, AGENTS_ROOT)
+    assert entry.read_bytes() == BOM + block
+    assert run_cli(root, "doctor") == 0
+    uninstall(root)
+    assert BLOCK_BEGIN.encode() not in entry.read_bytes()                    # y al desinstalar no queda un bloque atrás
+
+
+def test_an_entry_file_with_old_mac_line_ends_keeps_them(tmp_path, home):
+    root = tmp_path / "proyecto"
+    root.mkdir()
+    mine = b"# Mis reglas\r\rUna linea.\r"                                   # solo CR, como los Mac antiguos
+    entry = root / "CLAUDE.md"
+    entry.write_bytes(mine)
+    assert run_cli(root, "init", "--yes", "--primary", "claude") == 0
+    raw = entry.read_bytes()
+    assert raw.startswith(mine + b"\r\r" + BLOCK_BEGIN.encode()) and b"\n" not in raw
+    res = update(root, AGENTS_ROOT)                                          # nada cambió: no se reescribe con otro fin de línea
+    assert entry.read_bytes() == raw and not any(u.startswith("CLAUDE.md") for u in res["updated"])
+    uninstall(root)
+    assert entry.read_bytes() == mine
+
+
+@pytest.mark.skipif(os.name == "nt", reason="crear enlaces en Windows pide permisos especiales")
+def test_claude_md_linked_to_agents_md_is_written_once(tmp_path, home):
+    root = tmp_path / "proyecto"
+    root.mkdir()
+    _write(root / "AGENTS.md", "# Reglas del equipo\n")
+    os.symlink("AGENTS.md", root / "CLAUDE.md")                              # una forma común de compartir las reglas
+    assert run_cli(root, "init", "--yes", "--primary", "claude", "--secondary", "codex") == 0
+    first = (root / "AGENTS.md").read_bytes()
+    assert first.count(BLOCK_BEGIN.encode()) == 1 and (root / "CLAUDE.md").is_symlink()
+    for _ in range(2):
+        res = update(root, AGENTS_ROOT)
+        assert (root / "AGENTS.md").read_bytes() == first                    # repetir no reescribe nada
+        assert not any("bloque EncoreLab" in u for u in res["updated"])
+
+
+def test_an_entry_path_that_is_not_a_file_gives_a_note(tmp_path, home, capsys):
+    root = tmp_path / "proyecto"
+    root.mkdir()
+    (root / "CLAUDE.md").mkdir()                                             # una carpeta con el nombre del archivo de reglas
+    assert run_cli(root, "init", "--yes", "--primary", "claude") == 0        # se prepara igual y lo dice
+    assert "CLAUDE.md no se puede leer como archivo" in capsys.readouterr().out
+    assert run_cli(root, "doctor") == 0
+    assert "CLAUDE.md es una carpeta" in capsys.readouterr().out
+
+
+def test_handoff_fields_of_the_wrong_type_are_errors_not_tracebacks(tmp_path, home, capsys):
+    root = _installed(tmp_path)
+    base = {"agent": "encore-strategist", "phase": "preflight", "status": "completed",
+            "summary": "Se completó el brief con todos sus campos.",
+            "artifacts": [1, {"x": 1}], "claims_file": 7, "verification": "passed", "next": {"agent": "human"}}
+    bad = root / "tipos.json"
+    _write(bad, json.dumps(base))
+    capsys.readouterr()
+    rc = run_cli(root, "handoff", "validate", str(bad))
+    out = capsys.readouterr().out
+    assert rc == 1 and "artifacts debe ser una lista de rutas (texto)" in out
+    assert "claims_file debe ser una ruta" in out and "verification debe ser un objeto" in out
+    _write(bad, json.dumps(dict(base, status=["completed"], artifacts=[])))
+    assert run_cli(root, "handoff", "validate", str(bad)) == 1 and "status inválido" in capsys.readouterr().out
+
+
+def test_commands_inside_a_subfolder_point_to_the_project(tmp_path, home, capsys):
+    root = _installed(tmp_path)
+    sub = root / "src" / "modulo"
+    sub.mkdir(parents=True)
+    capsys.readouterr()
+    assert run_cli(sub, "mode") == 1
+    out = capsys.readouterr().out
+    assert "está dentro del proyecto" in out and "init --yes" not in out
+    assert run_cli(sub, "resume", "--json") == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["initialized"] is False and os.path.samefile(data["inside"], root)
+    lone = tmp_path / "suelta"
+    lone.mkdir()
+    assert run_cli(lone, "resume", "--json") == 0
+    assert json.loads(capsys.readouterr().out) == {"initialized": False, "inside": None}
+
+
+def test_init_names_the_primary_assistant_first(tmp_path, home, capsys):
+    for primary, opens, typed in (("gemini", "Abre Gemini CLI aquí y escribe", "gemini"),
+                                  ("codex", "Abre Codex aquí y escribe", "codex"),
+                                  ("claude", "Abre Claude Code aquí y escribe", "claude")):
+        root = tmp_path / primary
+        root.mkdir()
+        capsys.readouterr()
+        assert run_cli(root, "init", "--yes", "--primary", primary, "--secondary", "none", "--autopilot") == 0
+        out = capsys.readouterr().out
+        assert opens in out and f"$ {typed}" in out
+        assert "encorelab mode paso --by human" in out                       # cómo se sale del piloto, tal como lo pide el kernel
+    block = policy_block("_encore_sdd", "_encore_next", True)
+    assert "encorelab mode paso --by human" in block and "mode paso|piloto" not in block

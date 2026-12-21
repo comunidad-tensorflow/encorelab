@@ -775,7 +775,8 @@ def test_parity_gate_needs_both_sides_also_with_a_report_from_1_4(tmp_path):
     old = {"ok": True, "passed": 3, "scenarios": 3, "sides_run": ["legacy"], "sides_skipped": {"target": "no disponible"}}
     assert any("corrió solo en legacy" in r and "sin --side" in r for r in _parity_reasons(tmp_path, old))
     one = {"ok": True, "passed": 3, "scenarios": 3, "sides_run": ["target"]}  # de un solo lado, sin más campos
-    assert any("corrió solo en target" in r for r in _parity_reasons(tmp_path, one))
+    msg = [r for r in _parity_reasons(tmp_path, one) if "corrió solo en target" in r]
+    assert msg and "agrega el otro en `sides`" in msg[0]                     # repetir el comando igual no lo arregla
     part = dict(full, partial=True, sides_run=["legacy"])                    # la 1.5 lo marca como parcial
     assert any("corrió solo en legacy" in r for r in _parity_reasons(tmp_path, part))
     red = dict(full, ok=False, passed=2, reasons=["escenario total: difiere"])

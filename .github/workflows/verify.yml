@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   pull_request:
+# El token de GitHub solo puede leer el repositorio: ningún job de este flujo publica ni escribe en él.
+permissions:
+  contents: read
 jobs:
   # Las tres comprobaciones obligatorias de la rama main: no cambiar el nombre del job ni su matriz.
   test:

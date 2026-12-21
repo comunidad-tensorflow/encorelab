@@ -183,7 +183,7 @@ class StateMachine:
             if st.get("autopilot") is not None and not isinstance(st["autopilot"], bool):
                 self.notes.append(f"{STATE_FILE}: `autopilot` debe ser true o false y encontré "
                                   f"{json.dumps(st['autopilot'], ensure_ascii=False)}. Lo tomo como apagado (paso a paso); "
-                                  "el modo se cambia con `encorelab mode paso|piloto`.")
+                                  "el modo se cambia con `encorelab mode piloto` o `encorelab mode paso --by human`.")
                 st["autopilot"] = False
             return st
         return self.fresh()
@@ -369,8 +369,15 @@ class StateMachine:
                 why = "; ".join(rep.get("reasons") or [])      # un informe de la 1.4 no trae `reasons`
                 reasons.append(f"ruta {route}: paridad en rojo ({rep.get('passed')}/{rep.get('scenarios')})"
                                + (f": {why}" if why else ""))
-            elif rep.get("partial") or rep.get("sides_skipped") or len(rep.get("sides_run") or []) < 2:
-                # también el informe que dejaba la 1.4: en verde con un lado omitido o de un solo lado, sin `partial`
+            elif not rep.get("partial") and not rep.get("sides_skipped") and len(rep.get("sides_run") or []) < 2:
+                # ni se pidió un solo lado ni se omitió ninguno: parity.json define uno solo (o el informe es de la 1.4
+                # con --side, que no anotaba `partial`). Repetir el comando igual no cambia nada: se dice qué falta.
+                only = ", ".join(rep.get("sides_run") or []) or "ningún lado"
+                reasons.append(f"ruta {route}: la última paridad corrió solo en {only} y la paridad compara dos lados; "
+                               "si parity.json define uno solo, agrega el otro en `sides`, y corre `encorelab parity` "
+                               "sin --side")
+            elif rep.get("partial") or rep.get("sides_skipped"):
+                # también el informe que dejaba la 1.4: en verde con un lado omitido, sin `partial`
                 reasons.append(f"ruta {route}: la última paridad corrió solo en {', '.join(rep.get('sides_run') or [])}; "
                                "corre `encorelab parity` sin --side, con los dos lados")
         if spec.get("security"):
