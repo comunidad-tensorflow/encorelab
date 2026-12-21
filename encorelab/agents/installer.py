@@ -303,8 +303,7 @@ def _entry_bytes(ep: Path):
 
 def _newline(raw: bytes) -> bytes:
     """El fin de línea del archivo: CRLF, LF o, si no tiene ningún LF, el CR a secas de los Mac antiguos."""
-    if b"\r\n" in raw or (raw.endswith(b"\r") and b"\n" in raw):
-        # el CR suelto del final se une al salto que se agrega antes del bloque: se cuenta desde ya como CRLF
+    if b"\r\n" in raw:
         return b"\r\n"
     return b"\r" if b"\r" in raw and b"\n" not in raw else b"\n"
 
@@ -856,6 +855,10 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
             continue
         if not _has_block_begin(raw):
             if merge_entry:
+                if raw.endswith(b"\r") and b"\n" in raw:
+                    # el CR suelto del final se une al salto que se agrega antes del bloque: el bloque va desde ya
+                    # en CRLF. Solo al agregarlo: un archivo que ya tiene su bloque en LF no se reescribe por esto.
+                    nl = b"\r\n"
                 _append_block(ep, nl, block)
                 skipped.append(f"{entry} (bloque añadido al final, archivo preexistente)")
             else:
@@ -1170,7 +1173,8 @@ def _identity(p: Path):
         st = os.stat(p)
     except (OSError, ValueError):
         return None
-    return ("archivo", st.st_dev, st.st_ino) if st.st_ino else None
+    # de un archivo vacío no se fía: hay discos (FAT) que les dan a todos los vacíos el mismo número
+    return ("archivo", st.st_dev, st.st_ino) if st.st_ino and st.st_size else None
 
 
 def _real(p: Path) -> str:

@@ -1627,3 +1627,31 @@ def test_init_names_the_primary_assistant_first(tmp_path, home, capsys):
         assert opens in out and other in out and out.index(opens) < out.index(other)
     block = policy_block("_encore_sdd", "_encore_next", True)
     assert "encorelab mode paso --by human" in block and "mode paso|piloto" not in block
+
+
+def test_text_after_the_block_that_ends_in_a_lone_cr_does_not_rewrite_the_block(tmp_path, home):
+    root = tmp_path / "proyecto"
+    root.mkdir()
+    entry = root / "CLAUDE.md"
+    entry.write_bytes(b"uno\n")
+    assert run_cli(root, "init", "--yes", "--primary", "claude") == 0
+    with open(entry, "ab") as f:                                             # la persona sigue escribiendo debajo del bloque
+        f.write(b"despues\r")
+    raw = entry.read_bytes()
+    assert b"\r\n" not in raw
+    res = update(root, AGENTS_ROOT)                                          # el bloque sigue en LF: no hay nada que renovar
+    assert entry.read_bytes() == raw and not any(u.startswith("CLAUDE.md") for u in res["updated"])
+    uninstall(root)
+    assert entry.read_bytes() == b"uno\ndespues\r"
+
+
+def test_an_empty_file_has_no_identity_to_compare(tmp_path):
+    from encorelab.agents.installer import _identity
+    a, b = tmp_path / "a.md", tmp_path / "b.md"
+    a.write_bytes(b"")
+    b.write_bytes(b"")
+    assert _identity(a) is None and _identity(b) is None                     # en FAT los vacíos comparten número
+    a.write_bytes(b"x")
+    b.write_bytes(b"x")
+    assert _identity(a) and _identity(b) and _identity(a) != _identity(b)
+    assert _identity(tmp_path / "no-existe.md") is None
