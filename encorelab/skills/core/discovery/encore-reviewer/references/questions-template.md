@@ -51,8 +51,9 @@ Después de recibir el aviso del usuario (paso a paso):
 3. Para las preguntas sin respuesta: mantenlas como 🔴 en el informe final
 4. Actualiza `confidence-report.md` con los nuevos porcentajes
 
-En piloto automático este proceso nunca es un estado de espera: el ciclo sigue con los supuestos, y lo que el
-usuario corrija con `encorelab decide review` se aplica en el siguiente encore (`/encoreloop`).
+En piloto automático y en etapa autónoma este proceso nunca es un estado de espera: el trabajo sigue con los supuestos, y
+la persona los corrige en `memoria/decisiones-piloto.md`. En piloto automático lo que cambie se aplica en el siguiente
+encore (`/encoreloop evolve`); en etapa autónoma, al empezar la etapa siguiente.
 
 ---
 

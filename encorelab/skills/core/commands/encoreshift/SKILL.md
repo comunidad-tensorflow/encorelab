@@ -51,9 +51,13 @@ trabajo por unidad con IDs de claims, en el orden en que EncoreBuild los constru
 
 ## En piloto automático
 
-Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
-confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
-`encorelab decide add --agent encoreshift` y sigues.
+Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
+pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
+registras con `encorelab decide add --agent encoreshift` y sigues.
+
+Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa y no empiezas
+la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*);
+lo demás lo decides, lo registras y sigues.
 
 - **Cacho ⛔ en una unidad que el plan reconstruye**: la unidad sigue en el plan con el supuesto mejor respaldado
   (`encorelab decide add --claim <id> --impact alto`) y un test o escenario de paridad que fije lo que el legado hace.
@@ -70,7 +74,8 @@ confirmación: decides con el criterio de `encorelab/references/piloto-automatic
 - **Estrategia de migración**: la de menor riesgo que cumple el objetivo. Strangler Fig o Parallel Run si el negocio
   no tolera detenciones (`decision.criteria`) o el sistema es grande; Big Bang solo en sistemas pequeños con paridad
   completa. Las demás van en `--option`. Impacto `alto`.
-- **Cierre**: no esperas a que la persona escriba el comando siguiente: una línea de bitácora y sigue la fase que toca.
+- **Cierre**: en piloto automático no esperas a que la persona escriba el comando siguiente: una línea de bitácora y
+  sigue la fase que toca. En etapa autónoma el Giro termina con `datos-objetivo` (o con `arquitectura` si no hay base).
 - No cambia: la carpeta de la nueva versión es `_encore_next/` o un `target_path` que ya esté permitido. Otra ruta
   la autoriza solo la persona en `.encorelab/config.json`: no la pides ni editas ese archivo. La estrategia se elige
   y se documenta, pero cortar tráfico, apagar el legado y migrar datos reales no se ejecutan.

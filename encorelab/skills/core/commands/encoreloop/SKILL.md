@@ -53,9 +53,13 @@ de prompt o tras una reextracción.
 
 ## En piloto automático
 
-Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
-confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
-`encorelab decide add --agent encoreloop` y sigues.
+Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
+pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
+registras con `encorelab decide add --agent encoreloop` y sigues.
+
+Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa y no empiezas
+la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*);
+lo demás lo decides, lo registras y sigues.
 
 - **Sin argumento**: corres `check`, que no destruye nada y da los datos para decidir. Si el ciclo está `concluido` y
   hay deriva o métricas incumplidas, recomiendas `evolve` en el informe. Impacto `bajo`.

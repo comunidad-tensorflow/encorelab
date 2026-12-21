@@ -38,10 +38,14 @@ Si el sistema no tiene base de datos, el kernel omite estas fases (brief `databa
 
 ## En piloto automático
 
-Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
-confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
-`encorelab decide add --agent encoredatos` y sigues. Lo que decide El Bodeguero lo registra él, una sola vez: tú no
-lo repites.
+Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
+pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
+registras con `encorelab decide add --agent encoredatos` y sigues. Lo que decide El Bodeguero lo registra él, una sola
+vez: tú no lo repites.
+
+Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa y no empiezas
+la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*);
+lo demás lo decides, lo registras y sigues.
 
 - **Esquema o dump que falta** (`datos`): no lo pides. El Bodeguero lo reconstruye con lo que hay en el repositorio
   (DDL, migraciones, modelos ORM) y en `_encore_sdd/inputs/db/`; la nota de `encorelab db` sobre lo que falta queda

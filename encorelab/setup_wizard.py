@@ -7,8 +7,10 @@ nivel y modo), instala los agentes en el proyecto y deja todo en ``.encorelab/se
 
 Sin terminal interactiva (CI, tests) o con ``--yes`` usa los valores de los argumentos.
 
-Sobre un proyecto ya preparado no hace nada y apunta a ``encorelab update``. Con ``--force`` vuelve a instalar los
-agentes y el contexto, pero el ciclo (fase, eventos, modo) sigue donde estaba: ``--force`` nunca lo reinicia.
+Sobre un proyecto ya preparado no hace nada y apunta a ``encorelab update``. Con ``--force`` vuelve a preguntar (lo ya
+respondido es el valor por defecto) y a instalar los agentes, pero el ciclo sigue donde estaba: ``--force`` nunca lo
+reinicia. El nivel y el modo nuevos valen desde ese momento. Lo que fija el brief (camino, objetivo, modelos) entra en
+el brief si todavía no se cierra; si ya se cerró, se avisa y queda anotado para el del siguiente ciclo.
 """
 from __future__ import annotations
 
@@ -50,9 +52,18 @@ ROUTES = {
     "rebuild": "Un sistema → reconstruirlo con mejor tecnología",
 }
 MODES = {
-    "paso": "paso a paso: un comando por acto y tú revisas entre actos",
-    "piloto": "piloto automático: /encoreauto corre todo el ciclo, decide sin preguntarte y deja cada decisión escrita",
+    "paso": "Por etapas, preguntándome solo lo decisivo (más lento)",
+    "etapa": "Por etapas, sin preguntas: guarda las dudas y las respondo juntas al final de cada etapa",
+    "piloto": "Piloto automático: todas las etapas seguidas, sin preguntas; las reviso al final",
 }
+MODES_HELP = (
+    "Una etapa es un comando: brief, Forja, Giro, Oficio, Obra. En los tres modos EncoreLab decide lo que puede",
+    "esperar y lo deja escrito en _encore_sdd/memoria/decisiones-piloto.md, donde lo respondes cuando quieras.",
+)
+MODE_SHORT = {"paso": "por etapas, pregunta lo decisivo", "etapa": "por etapas, sin preguntas", "piloto": "piloto automático"}
+# Lo que fija el brief: si ya se cerró, un cambio en `init --force` no entra en el ciclo en curso.
+BRIEF_FIELDS = {"route": "camino", "idea": "idea", "scope": "área que toca", "objective": "objetivo",
+                "models": "modelos", "sample": "muestra de Los Fiscales"}
 
 
 def _vt_enabled() -> bool:
@@ -170,7 +181,8 @@ def menu(ui: UI) -> None:
     ui.out("  " + ui.c(AMBER, "encorelab setup") + "       una vez por computador: /encorelab disponible en todos tus proyectos")
     ui.out("  " + ui.c(AMBER, "encorelab init") + "        preparar este proyecto con el asistente (o escribe /encorelab en tu asistente)")
     ui.out("  " + ui.c(AMBER, "encorelab doctor") + "      revisar la instalación: sistema, Python, asistentes y agentes")
-    ui.out("  " + ui.c(AMBER, "encorelab state show") + "  ver en qué acto va el ciclo")
+    ui.out("  " + ui.c(AMBER, "encorelab resume") + "      ver en qué va el ciclo y qué comando sigue")
+    ui.out("  " + ui.c(AMBER, "encorelab upgrade") + "     buscar e instalar una versión nueva de EncoreLab")
     ui.out("  " + ui.c(AMBER, "encorelab usage") + "       costo: tiempo y tokens por fase")
     ui.out("  " + ui.c(AMBER, "encorelab --help") + "      todos los comandos")
     ui.out()
@@ -219,10 +231,34 @@ def keep_or_backup_state(root: Path, say) -> bool:
     return False
 
 
+def _brief_changes(prev: dict, a: dict, lvl: dict) -> dict:
+    """Qué cambió entre lo que se respondió antes y ahora de lo que fija el brief: ``{nombre: [antes, ahora]}``.
+
+    Suma lo que quedó anotado en un ``init --force`` anterior: se compara con lo que valía cuando se cerró el brief, y
+    lo que volvió a como estaba deja de contar.
+    """
+    rev = prev.get("reviewers") if isinstance(prev.get("reviewers"), dict) else {}
+    models = prev.get("models") if isinstance(prev.get("models"), dict) else {}
+    scope = prev.get("scope") if isinstance(prev.get("scope"), list) else []
+    names = lambda first, second: " + ".join(x for x in (first, second) if x and x != "none") or "sin datos"
+    now = {"route": a["route"], "idea": a["idea"], "scope": ", ".join(s.strip() for s in a["scope"].split(",") if s.strip()),
+           "objective": a["objective"], "models": names(a["primary"], a["secondary"]), "sample": lvl["sample"]}
+    before = {"route": prev.get("route"), "idea": prev.get("idea"), "scope": ", ".join(str(x) for x in scope),
+              "objective": prev.get("objective_hint"), "models": names(models.get("primary"), models.get("secondary")),
+              "sample": rev.get("sample")}
+    noted = prev.get("pending_changes") if isinstance(prev.get("pending_changes"), dict) else {}
+    out = {}
+    for k, label in BRIEF_FIELDS.items():
+        first = noted[label][0] if isinstance(noted.get(label), list) and noted[label] else before[k]
+        if (first or "") != (now[k] or ""):
+            out[label] = [first or "", now[k] or ""]
+    return out
+
+
 def run_wizard(root: Path, args) -> int:
     from .agents.installer import compare_versions, install, location_problem, manifest_status, newer_message, update
     from .agents.registry import ENGINES
-    from .state.machine import StateMachine, in_assistant_session
+    from .state.machine import StateMachine, cycle_running, in_assistant_session, work_mode
 
     # dentro de una sesión de asistente quien corre el comando es el agente, aunque haya una terminal: no se le pregunta
     interactive = sys.stdin.isatty() and not getattr(args, "yes", False) and not in_assistant_session()
@@ -265,7 +301,7 @@ def run_wizard(root: Path, args) -> int:
         "secondary": getattr(args, "secondary", None) or (models0.get("secondary") if models0.get("secondary") in MODELS else None)
                      or "none",
         "level": getattr(args, "level", None) or (prev.get("level") if prev.get("level") in LEVELS else None) or "completo",
-        "mode": "piloto" if getattr(args, "autopilot", False) else "paso",
+        "mode": getattr(args, "mode", None) or ("piloto" if getattr(args, "autopilot", False) else "paso"),
         "hook": not getattr(args, "no_hook", False),
         "extended": bool(getattr(args, "extended", False)),
         "route": getattr(args, "route", None) or (prev.get("route") if prev.get("route") in ROUTES else None)
@@ -273,8 +309,13 @@ def run_wizard(root: Path, args) -> int:
         "idea": getattr(args, "idea", "") or prev.get("idea") or "",
         "scope": ", ".join(str(x) for x in scope0),
     }
-    if kept:                           # el modo de un ciclo en curso lo cambia la persona con `encorelab mode`
-        a["mode"] = "piloto" if state0.get("autopilot") is True else "paso"
+    asked_mode = getattr(args, "mode", None) or ("piloto" if getattr(args, "autopilot", False) else None)
+    mode0 = work_mode(state0) if kept else None
+    # salir del piloto con el ciclo en curso tiene su propio comando, que exige que lo pida la persona
+    mode_locked = kept and mode0 == "piloto" and cycle_running(state0)
+    # de un modo que no pregunta a uno que sí, sin una persona tecleando, tampoco
+    if kept and (mode_locked or not asked_mode or (mode0 != "paso" and asked_mode == "paso" and not interactive)):
+        a["mode"] = mode0
 
     if interactive:
         if color:
@@ -314,17 +355,22 @@ def run_wizard(root: Path, args) -> int:
             (k, f"{v['label']:<24} " + (ui.c(GREEN, "✓ instalado") if det[k] else ui.c(DIM, "no encontrado")))
             for k, v in MODELS.items() if k != a["primary"]]
         default_sec = next((i + 2 for i, (k, _) in enumerate(sec[1:]) if det.get(k)), 1)
+        if prepared and models0:       # lo que ya se respondió es el valor por defecto
+            default_sec = next((i for i, (k, _) in enumerate(sec, 1) if k == a["secondary"]), 1)
         a["secondary"] = ui.choose("¿Quieres un segundo modelo como fiscal?", sec, default=default_sec)
 
         ui.step(6, total, "Nivel de trabajo")
-        a["level"] = ui.choose("¿Qué tan profundo?", [(k, f"{k:<10} {v['help']}") for k, v in LEVELS.items()], default=2)
+        a["level"] = ui.choose("¿Qué tan profundo?", [(k, f"{k:<10} {v['help']}") for k, v in LEVELS.items()],
+                               default=list(LEVELS).index(a["level"]) + 1 if a["level"] in LEVELS else 2)
 
-        ui.step(7, total, "Modo")
-        if kept:
-            ui.out(ui.c(DIM, f"   El ciclo ya empezó y sigue en modo {'piloto automático' if a['mode'] == 'piloto' else 'paso a paso'}. "
-                             "Se cambia con: encorelab mode piloto, o encorelab mode paso --by human"))
+        ui.step(7, total, "Cómo prefieres trabajar")
+        if mode_locked:
+            ui.out(ui.c(DIM, "   El ciclo ya empezó y sigue en piloto automático. Se cambia con: encorelab mode paso --by human"))
         else:
-            a["mode"] = ui.choose("¿Cómo quieres avanzar?", [(k, v) for k, v in MODES.items()], default=1)
+            for line in MODES_HELP:
+                ui.out(ui.c(DIM, "   " + line))
+            a["mode"] = ui.choose("¿Qué hacemos con las dudas que aparezcan en el camino?", list(MODES.items()),
+                                  default=list(MODES).index(a["mode"]) + 1)
         a["hook"] = ui.yes("¿Bloquear en Claude Code cualquier escritura fuera de las carpetas de EncoreLab?", True)
         a["extended"] = ui.yes("¿Instalar también los 63 agentes extendidos (migración, docs, n8n, etc.)?", False)
 
@@ -333,7 +379,7 @@ def run_wizard(root: Path, args) -> int:
         for k, v in (("Proyecto", a["project"]), ("Camino", ROUTES.get(a["route"], a["route"])), ("Empresa", " · ".join(x for x in (a["company"], a["industry"], a["country"]) if x) or "sin datos"),
                      ("Primario", MODELS[a["primary"]]["label"]),
                      ("Secundario", MODELS[a["secondary"]]["label"] if a["secondary"] != "none" else "ninguno"),
-                     ("Nivel", a["level"]), ("Modo", "piloto automático" if a["mode"] == "piloto" else "paso a paso")):
+                     ("Nivel", a["level"]), ("Modo", MODE_SHORT[a["mode"]])):
             ui.out(ui.c(AMBER, " │ ") + f"{k:<11} {str(v)[:60]:<61}" + ui.c(AMBER, "│"))
         ui.out(ui.c(AMBER, " └" + "─" * 74 + "┘"))
         if not ui.yes("¿Instalar con esta configuración?", True):
@@ -363,14 +409,28 @@ def run_wizard(root: Path, args) -> int:
     # el bloqueo: se pide, se descarta (--no-hook) o, si no hay Claude Code, ni se anota
     hook = None if "claude-code" not in engines else bool(a["hook"])
 
+    # El nivel vale desde ahora aunque el ciclo esté en curso: los agentes lo leen del estado en cada fase. Solo cambia
+    # si se eligió uno distinto del que había; si no, se respeta lo que diga el estado.
+    level0 = prev.get("level") if prev.get("level") in LEVELS else None
+    new_level = kept and (a["level"] != level0 if level0 else bool(getattr(args, "level", None) or interactive))
+    doc_level = lvl["doc_level"] if new_level or not kept else state0.get("doc_level") or lvl["doc_level"]
+    closed = kept and cycle_running(state0) and state0.get("phase") != "preflight"      # el brief de este ciclo ya se adoptó
+    pending = _brief_changes(prev, a, lvl) if closed else {}
+
     def do_state():
-        if kept:                       # --force no reinicia el ciclo: fase, eventos y modo quedan como estaban
+        if kept:                       # --force no reinicia el ciclo: la fase y los eventos quedan como estaban
+            sm = StateMachine(root)
+            if (sm.state.get("doc_level"), sm.state.get("project"), work_mode(sm.state)) != (doc_level, a["project"], a["mode"]):
+                sm.state.update(doc_level=doc_level, project=a["project"])
+                sm.set_mode(a["mode"])
+                sm.event("setup", doc_level=doc_level, mode=a["mode"])
+                sm.save()
             return
         if prepared:                   # un state.json ilegible no se borra: se aparta con fecha en el nombre
             keep_or_backup_state(root, lambda t: ui.out("\n" + ui.c(RED, f"   ! {t}")))
         sm = StateMachine(root)
         sm.state = StateMachine.fresh(project=a["project"], doc_level=lvl["doc_level"], engines=engines, output_folder=out_folder)
-        sm.state["autopilot"] = a["mode"] == "piloto"
+        sm.set_mode(a["mode"])
         sm.save()
 
     def do_agents():
@@ -396,11 +456,15 @@ def run_wizard(root: Path, args) -> int:
             "reviewers": {"mode": "dual" if a["secondary"] != "none" else "single", "critic": a["primary"],
                           "cross": None if a["secondary"] == "none" else a["secondary"],
                           "optimizer": a["secondary"] if a["secondary"] != "none" else a["primary"], "sample": lvl["sample"]},
-            "level": a["level"], "doc_level": (state0.get("doc_level") if kept else None) or lvl["doc_level"],
-            "autopilot": a["mode"] == "piloto",
+            "level": a["level"], "doc_level": doc_level,
+            "autopilot": a["mode"] == "piloto", "mode": a["mode"],
+            # ¿lo eligió la persona? Si no, La Brújula se lo pregunta al empezar
+            "mode_chosen": bool(interactive or asked_mode or prev.get("mode_chosen", bool(prev))),
             "route": a["route"], "idea": a["idea"],
             "scope": [s.strip() for s in a["scope"].split(",") if s.strip()],
         }
+        if pending:
+            setup["pending_changes"] = pending
         (root / ENCORE_DIR / "setup.json").write_text(json.dumps(setup, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         inp = root / out_folder / "inputs"
         inp.mkdir(parents=True, exist_ok=True)
@@ -425,9 +489,9 @@ def run_wizard(root: Path, args) -> int:
         ui.out()
         print(f"✗ no pude escribir en {e.filename or root}: sin permiso. Revisa de quién es esa carpeta y repite.", file=sys.stderr)
         return 1
-    pending = res["hook"]["state"] == "pendiente"
+    hook_pending = res["hook"]["state"] == "pendiente"
     for n in res.get("notes", []):
-        if not (pending and n == res["hook"]["text"]):         # eso va más abajo, y no en letra chica
+        if not (hook_pending and n == res["hook"]["text"]):         # eso va más abajo, y no en letra chica
             ui.out(ui.c(DIM, f"   • {n}"))
 
     ui.out()
@@ -436,7 +500,21 @@ def run_wizard(root: Path, args) -> int:
     if res.get("kept"):
         ui.out(f"   {len(res['kept'])} carpeta(s) de agente no se tocaron porque las modificaste: {', '.join(res['kept'][:5])}"
                + (" y otras" if len(res["kept"]) > 5 else ""))
-    if pending:                        # se pidió el bloqueo y no quedó: que no pase por un detalle
+    if new_level and level0:
+        ui.out(f"   Nivel: {level0} → {a['level']}. Vale desde ahora; lo que ya está escrito no se rehace.")
+    if kept and mode0 != a["mode"]:
+        ui.out(f"   Modo: {MODE_SHORT[mode0]} → {MODE_SHORT[a['mode']]}.")
+    elif kept and asked_mode and asked_mode != a["mode"]:
+        ui.out(ui.c(RED, "   ! ") + f"El modo no cambió: sigue en {MODE_SHORT[a['mode']]}. Si lo pides tú: "
+               f"encorelab mode {asked_mode} --by human")
+    if pending:                        # el brief ya se adoptó: decirlo, y no dar a entender que el ciclo cambió
+        ui.out()
+        ui.out(ui.c(RED, "   ! ") + ui.c(BOLD, f"El plan de este ciclo ya está cerrado (fase {state0.get('phase')}): "
+                                               "estos cambios no entran en él."))
+        for key, (was, now) in pending.items():
+            ui.out(f"     {key}: {was or 'sin dato'} → {now or 'sin dato'}")
+        ui.out("     Quedan guardados, y La Brújula los aplica al abrir el ciclo siguiente con /encoreloop evolve.")
+    if hook_pending:                   # se pidió el bloqueo y no quedó: que no pase por un detalle
         ui.out()
         ui.out(ui.c(RED, "   ! ") + ui.c(BOLD, res["hook"]["text"]))
         ui.out("     Mientras tanto, en Claude Code nada impide escribir fuera de las carpetas de EncoreLab.")
@@ -455,12 +533,16 @@ def run_wizard(root: Path, args) -> int:
     if a["secondary"] != "none" and not det.get(a["secondary"]):
         ui.out(ui.c(RED, f"   ! {MODELS[a['secondary']]['label']} no está instalado: el segundo fiscal no podrá correr hasta que lo instales."))
     if a["mode"] == "piloto":
-        if pending and "claude-code" in engines:    # sin el bloqueo, en Claude Code la regla de no preguntar es solo una instrucción
+        if hook_pending and "claude-code" in engines:    # sin el bloqueo, en Claude Code la regla de no preguntar es solo una instrucción
             ui.out("   Piloto automático: los agentes tienen la instrucción de no preguntarte, pero sin el bloqueo Claude Code")
-            ui.out("   no se lo impide. Lo que decidan queda en _encore_sdd/memoria/decisiones-piloto.md")
+            ui.out("   no se lo impide. Lo que decidan queda en " + f"{out_folder}/memoria/decisiones-piloto.md")
         else:
-            ui.out(ui.c(DIM, "   Piloto automático: no te va a preguntar. Lo que decida queda en _encore_sdd/memoria/decisiones-piloto.md"))
-        ui.out(ui.c(DIM, "   para que lo revises (encorelab decide list). Para volver a paso a paso: encorelab mode paso --by human"))
+            ui.out(ui.c(DIM, f"   Piloto automático: no te va a preguntar. Lo que decida queda en {out_folder}/memoria/decisiones-piloto.md"))
+        ui.out(ui.c(DIM, "   para que lo respondas ahí mismo. Para volver a trabajar por etapas: encorelab mode paso --by human"))
+    else:
+        what = "te pregunta solo lo decisivo" if a["mode"] == "paso" else "no te pregunta"
+        ui.out(ui.c(DIM, f"   Por etapas: cada etapa corre sola, {what} y se detiene al cerrar. Las dudas y decisiones quedan en"))
+        ui.out(ui.c(DIM, f"   {out_folder}/memoria/decisiones-piloto.md: respóndelas ahí. Para cambiar: encorelab mode paso | etapa | piloto"))
     ui.out(ui.c(DIM, "   Contexto guardado en _encore_sdd/inputs/contexto.md: agrega ahí capturas, dumps o documentos."))
     try:
         from . import global_setup

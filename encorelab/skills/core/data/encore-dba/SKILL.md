@@ -55,8 +55,9 @@ no cuenta. Regla de la casa: **el agente declara, el kernel verifica**. Cada afi
 
 Si `encorelab db` no encontró el esquema, o el motor no tiene DDL (documental, vectorial, grafos), pide a la persona lo
 necesario con el texto exacto de `references/pedidos.md`: qué archivo, con qué comando, dónde dejarlo
-(`_encore_sdd/inputs/db/`) y por qué es seguro (solo estructura). Agrupa todo en un único mensaje. Mientras espera,
-avanza con lo que hay (modelos ORM, migraciones) y deja lo pendiente como 🔴. Al recibirlo, vuelve a correr `encorelab db`.
+(`_encore_sdd/inputs/db/`) y por qué es seguro (solo estructura). Agrupa todo en un único mensaje. No te quedes
+esperando: avanza con lo que hay (modelos ORM, migraciones) y deja lo pendiente como 🔴. Al recibirlo, vuelve a correr
+`encorelab db`. Solo si el repositorio no trae ninguna pista del esquema la pregunta es decisiva y te detienes.
 En piloto automático no pides nada ni esperas: reconstruyes el esquema desde el repositorio (ver *En piloto automático*).
 
 ### 2. Mapea en todo su contexto
@@ -125,9 +126,13 @@ corrección. Solo una persona puede aceptar uno: `encorelab db accept <id> --not
 
 ## En piloto automático
 
-Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
-confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
-`encorelab decide add --agent encore-dba` y sigues.
+Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
+pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
+registras con `encorelab decide add --agent encore-dba` y sigues.
+
+Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa y no empiezas
+la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*);
+lo demás lo decides, lo registras y sigues.
 
 - **El esquema o un dump no se piden nunca.** Reconstruyes la estructura con la mejor evidencia, en este orden: lo que
   ya esté en `_encore_sdd/inputs/db/`, DDL y SQL del repositorio, migraciones versionadas, modelos ORM y validadores,

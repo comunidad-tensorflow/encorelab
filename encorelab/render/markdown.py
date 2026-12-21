@@ -204,12 +204,35 @@ def render_confidence_report(output_dir: Path, metrics: dict, verification: dict
     return p
 
 
+_ANSWER = "- **Respuesta:**"
+
+
+def _written_answers(path: Path) -> dict[str, list[str]]:
+    """Lo que la persona ya escribió en ``questions.md``, por claim: regenerar el archivo no se lo borra."""
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError):
+        return {}
+    out: dict[str, list[str]] = {}
+    cid, open_ = None, False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            cid, open_ = (line[3:].split() or [""])[0], False
+        elif cid and line.startswith(_ANSWER):
+            out[cid], open_ = [line[len(_ANSWER):].strip()], True
+        elif open_:
+            out[cid].append(line.rstrip())
+    return {k: v for k, v in out.items() if any(x.strip() for x in v)}
+
+
 def render_questions(output_dir: Path, claims: list[Claim]) -> Path:
     gaps = [c for c in claims if c.confidence == "gap"]
+    p = output_dir / "questions.md"
+    written = _written_answers(p)
     lines = ["# Preguntas para validación humana", "",
              "> Una por cacho 🔴. Responda en el campo **Respuesta**; luego `encorelab claims answer <id> --confidence firme|ojimetro --note \"...\"`.",
-             "> En piloto automático nadie espera estas respuestas: cada cacho se resuelve por supuesto y queda anotado en "
-             "`memoria/decisiones-piloto.md` (`encorelab decide list`). Responda solo lo que quiera corregir.", ""]
+             "> En piloto automático y en etapa autónoma nadie espera estas respuestas: cada cacho se resuelve por supuesto "
+             "y queda anotado en `memoria/decisiones-piloto.md`, donde se puede responder.", ""]
     if not gaps:
         lines.append("_Sin cachos registrados._")
     for c in sorted(gaps, key=lambda x: (not x.blocking, x.unit, x.id)):
@@ -218,8 +241,8 @@ def render_questions(output_dir: Path, claims: list[Claim]) -> Path:
                   f"- **Afirmación:** {c.statement}",
                   f"- **Pregunta:** {c.question or '—'}",
                   f"- **Evidencia parcial:** {_evref(c)}",
-                  "- **Respuesta:** ", ""]
-    p = output_dir / "questions.md"
+                  "\n".join([f"{_ANSWER} {written[c.id][0]}", *written[c.id][1:]]).rstrip() if c.id in written else f"{_ANSWER} ",
+                  ""]
     p.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return p
 

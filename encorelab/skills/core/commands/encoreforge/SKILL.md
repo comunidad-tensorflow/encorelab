@@ -26,10 +26,11 @@ qué evidencia, hasta dejar specs que un agente de código pueda ejecutar sin ro
 ## Antes de empezar
 
 1. `encorelab state show`. Si la fase es `init` o `preflight`, primero va el brief: lee `encore-strategist/SKILL.md`
-   y ejecútalo (en modo rápido si el usuario solo quiere documentar: ruta `forge`, ola 1, sin UI salvo que la tenga).
-2. Argumento `autonomo`: concentra todas las decisiones al inicio (nivel de doc, granularidad, modo de respuestas),
-   registra las dudas como 🔴 en vez de interrumpir y no pidas CONTINUAR entre fases. Solo para sesiones desatendidas.
-   Con `state.autopilot` en `true` tampoco hay esa ronda inicial de decisiones: ver *En piloto automático*.
+   y ejecútalo (si el usuario solo quiere documentar: ruta `forge`, ola 1, sin UI salvo que la tenga).
+2. Argumento `autonomo`: es el pedido de correr la etapa sin preguntas. `encorelab mode etapa` (nada que hacer si ya está
+   en `etapa` o en `piloto`) y vale *En piloto automático* hasta el cierre de la Forja. Queda así para las etapas que
+   siguen: díselo en una línea, con la forma de volver (`encorelab mode paso --by human`, que corre la persona).
+3. La Forja corre completa, de `reconocimiento` a `ronda`, sin pausas entre fases en ningún modo.
 
 ## Fases y agentes
 
@@ -50,27 +51,26 @@ reconocimiento ─► excavacion ─► interpretacion ────────�
 
 ## Reconocimiento
 
-`encorelab facts` (sin IA, segundos). Luego `encore-scout/SKILL.md`. Con su handoff a la vista, dos decisiones del
-usuario (paso a paso; en piloto automático las tomas tú, ver *En piloto automático*):
+`encorelab facts` (sin IA, segundos). Luego `encore-scout/SKILL.md`. Con su handoff a la vista, dos decisiones que
+pueden esperar: las tomas tú en los tres modos y quedan registradas (ver *En piloto automático*).
 
-1. **Nivel de documentación** si `doc_level` está vacío (Enter = `esencial`).
-2. **Organización de las specs** si `specs.granularity` es `null`: presenta la sugerencia de
-   `facts.json → organization_suggestion` marcada y el menú `module` · `use-case` · `endpoint` · `hybrid` · `feature` ·
-   `custom`. Persiste la elección con `encorelab state specs --granularity <valor>` (con `custom`, un
-   `--folder <carpeta>` por cada carpeta propia); `state.json` no se edita a mano.
+1. **Nivel de documentación** si `doc_level` está vacío: el de `.encorelab/setup.json`.
+2. **Organización de las specs** si `specs.granularity` es `null`: la sugerencia de
+   `facts.json → organization_suggestion` (`module` · `use-case` · `endpoint` · `hybrid` · `feature` · `custom`).
+   En paso a paso la preguntas solo si dos opciones quedan parejas: cambiarla después obliga a rehacer las specs.
+   Persiste la elección con `encorelab state specs --granularity <valor>` (con `custom`, un `--folder <carpeta>` por
+   cada carpeta propia); `state.json` no se edita a mano.
 
-En paso a paso, pide aquí los insumos que el código no cuenta (notas de la presentación original): **capturas de
-pantalla** del sistema, **dump o DDL de la base de datos**, documentos y respuestas en audio o texto. Van a
-`_encore_sdd/inputs/` (`screens/`, `db/`, `docs/`). Con capturas, ofrece `encore-visor` (en piloto automático lo
-ejecutas directo). El esquema de la base lo pide El Bodeguero en la fase `datos` (también solo en paso a paso), solo
-estructura y nunca datos reales.
+En paso a paso, menciona una sola vez los insumos que el código no cuenta (**capturas de pantalla** del sistema, **dump o
+DDL de la base de datos**, documentos) y dónde dejarlos: `_encore_sdd/inputs/` (`screens/`, `db/`, `docs/`). Es un aviso:
+sigues sin esperarlos. Con capturas en `inputs/screens/`, ejecutas `encore-visor` directo. El esquema de la base lo ve El
+Bodeguero en la fase `datos`, solo estructura y nunca datos reales.
 
 ## Excavación (de lo general a lo específico)
 
 Una tarea del Archaeologist por unidad: `encorelab state checkpoint encore-archaeologist modules_pending=<a,b,c>`.
-Overview primero, "sin abrir los cajones"; luego cada unidad en detalle. En paso a paso, tras 3 unidades densas ofrece
-pausar (`/clear` evita la degradación del modelo; el estado ya está en disco). En piloto automático no la ofreces:
-checkpoint y sigues con la unidad siguiente.
+Overview primero, "sin abrir los cajones"; luego cada unidad en detalle. Tras cada unidad, checkpoint y la siguiente.
+Si el contexto se llena, handoff `partial` y `/clear`: el estado ya está en disco.
 
 ## Interpretación
 
@@ -81,8 +81,8 @@ fase con el handoff del Detective cuando `domain.md` y `architecture.md` existan
 ## Datos (El Bodeguero)
 
 Si el sistema tiene base de datos (indicios en `facts.json` o `brief.database: true`), lee `encore-dba/SKILL.md` y
-ejecútalo: `encorelab db`, el pedido de esquema a la persona si falta (solo en paso a paso; en piloto automático se
-reconstruye desde el repositorio), `datos/esquema.md` y `datos/diagnostico.md`.
+ejecútalo: `encorelab db`, el esquema si falta (en paso a paso se pide una vez; sin preguntas, se reconstruye desde el
+repositorio), `datos/esquema.md` y `datos/diagnostico.md`.
 Sin base de datos, el kernel omite la fase. En la ruta `mejora`, solo las tablas del `scope`.
 
 ## Generación
@@ -93,16 +93,20 @@ Writer, un archivo a la vez. Las tablas de claims las genera `encorelab render`;
 
 `encore-reviewer` (Fiscal A) audita, y si `brief.reviewers.mode` es `dual` ejecuta la ronda cruzada con otro proveedor
 (`encorelab review pack · record · run --engine codex · reconcile --apply`). Después `encore-optimizer` (Fiscal B)
-propone mejoras por ola y el usuario las acepta o rechaza. Preguntas 🔴 al humano (bloqueantes primero). Las dos cosas
-son de paso a paso: en piloto automático las propuestas y los cachos los decides tú (ver *En piloto automático*).
+propone mejoras por ola. En paso a paso, al cierre de la etapa le presentas a la persona, en un solo bloque, las propuestas
+que cambian lo que se construirá y los cachos ⛔ que sigan abiertos; lo demás lo decides tú y queda registrado. Sin
+preguntas, las propuestas y los cachos los decides tú (ver *En piloto automático*).
 
 ## En piloto automático
 
-Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
-confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
-`encorelab decide add --agent encoreforge` y sigues. Es lo del argumento `autonomo`, sin la ronda inicial de
-decisiones. Lo que decide un agente de fase lo registra ese agente, una sola vez y con el impacto de su sección
-*En piloto automático*: tú no lo repites.
+Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
+pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
+registras con `encorelab decide add --agent encoreforge` y sigues. Lo que decide un agente de fase lo registra
+ese agente, una sola vez y con el impacto de su sección *En piloto automático*: tú no lo repites.
+
+Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa y no empiezas
+la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*);
+lo demás lo decides, lo registras y sigues.
 
 - **Nivel de documentación** (`doc_level` vacío): el `level` de `.encorelab/setup.json` (`ligero` → `esencial`,
   `completo` → `completo`, `detallado` → `detallado`); sin ese dato, `completo`, que deja mejor análisis que
@@ -119,7 +123,7 @@ decisiones. Lo que decide un agente de fase lo registra ese agente, una sola vez
 - **Pausas, CONTINUAR y cierre**: `encorelab state checkpoint encore-archaeologist modules_pending=<a,b,c> progress=…`
   y encadenas con la unidad o la fase siguiente; si tu engine tiene subagentes, puedes correr cada unidad densa en
   uno, de a uno y nunca en paralelo. Al cerrar mencionas el siguiente paso (`/encoreloop` o `/encoreshift`) sin
-  esperar respuesta.
+  esperar respuesta: en piloto automático lo empiezas; en etapa autónoma ahí termina tu turno.
 - **Cachos 🔴**: quedan en `questions.md` y cada uno se resuelve con `encorelab decide add --claim <id>`, los ⛔
   primero (impacto `alto`, más un test o escenario de paridad que delataría el error). Los registra el agente de la
   fase; el impacto de los demás, según su sección *En piloto automático*.

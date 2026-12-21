@@ -1,5 +1,32 @@
 # Cambios
 
+## 1.5.1 · 2026-12-21
+
+- **Tú eliges cómo trabajar.** La última pregunta de `encorelab init` es qué hacer con las dudas del camino. Si el
+  proyecto se preparó solo, te la hace La Brújula al empezar.
+  - **Paso a paso** (`paso`): por etapas y preguntándote solo lo decisivo. Lo que puede esperar se decide, se anota y el
+    trabajo sigue. Antes los agentes preguntaban también lo menor y ofrecían pausas a mitad de etapa.
+  - **Etapa autónoma** (`etapa`), nueva: cada etapa corre sola, sin preguntas, y se detiene al cerrar.
+  - **Piloto automático** (`piloto`): todas las etapas seguidas, como hasta ahora.
+  - Se cambia con `encorelab mode paso|etapa|piloto` y, en scripts, con `encorelab init --mode`. En Claude Code, el
+    bloqueo de preguntas y el aviso para no terminar antes de tiempo valen también en etapa autónoma.
+- **Respondes en el archivo.** Cada decisión de `memoria/decisiones-piloto.md` trae una línea «Tu respuesta». Escribes
+  `ok` o lo que corresponde, guardas y vuelves a `/encorelab`; también lo aplica `encorelab decide review --from-file`.
+  - Lo que escribes se conserva aunque el archivo se vuelva a generar, igual que las respuestas de `questions.md`.
+  - Una respuesta que no se entiende no se aplica: queda en el archivo y te lo dice.
+  - Por etapas, lo que corriges se aplica antes de la etapa siguiente. En piloto automático, en el siguiente encore.
+- **`encorelab upgrade`**, nuevo: revisa si hay una versión nueva del programa y la instala con pipx o uv, según cómo lo
+  instalaste. `--check` solo revisa. En Windows, y si no se instaló con pipx o uv, muestra el comando exacto.
+- **`encorelab init --force`, arreglado.**
+  - El nivel que eliges ahora sí cambia la profundidad del trabajo. Antes se guardaba y el ciclo seguía con el anterior.
+  - La forma de trabajar también se puede cambiar ahí. Antes la respuesta se ignoraba.
+  - Propone lo que ya habías respondido. Antes volvía a los valores de fábrica.
+  - Si el brief ya está cerrado, avisa qué cambios quedan para el ciclo siguiente y se los recuerda a La Brújula.
+- **Documentación.** Nuevos [EncoreLab en 4 pasos](docs/EN-4-PASOS.md) y [guía de los 96 agentes](docs/AGENTES.md), con
+  los 28 del flujo estándar, los 3 de apoyo y los 65 que se llaman a pedido.
+- **Arreglos menores.** El Viejo retoma las unidades pendientes donde quedaron (buscaba su avance con otro nombre). El
+  Vitrinero encuentra la guía `frontend-design` aunque no esté instalada en el proyecto.
+
 ## 1.5.0 · 2026-12-21
 
 - **Instalación.**

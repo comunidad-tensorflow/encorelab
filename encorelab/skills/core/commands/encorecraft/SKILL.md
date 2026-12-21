@@ -28,8 +28,8 @@ gente. Conduces la fase `diseno` con **El Copuchento** (`encore-ux-researcher`, 
 2. Existen `_encore_sdd/target/architecture.md` y `plan.md` (de /encoreshift) y, si el Forge corrió UX,
    `_encore_sdd/ux/` (recorridos y fricciones del sistema actual).
 3. **Marca**: `brief.branding` = `keep` (mantener la identidad actual), `evolve` (evolucionarla) o `new` (crear otra).
-   "El branding y los colores se preguntan al principio": si falta, pregúntalo ahora, una sola vez (paso a paso; en
-   piloto automático, ver *En piloto automático*).
+   "El branding y los colores se preguntan al principio": si falta, pregúntalo ahora, una sola vez (paso a paso; sin
+   preguntas, ver *En piloto automático*).
 
 ## Secuencia
 
@@ -52,9 +52,13 @@ construir. En piloto automático nadie revisa antes de construir: la dirección 
 
 ## En piloto automático
 
-Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
-confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
-`encorelab decide add --agent encorecraft` y sigues.
+Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
+pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
+registras con `encorelab decide add --agent encorecraft` y sigues.
+
+Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa y no empiezas
+la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*);
+lo demás lo decides, lo registras y sigues.
 
 - **Marca** (`brief.branding` vacío): `keep` si hay UI legada y la ruta es `shift`, `evoluciona` o `mejora`; `evolve`
   en `rebuild`; `new` en `nuevo`. Impacto `medio`.
@@ -69,7 +73,8 @@ confirmación: decides con el criterio de `encorelab/references/piloto-automatic
   capturas; con branding `new` El Vitrinero esboza dos direcciones en el plan y construye solo la que gana, y con
   `keep` o `evolve` vale la única dirección. Las dos decisiones las registra El Vitrinero, una sola vez, con el
   impacto que indica su sección; tú no las repites.
-- **Cierre**: no esperas a que la persona escriba `/encorebuild`: una línea de bitácora y sigue la construcción.
+- **Cierre**: en piloto automático no esperas a que la persona escriba `/encorebuild`: una línea de bitácora y sigue la
+  construcción. En etapa autónoma te detienes aquí, con la ruta del prototipo para que lo mire antes de construir.
 
 ## Cierre
 

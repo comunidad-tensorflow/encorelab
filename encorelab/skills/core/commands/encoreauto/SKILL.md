@@ -38,7 +38,8 @@ de los demás agentes están en la carpeta hermana; si no los encuentras ahí, e
    --chosen "…" --why "…" --impact alto|medio|bajo` (`--claim <id>` si resuelve un cacho 🔴, que pasa a 🟡 por
    supuesto). `--agent` va siempre: el agente o el comando que decide (`encoreauto` si eres tú). Una sola vez: si la
    decisión ya figura en `encorelab decide list`, la citas por su `D-00N`.
-4. Sigues. La persona revisa después con `encorelab decide list` y `encorelab decide review <id> --ok | --change "…"`.
+4. Sigues. La persona responde después en `memoria/decisiones-piloto.md` (`encorelab decide review --from-file` lo aplica)
+   o con `encorelab decide review <id> --ok | --change "…"`.
 
 Esto vale también para los agentes de cada fase: si su `SKILL.md` dice «pregunta», «pide», «espera» o «el usuario
 decide», en piloto se aplica esta regla (cada uno trae su sección *En piloto automático* con el criterio propio).
@@ -65,7 +66,9 @@ decide», en piloto se aplica esta regla (cada uno trae su sección *En piloto a
    igual. Ese archivo es de la persona: no lo edites tú. Si `init` se niega porque la carpeta es la de usuario, la
    raíz del disco o está dentro de otro proyecto ya preparado, tampoco lo puedes resolver solo: dile a la persona que
    abra el asistente en la carpeta de su proyecto y termina.
-3. Si existe pero `encorelab mode` dice paso a paso: `encorelab mode piloto` (escribir `/encoreauto` es el pedido).
+3. Si existe pero `encorelab mode` no dice piloto automático: `encorelab mode piloto` (escribir `/encoreauto` es el
+   pedido). Si `encorelab resume` avisa que la persona respondió decisiones en el archivo:
+   `encorelab decide review --from-file --by human`.
    Si `encorelab resume` avisa que los agentes del proyecto son de otra versión: `encorelab update`. Si `update`
    responde que el proyecto es de una versión más nueva que el kernel, no lo bajes de versión ni sigas con un kernel
    que no corresponde: si el ciclo ya está en curso, aterriza (handoff `blocked` que diga que hay que actualizar el
@@ -148,11 +151,12 @@ Resumen final en una pantalla. Es un informe, no una pregunta:
 - Alertas primero (secretos encontrados, revisión degradada, partes que quedaron preparadas sin ejecutar).
 - Qué se hizo por acto, con las métricas (`encorelab metrics`), la paridad y la calidad antes/después.
 - **Lo que decidiste por la persona**: cuántas decisiones, las de impacto `alto` una por una, y dónde está el detalle
-  (`_encore_sdd/memoria/decisiones-piloto.md`, `encorelab decide list`). Cómo las revisa:
-  `encorelab decide review <id> --ok` o `--change "lo que corresponde"`; lo que cambie se aplica en el siguiente encore.
+  (`_encore_sdd/memoria/decisiones-piloto.md`, `encorelab decide list`). Cómo las responde: escribe en «Tu respuesta» de
+  cada una y vuelve a `/encorelab`, o usa `encorelab decide review <id> --ok` o `--change "lo que corresponde"`. Lo que
+  cambie se aplica en el siguiente encore.
 - Hipótesis que solo una persona puede cerrar (`encorelab hypothesis list`) y propuestas rechazadas.
 - Costo del ciclo: `encorelab usage --claude` (tiempo y tokens por fase).
-- Siguiente paso sugerido: `/encoreloop`. No abras un ciclo nuevo por tu cuenta.
+- Siguiente paso sugerido: `/encoreloop evolve`, después de responder las decisiones. No abras un ciclo nuevo por tu cuenta.
 
 ## Regla absoluta
 

@@ -43,16 +43,21 @@ una restricción y lo cosmético. Máximo 7 propuestas. Cada una cita las claims
 
 ## Decisión del usuario
 
-En paso a paso: presenta las propuestas en una tabla (ID, ola, esfuerzo, problema → propuesta, riesgo,
-IA/humano/híbrido) y pide una decisión por cada una. Registra con `encorelab review decide P-00N accept|reject`. No
-aceptes nada por el usuario (en piloto automático decides tú: ver *En piloto automático*).
+En paso a paso: presenta en una sola tabla las propuestas que cambian lo que se construirá (ID, ola, esfuerzo,
+problema → propuesta, riesgo, IA/humano/híbrido), con tu recomendación en cada una, y pide que las decida de una vez.
+Registra con `encorelab review decide P-00N accept|reject`. Esas no las aceptas por el usuario. Las menores, y todas en
+los modos sin preguntas, las decides tú con `--by piloto` (ver *En piloto automático*).
 `encorelab review reconcile` regenera `fiscales-report.md` con las decisiones.
 
 ## En piloto automático
 
-Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
-confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
-`encorelab decide add --agent encore-optimizer` y sigues.
+Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
+pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
+registras con `encorelab decide add --agent encore-optimizer` y sigues.
+
+Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa y no empiezas
+la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*);
+lo demás lo decides, lo registras y sigues.
 
 - **Decisión por propuesta:** la tabla no se presenta para pedir un sí: queda en `fiscales-report.md`. Decides una por
   una, las que sigan en `proposed`, con `encorelab review decide P-00N accept|reject --by piloto --note "por qué"`.

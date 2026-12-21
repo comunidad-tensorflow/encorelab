@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""Hooks de EncoreLab para Claude Code: la regla no destructiva y el piloto automático que no pregunta.
+"""Hooks de EncoreLab para Claude Code: la regla no destructiva y los modos que no preguntan.
 
 ``policy`` (evento PreToolUse). Bloquea Write/Edit/MultiEdit/NotebookEdit fuera de las carpetas de EncoreLab salvo
 que ``.encorelab/config.json`` lo permita. Dentro de un proyecto con EncoreLab falla cerrado: config ausente, JSON
 inválido o tipo incorrecto equivalen a ``allowLegacyEdits: false``. También protege los registros que solo escribe el
-kernel (``config.json``, ``state.json``, ``decisions.json``, ``hypotheses.json`` y los riesgos aceptados). En una
+kernel (``config.json``, ``state.json``, ``decisions.json``, ``hypotheses.json`` y los riesgos aceptados) y el archivo
+donde la persona responde las dudas (``<salida>/memoria/decisiones-piloto.md``): un agente no contesta por ella. En una
 carpeta sin ``.encorelab/`` no opina nunca: ahí no hay proyecto que cuidar (por ejemplo, después de desinstalar).
 
-En piloto automático (``state.autopilot``) también bloquea las herramientas de pregunta (``AskUserQuestion`` y sus
-equivalentes) mientras el ciclo no haya concluido: el agente no pregunta, decide y lo registra con
-``encorelab decide add``.
+En piloto automático y en etapa autónoma (ver ``work_mode``) también bloquea las herramientas de pregunta
+(``AskUserQuestion`` y sus equivalentes) mientras el ciclo no haya concluido: el agente no pregunta, decide y lo
+registra con ``encorelab decide add``.
 
 ``stop`` (evento Stop). En piloto automático, con el ciclo en curso y sin un aterrizaje anotado desde el último
-avance de fase, le pide al agente una sola vez que siga en lugar de terminar el turno esperando a la persona.
+avance de fase, le pide al agente una sola vez que siga en lugar de terminar el turno esperando a la persona. En etapa
+autónoma hace lo mismo solo a mitad de una etapa: al cerrarla, el turno termina.
 Nunca insiste (``stop_hook_active``) y ante cualquier error deja terminar: no puede atrapar a nadie.
 
 Registro en ``.claude/settings.json`` (lo crea ``encorelab init``; ``encorelab update`` lo renueva si nadie lo tocó):
@@ -58,6 +60,7 @@ STATE_REL = ".encorelab/state.json"
 SECURITY_ACCEPTED_REL = ".encorelab/security-accepted.json"
 DB_ACCEPTED_REL = ".encorelab/db-accepted.json"
 PROTECTED = (CONFIG_REL, HYPOTHESES_REL, DECISIONS_REL, STATE_REL, SECURITY_ACCEPTED_REL, DB_ACCEPTED_REL)
+ANSWERS_NAME = "memoria/decisiones-piloto.md"   # dentro de la carpeta de salida: la escribe el kernel y la responde la persona
 FIXED = (".encorelab", "_encore_next", "_encore_docs", "_encore_bugs", "_encore_refactor")
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 # Herramientas con las que un asistente le pregunta a la persona: Claude Code, Gemini CLI y Codex.
@@ -68,11 +71,30 @@ ASK_DENIED = ("EncoreLab está en piloto automático: no se le pregunta a la per
               "datos, la conservadora), regístrala con `encorelab decide add --question \"…\" --option \"…\" "
               "--chosen \"…\" --why \"…\"` (agrega `--claim <id>` si resuelve un cacho) y sigue con la fase. La persona "
               "revisa las decisiones al final. El modo solo lo cambia la persona: no lo cambies tú.")
+ASK_DENIED_STAGE = ("EncoreLab está en etapa autónoma: durante la etapa no se le pregunta a la persona, ni con este menú ni "
+                    "escribiendo la pregunta en tu respuesta. Elige la opción que mejor sirve al objetivo del brief (en "
+                    "seguridad, dinero y datos, la conservadora), regístrala con `encorelab decide add --question \"…\" "
+                    "--option \"…\" --chosen \"…\" --why \"…\"` (agrega `--claim <id>` si resuelve un cacho) y sigue "
+                    "hasta cerrar la etapa. Ahí te detienes, y la persona responde las dudas en el archivo de decisiones. "
+                    "El modo solo lo cambia la persona: no lo cambies tú.")
 STOP_REASON = ("Piloto automático: el ciclo sigue en «{phase}». Si ibas a preguntar o a esperar a la persona, decide tú, "
                "regístralo con encorelab decide add y continúa. Si la persona te pidió otra cosa en este turno o ya "
                "dejaste el aterrizaje anotado, termina.")
+STOP_STAGE = ("Etapa autónoma: la etapa {stage} sigue abierta en «{phase}». Si ibas a preguntar o a esperar a la persona, "
+              "decide tú, regístralo con encorelab decide add y continúa hasta cerrarla. Si la persona te pidió otra cosa "
+              "en este turno o ya dejaste el aterrizaje anotado, termina.")
 IDLE_PHASES = ("init", "concluido")            # antes de empezar y después de terminar no hay ciclo en curso
 LANDED = ("blocked", "partial")                # handoff con el que un vuelo aterriza
+# Las etapas del ciclo: lo que la persona lanza con un comando y corre de principio a fin. Cada una agrupa sus fases.
+STAGES = {
+    "Preflight": ("/encorelab", ("init", "preflight")),
+    "Idea": ("/encorenew", ("ideacion",)),
+    "Forja": ("/encoreforge", ("reconocimiento", "excavacion", "interpretacion", "datos", "generacion", "revision", "ronda")),
+    "Giro": ("/encoreshift", ("arquitectura", "datos-objetivo")),
+    "Oficio": ("/encorecraft", ("diseno",)),
+    "Obra": ("/encorebuild", ("construccion", "control", "entrega")),
+}
+MODES = ("paso", "etapa", "piloto")
 
 
 def deny(reason: str) -> None:
@@ -283,6 +305,41 @@ def is_autopilot(state) -> bool:
     return isinstance(state, dict) and state.get("autopilot") is True
 
 
+def work_mode(state) -> str:
+    """Cómo trabaja la persona con EncoreLab. Es la única definición del kernel.
+
+    - ``paso``: por etapas; el agente pregunta solo lo decisivo y lo demás lo decide y lo deja anotado.
+    - ``etapa``: por etapas, sin preguntas; cada etapa corre sola, anota las dudas y se detiene al cerrar.
+    - ``piloto``: todas las etapas seguidas, sin preguntas.
+
+    Se guarda en dos campos que ya existían: ``autopilot`` y ``answer_mode`` (``file`` = las dudas se guardan).
+    """
+    if is_autopilot(state):
+        return "piloto"
+    if isinstance(state, dict) and state.get("answer_mode") == "file":
+        return "etapa"
+    return "paso"
+
+
+def decides_alone(state) -> bool:
+    """El agente decide y registra en vez de preguntar: piloto automático o etapa autónoma."""
+    return work_mode(state) != "paso"
+
+
+def stage_of(phase) -> str | None:
+    """Nombre de la etapa a la que pertenece una fase (None en ``concluido`` o si no se conoce)."""
+    return next((name for name, (_, phases) in STAGES.items() if phase in phases), None)
+
+
+def stage_open(state) -> str | None:
+    """La etapa que está a medio camino: ya cerró al menos una de sus fases en este ciclo y le falta otra."""
+    if not cycle_running(state):
+        return None
+    stage, done = stage_of(state.get("phase")), state.get("completed")
+    last = done[-1] if isinstance(done, list) and done else None
+    return stage if stage and isinstance(last, str) and stage_of(last) == stage else None
+
+
 def cycle_running(state) -> bool:
     """El ciclo está en curso: ya salió de la fase inicial y todavía no concluye."""
     if not isinstance(state, dict):
@@ -299,10 +356,17 @@ def _state(root: Path):
     return st if isinstance(st, dict) else None
 
 
-def autopilot_active(root: Path) -> bool:
-    """Piloto automático encendido y ciclo sin concluir. Ante la duda (sin estado o ilegible), no bloquea preguntas."""
+def ask_denied(root: Path) -> str | None:
+    """Motivo para no preguntar: modo sin preguntas y ciclo sin concluir. Ante la duda (sin estado o ilegible), None."""
     st = _state(root)
-    return is_autopilot(st) and st.get("phase") != "concluido"
+    if not decides_alone(st) or st.get("phase") == "concluido":
+        return None
+    return ASK_DENIED if is_autopilot(st) else ASK_DENIED_STAGE
+
+
+def answers_rel(root: Path) -> str:
+    """El archivo donde la persona responde las dudas, relativo al proyecto."""
+    return f"{_folder((_state(root) or {}).get('output_folder'), '_encore_sdd')}/{ANSWERS_NAME}"
 
 
 def _protected_reason(prot: str) -> str:
@@ -316,11 +380,14 @@ def _protected_reason(prot: str) -> str:
                 "<archivo>`, el avance se anota con `encorelab state checkpoint <agente> clave=valor`, la organización "
                 "de las specs con `encorelab state specs --granularity <valor>`, la carpeta de la nueva versión con "
                 "`encorelab state set-next <carpeta>` y los datos del proyecto con `encorelab state set campo=valor`. "
-                "El modo (paso a paso o piloto automático) lo cambia la persona.")
+                "El modo de trabajo (`encorelab mode`) lo cambia la persona.")
     if prot in (SECURITY_ACCEPTED_REL, DB_ACCEPTED_REL):
         cmd = "encorelab security accept" if prot == SECURITY_ACCEPTED_REL else "encorelab db accept"
         return (f"`{prot}` solo se escribe con `{cmd} <id> --note \"…\"`, y aceptar un riesgo es solo de la persona: "
                 "el agente corrige el hallazgo y vuelve a correr el escaneo.")
+    if prot.endswith(ANSWERS_NAME):
+        return (f"`{prot}` lo escribe el kernel con `encorelab decide add`, y las respuestas las escribe la persona: el "
+                "agente no contesta por ella. Lo que ya respondió se aplica con `encorelab decide review --from-file`.")
     return (f"`{DECISIONS_REL}` solo se escribe con `encorelab decide add`: el agente declara la decisión, "
             "el kernel la deja escrita y la persona la revisa con `encorelab decide review`.")
 
@@ -332,6 +399,9 @@ def decide_rel(rel: str, root: Path, platform: str, shown: str | None = None) ->
     if prot:
         return _protected_reason(prot)
     key = fold(rel, platform)
+    answers = answers_rel(root)
+    if key == fold(answers, platform):
+        return _protected_reason(answers)
     for f in encore_folders(root):
         fk = norm_pattern(f, platform)
         if fk and (key == fk or key.startswith(fk + "/")):
@@ -363,7 +433,7 @@ def decide(payload: dict, root: Path, platform: str | None = None) -> str | None
     tool = payload.get("tool_name")
     tool = tool if isinstance(tool, str) else ""
     if tool in ASK_TOOLS:
-        return ASK_DENIED if autopilot_active(root) else None
+        return ask_denied(root)
     if tool not in WRITE_TOOLS:
         return None
     ti = payload.get("tool_input") or {}
@@ -406,6 +476,9 @@ def _decide_target(target: str, root: Path, res_root: Path, platform: str) -> st
         prot = protected_on_disk(res_t, res_root)
         if prot:
             return _protected_reason(prot)
+        answers = answers_rel(root)
+        if _same(res_t, res_root / answers):
+            return _protected_reason(answers)
     return None
 
 
@@ -451,9 +524,12 @@ def stop_reason(payload: dict, root: Path) -> str | None:
     if not (root / ".encorelab").is_dir():
         return None
     st = _state(root)
-    if not is_autopilot(st) or not cycle_running(st) or landed(st, root):
+    if not decides_alone(st) or not cycle_running(st) or landed(st, root):
         return None
-    return STOP_REASON.format(phase=st.get("phase"))
+    if is_autopilot(st):
+        return STOP_REASON.format(phase=st.get("phase"))
+    stage = stage_open(st)
+    return STOP_STAGE.format(stage=stage, phase=st.get("phase")) if stage else None
 
 
 def project_root(raw: str, platform: str) -> Path:

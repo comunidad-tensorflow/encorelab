@@ -199,7 +199,7 @@ def _proposed_route(sm):
 
 def resume_view(sm) -> dict:
     """Lo que necesita alguien (persona o agente) que llega en frío: dónde estamos y qué hacer ahora."""
-    from .state.machine import PHASES, is_autopilot
+    from .state.machine import PHASES, is_autopilot, stage_of, work_mode
     st = sm.state
     seq = sm.plan()
     done = set(st.get("completed", []))
@@ -221,11 +221,28 @@ def resume_view(sm) -> dict:
     return {"project": st.get("project"), "route": route, "route_label": label,
             "cycle": st.get("cycle", 1), "phase": sm.phase, "agent": spec.get("agent"), "alias": spec.get("alias"),
             "command": spec.get("command"), "steps": steps, "last": last, "progress": progress,
-            "autopilot": is_autopilot(st), "goal": brief_goal(sm.root), "questions": questions_view(sm.root, st),
+            "autopilot": is_autopilot(st), "mode": work_mode(st), "stage": stage_of(sm.phase),
+            "ask_mode": _ask_mode(sm), "setup_changes": _setup_changes(sm), "goal": brief_goal(sm.root), "questions": questions_view(sm.root, st),
             "decisions": _decisions(sm.root), "manual_hypotheses": _manual_hypotheses(sm.root),
             "notes": list(getattr(sm, "notes", [])),
             "outdated": _outdated(sm.root), "kernel_older": _kernel_older(sm.root), "hook_pending": _hook_pending(sm.root),
             "bitacora": bit.relative_to(sm.root).as_posix() if bit.exists() else None}
+
+
+def _ask_mode(sm) -> bool:
+    """¿Falta preguntarle a la persona cómo prefiere trabajar? Pasa cuando el proyecto se preparó solo (``init --yes``)
+    y todavía no se cierra el brief: ``setup.json`` lo deja anotado con ``mode_chosen: false``."""
+    from .state.machine import work_mode
+    setup = _read_json(Path(sm.root) / ENCORE_DIR / "setup.json")
+    return (sm.phase in ("init", "preflight") and work_mode(sm.state) == "paso"
+            and isinstance(setup, dict) and setup.get("mode_chosen") is False)
+
+
+def _setup_changes(sm) -> dict:
+    """Lo que la persona cambió con ``encorelab init --force`` cuando el brief ya estaba cerrado: entra en el siguiente."""
+    setup = _read_json(Path(sm.root) / ENCORE_DIR / "setup.json")
+    changes = setup.get("pending_changes") if isinstance(setup, dict) else None
+    return {k: x for k, x in changes.items() if isinstance(x, list) and len(x) == 2} if isinstance(changes, dict) else {}
 
 
 def _manual_hypotheses(root) -> list[str]:
@@ -269,18 +286,30 @@ def _hook_pending(root) -> str | None:
 
 def _decisions(root) -> dict:
     try:
-        from .decisions import REPORT, summary
+        from .decisions import report_path, summary
         d = summary(Path(root))
-        d["report"] = f"memoria/{REPORT}"
+        d["report"] = report_path(Path(root)).relative_to(root).as_posix()
         return d
     except Exception as e:                              # un archivo dañado no debe impedir retomar, pero se avisa
-        return {"total": 0, "pending": [], "confirmed": 0, "to_apply": [], "to_apply_now": [],
-                "damaged": f"no pude leer las decisiones del piloto ({type(e).__name__}: {e})"}
+        return {"total": 0, "pending": [], "confirmed": 0, "to_apply": [], "to_apply_now": [], "answers": [],
+                "damaged": f"no pude leer las decisiones ({type(e).__name__}: {e})"}
 
 
 AUTOPILOT_RULE = ("PILOTO AUTOMÁTICO: no preguntes ni esperes a la persona. Ante cada duda elige la opción que mejor sirve "
                   "al objetivo del brief, regístrala con `encorelab decide add --question … --chosen … --why …` y sigue. "
                   "En seguridad, dinero y datos manda la opción conservadora.")
+STAGE_RULE = ("ETAPA AUTÓNOMA: corre la etapa {stage} completa ({command}) sin preguntar ni esperar a la persona, aunque "
+              "tenga varias fases. Ante cada duda elige la opción que mejor sirve al objetivo del brief, regístrala con "
+              "`encorelab decide add --question … --chosen … --why …` y sigue. En seguridad, dinero y datos manda la opción "
+              "conservadora. Al cerrar la etapa detente: resume lo hecho, muestra las decisiones de impacto alto y di que "
+              "se responden en {report}. No empieces la etapa siguiente.")
+STEP_RULE = ("PASO A PASO: corre la etapa {stage} completa ({command}) y pregunta solo lo decisivo, de a una pregunta: lo "
+             "que cambia el camino, no está escrito ni en la evidencia y obligaría a rehacer trabajo si te equivocas. Lo "
+             "demás decídelo, regístralo con `encorelab decide add --question … --chosen … --why …` y sigue. Al cerrar la "
+             "etapa detente y pide confirmación para la siguiente.")
+ASK_MODE = ("Falta saber cómo prefiere trabajar la persona. Pregúntaselo una sola vez, antes que lo demás, y guárdalo con "
+            "`encorelab mode <valor>`: `paso` (por etapas, le preguntas solo lo decisivo) · `etapa` (por etapas, sin "
+            "preguntas: guardas las dudas y las responde ella en el archivo) · `piloto` (todas las etapas seguidas, sin preguntas).")
 
 
 def render_resume(v: dict) -> str:
@@ -310,18 +339,21 @@ def render_resume(v: dict) -> str:
         out.append(f"⚠ {note}")
     d = v.get("decisions") or {}
     if d.get("damaged"):
-        out.append(f"⚠ Decisiones del piloto: {d['damaged']}")
+        out.append(f"⚠ Decisiones: {d['damaged']}")
     if d.get("total"):
-        out.append(f"Decisiones del piloto: {len(d['pending'])} por revisar · {d['confirmed']} confirmada(s) · "
+        out.append(f"Decisiones sin preguntar: {len(d['pending'])} por revisar · {d['confirmed']} confirmada(s) · "
                    f"{len(d['to_apply'])} cambiada(s) por aplicar → {d.get('report', '')} (`encorelab decide list`)")
+    if d.get("answers"):
+        out.append(f"La persona respondió en el archivo {len(d['answers'])} decisión(es) ({', '.join(d['answers'])}): "
+                   "aplícalas con `encorelab decide review --from-file --by human`, que son respuestas suyas.")
     now = [i for i in d.get("to_apply") or [] if i in (d.get("to_apply_now") or [])]
     later = [i for i in d.get("to_apply") or [] if i not in now]
     if now:
         # lo que la persona cambió manda en este ciclo: se nombra, no solo se cuenta
         out.append(f"Aplica en este ciclo lo que la persona cambió: {', '.join(now)} "
-                   "(`encorelab decide list --to-apply` muestra lo que indicó).")
+                   "(`encorelab decide list --to-apply` muestra lo que indicó). Corrige primero lo que ya dependía de eso.")
     if later:                   # cambiadas en este mismo ciclo: no lo rehacen, entran en el siguiente encore
-        out.append(f"Lo que la persona cambió en {', '.join(later)} se aplica en el siguiente encore (/encoreloop), "
+        out.append(f"Lo que la persona cambió en {', '.join(later)} se aplica en el siguiente encore (/encoreloop evolve), "
                    "no en este ciclo (`encorelab decide list --to-apply` muestra lo que indicó).")
     mh = v.get("manual_hypotheses") or []
     if mh:
@@ -330,8 +362,7 @@ def render_resume(v: dict) -> str:
     if v.get("outdated") and v.get("kernel_older"):
         from . import __version__
         out.append(f"Este proyecto es de la versión {v['outdated']} de EncoreLab y tu kernel es la {__version__}: actualiza "
-                   "el kernel (`pipx upgrade encorelab`, `uv tool upgrade encorelab` o el instalador de una línea) antes "
-                   "de seguir. No corras `encorelab update`: bajaría el proyecto de versión.")
+                   "el kernel con `encorelab upgrade` antes de seguir. No corras `encorelab update`: bajaría el proyecto de versión.")
     elif v.get("outdated"):
         from . import __version__
         out.append(f"Los agentes de este proyecto son de la versión {v['outdated']} y el kernel es {__version__}: "
@@ -339,14 +370,28 @@ def render_resume(v: dict) -> str:
     if v.get("hook_pending"):
         out.append(f"Bloqueo de Claude Code pendiente: {v['hook_pending']}")
     if v["phase"] == "concluido":
-        out.append("Ciclo concluido. Siguiente: /encoreloop (otra ronda o un nuevo ciclo).")
+        out.append("Ciclo concluido. Siguiente: /encoreloop (revisar deriva u otra ronda) o /encoreloop evolve (un ciclo nuevo).")
         if d.get("pending"):
-            out.append("Antes del siguiente ciclo, la persona revisa las decisiones del piloto: `encorelab decide review <id> --ok | --change …`")
+            out.append(f"Antes del siguiente ciclo, la persona responde las decisiones pendientes en {d.get('report', '')} "
+                       "(o con `encorelab decide review <id> --ok | --change …`)")
     else:
-        mode = "piloto automático: sigue sin pausas con /encoreauto" if v.get("autopilot") else "paso a paso: al terminar la fase, pide confirmación"
+        mode = {"piloto": "piloto automático: sigue sin pausas con /encoreauto",
+                "etapa": "etapa autónoma: la etapa corre sola y se detiene al cerrar",
+                "paso": "paso a paso: pregunta solo lo decisivo y se detiene al cerrar la etapa"}[v.get("mode") or "paso"]
         out.append(f"Ahora: {v['alias']} con {v['command']} (fase «{v['phase']}») · modo {mode}")
         if v.get("autopilot"):
             out.append(AUTOPILOT_RULE)
+        else:
+            from .hooks.check_policy import STAGES
+            stage = v.get("stage") or "Preflight"
+            out.append((STAGE_RULE if v.get("mode") == "etapa" else STEP_RULE).format(
+                stage=stage, command=STAGES[stage][0], report=d.get("report") or "memoria/decisiones-piloto.md"))
+        if v.get("ask_mode"):
+            out.append(ASK_MODE)
+        if v.get("setup_changes") and v["phase"] in ("init", "preflight"):
+            out.append("La persona cambió esto con `encorelab init --force` cuando el brief anterior ya estaba cerrado; "
+                       "aplícalo en este: " + " · ".join(f"{k}: {x[0] or 'sin dato'} → {x[1] or 'sin dato'}" for k, x in v["setup_changes"].items()))
+        if v.get("mode") != "paso":
             out.append(goal_line(v.get("goal")))
     if v.get("bitacora"):
         out.append(f"Bitácora completa: {v['bitacora']}")

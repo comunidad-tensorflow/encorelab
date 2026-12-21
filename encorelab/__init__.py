@@ -17,7 +17,7 @@ Principio: el agente declara, el kernel verifica. Nada se marca 🟢 FIRME
 sin evidencia que el kernel pueda abrir, contar y hashear.
 """
 
-__version__ = "1.5.0"
+__version__ = "1.5.1"
 
 ENCORE_DIR = ".encorelab"
 DEFAULT_OUTPUT = "_encore_sdd"

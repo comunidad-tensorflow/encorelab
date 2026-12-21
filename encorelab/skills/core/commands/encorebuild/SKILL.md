@@ -61,9 +61,13 @@ Lee `encore-reviewer/SKILL.md` § *Modo entrega* y ejecútalo: recorre el `deliv
 
 ## En piloto automático
 
-Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
-confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
-`encorelab decide add --agent encorebuild` y sigues.
+Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
+pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
+registras con `encorelab decide add --agent encorebuild` y sigues.
+
+Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa y no empiezas
+la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*);
+lo demás lo decides, lo registras y sigues.
 
 - **Carpeta de la nueva versión sin autorizar** (el brief apunta fuera de las carpetas de EncoreLab y no está en
   `allowedPaths`): no paras a pedir el permiso ni escribes ahí. Construyes en `_encore_next/`, y para eso cambias

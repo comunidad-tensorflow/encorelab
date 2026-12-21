@@ -27,7 +27,7 @@ línea. Eres la fase que más claims 🟢 produce; también la que más fácilme
 ## Entrada
 
 1. `.encorelab/state.json` → `output_folder`, `doc_level`, `doc_language`, `specs.granularity`,
-   `checkpoints.encorelab-archaeologist.modules_pending` (la cola de unidades que dejó el orquestador).
+   `checkpoints.encore-archaeologist.modules_pending` (la cola de unidades que dejó el orquestador).
 2. Para la unidad en curso: `encorelab slice <módulo>` te da sus archivos, LOC, hashes y aristas de imports. Lee
    los archivos de la unidad en orden de tamaño descendente; cita siempre líneas.
 3. Claims del Scout (`claims/encore-scout.jsonl`) para no repetir lo que ya está dicho a nivel proyecto.
@@ -72,15 +72,18 @@ Mermaid por flujo principal en `<output_folder>/flowcharts/<unidad>.md`. No repi
 
 Al cerrar cada unidad: `encorelab verify --stamp` (cero violaciones), luego
 `encorelab state checkpoint encore-archaeologist modules_done=<a,b> modules_pending=<c,d>`.
-En paso a paso: tras 3 unidades en la misma sesión, o tras una unidad muy densa, ofrece al usuario pausar (`/clear` y
-volver con `/encorelab`); el estado y las claims ya están en disco. En piloto automático no se ofrece: sigue con la
-siguiente unidad.
+Sigue con la siguiente unidad sin ofrecer pausa, en los tres modos. Si el contexto se está llenando, handoff `partial` y
+avisa que se retoma con `/clear` y `/encorelab`: el estado y las claims ya están en disco.
 
 ## En piloto automático
 
-Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
-confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
-`encorelab decide add --agent encore-archaeologist` y sigues.
+Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
+pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
+registras con `encorelab decide add --agent encore-archaeologist` y sigues.
+
+Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa y no empiezas
+la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*);
+lo demás lo decides, lo registras y sigues.
 
 - **Lo que depende de un `.env`, una tabla o un servicio externo:** primero lo buscas en lo versionado: migraciones,
   DDL, seeds y fixtures, `.env.example`, valores por defecto en el código, tests, `<output_folder>/inputs/` y

@@ -42,7 +42,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import DEFAULT_OUTPUT, ENCORE_DIR
-from .state.machine import is_autopilot, person_at_terminal
+from .state.machine import MODE_NAME, decides_alone, person_at_terminal, work_mode
 
 FILE = f"{ENCORE_DIR}/hypotheses.json"
 OPS = {"<=": lambda v, t: v <= t, ">=": lambda v, t: v >= t, "<": lambda v, t: v < t,
@@ -137,20 +137,20 @@ def _relative_problem(root: Path, metric: str, st: dict) -> str | None:
             return (f"la línea base del legado para `{key}` es 0 o no existe, así que un objetivo relativo (%) no se "
                     f"podría medir nunca. {absolute}")
         return None
-    if is_autopilot(st):
-        return ("en piloto automático un objetivo relativo (%) necesita la línea base ya medida: corre "
+    if decides_alone(st):
+        return (f"{MODE_NAME[work_mode(st)]} un objetivo relativo (%) necesita la línea base ya medida: corre "
                 "`encorelab quality` (mide el legado) y vuelve a declarar la hipótesis, o usa un objetivo absoluto.")
     return None
 
 
 def add(root: Path, si: str, entonces: str, metric: str, op: str = "<=", target: str | None = None,
         author: str | None = None, hid: str | None = None) -> dict:
-    """Declara una hipótesis. Sin ``author``, firma «piloto» si el piloto automático está encendido y no hay una
-    persona en la terminal; si no, «human»."""
+    """Declara una hipótesis. Sin ``author``, firma «piloto» si el modo es sin preguntas (piloto automático o etapa
+    autónoma) y no hay una persona en la terminal; si no, «human»."""
     root = Path(root)
     st = _state(root)
     if not author:
-        author = "piloto" if is_autopilot(st) and not person_at_terminal() else "human"
+        author = "piloto" if decides_alone(st) and not person_at_terminal() else "human"
     if len((si or "").strip()) < 5 or len((entonces or "").strip()) < 5:
         raise ValueError("una hipótesis necesita `--si` (qué haremos) y `--entonces` (qué esperamos), con texto")
     err = validate_metric(metric)
@@ -262,8 +262,8 @@ def check(root: Path) -> dict:
         out.append(r)
     _save(root, out)
     counts = {s: sum(1 for h in out if h["status"] == s) for s in STATUSES}
-    # La misma regla que la compuerta de entrega: en piloto automático las `manual` no frenan, quedan para la persona.
-    auto = is_autopilot(_state(root))
+    # La misma regla que la compuerta de entrega: sin preguntas, las `manual` no frenan y quedan para la persona.
+    auto = decides_alone(_state(root))
     for_person = [h["id"] for h in out if auto and h["status"] in OPEN and h["metric"] == "manual"]
     return {"hypotheses": out, "counts": counts, "autopilot": auto, "for_person": for_person,
             "open": [h["id"] for h in out if h["status"] in OPEN and h["id"] not in for_person],
@@ -282,7 +282,7 @@ def _not_measured_yet(root: Path, metric: str) -> str | None:
 def close(root: Path, hid: str, result: str, note: str, by: str = "human") -> dict:
     """Cierre a mano. Lo hace una persona: métricas manuales, hipótesis inconclusas o descartadas.
 
-    Única excepción: en piloto automático el agente puede **retirar** (``descartada``) una hipótesis medible que el
+    Única excepción: en piloto automático y en etapa autónoma el agente puede **retirar** (``descartada``) una hipótesis medible que el
     kernel ya intentó medir y dejó inconclusa. Queda firmada por el piloto y con una decisión para la persona.
     """
     root = Path(root)
@@ -301,13 +301,13 @@ def close(root: Path, hid: str, result: str, note: str, by: str = "human") -> di
         _log(root, f"hipótesis {hid} cerrada por una persona: {result} · {note[:120]}")
         return h
     st = _state(root)
-    if not is_autopilot(st) or result != "descartada":
-        raise ValueError("solo una persona cierra una hipótesis a mano (`--by human`). En piloto automático el agente "
-                         "solo puede retirar una que el kernel no logra medir: `--result descartada --by piloto`")
+    if not decides_alone(st) or result != "descartada":
+        raise ValueError("solo una persona cierra una hipótesis a mano (`--by human`). En piloto automático o en etapa "
+                         "autónoma el agente solo puede retirar una que el kernel no logra medir: `--result descartada --by piloto`")
     if h is None:
         raise ValueError(f"no existe {hid}")
     if h["metric"] == "manual":
-        raise ValueError(f"{hid} es `manual`: la cierra la persona. En piloto automático no frena la entrega y queda "
+        raise ValueError(f"{hid} es `manual`: la cierra la persona. Sin preguntas no frena la entrega y queda "
                          "anotada para ella")
     now = evaluate(h, root)
     if now["status"] != "inconclusa":
@@ -333,8 +333,9 @@ def known_ids(root: Path) -> set[str]:
     return {h["id"] for h in load(root)}
 
 
-def gate_reasons(root: Path, phase: str, route: str | None, autopilot: bool = False) -> list[str]:
-    """``autopilot``: las hipótesis ``manual`` (se miden fuera del sistema y las cierra una persona) no frenan la
+def gate_reasons(root: Path, phase: str, route: str | None, autopilot: bool = False,
+                 mode: str = "en piloto automático") -> list[str]:
+    """``autopilot``: el modo es sin preguntas (piloto automático o etapa autónoma; ``mode`` lo nombra). Las hipótesis ``manual`` (se miden fuera del sistema y las cierra una persona) no frenan la
     entrega; quedan abiertas y `encorelab resume` se las recuerda a la persona. Las medibles se exigen igual."""
     items = load(root)
     if phase == "arquitectura" and route != "forge":
@@ -344,7 +345,7 @@ def gate_reasons(root: Path, phase: str, route: str | None, autopilot: bool = Fa
                     "--entonces … --metric … --target …`)"]
         if autopilot and not [h for h in alive if h["metric"] != "manual"]:
             # con solo una `manual` el piloto pasaría esta compuerta y la de entrega sin que nada se mida
-            return ["Método Encore: en piloto automático la hipótesis debe tener una métrica que mida el kernel "
+            return [f"Método Encore: {mode} la hipótesis debe tener una métrica que mida el kernel "
                     "(`encorelab hypothesis add --si … --entonces … --metric quality.…|parity.…|security.…|db.… "
                     "--target …`). Una hipótesis `manual` queda para la persona y no cuenta para esta compuerta"]
     if phase == "entrega" and items:

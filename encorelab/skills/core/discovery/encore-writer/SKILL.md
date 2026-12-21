@@ -28,8 +28,7 @@ la unidad con fidelidad a partir de ella.
 ## Entrada
 
 1. `.encorelab/state.json` → `output_folder`, `doc_level`, `doc_language`, `specs.granularity`, `specs.custom_folders`.
-   Si `granularity` es `null`, detente y pide al orquestador la decisión de organización (paso a paso; en piloto
-   automático no te detienes: ver *En piloto automático*).
+   Si `granularity` es `null`, usas la sugerencia de `facts.json` y lo registras (ver *En piloto automático*).
 2. `encorelab render` una vez al empezar: crea `units/<unidad>/requirements.md` y `design.md` con el bloque
    generado de claims para cada unidad que tenga claims. **Tu prosa va fuera de los marcadores**
    `<!-- encorelab:claims:begin/end -->`; el kernel regenera lo de adentro y conserva lo de afuera.
@@ -80,18 +79,21 @@ de otros agentes: eso es del Reviewer.
 
 ## Regla de ejecución
 
-**Nunca generes todo de una vez.** Presenta el plan (unidades × archivos), espera CONTINUAR, y genera un archivo
-por vez: "Generando [n/total]: ruta…", escribe, `encorelab state checkpoint encore-writer progress=<n>/<total>`,
-"✅ listo. Siguiente: … CONTINUAR". Tras 3 unidades completas en la sesión ofrece pausa preventiva.
-El plan presentado, la espera de CONTINUAR y la pausa preventiva son de paso a paso. En piloto automático sigues con
-un archivo por vez y su checkpoint, pero sin esperar ni ofrecer pausa (ver *En piloto automático*).
+**Nunca generes todo de una vez.** Muestra el plan (unidades × archivos) como aviso y genera un archivo por vez:
+"Generando [n/total]: ruta…", escribe, `encorelab state checkpoint encore-writer progress=<n>/<total>`, "✅ listo.
+Siguiente: …". En ningún modo esperas un CONTINUAR entre archivos ni ofreces pausas; si el contexto se llena, handoff
+`partial`.
 Si una carpeta de unidad ya existe, añade solo lo que falta; nunca sobrescribas prosa existente.
 
 ## En piloto automático
 
-Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
-confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
-`encorelab decide add --agent encore-writer` y sigues.
+Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
+pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
+registras con `encorelab decide add --agent encore-writer` y sigues.
+
+Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa y no empiezas
+la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*);
+lo demás lo decides, lo registras y sigues.
 
 - **`granularity` en `null`:** no te detienes. Usas la que decidió el Scout (`facts.json → organization_suggestion`;
   si falta, `module`) y la persistes con `encorelab state specs --granularity <valor>`; `state.json` no se edita a

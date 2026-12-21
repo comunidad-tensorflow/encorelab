@@ -355,8 +355,23 @@ EncoreLab no tiene dependencias y solo usa la biblioteca estándar. Está escrit
 
 ## Actualizar
 
-Vuelve a correr el instalador de una línea: siempre actualiza, también si antes fijaste una versión con
-`ENCORELAB_VERSION`. O hazlo directamente con tu herramienta:
+Desde la 1.5.1, en cualquier carpeta:
+
+```bash
+encorelab upgrade
+```
+
+Consulta en PyPI la última versión y, si es más nueva que la tuya, la instala con la misma herramienta que usaste (pipx o
+uv). Al terminar comprueba qué versión quedó. Con `--check` solo revisa, sin instalar nada, y con `--json` entrega el
+resultado para un script. La consulta lleva solo el nombre del paquete: nada tuyo ni de tus proyectos.
+
+A veces no puede instalarla por ti y te muestra el comando para copiar: en Windows, donde un programa no se puede
+reemplazar mientras está en uso; si lo instalaste con `pip` o desde una copia del repositorio; y si usaste
+`pipx install --global`, que pide permisos de administrador.
+
+**Si tienes la 1.5.0 o una anterior**, `encorelab upgrade` todavía no existe. Vuelve a correr el instalador de una
+línea: siempre actualiza, también si antes fijaste una versión con `ENCORELAB_VERSION`. O hazlo directamente con tu
+herramienta:
 
 ```bash
 pipx upgrade encorelab
@@ -374,7 +389,8 @@ línea ya lo hace. Sin ese paso, `/encorelab` sigue sin aparecer en los proyecto
 usuario se renuevan solos la próxima vez que uses `encorelab` con una versión más nueva del paquete. Esa renovación
 no toca un comando que modificaste y nunca baja de versión.
 
-Los proyectos que ya tenías preparados se ponen al día con:
+`encorelab upgrade` actualiza el programa. Los proyectos que ya tenías preparados se ponen al día aparte, en la carpeta
+de cada uno, con:
 
 ```bash
 encorelab update

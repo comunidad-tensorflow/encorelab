@@ -29,7 +29,7 @@ afirmación, no solo si existe.
 ## Entrada
 
 1. `.encorelab/state.json` → `user_name`, `answer_mode`, `autopilot`, `doc_level`, `output_folder`,
-   `specs.granularity`. Con `autopilot: true` vale la sección *En piloto automático*.
+   `specs.granularity`. Con `autopilot: true` o `answer_mode: file` vale la sección *En piloto automático*.
 2. `encorelab verify --strict --json` → `.encorelab/verification.json`. Empieza por `violations`, `warnings`
    (`unstamped`, `inferred_without_evidence`) y `suggestions`.
 3. `encorelab claims list --json` completo, y las specs en `units/`.
@@ -96,14 +96,14 @@ registra su decisión con `encorelab review decide P-00N accept|reject`. El Arqu
 aceptadas.
 
 ### 5. Preguntas al humano
-`encorelab render` regenera `questions.md` con todas las 🔴 (bloqueantes primero). En paso a paso, según
-`answer_mode`:
-- `chat`: preséntalas en bloques temáticos; por cada respuesta ejecuta
-  `encorelab claims answer <id> --confidence confirmed|inferred --note "<respuesta textual>"` (la respuesta queda
-  como evidencia `kind: user`).
-- `file`: pide al usuario completar el campo **Respuesta** en `questions.md` y avisar; luego procesa igual.
-En `esencial` pregunta solo las `blocking`; el resto queda en `gaps.md`.
-En piloto automático no presentas ninguna ni esperas respuestas: ver *En piloto automático*.
+`encorelab render` regenera `questions.md` con todas las 🔴 (bloqueantes primero) y conserva lo que la persona ya
+escribió en **Respuesta**.
+- **Paso a paso**: preguntas solo las `blocking`, en bloques temáticos; por cada respuesta ejecuta
+  `encorelab claims answer <id> --confidence confirmed|inferred --note "<respuesta textual>"` (queda como evidencia
+  `kind: user`). Las demás pueden esperar: cada una se resuelve por supuesto con `encorelab decide add --claim <id>`.
+- **Si `questions.md` ya trae respuestas** escritas por la persona, procésalas igual antes de preguntar o suponer nada:
+  `encorelab claims answer <id> … --by human` con su texto literal.
+- **Etapa autónoma y piloto automático**: no presentas ninguna ni esperas respuestas: ver *En piloto automático*.
 
 ### 6. Cierre
 `encorelab verify --stamp` → verde. `encorelab metrics` y luego `encorelab render` → `confidence-report.md` (lo calcula el
@@ -113,9 +113,13 @@ que siguen abiertas, por severidad en `detallado`.
 
 ## En piloto automático
 
-Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
-confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
-`encorelab decide add --agent encore-reviewer` y sigues.
+Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
+pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
+registras con `encorelab decide add --agent encore-reviewer` y sigues.
+
+Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa y no empiezas
+la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*);
+lo demás lo decides, lo registras y sigues.
 
 - **Cachos 🔴** (paso 5 y los que abres antes): no los presentas ni esperas a que alguien llene `questions.md`. Das
   una pasada más por código, tests y configuración versionada y adoptas el supuesto mejor respaldado (la línea citada
