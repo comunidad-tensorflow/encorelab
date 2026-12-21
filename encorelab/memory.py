@@ -153,11 +153,13 @@ def questions_view(root: Path, st: dict) -> dict:
     try:
         from .render.markdown import unapplied_answers
         written = sorted(unapplied_answers(out_dir, claims))
+        doubts = sorted(unapplied_answers(out_dir, claims, doubts=True))
     except Exception:
-        written = []
+        written = doubts = []
     pending.sort(key=lambda q: (not q["blocking"], q["id"]))
     answered.sort(key=lambda q: q.get("at") or "", reverse=True)
-    return {"pending": pending, "answered": answered, "written": written,       # written: respondidas en questions.md, sin aplicar
+    # written: respondidas en questions.md, sin aplicar · doubts: ahí la persona escribió «no sé» o devolvió la pregunta
+    return {"pending": pending, "answered": answered, "written": written, "doubts": doubts,
             "blocking": sum(1 for q in pending if q["blocking"])}
 
 
@@ -314,9 +316,9 @@ STEP_RULE = ("PASO A PASO: corre la etapa {stage} completa ({command}) y pregunt
              "demás decídelo, regístralo con `encorelab decide add --question … --chosen … --why …` y sigue. {close}")
 STEP_CLOSE = "Al cerrar la etapa detente y pide confirmación para la siguiente."
 STEP_CLOSE_BRIEF = "Pide que confirme el brief: con ese sí empieza también la etapa siguiente, sin volver a preguntar."
-CLOSED_RULE = ("La etapa {closed} cerró y {stage} todavía no empieza. Si la cerraste en este mismo turno, termina aquí: "
-               "resume lo hecho y di que la siguiente es {stage}, con {command}. Si la persona escribió /encorelab, "
-               "/encoreresume, «continuar» o {command}, eso es pedir la etapa siguiente: córrela.")
+CLOSED_RULE = ("La etapa {closed} cerró y {stage} todavía no empieza. Córrela si la persona escribió {command}, o si la etapa "
+               "ya estaba cerrada al empezar este turno y escribió /encorelab, /encoreresume o «continuar». Si no, termina "
+               "aquí: resume lo hecho y di que la siguiente es {stage}, con {command}.")
 ASK_MODE = ("Falta saber cómo prefiere trabajar la persona. Pregúntaselo una sola vez, antes que lo demás, y guárdalo con "
             "`encorelab mode <valor>`: `paso` (por etapas, le preguntas solo lo decisivo) · `etapa` (por etapas, sin "
             "preguntas: guardas las dudas y las responde ella en el archivo) · `piloto` (todas las etapas seguidas, sin preguntas).")
@@ -347,6 +349,9 @@ def render_resume(v: dict) -> str:
         out.append(f"La persona respondió en questions.md {len(q['written'])} cacho(s) ({', '.join(q['written'][:8])}): aplica "
                    "sus respuestas antes de suponer nada, con `encorelab claims answer <id> --confidence firme|ojimetro "
                    "--note \"…\" --by human`.")
+    if q.get("doubts"):
+        out.append(f"En questions.md hay {len(q['doubts'])} respuesta(s) que no dicen qué hacer ({', '.join(q['doubts'][:8])}), "
+                   "como un «no sé» o una pregunta: léelas por si aclaran algo. El cacho sigue abierto y se puede suponer.")
     if not (q.get("pending") or q.get("answered")) and last.get("open_questions"):
         out.append("Preguntas abiertas: " + " · ".join(last["open_questions"][:3]))
     for note in v.get("notes") or []:

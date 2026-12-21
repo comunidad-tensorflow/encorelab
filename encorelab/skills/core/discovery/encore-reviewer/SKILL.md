@@ -103,7 +103,8 @@ escribió en **Respuesta**.
   Fiscales*). Las demás se resuelven por supuesto con `encorelab decide add --claim <id>`.
 - **Si `questions.md` ya trae respuestas** escritas por la persona, procésalas antes de suponer nada, en los tres modos:
   `encorelab claims answer <id> --confidence confirmed|inferred --by human --note "<su texto literal>"` (queda como
-  evidencia `kind: user`).
+  evidencia `kind: user`). Un «no sé», un «pendiente» o una pregunta de vuelta no es una respuesta: el cacho sigue
+  abierto y se resuelve por supuesto.
 - **Etapa autónoma y piloto automático**: no presentas ninguna ni esperas respuestas: ver *En piloto automático*.
 
 ### 6. Cierre
@@ -148,8 +149,8 @@ lo demás lo decides, lo registras y sigues.
   (`next.agent: human` es el fin del ciclo, no una pregunta). Un paquete es «fuera de alcance» solo si el brief lo
   deja fuera (`non_goals`, `scope`), impacto `medio`; si no, es «desviado» y cuenta como deuda del veredicto.
 - **No cambia:** nunca simulas el segundo fiscal; una claim sube a 🟢 solo con evidencia directa, jamás por un
-  supuesto; nunca `encorelab claims answer --by human` ni cierras una hipótesis como confirmada o refutada sin
-  medirla; con la suite, el ODD o la paridad en rojo no hay entrega.
+  supuesto; nunca `encorelab claims answer --by human` con algo que ella no respondió, ni cierras una hipótesis como
+  confirmada o refutada sin medirla; con la suite, el ODD o la paridad en rojo no hay entrega.
 
 ## Handoff
 

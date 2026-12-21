@@ -147,9 +147,10 @@ Estos topes valen igual en los tres modos. Sin preguntas **tampoco se pregunta p
 - Editar a mano los registros del kernel: `.encorelab/state.json`, `decisions.json`, `hypotheses.json`,
   `security-accepted.json` y `db-accepted.json` solo se escriben con sus comandos (el avance va con
   `encorelab state checkpoint`, la carpeta de la nueva versión con `encorelab state set-next`).
-- Hablar por la persona: nunca `encorelab claims answer --by human` ni `encorelab decide review` con una respuesta que
-  ella no dio (`--from-file` sí: aplica lo que ella escribió en el archivo), ni `encorelab review
-  decide` sin `--by piloto`, ni cerrar una hipótesis como confirmada o refutada sin medirla. Un supuesto nunca
+- Hablar por la persona: nunca `encorelab claims answer --by human`, `encorelab decide review` ni `encorelab review
+  decide --by human` con una respuesta que ella no dio. Lo que ella dijo o escribió sí se firma `--by human`
+  (`--from-file` aplica lo que escribió en el archivo); lo que decides tú va con `encorelab review decide … --by
+  piloto`. Tampoco se cierra una hipótesis como confirmada o refutada sin medirla. Un supuesto nunca
   llega a 🟢. Un cacho que ella no respondió no se cierra con `claims answer`: se resuelve con
   `encorelab decide add --claim <id>`.
 

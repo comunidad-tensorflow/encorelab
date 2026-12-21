@@ -21,7 +21,7 @@
   `encorelab decide review --from-file --by human` y `/encoreloop evolve`.
   - Lo que escribes se conserva tal cual aunque el archivo se vuelva a generar, igual que las respuestas de
     `questions.md`. `encorelab resume` avisa si hay respuestas ahí sin aplicar y ningún agente puede suponer lo que ya
-    respondiste.
+    respondiste. Si respondes algo que ya se había supuesto, esa decisión queda cambiada y por aplicar.
   - Una respuesta que no se entiende no se aplica: queda en el archivo y te lo dice. Con «no sé» o «pendiente», la
     decisión sigue pendiente. Confirmar todas de una vez (`--ok --pending`) deja fuera las que respondiste con otra cosa.
   - Por etapas, lo que corriges se aplica antes de la etapa siguiente y el agente lo marca con `encorelab decide applied`,

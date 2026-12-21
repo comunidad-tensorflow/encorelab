@@ -78,7 +78,8 @@ lo demás lo decides, lo registras y sigues.
   aceptación medible que delataría el error.
 - **Insumos** (notas, capturas, ejemplos): trabajas con el brief y con lo que haya en `_encore_sdd/inputs/`. Una
   decisión de impacto bajo con lo que faltó, lo que asumiste y dónde puede dejarlo la persona.
-- No cambia: un supuesto tuyo nunca llega a 🟢 y no hablas por la persona (nunca `encorelab claims answer --by human`).
+- No cambia: un supuesto tuyo nunca llega a 🟢 y no hablas por la persona (nunca `encorelab claims answer
+  --by human` con algo que ella no respondió).
   El brief no lo editas: la idea acotada o el pivote viven en tus artefactos y en la decisión registrada.
 
 ## Cierre

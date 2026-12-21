@@ -535,3 +535,80 @@ def test_ctrl_c_while_pipx_works_says_how_to_check(tmp_path, pypi, monkeypatch, 
     with pytest.raises(KeyboardInterrupt):
         up.run(say=lambda m: None)
     assert "encorelab --version" in capsys.readouterr().err
+
+
+# ------------------------------------------------------------------ segunda revisión
+def _only(monkeypatch, *models):
+    """Solo esos asistentes están instalados en el equipo."""
+    monkeypatch.setattr(sw, "detect_models", lambda: {m: m in models for m in sw.MODELS})
+
+
+@pytest.mark.parametrize("damaged", [False, True])
+def test_a_codex_project_without_setup_stays_in_codex(tmp_path, monkeypatch, damaged):
+    _only(monkeypatch, "codex")
+    if damaged:
+        assert run_cli(tmp_path, "init", "--yes", "--primary", "codex", "--secondary", "none") == 0
+        (tmp_path / ENCORE_DIR / "setup.json").write_text('{"models": {', encoding="utf-8")
+    else:
+        assert run_cli(tmp_path, "init", "--bare") == 0
+        assert run_cli(tmp_path, "agents", "install", "--engine", "codex") == 0
+    _adopt(tmp_path)
+    assert run_cli(tmp_path, *FORCE) == 0
+    assert _setup(tmp_path)["models"]["primary"] == "codex"
+    assert not (tmp_path / ".claude").exists() and not (tmp_path / "CLAUDE.md").exists()
+
+
+@pytest.mark.parametrize("reviewers", [{"mode": "single", "critic": "claude", "cross": "codex"},
+                                       {"mode": "dual", "critic": "claude", "cross": "human"},
+                                       {"mode": "single", "critic": "codex", "cross": "claude"}])
+def test_the_second_model_survives_a_cycle_with_one_reviewer(project, interview, reviewers):
+    root = project("--secondary", "codex")
+    _adopt(root, reviewers={**reviewers, "optimizer": "codex", "sample": 20})
+    assert run_cli(root, *FORCE) == 0
+    assert _setup(root)["models"] == {"primary": "claude", "secondary": "codex"} and _pending(root) is None
+    assert interview(root, "--force")[0] == 0 and _setup(root)["models"]["secondary"] == "codex"
+    assert run_cli(root, *FORCE, "--secondary", "none") == 0 and _setup(root)["models"]["secondary"] is None
+
+
+def test_not_asking_for_the_block_is_not_refusing_it(tmp_path):
+    assert run_cli(tmp_path, "init", "--bare") == 0
+    assert run_cli(tmp_path, "agents", "install", "--engine", "claude-code") == 0
+    assert not (tmp_path / ".claude" / "settings.json").exists()
+    assert run_cli(tmp_path, *FORCE, "--primary", "claude") == 0
+    assert (tmp_path / ".claude" / "settings.json").is_file()
+
+
+def test_a_refused_block_that_is_still_registered_is_said(project, capsys):
+    root = project()
+    for args in ((*FORCE, "--no-hook"), FORCE):
+        capsys.readouterr()
+        assert run_cli(root, *args) == 0
+        out = capsys.readouterr().out
+        assert "sus entradas siguen en" in " ".join(out.split()) and "sigue desactivado" not in out
+    (root / ".claude" / "settings.json").unlink()
+    capsys.readouterr()
+    assert run_cli(root, *FORCE) == 0 and "sigue desactivado" in capsys.readouterr().out
+    assert not (root / ".claude" / "settings.json").exists()
+
+
+@pytest.mark.parametrize("name, change", [
+    ("brief.json", {"reviewers": {"mode": "single", "critic": ["claude"]}}), ("brief.json", {"reviewers": {"mode": "single", "critic": 5}}),
+    ("brief.json", {"reviewers": {"mode": "dual", "critic": {"a": 1}, "cross": ["codex"]}}), ("state.json", {"route": ["forge"]}),
+    ("manifest.json", {"engines": 5}), ("manifest.json", {"engines": [["claude-code"]]}),
+    ("setup.json", {"scope": 5, "level": ["completo"], "mode": ["etapa"], "route": {}, "models": {"primary": ["claude"]}})])
+def test_an_unexpected_type_is_not_a_traceback(project, name, change):
+    root = project()
+    _adopt(root)
+    p = root / ENCORE_DIR / name
+    p.write_text(json.dumps({**_json(p), **change}), encoding="utf-8")
+    assert run_cli(root, *FORCE, "--company", "ACME") == 0 and _setup(root)["company"]["name"] == "ACME"
+
+
+def test_a_context_that_differs_is_not_called_yours(project, capsys):
+    """Un `init --force` de la 1.5.0 cambiaba setup.json y no contexto.md: nadie lo editó."""
+    root = project()
+    _edit_setup(root, company={"name": "ACME", "industry": "", "country": ""})
+    capsys.readouterr()
+    assert run_cli(root, *FORCE, "--company", "ACME2") == 0
+    out = capsys.readouterr().out
+    assert "no coincide con lo que respondiste antes" in out and "texto tuyo" not in out

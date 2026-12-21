@@ -57,7 +57,8 @@ Si `encorelab db` no encontró el esquema, o el motor no tiene DDL (documental, 
 necesario con el texto exacto de `references/pedidos.md`: qué archivo, con qué comando, dónde dejarlo
 (`_encore_sdd/inputs/db/`) y por qué es seguro (solo estructura). Agrupa todo en un único mensaje. No te quedes
 esperando: avanza con lo que hay (modelos ORM, migraciones) y deja lo pendiente como 🔴. Al recibirlo, vuelve a correr
-`encorelab db`. Solo si el repositorio no trae ninguna pista del esquema la pregunta es decisiva y te detienes.
+`encorelab db`. Si el repositorio no trae ninguna pista del esquema, regístralo como cacho ⛔ y sigue: va en la tabla del
+cierre de la Forja.
 En piloto automático no pides nada ni esperas: reconstruyes el esquema desde el repositorio (ver *En piloto automático*).
 
 ### 2. Mapea en todo su contexto

@@ -89,4 +89,4 @@ lo demás lo decides, lo registras y sigues.
 - **Modo diseño**: no hay nada que consultar. Los recorridos objetivo que descansan en uno de esos supuestos lo dicen
   en el ux-brief, con el `D-…` de la decisión, para que El Vitrinero no los tome como un hecho.
 - **No cambia**: 🟢 es solo lo que se ve en plantilla o componente. Un supuesto sobre el usuario real nunca llega a
-  🟢 y nunca respondes por la persona (`encorelab claims answer --by human`).
+  🟢 y nunca respondes por la persona (`encorelab claims answer --by human` con algo que ella no respondió).

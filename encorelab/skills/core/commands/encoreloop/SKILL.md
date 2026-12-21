@@ -77,9 +77,8 @@ lo demás lo decides, lo registras y sigues.
   nombras el comando que sigue.
 - No cambia: un ciclo nuevo (`encorelab loop new`) se abre solo con el argumento `evolve`, nunca por iniciativa tuya.
   No hablas por la persona: ni `encorelab decide review` (`--from-file` sí: solo aplica lo que ella escribió en el
-  archivo), ni cerrar una hipótesis `manual`, ni
-  `encorelab claims answer --by human` (en `check`, la reclasificación de una claim que cambió lleva
-  `--by encoreloop`).
+  archivo), ni cerrar una hipótesis `manual`, ni `encorelab claims answer --by human` con algo que ella no respondió
+  (en `check`, la reclasificación de una claim que cambió lleva `--by encoreloop`).
 
 ## Métricas que comparas entre ciclos
 

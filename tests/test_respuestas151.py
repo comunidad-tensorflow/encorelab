@@ -166,6 +166,20 @@ OPEN, YESNO = "¿Cuánto dura la sesión?", "¿Hay base de datos?"
         "4 horas", "5", "ok, pero 4 horas", "ok 4 horas", "bien, usa 4 horas", "me parece que 4 horas", "dos", "ok, con réplicas",
         "no, 4 horas", "sin límite", "sí, todo el día")],
     ("sí", YESNO, "Sí, PostgreSQL", "ok"), ("no", YESNO, "Sí, PostgreSQL", "change"), ("no, gracias", YESNO, "No", "ok"),
+    *[(t, OPEN, "8 horas", "ok") for t in ("sí po", "claro que sí", "sí, claro", "exacto", "totalmente de acuerdo", "ok por mí",
+                                          "ok, sigamos", "dale nomás")],
+    *[(t, OPEN, "8 horas", "unclear") for t in (
+        "aún no sé", "todavía no sé, lo veo con tesorería", "no sé, decide tú", "no se todavía", "no entiendo la pregunta",
+        "lo confirmo mañana", "te confirmo después", "pendiente, lo ve Pedro", "hay que preguntarle a Juan", "me da igual",
+        "decide tú", "voy a consultarlo con el área", "claro", "ya", "por supuesto", "déjalo así")],
+    *[(t, OPEN, "8 horas", "change") for t in (
+        "no se cierra", "no se cierra nunca", "no estoy seguro, pero usa la del banco", "pendiente de pago", "lo que diga el banco",
+        "hay que preguntar antes de cerrarla", "no sé, mejor corta", "te confirmo que son 4 horas")],
+    # lo decidido empieza con «No» o «Si», pero no es la respuesta a una pregunta de sí o no
+    ("no", "¿Cuántos intentos se permiten?", "No más de 3 y se bloquea", "unclear"),
+    ("sí", "¿Qué hacemos con el histórico de 2015?", "No migrarlo, queda para consulta", "ok"),
+    ("no", "¿Cuándo se suspende la cuenta?", "Si pasan 30 días sin pago", "unclear"),
+    ("no", "Para el histórico, ¿qué hacemos?", "No migrarlo", "unclear"),
     ("sí, correcto", YESNO, "No, son archivos", "unclear"), ("sí, todo", "¿Migramos el histórico?", "Sí, dos años", "change"),
 ])
 def test_what_the_person_meant(text, question, chosen, kind):
@@ -175,6 +189,38 @@ def test_what_the_person_meant(text, question, chosen, kind):
 def test_an_exact_option_is_a_choice_even_if_it_reads_like_a_doubt():
     d = {"question": "¿En qué estado parten?", "chosen": "Activo", "options": ["Activo", "Pendiente"]}
     assert dc._kind("pendiente", d) == "change" and dc._kind("activo", d) == "ok"
+
+
+@pytest.mark.parametrize("head", ["### ✅ D-002 ·", "### D-002 ✅ ·", "### D-002 (respondida) ·", "## D-002 ·", "### ~~D-002~~ ·"])
+def test_marking_the_heading_of_a_decision_does_not_lose_the_answer(tmp_path, head):
+    project(tmp_path)
+    add(tmp_path)
+    add(tmp_path, "¿Dónde se guardan los archivos?", "En la base")
+    answer(tmp_path, "D-001", "ok")
+    answer(tmp_path, "D-002", "en S3, ya lo pagamos")
+    p = dc.report_path(tmp_path)
+    p.write_text(report(tmp_path).replace("### D-002 ·", head), encoding="utf-8")
+    assert dc.file_answers(tmp_path) == {"D-001": "ok", "D-002": "en S3, ya lo pagamos"}
+    for name in (dc.FILE, dc.BACKUP):
+        (tmp_path / name).unlink()
+    assert add(tmp_path)["id"] == "D-003" and "en S3, ya lo pagamos" in report(tmp_path)
+
+
+def test_a_report_that_cannot_be_read_is_not_rewritten(tmp_path, monkeypatch, capsys):
+    project(tmp_path)
+    gap(tmp_path)
+    questions(tmp_path)
+    write_question(tmp_path, "5 millones")
+    add(tmp_path)
+    answer(tmp_path, "D-001", "SQL Server 2019")
+    real = dc.read_text
+    monkeypatch.setattr(dc, "read_text", lambda p: None if p.name in (dc.REPORT, "questions.md") else real(p))
+    assert add(tmp_path, "¿Dónde se guardan los archivos?", "En la base")["id"] == "D-002"
+    with pytest.raises(ValueError, match="no pude leer"):
+        dc.review_file(tmp_path)
+    assert "5 millones" in questions(tmp_path) and capsys.readouterr().err.count("no lo reescribí") == 2
+    monkeypatch.undo()
+    assert dc.file_answers(tmp_path) == {"D-001": "SQL Server 2019"} and len(dc.load(tmp_path)) == 2
 
 
 # ------------------------------------------------------------------ aplicar deja constancia
@@ -315,6 +361,107 @@ def test_an_answer_written_after_the_assumption_is_kept_and_announced(tmp_path):
     assert "C-pagos-001" in resume(tmp_path)
 
 
+@pytest.mark.parametrize("head", ["## C-pagos-001 ⛔ bloqueante ✅", "## ✅ C-pagos-001", "### C-pagos-001", "## C-pagos-001 (respondida)"])
+def test_marking_the_heading_of_a_question_does_not_lose_the_answer(tmp_path, head):
+    project(tmp_path)
+    gap(tmp_path)
+    questions(tmp_path)
+    write_question(tmp_path, "5 millones\n\n## C-pagos-001 también vale en feriados")
+    p = tmp_path / "_encore_sdd" / "questions.md"
+    p.write_text(p.read_text(encoding="utf-8").replace("## C-pagos-001 ⛔ bloqueante", head), encoding="utf-8")
+    assert "C-pagos-001" in resume(tmp_path) and "5 millones\n\n## C-pagos-001 también vale en feriados" in questions(tmp_path)
+
+
+@pytest.mark.parametrize("text", ["no sé", "pendiente", "no sé, decidan ustedes", "¿por día o por mes?"])
+def test_a_doubt_in_questions_md_does_not_close_the_gap(tmp_path, text):
+    project(tmp_path, "piloto")
+    gap(tmp_path)
+    questions(tmp_path)
+    write_question(tmp_path, text)
+    out = resume(tmp_path)
+    assert "La persona respondió en questions.md" not in out and "no dicen qué hacer (C-pagos-001)" in out
+    assert add(tmp_path, "¿Cuál es el tope diario?", "sin tope", claim="C-pagos-001")["claim"] == "C-pagos-001"
+    after = questions(tmp_path)                                                    # el supuesto no se lo borra
+    assert text in after and "valen como sin responder" in after
+    assert cli(tmp_path, "claims", "answer", "C-pagos-001", "--confidence", "firme", "--note", "5 millones", "--by", "human") == 0
+    assert text not in questions(tmp_path) and "no dicen qué hacer" not in resume(tmp_path)
+
+
+def test_a_yes_or_a_no_in_questions_md_is_an_answer(tmp_path):
+    project(tmp_path)
+    gap(tmp_path)
+    questions(tmp_path)
+    write_question(tmp_path, "no")
+    with pytest.raises(ValueError, match="ya respondió"):
+        add(tmp_path, "¿Hay tope diario?", "sin tope", claim="C-pagos-001")
+
+
+def _assumed(root, mode="etapa", said="5 millones, lo fija tesorería"):
+    """Un cacho resuelto por supuesto (D-001) que la persona responde después en questions.md."""
+    project(root, mode)
+    gap(root)
+    questions(root)
+    add(root, "¿Cuál es el tope diario?", "sin tope", claim="C-pagos-001", impact="bajo")
+    write_question(root, said)
+
+
+def test_confirming_the_assumption_never_drops_the_answer_in_questions_md(tmp_path, capsys):
+    _assumed(tmp_path)
+    assert cli(tmp_path, "decide", "review", "--ok", "--pending", "--impact", "bajo", "--by", "human") == 0
+    out = capsys.readouterr().out
+    assert "D-001 queda fuera" in out and "tesorería" in out and "claims answer C-pagos-001" in out
+    for call in (lambda: dc.review(tmp_path, "D-001", "ok"), lambda: dc.confirm(tmp_path, ["D-001"])):
+        with pytest.raises(ValueError, match="tesorería"):
+            call()
+    answer(tmp_path, "D-001", "ok")
+    assert "tesorería" in dict(dc.review_file(tmp_path)["skipped"])["D-001"]
+    assert dc.load(tmp_path)[0]["status"] == "pendiente" and "tesorería" in questions(tmp_path)
+
+
+def test_an_equal_answer_in_both_files_does_not_get_in_the_way(tmp_path):
+    _assumed(tmp_path, said="sin tope")
+    assert dc.review(tmp_path, "D-001", "ok")["status"] == "confirmada"
+    assert "respondió en questions.md" not in resume(tmp_path)
+
+
+def test_a_late_correction_and_a_reopened_gap_are_announced(tmp_path):
+    project(tmp_path)
+    gap(tmp_path)
+    questions(tmp_path)
+    write_question(tmp_path, "5 millones, lo fija tesorería")
+    ans = ("claims", "answer", "C-pagos-001", "--by", "human", "--confidence")
+    assert cli(tmp_path, *ans, "firme", "--note", "5 millones") == 0 and "en questions.md" not in resume(tmp_path)
+    p = tmp_path / "_encore_sdd" / "questions.md"
+    p.write_text(p.read_text(encoding="utf-8").replace("5 millones, lo fija tesorería", "8 millones, me equivoqué"), encoding="utf-8")
+    assert "La persona respondió en questions.md 1" in resume(tmp_path) and "8 millones, me equivoqué" in questions(tmp_path)
+    assert cli(tmp_path, *ans, "firme") == 0                                        # sin nota, vale lo que escribió
+    assert "me equivoqué" not in questions(tmp_path)
+    assert cli(tmp_path, "claims", "answer", "C-pagos-001", "--confidence", "cacho", "--by", "encoreloop", "--note", "cambió") == 0
+    questions(tmp_path)
+    write_question(tmp_path, "10 millones")
+    assert "La persona respondió en questions.md 1" in resume(tmp_path)
+    with pytest.raises(ValueError, match="10 millones"):
+        add(tmp_path, "¿Cuál es el tope diario?", "sin tope", claim="C-pagos-001")
+
+
+@pytest.mark.parametrize("mode", ["etapa", "piloto"])
+def test_answering_an_assumed_gap_reviews_its_decision(tmp_path, capsys, mode):
+    _assumed(tmp_path, mode)
+    answer(tmp_path, "D-001", "ok")                                                  # lo había confirmado antes de corregirse
+    assert cli(tmp_path, "claims", "answer", "C-pagos-001", "--confidence", "firme", "--note", "5 millones", "--by", "human") == 0
+    assert "D-001 cambiada por la persona: 5 millones" in capsys.readouterr().out
+    d = dc.load(tmp_path)[0]
+    assert (d["status"], d["review"]["value"], d["applied_cycle"]) == ("cambiada", "5 millones", 1 if mode == "etapa" else None)
+    assert "«ok»" in d["review"]["note"] and dc.file_answers(tmp_path) == {}
+    c = ClaimStore(tmp_path / "_encore_sdd").load_all()[0]
+    assert (c.confidence, c.status) == ("confirmed", "validated")                    # la claim queda como la dejó la persona
+    assert bool(dc.gate_reasons(tmp_path)) == (mode == "etapa")
+    if mode == "etapa":
+        dc.mark_applied(tmp_path, ["D-001"], "corregí el tope en la spec de pagos")
+        assert cli(tmp_path, "claims", "answer", "C-pagos-001", "--confidence", "firme", "--note", "5 millones", "--by", "human") == 0
+        assert dc.load(tmp_path)[0]["applied_at"]                                    # repetir lo mismo no la reabre
+
+
 # ------------------------------------------------------------------ el límite entre etapas
 def _advance(root, monkeypatch, capsys):
     monkeypatch.setattr(StateMachine, "gate_report", lambda self, h, v: [])
@@ -328,6 +475,7 @@ def test_closing_a_stage_is_said_by_the_kernel(tmp_path, monkeypatch, capsys):
     assert "sigue hasta cerrar la etapa" in cp.decide(ask, tmp_path)
     out = _advance(tmp_path, monkeypatch, capsys)
     assert "Etapa Forja cerrada. Detente aquí" in out and "Giro (/encoreshift)" in out
+    assert "salvo que la persona ya haya escrito /encoreshift" in out                # si ya la pidió, no hay dos órdenes opuestas
     assert "La etapa Forja cerró y Giro todavía no empieza" in resume(tmp_path)
     assert "la etapa Forja acaba de cerrar" in cp.decide(ask, tmp_path) and cp.stop_reason({}, tmp_path) is None
     assert cli(tmp_path, "state", "checkpoint", "encore-sereno", "nota=apunte tardío") == 0      # otro agente no la abre
@@ -373,3 +521,13 @@ def test_agents_install_uses_the_assistants_of_the_project(tmp_path, capsys):
     assert cli(tmp_path, "init", "--yes", "--primary", "codex") == 0
     assert cli(tmp_path, "agents", "install", "--only", "bugs") == 0
     assert "para codex" in capsys.readouterr().out and not (tmp_path / ".claude").exists() and not (tmp_path / "CLAUDE.md").exists()
+
+
+def test_reviewing_step_by_step_without_a_person_needs_a_signature(tmp_path, monkeypatch, capsys):
+    """Codex no se anuncia con una variable propia: cuenta que no haya una persona en la terminal."""
+    for name in machine.ASSISTANT_ENV:
+        monkeypatch.delenv(name, raising=False)
+    project(tmp_path, "paso")
+    add(tmp_path)
+    assert cli(tmp_path, "decide", "review", "D-001", "--ok") == 2 and "--by human" in capsys.readouterr().err
+    assert cli(tmp_path, "decide", "review", "D-001", "--ok", "--by", "human") == 0

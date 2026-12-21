@@ -6,8 +6,9 @@ El mismo contenido queda como nota opcional en `_encore_sdd/datos/diagnostico.md
 aportar después», dirigido a quien administre la base y sin el «y me avisas» ni la pregunta final. El ciclo sigue sin
 esperarlo; si el archivo aparece en `_encore_sdd/inputs/db/`, lo toma el siguiente `encorelab db`.
 
-En paso a paso: un solo mensaje, en su idioma, con este formato, y sigues sin esperar. Si ya se avisó en el brief o al
-abrir la Forja, no lo repitas:
+En paso a paso: un solo mensaje, en su idioma, con este formato, y sigues sin esperar. Hazlo aunque el brief ya haya
+avisado que se podía dejar el esquema, porque aquí va el comando del motor. No lo repitas si ya diste el comando o si el
+volcado ya está en `_encore_sdd/inputs/db/`:
 
 > Para entender la base de datos necesito **solo su estructura**, sin ningún dato de clientes ni registros. Es seguro
 > compartirlo: describe tablas y columnas, no su contenido. Déjalo en `_encore_sdd/inputs/db/` y me avisas.

@@ -258,13 +258,18 @@ def _dict(value) -> dict:
     return value if isinstance(value, dict) else {}
 
 
+def _one_of(value, options):
+    """El valor si es una de las opciones; None si no, también con un tipo inesperado (una lista, un número)."""
+    return value if isinstance(value, str) and value in options else None
+
+
 def _setup_answers(setup: dict) -> dict:
     """Lo que guarda ``setup.json`` de lo que después fija el brief."""
     models = _dict(setup.get("models"))
-    primary, secondary = (m if m in MODELS else None for m in (models.get("primary"), models.get("secondary")))
+    primary, secondary = _one_of(models.get("primary"), MODELS), _one_of(models.get("secondary"), MODELS)
     if primary and not secondary:
         secondary = "none"                     # se respondió: un solo modelo
-    return {"route": setup.get("route") if setup.get("route") in ROUTE_TEXT else None, "idea": _line(setup.get("idea")),
+    return {"route": _one_of(setup.get("route"), ROUTE_TEXT), "idea": _line(setup.get("idea")),
             "scope": _scope_text(setup.get("scope")), "objective": _line(setup.get("objective_hint")),
             "primary": primary, "secondary": secondary, "models": _models_text(primary, secondary),
             "sample": _dict(setup.get("reviewers")).get("sample")}
@@ -279,9 +284,9 @@ def _brief_answers(root: Path, state: dict) -> dict:
         brief = _read_json(base / "cycles" / f"{cycle - 1:02d}" / "brief.json")
     brief = brief or _read_json(base / "brief.json")
     rev = _dict(brief.get("reviewers"))
-    critic = rev.get("critic")
-    cross = rev.get("cross") if rev.get("mode") == "dual" else None      # con un solo fiscal, `cross` no se usa
-    route = next((r for r in (state.get("route"), brief.get("route")) if r in ROUTE_TEXT), None)
+    critic = _one_of(rev.get("critic"), (*MODELS, "human"))
+    cross = _one_of(rev.get("cross"), (*MODELS, "human")) if rev.get("mode") == "dual" else None    # con un fiscal no se usa
+    route = _one_of(state.get("route"), ROUTE_TEXT) or _one_of(brief.get("route"), ROUTE_TEXT)
     return {"route": route, "idea": _line(brief.get("idea")), "scope": _scope_text(brief.get("scope")),
             "objective": _line(brief.get("objective")), "primary": critic if critic in MODELS else None,
             "secondary": (cross if cross in MODELS else "none") if critic else None,
@@ -319,9 +324,10 @@ def _brief_changes(brief: dict, setup: dict, noted: dict, now: dict, asked: set)
 def _context_head(setup: dict, scope_sep: str = ", ", routes: dict = ROUTE_TEXT) -> str:
     """La parte de ``inputs/contexto.md`` que escribe EncoreLab. Sale solo de ``setup.json``: así se reconoce después."""
     company = _dict(setup.get("company"))
-    scope = scope_sep.join(str(x) for x in setup.get("scope") or [])
+    scope = setup.get("scope") if isinstance(setup.get("scope"), list) else []
+    scope = scope_sep.join(str(x) for x in scope)
     return (f"# Contexto inicial · {setup.get('project')}\n\n"
-            f"- **Camino:** {setup.get('route')} · {routes.get(setup.get('route'), '')}\n"
+            f"- **Camino:** {setup.get('route')} · {routes.get(_one_of(setup.get('route'), routes), '')}\n"
             + (f"- **Idea:** {setup['idea']}\n" if setup.get("idea") else "")
             + (f"- **Área que toca la mejora:** {scope}\n" if scope else "")
             + f"- **Sistema:** {setup.get('system') or '(por completar)'}\n"
@@ -420,7 +426,8 @@ def _run_wizard(root: Path, args, writing: list) -> int:
     prev = _read_json(root / ENCORE_DIR / "setup.json") if prepared else {}
     company0 = _dict(prev.get("company"))
     manifest = _read_json(root / MANIFEST) if prepared else {}
-    registered = [e for e in manifest.get("engines") or [] if e in ENGINES]
+    registered = manifest.get("engines") if isinstance(manifest.get("engines"), list) else []
+    registered = [e for e in registered if _one_of(e, ENGINES)]
 
     # Lo que fija el brief: «antes» es lo vigente y «ahora» lo que se propone (ver el principio de este archivo). Hay un
     # brief cerrado si el ciclo pasó del preflight, si ya concluyó o si es el segundo o uno posterior.
@@ -428,11 +435,17 @@ def _run_wizard(root: Path, args, writing: list) -> int:
     noted, saved = _noted_changes(prev), _setup_answers(prev)
     closed = bool(noted) or (kept and (phase0 not in ("init", "preflight") or (state0.get("cycle") or 1) != 1))
     brief0 = _brief_answers(root, state0) if closed else {}
-    if saved["primary"] and brief0.get("primary") and MODELS[brief0["primary"]]["engine"] not in registered:
+    # el modelo del proyecto; sin setup.json (se instaló a mano o se dañó), el de su primer asistente
+    own = saved["primary"] or next((m for e in registered for m, v in MODELS.items() if v["engine"] == e), None)
+    if own and brief0.get("primary") and MODELS[brief0["primary"]]["engine"] not in registered:
         # La plantilla del brief trae a Claude como primer fiscal. Si el proyecto no lo usa, el modelo principal sigue
-        # siendo el suyo y el del brief queda, a lo más, como segundo.
-        other = next((m for m in (brief0["primary"], brief0["secondary"]) if m in MODELS and m != saved["primary"]), "none")
-        brief0.update(primary=saved["primary"], secondary=other if brief0["secondary"] != "none" else "none")
+        # siendo el suyo y el del brief queda, a lo más, como segundo (antes, uno que el proyecto ya tenga).
+        others = [m for m in (brief0["primary"], brief0["secondary"]) if m in MODELS and m != own]
+        others.sort(key=lambda m: MODELS[m]["engine"] not in registered)
+        brief0.update(primary=own, secondary=others[0] if others and brief0["secondary"] != "none" else "none")
+    if brief0.get("secondary") == "none" and saved["secondary"] in MODELS:
+        # Los agentes dejan el brief con un solo fiscal cuando el segundo falta o falla: no es que la persona renunciara
+        brief0.update(primary=saved["primary"], secondary=saved["secondary"])
 
     def offered(key: str):
         label = BRIEF_FIELDS.get(key) or BRIEF_FIELDS["models"]        # `primary` y `secondary` son los modelos
@@ -440,11 +453,11 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         return first.get(key) or second.get(key)
 
     # El nivel vigente es el del estado, que es lo que leen los agentes en cada fase.
-    said_level = prev.get("level") if prev.get("level") in LEVELS else None
+    said_level = _one_of(prev.get("level"), LEVELS)
     level0 = next((k for k, v in LEVELS.items() if v["doc_level"] == state0.get("doc_level")), None) or said_level
     # El modo vigente, también si el estado se dañó: la persona ya lo eligió.
-    mode0 = work_mode(state0) if kept else (prev.get("mode") if prev.get("mode") in MODES else
-                                            "piloto" if prev.get("autopilot") is True else "paso" if prev else None)
+    mode0 = work_mode(state0) if kept else (_one_of(prev.get("mode"), MODES) or (
+                                            "piloto" if prev.get("autopilot") is True else "paso" if prev else None))
 
     a = {
         "project": args.project or state0.get("project") or prev.get("project") or root.name,
@@ -453,12 +466,14 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         "industry": getattr(args, "industry", "") or company0.get("industry") or "",
         "country": getattr(args, "country", "") or company0.get("country") or "",
         "objective": getattr(args, "objective", "") or offered("objective") or "",
-        "primary": getattr(args, "primary", None) or offered("primary") or next((k for k in MODELS if det[k]), "claude"),
+        "primary": getattr(args, "primary", None) or offered("primary") or own or next((k for k in MODELS if det[k]), "claude"),
         "secondary": getattr(args, "secondary", None) or offered("secondary") or "none",
         "level": getattr(args, "level", None) or level0 or "completo",
         "mode": getattr(args, "mode", None) or ("piloto" if getattr(args, "autopilot", False) else None) or mode0 or "paso",
-        # quien ya dijo que no al bloqueo no lo recibe por repetir la instalación
-        "hook": not getattr(args, "no_hook", False) and manifest.get("claude_hook") is not False,
+        # Quien ya dijo que no al bloqueo no lo recibe por repetir la instalación. Sin setup.json nunca se le preguntó:
+        # ese `false` lo anota `agents install` cuando no se le pide el bloqueo
+        "hook": not getattr(args, "no_hook", False) and not (
+            manifest.get("claude_hook") is False and (root / ENCORE_DIR / "setup.json").exists()),
         "extended": bool(getattr(args, "extended", False)),
         "route": getattr(args, "route", None) or offered("route") or ("nuevo" if not _has_code(root) else "rebuild"),
         "idea": getattr(args, "idea", "") or offered("idea") or "",
@@ -568,7 +583,7 @@ def _run_wizard(root: Path, args, writing: list) -> int:
     engines = [MODELS[a["primary"]]["engine"]] + ([MODELS[a["secondary"]]["engine"]] if a["secondary"] != "none" else [])
     engines = [e for e in dict.fromkeys(engines) if e in ENGINES]
     if registered and not interactive and "models" not in asked:       # sin pedirlo, no se suma un asistente al proyecto
-        engines = [e for e in engines if e in registered] or engines
+        engines = [e for e in engines if e in registered] or registered
     lvl = LEVELS[a["level"]]
     agents_root = Path(__file__).resolve().parent / "skills"
     buckets = ("core", "extended", "vendored") if a["extended"] else ("core",)
@@ -607,7 +622,8 @@ def _run_wizard(root: Path, args, writing: list) -> int:
     def do_agents():
         # --force sobre un proyecto preparado: primero todo lo que ya estaba queda en esta versión (lo mismo que hace
         # `encorelab update`) y después se instala lo que se eligió ahora
-        first = update(root, agents_root) if prepared else {}
+        # (si no se quiere el bloqueo, `update` lo anota y avisa cuando sus entradas siguen en settings.json)
+        first = update(root, agents_root, claude_hook=False if hook is False else None) if prepared else {}
         res = install(root, agents_root, engines, buckets=buckets, project=a["project"], output_folder=out_folder,
                       forward_folder=fwd_folder, claude_hook=hook, refresh=prepared)
         if first.get("manifest") is not False:      # sin instalación anterior no hay nada que sumar
@@ -669,8 +685,8 @@ def _run_wizard(root: Path, args, writing: list) -> int:
     elif mode_denied:
         ui.out(ui.c(RED, "   ! ") + f"El modo no cambió: sigue en {MODE_SHORT[a['mode']]}. Si lo pides tú: "
                f"encorelab mode {asked_mode} --by human")
-    if hook is False and not interactive and not getattr(args, "no_hook", False):
-        ui.out("   El bloqueo de Claude Code sigue desactivado, como lo pediste. Para activarlo: encorelab update --claude-hook")
+    if hook is False and not interactive and not getattr(args, "no_hook", False) and res["hook"]["state"] == "no_aplica":
+        ui.out("   El bloqueo de Claude Code sigue desactivado en este proyecto. Para activarlo: encorelab update --claude-hook")
     if pending:                        # el brief ya se adoptó: decirlo, y no dar a entender que el ciclo cambió
         if phase0 in ("init", "preflight"):
             title = "Estos cambios entran en el brief que se está preparando:"
@@ -717,7 +733,7 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         ui.out(ui.c(DIM, f"   {out_folder}/memoria/decisiones-piloto.md: respóndelas ahí. Para cambiar: encorelab mode paso | etapa | piloto"))
     where = f"{out_folder}/inputs/contexto.md"
     if wrote in ("citado", "editado"):
-        why = "los agentes ya lo citan por línea" if wrote == "citado" else "tiene texto tuyo" if prev else "ya existía"
+        why = "los agentes ya lo citan por línea" if wrote == "citado" else "no coincide con lo que respondiste antes" if prev else "ya existía"
         ui.out(f"   {where}: {why} y no lo cambié. Si algo difiere, vale lo último que respondiste.")
     ui.out(ui.c(DIM, f"   Contexto guardado en {where}: agrega ahí capturas, dumps o documentos." if wrote == "guardado" else
                 f"   En {where} puedes agregar capturas, dumps o documentos."))

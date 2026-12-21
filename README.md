@@ -88,7 +88,7 @@ Revisa la seguridad del legado (alerta sin tocarlo) y no deja entregar código n
 <td valign="top">
 
 ### 🧠 Memoria compartida
-Cada agente deja su bitácora en disco. Haces `/clear`, escribes `/encorelab` y sigue donde quedó el último. `/encoreresume` te muestra dónde está.
+Cada agente deja su bitácora en disco. Haces `/clear`, escribes `/encorelab` y sigue donde quedó el último. `/encoreresume` hace lo mismo y antes te muestra el mapa. Para solo mirar, `encorelab resume` en la terminal.
 
 </td>
 </tr>
@@ -256,7 +256,7 @@ flowchart LR
 | IV · Obra | `/encorebuild` | El Maestro Técnico → El Sereno → Los Fiscales | código nuevo con ODD verificado, control de seguridad y acta de entrega |
 | Encore | `/encoreloop` | El Director | deriva, otra ronda de Fiscales o un ciclo nuevo |
 | Piloto automático | `/encoreauto` | El Director | todo lo anterior de una vez y sin preguntas: decide, lo anota y sigue |
-| Retomar | `/encoreresume` | El Director | tras `/clear`: dónde quedó el último agente y qué comando sigue |
+| Retomar | `/encoreresume` | El Director | tras `/clear`: muestra dónde quedó el último agente y sigue desde ahí |
 
 La [guía de los 96 agentes](https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/AGENTES.md) explica qué hace
 cada uno, cuáles trabajan solos en estas etapas y cuáles llamas tú a pedido.

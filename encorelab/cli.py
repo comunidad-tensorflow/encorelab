@@ -210,6 +210,12 @@ def cmd_claims(a):
         if a.by is None:
             return 2
         changed = 0
+        from .decisions import is_doubt
+        from .render.markdown import written_answers
+        # lo que la persona dejó en questions.md para este cacho, con sus palabras: la nota suele ser un resumen
+        said = " ".join(written_answers(_output_dir(root) / "questions.md").get(a.id, "").split())
+        said = said if a.by == "human" and a.confidence != "gap" and said and not is_doubt(said) else ""
+        a.note = a.note or said
         for agent_file in store.files():
             agent = agent_file.stem
             cs = store.load(agent)
@@ -226,6 +232,8 @@ def cmd_claims(a):
                         c.status = "validated"
                     if a.note:  # solo la respuesta de una persona cuenta como evidencia de usuario
                         c.evidence.append(Evidence(path="questions.md", kind="user" if a.by == "human" else "external", note=a.note))
+                    if said and said != " ".join((a.note or "").split()):     # así se sabe que esa respuesta ya se aplicó
+                        c.evidence.append(Evidence(path="questions.md", kind="user", note=said))
                     if a.by == "human":
                         from .memory import record_answer
                         record_answer(root, _state(root).state, c.id, c.question or c.statement,
@@ -235,6 +243,14 @@ def cmd_claims(a):
                 store.save(agent, cs)
                 break
         print("reclasificada" if changed else f"no encontrada: {a.id}")
+        if changed and a.by == "human" and a.confidence != "gap":
+            from . import decisions as dc
+            try:
+                for d in dc.answered_claim(root, a.id, a.note):
+                    print(f"✓ {d['id']} {dc.LABEL[d['status']]}" + (f": {d['review']['value'][:90]}{_when(d)}"
+                                                                    if d["status"] == "cambiada" else ""))
+            except (ValueError, OSError) as e:           # la respuesta ya quedó en la claim: no se pierde por esto
+                print(f"! no pude poner al día la decisión ligada a {a.id}: {e}", file=sys.stderr)
         return 0 if changed else 1
     if a.action == "lint":
         errs = []
@@ -257,18 +273,16 @@ def _who(root: Path, a, agent_way: str, own_work: bool = False) -> str | None:
     Fuera del piloto automático firma la persona, como siempre. Un agente tiene que decir quién es, y si dice
     ``human`` está hablando por ella. En etapa autónoma basta con que haya una persona en la terminal, también con el
     ciclo en curso: entre etapas es ella quien responde. ``own_work``: revisar una decisión del propio agente; ahí se
-    exige en los tres modos dentro de una sesión de asistente, porque en paso a paso también registra decisiones que la
-    persona no ha visto. Devuelve ``None`` (y explica por qué) cuando no se puede asumir.
+    exige lo mismo también en paso a paso, donde igual registra decisiones que la persona no ha visto. Devuelve ``None`` (y explica por qué) cuando no se puede asumir.
     """
     if getattr(a, "by", None):
         return a.by
-    from .state.machine import MODE_NAME, cycle_running, in_assistant_session, is_autopilot, person_at_terminal, work_mode
+    from .state.machine import MODE_NAME, cycle_running, is_autopilot, person_at_terminal, work_mode
     try:
         st = json.loads((root / ENCORE_DIR / "state.json").read_bytes())
     except (OSError, ValueError):
         st = None
-    if ((is_autopilot(st) and cycle_running(st)) or (work_mode(st) != "paso" and not person_at_terminal())
-            or (own_work and in_assistant_session() and not person_at_terminal())):
+    if (is_autopilot(st) and cycle_running(st)) or ((own_work or work_mode(st) != "paso") and not person_at_terminal()):
         print(f"✗ {MODE_NAME[work_mode(st)]} indica quién firma: `--by human` solo si lo pide o lo hace la persona. "
               f"Si decide el agente, {agent_way}", file=sys.stderr)
         return None
@@ -540,7 +554,8 @@ def _stage_closing(sm: StateMachine, before: str) -> str | None:
                 f"({STAGES[after][0]}) sin volver a preguntárselo.")
     ask = "pide confirmación para seguir con" if mode == "paso" else "di que la siguiente es"
     return (f"Etapa {closed} cerrada. Detente aquí, resume lo hecho y {ask} {after} ({STAGES[after][0]}). "
-            "No empieces la etapa siguiente en este turno.")
+            f"No empieces la etapa siguiente en este turno, salvo que la persona ya haya escrito {STAGES[after][0]} en él: "
+            "eso es pedirla.")
 
 
 def cmd_agents(a):
@@ -1519,9 +1534,8 @@ def cmd_decide(a):
                 done, left = dc.confirm_pending(root, [a.impact] if a.impact else None, a.note, who)
                 if not done and not left:
                     print("Sin decisiones por revisar" + (f" de impacto {a.impact}" if a.impact else "") + ".")
-                for did, said in sorted(left.items()):
-                    print(f"! {did} queda fuera: en el archivo respondiste «{said[:90]}». Aplícala con "
-                          "`encorelab decide review --from-file --by human`")
+                for did, why in sorted(left.items()):
+                    print(f"! {did} queda fuera: {why}")
             elif a.change or len(ids) == 1:
                 done = [dc.review(root, ids[0], "change" if a.change else "ok", a.change or "", a.note, who)]
             else:

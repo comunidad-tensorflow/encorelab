@@ -144,7 +144,7 @@ lo demás lo decides, lo registras y sigues.
 - **Fiscales sin segundo modelo** (no instalado o falla dos veces): no lo simulas. Pasas `reviewers.mode` a `single`
   en `.encorelab/brief.json`, repites `encorelab brief validate`, subes la muestra y lo registras con impacto `alto`.
 - No cambia: el legado no se toca; nunca datos reales ni conexión a una base; nunca `--force` ni
-  `encorelab claims answer --by human`. Un supuesto queda 🟡, nunca 🟢.
+  `encorelab claims answer --by human` con algo que ella no respondió. Un supuesto queda 🟡, nunca 🟢.
 
 ## Cierre del Forge
 

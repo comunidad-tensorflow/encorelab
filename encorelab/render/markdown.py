@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 import unicodedata
 from collections import Counter
 from pathlib import Path
@@ -209,18 +210,22 @@ _ANSWER = "- **Respuesta:**"
 
 # solo abren sección los encabezados que escribe el kernel: otro título dentro de una respuesta es texto de la persona
 _QUESTION_HEAD = re.compile(r"^## (C-\S+)(?: ⛔ bloqueante)?\s*$")
+# el mismo encabezado con una marca de la persona («## ✅ C-pagos-001», «… (respondida)»): ver ``decisions.find_head``
+_MARKED_QUESTION = re.compile(r"^#{1,6}\s.*?\b(C-[\w.\-]+-\d{3,})\b")
+_QUESTION_FIELDS = re.compile(r"^- \*\*(?:Unidad|Respuesta):\*\*")
 _LOOSE = "# Respuestas sin aplicar"
 
 
-def _written_answers(path: Path) -> dict[str, str]:
+def written_answers(path: Path) -> dict[str, str]:
     """Lo que la persona ya escribió en ``questions.md``, por claim y tal cual: regenerar el archivo no se lo borra."""
-    from ..decisions import read_text
+    from ..decisions import find_head, read_text
     out: dict[str, list[str]] = {}
     cid, open_ = None, False
-    for line in (read_text(path) or "").splitlines():
-        head = _QUESTION_HEAD.match(line)
+    lines = (read_text(path) or "").splitlines()
+    for i, line in enumerate(lines):
+        head = find_head(lines, i, _QUESTION_HEAD, _MARKED_QUESTION, _QUESTION_FIELDS)
         if head or line.strip() == _LOOSE:
-            cid, open_ = head.group(1) if head else None, False
+            cid, open_ = head, False
         elif cid and not open_ and line.startswith(_ANSWER):
             out[cid], open_ = [line[len(_ANSWER):].strip()], True
         elif open_:
@@ -229,17 +234,39 @@ def _written_answers(path: Path) -> dict[str, str]:
     return {k: v for k, v in joined.items() if v.strip()}
 
 
-def unapplied_answers(output_dir: Path, claims: list[Claim]) -> dict[str, str]:
-    """Respuestas escritas en ``questions.md`` que nadie aplicó: las de claims que la persona todavía no valida."""
-    status = {c.id: c.status for c in claims}
-    return {k: v for k, v in _written_answers(Path(output_dir) / "questions.md").items()
-            if status.get(k, "validated") != "validated"}
+def _is_applied(c: Claim, text: str) -> bool:
+    """¿Esta respuesta, con estas palabras, ya quedó anotada en la claim? Que la claim esté validada no basta: la persona
+    pudo corregir lo que había escrito, o responder después de que se confirmara otra cosa."""
+    flat = lambda s: " ".join(str(s or "").split())
+    noted = [e.note for e in c.evidence if e.kind == "user"]
+    noted += [re.sub(r"^respuesta de la persona a D-\d+: ", "", flat(h.get("reason")))
+              for h in c.history if h.get("by") == "human" and h.get("to") != "gap"]
+    return flat(text) in map(flat, noted)
+
+
+def unapplied_answers(output_dir: Path, claims: list[Claim], doubts: bool = False) -> dict[str, str]:
+    """Respuestas escritas en ``questions.md`` que nadie aplicó. ``doubts``: en su lugar, las que no dicen qué hacer
+    («no sé», una pregunta de vuelta) de claims que la persona todavía no valida."""
+    from ..decisions import is_doubt
+    known = {c.id: c for c in claims}
+    out = {}
+    for cid, text in written_answers(Path(output_dir) / "questions.md").items():
+        c = known.get(cid)
+        if c is None or is_doubt(text) != doubts:
+            continue
+        if not (c.status == "validated" and c.confidence != "gap" if doubts else _is_applied(c, text)):
+            out[cid] = text
+    return out
 
 
 def render_questions(output_dir: Path, claims: list[Claim]) -> Path:
+    from ..decisions import unreadable
     gaps = [c for c in claims if c.confidence == "gap"]
     p = output_dir / "questions.md"
-    written = _written_answers(p)
+    if unreadable(p):
+        print(f"! no pude leer {p}: no lo reescribí, para no borrar lo que hayas respondido ahí", file=sys.stderr)
+        return p
+    written = written_answers(p)
     lines = ["# Preguntas para validación humana", "",
              "> Una por cacho 🔴. Responda en el campo **Respuesta**; luego `encorelab claims answer <id> --confidence firme|ojimetro --note \"...\"`.",
              "> En piloto automático y en etapa autónoma nadie espera estas respuestas: cada cacho se resuelve por supuesto "
@@ -255,11 +282,13 @@ def render_questions(output_dir: Path, claims: list[Claim]) -> Path:
                   f"{_ANSWER} {written.get(c.id, '')}",
                   ""]
     # un cacho que se resolvió por supuesto ya no es pregunta, pero lo que la persona escribió sigue valiendo
-    applied = {c.id for c in claims if c.status == "validated"} | {c.id for c in gaps}
-    loose = {k: v for k, v in written.items() if k not in applied}
+    asked, known = {c.id for c in gaps}, {c.id for c in claims}
+    waiting = {**unapplied_answers(output_dir, claims), **unapplied_answers(output_dir, claims, doubts=True)}
+    loose = {k: v for k, v in written.items() if k not in asked and (k in waiting or k not in known)}
     if loose:
         lines += [_LOOSE, "", "Las escribió la persona y no se han aplicado. Se aplican con `encorelab claims answer <id> "
-                  "--confidence firme|ojimetro --note \"…\" --by human`.", ""]
+                  "--confidence firme|ojimetro --note \"…\" --by human`. Un «no sé», un «pendiente» o una pregunta de vuelta no "
+                  "se aplican: valen como sin responder.", ""]
         for cid in sorted(loose):
             lines += [f"## {cid}", "", f"{_ANSWER} {loose[cid]}", ""]
     p.write_text("\n".join(lines) + "\n", encoding="utf-8")

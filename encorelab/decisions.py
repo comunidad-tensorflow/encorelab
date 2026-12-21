@@ -44,6 +44,7 @@ import os
 import random
 import re
 import stat
+import sys
 import tempfile
 import time
 import unicodedata
@@ -156,7 +157,8 @@ def _next_id(root: Path, items: list[dict]) -> str:
     nums = [int(str(d["id"])[2:]) for d in seen if ID_RE.fullmatch(str(d.get("id", "")))]
     # y el informe: si el registro se borró (`agents uninstall` conserva los documentos), una respuesta escrita para
     # la D-001 anterior no puede terminar firmando otra decisión con el mismo número
-    nums += [int(m.group(1)[2:]) for m in map(_HEAD_RE.match, _report_text(root).splitlines()) if m]
+    lines = _report_text(root).splitlines()
+    nums += [int(did[2:]) for did in (_decision_head(lines, i) for i in range(len(lines))) if did]
     return f"D-{(max(nums) + 1) if nums else 1:03d}"
 
 
@@ -251,39 +253,77 @@ def _save(root: Path, items: list[dict], answered: tuple[str, ...] | list[str] =
 # Una respuesta termina solo donde el kernel escribe lo que sigue: el encabezado de otra decisión, una de sus secciones
 # o la línea «Revisión». Cualquier otro título, lista o negrita es texto de la persona y se conserva.
 _HEAD_RE = re.compile(r"^###\s+(D-\d{3,})(?:\s+·.*|\s*)$")
+# el mismo encabezado con una marca de la persona («### ✅ D-001», «### D-001 (lista) · …»): ver ``find_head``
+_MARKED_HEAD_RE = re.compile(r"^#{1,6}\s.*?\b(D-\d{3,})\b")
+_FIELDS = re.compile(r"^- \*\*(?:Lo que habría preguntado|Tu respuesta):\*\*")
 _SECTION_RE = re.compile(r"^##\s+(?:Detalle|Respuestas sin aplicar|Ciclos anteriores)\s*$")
 _REVIEW_RE = re.compile(r"^- \*\*Revisión \([^)]*\):\*\*")
 _ANSWER_RE = re.compile(r"^\s*(?:[-*+]\s+)?[*_]*\s*tu respuesta\s*[*_]*\s*:\s*[*_]*\s?(.*)$", re.IGNORECASE)
 # Vocabulario cerrado para reconocer un «ok», un «no» o un «no sé». Lo que no calza completo es lo que corresponde.
 OK = {"ok", "okay", "okey", "oki", "confirmo", "confirmado", "confirmada", "correcto", "correcta", "acuerdo", "conforme",
-      "bien", "vale", "dale", "perfecto", "perfecta", "apruebo", "aprobado", "aprobada", "adelante"}
+      "bien", "vale", "dale", "perfecto", "perfecta", "apruebo", "aprobado", "aprobada", "adelante", "exacto", "sigamos"}
 YES = {"si", "sí", "s", "yes"}
 NO = {"no", "n"}
 REJECT = {"mal", "incorrecto", "incorrecta", "rechazo", "rechazada", "rechazado"}
 FILLER = {"gracias", "muchas", "está", "esta", "así", "asi", "estoy", "de", "lo", "la", "es", "eso", "esto", "con", "muy",
-          "decisión", "decision"}
+          "decisión", "decision", "po", "nomás", "nomas", "totalmente", "por", "mí", "mi"}
+# Suenan a visto bueno, pero también pueden ser el dato («claro» es un tema visual y «ya» es una fecha): se pregunta
+VAGUE = {"claro", "ya", "obvio", "por supuesto", "déjalo", "dejalo", "déjalo así", "dejalo asi", "sigue"}
 UNSURE = {"no sé", "no se", "no lo sé", "no lo se", "no sé aún", "no sé todavía", "ni idea", "no tengo idea", "no estoy seguro",
           "no estoy segura", "pendiente", "por definir", "por confirmar", "por ver", "a revisar", "lo reviso", "lo reviso después",
           "después", "despues", "después lo veo", "lo veo después", "luego", "luego lo veo", "más tarde", "mas tarde", "n a",
           "tbd", "lo consulto", "lo pregunto", "tengo que preguntar", "tengo que consultar", "debo preguntar", "debo consultar",
           "hay que preguntar", "hay que consultar", "gracias"}
+_LATER = r"(?:después|despues|luego|mañana|más tarde|mas tarde|con)\b"
+_END = r"(?=$|\s*[,.;:(])"
+# Las mismas dudas dichas de otra forma. «no se» sin tilde solo cuenta si ahí termina la idea: «no se migra» es un dato
+_DOUBT = re.compile(
+    r"^(?:(?:aún|aun|todavía|todavia|la verdad|pucha|uf|mmm*)\s*,?\s+)*(?:"
+    r"no (?:lo |la )?sé\b|no (?:lo |la )?se(?:" + _END + r"|\s+(?:aún|aun|todavía|todavia|bien|po)\b)|ni idea\b"
+    r"|no tengo (?:ni )?idea\b|no (?:lo |la )?entiendo\b|no estoy segur[oa]\b|no (?:me )?(?:acuerdo|recuerdo)\b"
+    r"|pendiente" + _END + r"|por (?:definir|confirmar|ver)(?:" + _END + r"|\s+con\b)"
+    r"|(?:lo|la|te|les?) (?:confirmo|aviso|digo|veo|reviso|consulto|pregunto) " + _LATER +
+    r"|(?:hay que|tengo que|tenemos que|debo|voy a|vamos a|déjame|dejame) (?:preguntar|consultar)(?:l[aeo]s?)?(?:" + _END + r"|\s+(?:a|al|con)\b)"
+    r"|(?:decide|decidan|decídelo|elige|elijan|resuelve|resuelvan)(?: (?:tú|tu|ustedes))?$"
+    r"|(?:me )?da (?:igual|lo mismo)$)")
+# …salvo que además traigan un dato: «no estoy seguro, pero usa 30 días»
+_HAS_VALUE = re.compile(r"\d|\b(?:pero|creo|usa|usen|usar|usemos|mejor|mientras|antes de|por ahora|de momento)\b")
 _PHRASES = ((re.compile(r"[✓✔✅👍👌]"), " ok "),
             (re.compile(r"\b(?:todo (?:ok|bien|correcto|perfecto)|(?:ok|confirmo|apruebo) todo|me parece(?: (?:bien|perfecto|correcto))?"
                         r"|tal cual|sin problemas?|no hay problemas?)\b(?! que\b)"), " ok "),
+            (re.compile(r"\b(?:claro que s[ií]|por supuesto que s[ií]|s[ií],? (?:claro|por supuesto|obvio))\b"), " sí "),
             (re.compile(r"\bpor favor\b"), " "))
 # «¿Qué motor conviene?» no se responde con sí o no; «¿Hay base de datos?», sí
 _OPEN_QUESTION = re.compile(r"^[¿\s]*(?:(?:a|en|con|de|para|por|desde|hasta|sobre)\s+)?"
                             r"(?:qu[eé]|cu[aá]l(?:es)?|c[oó]mo|cu[aá]nt[oa]s?|d[oó]nde|cu[aá]ndo|qui[eé]n(?:es)?)\b", re.IGNORECASE)
 
 
+def find_head(lines: list[str], i: int, exact: re.Pattern, marked: re.Pattern, fields: re.Pattern) -> str | None:
+    """Id que abre el encabezado de la línea ``i``; None si no es uno del kernel.
+
+    La persona puede marcarlo («✅», «respondida») y sigue siendo ese encabezado: se reconoce porque lo que viene
+    debajo es un campo del kernel. Un título suyo que nombra otro id dentro de una respuesta no lo es.
+    """
+    m = exact.match(lines[i])
+    if not m and (m := marked.match(lines[i])):
+        below = next((x for x in lines[i + 1:] if x.strip()), "")
+        m = m if fields.match(below) else None
+    return m.group(1) if m else None
+
+
+def _decision_head(lines: list[str], i: int) -> str | None:
+    return find_head(lines, i, _HEAD_RE, _MARKED_HEAD_RE, _FIELDS)
+
+
 def _parse_answers(text: str) -> dict[str, str]:
     """``{id: respuesta}`` tal como la persona la escribió después de «Tu respuesta:», con sus líneas. Vacías no figuran."""
     out: dict[str, list[str]] = {}
     did, open_ = None, False
-    for line in text.splitlines():
-        head = _HEAD_RE.match(line)
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        head = _decision_head(lines, i)
         if head or _SECTION_RE.match(line):
-            did, open_ = head.group(1) if head else None, False
+            did, open_ = head, False
             continue
         if did is None:
             continue
@@ -320,6 +360,11 @@ def _report_text(root: Path) -> str:
     return read_text(report_path(root)) or ""
 
 
+def unreadable(path: Path) -> bool:
+    """¿El archivo está y no se puede leer? Entonces no se reescribe: puede traer respuestas de la persona."""
+    return Path(path).exists() and read_text(path) is None
+
+
 def _flat(text) -> str:
     """En una sola línea: un salto de línea en un campo no puede abrir otro campo del informe."""
     return " ".join(str(text or "").split())
@@ -343,16 +388,25 @@ def _words(plain: str) -> list[str]:
 
 
 def _polarity(text) -> str | None:
-    """``sí`` o ``no`` si el texto empieza respondiendo eso; None si no."""
-    first = re.split(r"[\s,.;:]", _plain(text), maxsplit=1)[0]
-    return "sí" if first in YES else "no" if first in NO else None
+    """``sí`` o ``no`` si el texto empieza respondiendo eso: «No, son archivos» sí, «No migrarlo» o «Si pasan 30 días» no."""
+    m = re.match(r"(s[ií]|yes|no)(?=\s*(?:$|[,.;:(])|\s+[-–—]\s)", _plain(text))
+    return None if not m else "no" if m.group(1) == "no" else "sí"
+
+
+def is_doubt(answer: str) -> bool:
+    """¿Dice que todavía no sabe, o devuelve una pregunta? Eso no responde nada: sigue pendiente y se puede suponer."""
+    plain = _plain(answer)
+    words = " ".join(_words(plain))
+    return (not words or words in UNSURE or plain.endswith("?")
+            or bool(_DOUBT.match(plain) and not _HAS_VALUE.search(plain)))
 
 
 def _kind(answer: str, d: dict) -> str:
     """Qué quiso decir la persona: ``ok`` (confirma), ``change`` (dice lo que corresponde) o ``unclear``.
 
-    Un «sí» o un «no» a secas puede responder la pregunta o la decisión. Si lo decidido también es un sí o un no, se
-    comparan. Si no, un «sí» solo confirma cuando la pregunta no se podía responder con sí o no. «ok, gracias» confirma,
+    Un «sí» o un «no» a secas puede responder la pregunta o la decisión. Si la pregunta no se podía responder con sí o
+    no, el «sí» confirma y el «no» no dice qué corresponde. Si se podía y lo decidido también es un sí o un no, se
+    comparan; si no lo es, no se sabe a qué contesta. «ok, gracias» confirma,
     «ok, pero 4 horas» es un cambio, y «no sé», «pendiente» o una pregunta de vuelta no dicen qué hacer. Ante la duda,
     no se aplica nada: confirmar lo contrario de lo que quiso decir sería peor que volver a preguntar.
     """
@@ -362,20 +416,24 @@ def _kind(answer: str, d: dict) -> str:
     if plain in {_plain(o) for o in d.get("options") or []} and plain not in YES | NO:
         return "change"                                      # eligió otra de las opciones, con sus palabras exactas
     words = _words(plain)
-    if not words or " ".join(words) in UNSURE or plain.endswith("?"):
+    if is_doubt(answer) or " ".join(words) in VAGUE:
         return "unclear"
     core = set(words) - FILLER
-    if not core or not core <= OK | YES | NO | REJECT:       # trae contenido propio: es lo que corresponde
+    if not core:
+        return "unclear"
+    if not core <= OK | YES | NO | REJECT:       # trae contenido propio: es lo que corresponde
         return "unclear" if len(plain) < 2 and not plain.isdigit() else "change"
     ok, yes, no = core & OK, core & YES, core & NO
     if core & REJECT or (no and (ok or yes)):                # la rechaza, pero no dice qué corresponde
         return "unclear"
+    if _OPEN_QUESTION.match(d.get("question") or ""):
+        return "unclear" if no else "ok"
     chose = _polarity(d.get("chosen"))
     if ok:
         return "unclear" if yes and chose == "no" else "ok"
     if chose:
         return "ok" if ("sí" if yes else "no") == chose else "change"
-    return "ok" if yes and _OPEN_QUESTION.match(d.get("question") or "") else "unclear"
+    return "unclear"
 
 
 def review_file(root: Path, by: str = "human") -> dict:
@@ -389,9 +447,12 @@ def review_file(root: Path, by: str = "human") -> dict:
     if by != "human":
         raise ValueError("una decisión la revisa una persona, no un agente")
     out: dict = {"confirmed": [], "changed": [], "skipped": []}
+    if unreadable(report_path(root)):
+        raise ValueError(f"no pude leer {report_path(root).name}: revisa sus permisos, o que esté descargado en este equipo, y repite")
     with _locked(root):
         items = _load_for_write(root)
         known = {d.get("id"): d for d in items}
+        other = _said_in_questions(root, items)
         done = []
         for did, answer in sorted(file_answers(root).items()):
             d = known.get(did)
@@ -401,6 +462,8 @@ def review_file(root: Path, by: str = "human") -> dict:
             elif kind == "unclear":
                 out["skipped"].append((did, f"no sé si «{answer[:120]}» confirma «{_flat(d.get('chosen'))[:80]}» o lo cambia: "
                                             "escribe `ok` para confirmarla, o lo que corresponde"))
+            elif kind == "ok" and did in other:
+                out["skipped"].append((did, _other_answer(d, other[did])))
             else:
                 _apply_review(d, kind, answer if kind == "change" else "", "", by, _state(root))
                 d["review"]["via"] = "archivo"
@@ -550,6 +613,58 @@ def _refuse_answered_claim(root: Path, claim: str) -> None:
                          f"respuesta: `encorelab claims answer {claim} --confidence firme|ojimetro --note \"…\" --by human`")
 
 
+def _said_in_questions(root: Path, items: list[dict]) -> dict[str, str]:
+    """``{D-001: respuesta}``: decisiones cuya claim tiene en ``questions.md`` otra respuesta de la persona, sin aplicar."""
+    linked = [d for d in items if d.get("claim")]
+    if not linked:
+        return {}
+    from .claims.store import ClaimStore
+    from .render.markdown import unapplied_answers
+    out = _output(root)
+    try:
+        said = unapplied_answers(out, ClaimStore(out).load_all())
+    except Exception:                                    # claims mal formadas: lo dice `encorelab claims lint`, no esto
+        return {}
+    return {d["id"]: _flat(said[d["claim"]]) for d in linked if d["claim"] in said and _kind(said[d["claim"]], d) != "ok"}
+
+
+def _other_answer(d: dict, said: str) -> str:
+    return (f"en questions.md la persona respondió otra cosa a {d['claim']}: «{said[:120]}». Aplica esa con `encorelab claims "
+            f"answer {d['claim']} --confidence firme|ojimetro --note \"…\" --by human` o, si ya no vale, que la borre de ahí")
+
+
+def answered_claim(root: Path, claim: str, text: str) -> list[dict]:
+    """La persona respondió un cacho que ya se había resuelto por supuesto: su decisión queda revisada con lo mismo.
+
+    Así lo construido con el supuesto entra en «por aplicar», igual que si hubiera respondido en el archivo de decisiones.
+    La claim ya la dejó al día ``claims answer``. Devuelve las decisiones que cambiaron de estado.
+    """
+    root = Path(root)
+    if not _flat(text) or not any(d.get("claim") == claim for d in load(root)):
+        return []
+    done: list[tuple[dict, str]] = []
+    with _locked(root):
+        items, st, written = _load_for_write(root), _state(root), file_answers(root)
+        for d in items:
+            if d.get("claim") != claim:
+                continue
+            kind, now = _kind(text, d), (d.get("review") or {}).get("value")
+            if kind == "unclear" or (d.get("status") == "confirmada" and kind == "ok") or \
+                    (d.get("status") == "cambiada" and _plain(now) == _plain(text)):
+                continue
+            said = written.get(d["id"], "")
+            note = f"en este archivo decía «{said}»" if said and _plain(said) != _plain(text) else ""
+            _apply_review(d, kind, _flat(text) if kind == "change" else "", note, "human", st)
+            d["review"]["via"] = "questions.md"
+            done.append((d, kind))
+        if done:
+            _save(root, items, [d["id"] for d, _ in done])
+    for d, kind in done:
+        _log(root, f"decisión {d['id']} {LABEL[d['status']]} por la respuesta a {claim}"
+                   + (f": {_flat(text)[:120]}" if kind == "change" else ""))
+    return [d for d, _ in done]
+
+
 def _assume_claim(root: Path, st: dict, claim_id: str, did: str, chosen: str) -> str:
     """Un 🔴 cacho resuelto por supuesto pasa a 🟡 al ojímetro, con el supuesto anotado. Nunca a 🟢."""
     from .claims.model import Evidence
@@ -607,6 +722,8 @@ def review(root: Path, did: str, result: str, value: str = "", note: str = "", b
         if found is None:
             raise ValueError(f"no existe {did}")
         written = file_answers(root).get(did, "")
+        if result == "ok" and (other := _said_in_questions(root, [found])):
+            raise ValueError(f"no confirmé {did}: {_other_answer(found, other[did])}")
         if result == "ok" and written and _kind(written, found) == "change":
             raise ValueError(_contradicts({did: written}))
         if written and _kind(written, found) != "ok" and _plain(written) != _plain(value):
@@ -625,11 +742,14 @@ def _contradicts(answers: dict[str, str]) -> str:
 
 def confirm_pending(root: Path, impacts: tuple[str, ...] | list[str] | None = None, note: str = "",
                     by: str = "human") -> tuple[list[dict], dict[str, str]]:
-    """Confirma de una vez las que faltan. Deja fuera, y devuelve aparte, las que tienen otra respuesta en el archivo."""
+    """Confirma de una vez las que faltan. Deja fuera las que la persona respondió con otra cosa: ``{id: motivo}``."""
     root = Path(root)
     known = {d.get("id"): d for d in load(root)}
     ids = pending_ids(root, impacts)
-    left = {k: v for k, v in file_answers(root).items() if k in ids and _kind(v, known[k]) != "ok"}
+    left = {k: f"en el archivo respondiste «{v[:90]}». Aplícala con `encorelab decide review --from-file --by human`"
+            for k, v in file_answers(root).items() if k in ids and _kind(v, known[k]) != "ok"}
+    for did, said in _said_in_questions(root, [known[i] for i in ids if i not in left]).items():
+        left[did] = _other_answer(known[did], said)
     ids = [i for i in ids if i not in left]
     return (confirm(root, ids, note, by) if ids else []), left
 
@@ -654,6 +774,8 @@ def confirm(root: Path, ids: list[str], note: str = "", by: str = "human") -> li
         against = {k: v for k, v in written.items() if _kind(v, known[k]) == "change"}
         if against:
             raise ValueError(_contradicts(against))
+        for did, said in _said_in_questions(root, done).items():
+            raise ValueError(f"no confirmé ninguna: {_other_answer(known[did], said)}")
         for d in done:
             said = written.get(d["id"], "")
             extra = f"en el archivo decía «{said}»" if said and _kind(said, d) != "ok" else ""
@@ -766,6 +888,9 @@ def report_path(root: Path) -> Path:
 
 def _render(root: Path, items: list[dict], answered: tuple[str, ...] | list[str] = ()) -> None:
     p = report_path(root)
+    if unreadable(p):                                    # el registro ya se guardó: el informe se pone al día en la próxima
+        print(f"! no pude leer {p}: no lo reescribí, para no borrar lo que hayas respondido ahí", file=sys.stderr)
+        return
     written = {k: v for k, v in _parse_answers(_report_text(root)).items() if k not in answered}   # lo que ya respondió, tal cual
     p.parent.mkdir(parents=True, exist_ok=True)
     clean = lambda s: str(s or "—").replace("|", "¦").replace("\n", " ")
