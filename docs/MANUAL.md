@@ -329,6 +329,6 @@ no bloquea nada.
 | `encorelab mode paso` responde que el modo solo lo cambia la persona | `encorelab mode paso --by human` |
 | El piloto automático decidió algo que no compartes | `encorelab decide review <id> --change "lo que corresponde"`; se aplica en el siguiente encore (`/encoreloop`) |
 | La paridad sale en rojo aunque todos los escenarios pasan | Un lado no se pudo ejecutar (falta `node`, `java` u otro programa). La última línea dice cuál: instálalo y repite |
-| La entrega dice que la última paridad «corrió solo en» un lado | Era una corrida con `--side`. Corre `encorelab parity` sin `--side` |
+| La entrega dice que la última paridad «corrió solo en» un lado | Era una corrida con `--side`, o `parity.json` define un solo lado. Corre `encorelab parity` sin `--side`; si falta un lado, agrégalo antes en `sides` |
 | «decisions.json está dañado y no lo sobrescribo» | Copia `.encorelab/decisions.json.bak` sobre `.encorelab/decisions.json` |
 | Contexto del modelo degradado en sistemas grandes | `/clear` y `/encorelab`: el estado y las claims están en disco |

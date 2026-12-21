@@ -1446,8 +1446,12 @@ def test_a_bom_before_the_block_does_not_hide_it(tmp_path, home):
     update(root, AGENTS_ROOT)
     assert entry.read_bytes() == BOM + block
     assert run_cli(root, "doctor") == 0
+    mine = b"Mis reglas, escritas despues del bloque.\n"
+    entry.write_bytes(BOM + block + mine)                                    # la persona sigue escribiendo debajo
+    update(root, AGENTS_ROOT)
+    assert entry.read_bytes() == BOM + block + mine
     uninstall(root)
-    assert BLOCK_BEGIN.encode() not in entry.read_bytes()                    # y al desinstalar no queda un bloque atrás
+    assert entry.read_bytes() == BOM + mine                                  # sale solo el bloque: queda la marca y su texto
 
 
 def test_an_entry_file_with_old_mac_line_ends_keeps_them(tmp_path, home):
@@ -1480,14 +1484,84 @@ def test_claude_md_linked_to_agents_md_is_written_once(tmp_path, home):
         assert not any("bloque EncoreLab" in u for u in res["updated"])
 
 
-def test_an_entry_path_that_is_not_a_file_gives_a_note(tmp_path, home, capsys):
+def test_an_entry_path_that_is_a_folder_gives_a_note_and_does_not_hold_the_version(tmp_path, home, capsys):
     root = tmp_path / "proyecto"
     root.mkdir()
     (root / "CLAUDE.md").mkdir()                                             # una carpeta con el nombre del archivo de reglas
     assert run_cli(root, "init", "--yes", "--primary", "claude") == 0        # se prepara igual y lo dice
-    assert "CLAUDE.md no se puede leer como archivo" in capsys.readouterr().out
+    assert "CLAUDE.md es una carpeta y no un archivo" in capsys.readouterr().out
     assert run_cli(root, "doctor") == 0
     assert "CLAUDE.md es una carpeta" in capsys.readouterr().out
+    _age(root)                                                               # la carpeta no deja el proyecto en la versión vieja
+    res = update(root, AGENTS_ROOT)
+    assert res["complete"] and json.loads(_read(root / ENCORE_DIR / "manifest.json"))["version"] == __version__
+    assert run_cli(root, "doctor") == 0
+
+
+@pytest.mark.skipif(os.name == "nt", reason="crear enlaces en Windows pide permisos especiales")
+@pytest.mark.parametrize("primary, secondary", [("claude", "codex"), ("codex", "claude")])
+def test_a_broken_link_does_not_take_the_file_of_another_assistant(tmp_path, home, capsys, primary, secondary):
+    root = tmp_path / "proyecto"
+    root.mkdir()
+    os.symlink("AGENTS.md", root / "CLAUDE.md")                              # el enlace llegó antes que el archivo
+    assert run_cli(root, "init", "--yes", "--primary", primary, "--secondary", secondary) == 0
+    assert (root / "AGENTS.md").is_file() and (root / "CLAUDE.md").is_symlink()       # en cualquier orden, Codex tiene sus reglas
+    update(root, AGENTS_ROOT)
+    raw = (root / "AGENTS.md").read_bytes()
+    assert raw.count(BLOCK_BEGIN.encode()) == 1
+    res = update(root, AGENTS_ROOT)                                          # y repetir ya no cambia nada
+    assert (root / "AGENTS.md").read_bytes() == raw and not any("bloque EncoreLab" in u for u in res["updated"])
+    capsys.readouterr()
+    assert run_cli(root, "doctor") == 0
+
+
+@pytest.mark.skipif(os.name == "nt", reason="los enlaces duros y los permisos de Windows son otros")
+def test_the_same_file_under_another_name_is_written_once(tmp_path, home):
+    root = tmp_path / "proyecto"
+    root.mkdir()
+    _write(root / "AGENTS.md", "# Reglas del equipo\n")
+    os.link(root / "AGENTS.md", root / "CLAUDE.md")                          # enlace duro: dos nombres, un archivo
+    assert run_cli(root, "init", "--yes", "--primary", "claude", "--secondary", "codex") == 0
+    first = (root / "AGENTS.md").read_bytes()
+    assert first.count(BLOCK_BEGIN.encode()) == 1 and (root / "CLAUDE.md").read_bytes() == first
+    res = update(root, AGENTS_ROOT)
+    assert (root / "AGENTS.md").read_bytes() == first and not any("bloque EncoreLab" in u for u in res["updated"])
+
+
+@pytest.mark.skipif(os.name == "nt" or (hasattr(os, "geteuid") and os.geteuid() == 0),
+                    reason="necesita un archivo sin permiso de lectura")
+def test_an_entry_file_that_cannot_be_read_is_said_everywhere(tmp_path, home, capsys):
+    root = tmp_path / "proyecto"
+    root.mkdir()
+    _write(root / "CLAUDE.md", "# mio\n")
+    assert run_cli(root, "init", "--yes", "--primary", "claude") == 0
+    os.chmod(root / "CLAUDE.md", 0)
+    try:
+        res = update(root, AGENTS_ROOT)
+        assert any("CLAUDE.md no se puede leer como archivo" in n for n in res["notes"])
+        capsys.readouterr()
+        assert run_cli(root, "doctor") == 1                                  # doctor ya no dice que está todo bien
+        assert "CLAUDE.md no se puede leer" in capsys.readouterr().out
+        out = uninstall(root)                                                # y desinstalar termina, con una nota
+        assert any("CLAUDE.md no se puede leer" in n for n in out["notes"])
+        assert not (root / ENCORE_DIR / "manifest.json").exists()
+    finally:
+        os.chmod(root / "CLAUDE.md", 0o644)
+    assert BLOCK_BEGIN.encode() in (root / "CLAUDE.md").read_bytes()         # no se tocó
+
+
+@pytest.mark.parametrize("mine", [b"uno\ndos\rtres\r", b"uno\ndos\r", b"uno\r\ndos\r"])
+def test_a_file_that_ends_in_a_lone_cr_comes_back_byte_by_byte(tmp_path, home, mine):
+    root = tmp_path / "proyecto"
+    root.mkdir()
+    entry = root / "CLAUDE.md"
+    entry.write_bytes(mine)
+    assert run_cli(root, "init", "--yes", "--primary", "claude") == 0
+    raw = entry.read_bytes()
+    res = update(root, AGENTS_ROOT)                                          # nada cambió: no se reescribe
+    assert entry.read_bytes() == raw and not any(u.startswith("CLAUDE.md") for u in res["updated"])
+    uninstall(root)
+    assert entry.read_bytes() == mine
 
 
 def test_handoff_fields_of_the_wrong_type_are_errors_not_tracebacks(tmp_path, home, capsys):
@@ -1504,6 +1578,11 @@ def test_handoff_fields_of_the_wrong_type_are_errors_not_tracebacks(tmp_path, ho
     assert "claims_file debe ser una ruta" in out and "verification debe ser un objeto" in out
     _write(bad, json.dumps(dict(base, status=["completed"], artifacts=[])))
     assert run_cli(root, "handoff", "validate", str(bad)) == 1 and "status inválido" in capsys.readouterr().out
+    # una frase en lugar de una ruta, más larga que un nombre de archivo: en Python 3.9 era un volcado
+    _write(bad, json.dumps(dict(base, artifacts=["x" * 400], claims_file="y" * 400, verification={"result": "passed"})))
+    assert run_cli(root, "handoff", "validate", str(bad)) == 1
+    out = capsys.readouterr().out
+    assert "artefacto declarado no existe" in out and "claims_file no existe" in out
 
 
 def test_commands_inside_a_subfolder_point_to_the_project(tmp_path, home, capsys):
@@ -1521,6 +1600,10 @@ def test_commands_inside_a_subfolder_point_to_the_project(tmp_path, home, capsys
     lone.mkdir()
     assert run_cli(lone, "resume", "--json") == 0
     assert json.loads(capsys.readouterr().out) == {"initialized": False, "inside": None}
+    for folder, inside in ((sub, True), (lone, False)):                      # `mode --json` responde igual, con código 1
+        assert run_cli(folder, "mode", "--json") == 1
+        data = json.loads(capsys.readouterr().out)
+        assert data["initialized"] is False and bool(data["inside"]) is inside
 
 
 def test_init_names_the_primary_assistant_first(tmp_path, home, capsys):
@@ -1534,5 +1617,13 @@ def test_init_names_the_primary_assistant_first(tmp_path, home, capsys):
         out = capsys.readouterr().out
         assert opens in out and f"$ {typed}" in out
         assert "encorelab mode paso --by human" in out                       # cómo se sale del piloto, tal como lo pide el kernel
+    for primary, secondary, opens, other in (("claude", "codex", "Abre Claude Code aquí y escribe", "En Codex: $encoreauto"),
+                                             ("codex", "claude", "Abre Codex aquí y escribe", "En Claude Code: /encoreauto")):
+        root = tmp_path / f"{primary}-{secondary}"
+        root.mkdir()
+        capsys.readouterr()
+        assert run_cli(root, "init", "--yes", "--primary", primary, "--secondary", secondary, "--autopilot") == 0
+        out = capsys.readouterr().out
+        assert opens in out and other in out and out.index(opens) < out.index(other)
     block = policy_block("_encore_sdd", "_encore_next", True)
     assert "encorelab mode paso --by human" in block and "mode paso|piloto" not in block

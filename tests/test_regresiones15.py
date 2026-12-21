@@ -781,5 +781,9 @@ def test_parity_gate_needs_both_sides_also_with_a_report_from_1_4(tmp_path):
     assert any("corrió solo en legacy" in r for r in _parity_reasons(tmp_path, part))
     red = dict(full, ok=False, passed=2, reasons=["escenario total: difiere"])
     assert any("paridad en rojo (2/3): escenario total: difiere" in r for r in _parity_reasons(tmp_path, red))
+    # un informe editado a mano: `sides_run` que no es una lista no vale por dos lados, y ninguna forma revienta
+    for odd in ("legacy", 2, None, {"legacy": True}):
+        assert any("la paridad compara dos lados" in r for r in _parity_reasons(tmp_path, dict(full, sides_run=odd)))
+    assert any("falta `encorelab parity`" in r for r in _parity_reasons(tmp_path, [full]))
     (tmp_path / ENCORE_DIR / "parity-report.json").unlink()
     assert any("falta `encorelab parity`" in r for r in StateMachine(tmp_path).gate_report(None, None))

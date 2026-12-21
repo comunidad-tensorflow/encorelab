@@ -1298,6 +1298,9 @@ def cmd_mode(a):
     if not (root / ENCORE_DIR / "state.json").exists():
         from .agents.installer import enclosing_project
         outer = enclosing_project(root)
+        if getattr(a, "json", False):    # quien pide JSON recibe JSON, también cuando no hay proyecto
+            _out({"initialized": False, "inside": str(outer) if outer else None}, True)
+            return 1
         if outer:                        # una subcarpeta de un proyecto ya preparado: el modo es el de ese proyecto
             print(f"Esta carpeta está dentro del proyecto {outer}, que ya tiene EncoreLab: el modo se ve y se cambia "
                   f"ahí (encorelab --root \"{outer}\" mode).")

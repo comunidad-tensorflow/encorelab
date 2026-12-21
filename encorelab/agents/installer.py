@@ -303,7 +303,8 @@ def _entry_bytes(ep: Path):
 
 def _newline(raw: bytes) -> bytes:
     """El fin de línea del archivo: CRLF, LF o, si no tiene ningún LF, el CR a secas de los Mac antiguos."""
-    if b"\r\n" in raw:
+    if b"\r\n" in raw or (raw.endswith(b"\r") and b"\n" in raw):
+        # el CR suelto del final se une al salto que se agrega antes del bloque: se cuenta desde ya como CRLF
         return b"\r\n"
     return b"\r" if b"\r" in raw and b"\n" not in raw else b"\n"
 
@@ -809,15 +810,17 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
             for f in _files(dest):                  # si ya estaba al día, solo se asegura el registro
                 manifest[f.relative_to(root).as_posix()] = _sha(f)
 
-    done_entries: set[str] = set()
+    done_entries: set = set()
     for eng in entry_engines:
         cfg = ENGINES[eng]
         entry = cfg["entry"]
         if not entry:
             continue
         ep = root / entry
-        same = {entry, _real(ep)}                   # AGENTS.md lo comparten varios asistentes, y CLAUDE.md puede ser
-        if same & done_entries:                     # un enlace a él: manda el primero
+        # AGENTS.md lo comparten varios asistentes, y CLAUDE.md puede ser un enlace a él (o el mismo archivo por otro
+        # nombre: enlace duro, otra combinación de mayúsculas en un disco que no las distingue): manda el primero
+        same = {entry, _real(ep), _identity(ep)} - {None}
+        if same & done_entries:
             continue
         done_entries |= same
         block = policy_block(output_folder, forward_folder, cfg["slash"])
@@ -834,10 +837,15 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
         try:
             raw, nl = _entry_bytes(ep)
         except OSError as e:                        # una carpeta con ese nombre, un enlace roto, sin permiso de lectura
-            stale = True
+            done_entries.discard(_real(ep))         # lo que no se pudo leer no le quita su archivo a otro asistente
             skipped.append(entry)
-            notes.append(f"{entry} no se puede leer como archivo ({e.strerror or e}), así que EncoreLab no lo toca y "
-                         "ese asistente no tiene las reglas de esta versión. Resuélvelo y corre `encorelab update`")
+            if ep.is_dir():                         # una carpeta de reglas de la persona: no hay nada que resolver
+                notes.append(f"{entry} es una carpeta y no un archivo: EncoreLab no puede dejar ahí su bloque de reglas, "
+                             "así que ese asistente trabaja sin ellas")
+            else:
+                stale = True
+                notes.append(f"{entry} no se puede leer como archivo ({e.strerror or e}), así que EncoreLab no lo toca "
+                             "y ese asistente no tiene las reglas de esta versión. Resuélvelo y corre `encorelab update`")
             continue
         if raw is None:
             stale = True
@@ -1112,7 +1120,9 @@ def project_checkup(project_root: str | Path, on_path: bool = True) -> dict:
             ep = root / entry
             try:
                 raw, _nl = _entry_bytes(ep) if ep.is_file() else (b"", b"\n")
-            except OSError:
+            except OSError as e:
+                bad.append(f"{entry} no se puede leer ({e.strerror or e}), así que no sé si tiene las reglas de EncoreLab: "
+                           "revisa sus permisos y corre `encorelab update`")
                 continue
             if ep.is_dir():                         # por ejemplo `.clinerules/` usada como carpeta de reglas
                 warn.append(f"{entry} es una carpeta y no un archivo: EncoreLab no puede dejar ahí su bloque de reglas, "
@@ -1152,6 +1162,15 @@ def _removable(root: Path, rel: str) -> bool:
     except (OSError, ValueError):
         return False
     return True
+
+
+def _identity(p: Path):
+    """El archivo físico detrás de una ruta, para no escribirlo dos veces; ``None`` si no existe o el disco no lo dice."""
+    try:
+        st = os.stat(p)
+    except (OSError, ValueError):
+        return None
+    return ("archivo", st.st_dev, st.st_ino) if st.st_ino else None
 
 
 def _real(p: Path) -> str:
@@ -1241,7 +1260,12 @@ def uninstall(project_root: str | Path, keep_output: bool = True) -> dict:
         ep = root / entry
         if entry in removed or not ep.is_file():
             continue
-        raw, _nl = _entry_bytes(ep)
+        try:
+            raw, _nl = _entry_bytes(ep)
+        except OSError as e:
+            notes.append(f"{entry} no se puede leer ({e.strerror or e}), así que no lo toqué: si tiene el bloque de "
+                         f"EncoreLab, borra a mano lo que hay entre `{BLOCK_BEGIN}` y `{BLOCK_END}`")
+            continue
         if raw is None:
             if BLOCK_BEGIN.encode() in ep.read_bytes():
                 notes.append(f"{entry} no está guardado en UTF-8, así que no lo toqué: borra a mano lo que hay entre "

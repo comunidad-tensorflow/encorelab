@@ -65,14 +65,14 @@ def validate_handoff(root: str | os.PathLike, h: dict) -> list[str]:
         for a in h["artifacts"]:
             if not isinstance(a, str) or not a.strip():           # un número o un objeto no es una ruta
                 errs.append(f"artifacts debe ser una lista de rutas (texto) y trae {json.dumps(a, ensure_ascii=False)}")
-            elif not (root / a).exists():
+            elif not os.path.exists(root / a):          # también con un texto más largo que un nombre de archivo
                 errs.append(f"artefacto declarado no existe: {a}")
         if h["status"] == "completed" and not h["artifacts"]:
             errs.append("completed sin artefactos: nada que entregar")
     cf = h.get("claims_file")
     if cf and not isinstance(cf, str):
         errs.append("claims_file debe ser una ruta (texto)")
-    elif cf and not (root / cf).exists():
+    elif cf and not os.path.exists(root / cf):
         errs.append(f"claims_file no existe: {cf}")
     ver = h.get("verification") or {}
     if not isinstance(ver, dict):
