@@ -195,7 +195,7 @@ Tras generar los tres artefactos de la spec, prepara el estado para que `/encore
 
 #### 7.1 Creación de `.encorelab/state.json`
 
-Si `.encorelab/state.json` aún no existe, créalo a partir de la plantilla en `templates/state.json` y complétalo:
+`.encorelab/state.json` solo lo escribe el kernel: no lo crees ni lo edites a mano. Si aún no existe, prepara el proyecto con `encorelab init --yes --project "<name del workflow>"` (agrega `--user "<nombre>"` si ya lo sabes) y deja el origen anotado con `encorelab state checkpoint encore-n8n source=n8n source_artifacts=_encore_n8n/<slug>/`. Lo que queda en cada campo (lo que `init` no recibe por argumento lo fija el kernel):
 
 - `version`: leer de `package.json` de EncoreLab (campo `version`)
 - `project`: el `name` del workflow N8N (legible, sin slug)
@@ -208,9 +208,9 @@ Si `.encorelab/state.json` aún no existe, créalo a partir de la plantilla en `
 - `engines`: lista vacía (la completará /encorelab)
 - `agents`: lista vacía
 - `created_files`: lista vacía
-- Agrega un campo `source` con valor `"n8n"` y `source_artifacts` apuntando a `_encore_n8n/<slug>/` para que el Scout sepa que existe un preanálisis.
+- El origen va en el checkpoint de arriba (`source` con valor `n8n` y `source_artifacts` apuntando a `_encore_n8n/<slug>/`), para que el Scout sepa que existe un preanálisis.
 
-Si `.encorelab/state.json` ya existe, **no lo sobrescribas**. Solo actualiza los campos `source` y `source_artifacts` agregando el nuevo workflow procesado a `source_artifacts` (lista).
+Si `.encorelab/state.json` ya existe, **no lo sobrescribas** ni repitas el `init`. Solo repite el `encorelab state checkpoint encore-n8n …` agregando el nuevo workflow procesado a `source_artifacts` (rutas separadas por coma).
 
 #### 7.2 Creación de `.encorelab/plan.md`
 
@@ -302,7 +302,7 @@ Termina con: `Escribe CONTINUAR para procesar otro workflow, o /encorelab para i
 
 - Nunca modificar el archivo JSON original en `n8n_json_workflows/`
 - Escribir solo en `n8n_json_workflows/` (crear la carpeta), `_encore_n8n/` y `.encorelab/`
-- Nunca sobrescribir `.encorelab/state.json` si ya existe, solo actualizar los campos `source` y `source_artifacts`
+- Nunca escribir `.encorelab/state.json` a mano: el origen (`source` y `source_artifacts`) se anota con `encorelab state checkpoint encore-n8n`
 - Nunca exponer credenciales, tokens o secrets en ningún artefacto (registrar solo el tipo y el servicio)
 - Nunca inventar funcionalidades que no estén presentes en el workflow
 - Marcar con 🔴 CACHO todo lo que no pueda confirmarse con la lectura del JSON

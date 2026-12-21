@@ -45,9 +45,11 @@ decide», en piloto se aplica esta regla (cada uno trae su sección *En piloto a
 
 ## Antes de despegar (sin conversación)
 
-1. `encorelab --version`. Si el comando no existe, es lo único que no puedes resolver solo: dile a la persona en una
-   línea cómo instalarlo (`pipx install encorelab`, o el instalador de una línea del README) y termina.
-2. `encorelab state show`. Si no existe `.encorelab/`, prepara el proyecto tú mismo, sin pedir que corran el asistente:
+1. `encorelab --version`. Si el comando no existe, eso no lo puedes resolver solo: dile a la persona en una
+   línea cómo instalarlo (`pipx install encorelab`, `uv tool install encorelab` o el instalador de una línea del
+   README) y termina.
+2. `encorelab state show`. Si responde `{"initialized": false}` (termina con código 1: no es un error, es que todavía
+   no existe `.encorelab/`), prepara el proyecto tú mismo, sin pedir que corran el asistente:
    `encorelab init --yes --autopilot --primary <claude|codex|gemini, el engine en el que estás> --secondary auto`
    y agrega `--idea "<el texto que vino con /encoreauto>"` si la persona escribió algo. La ruta la derivas del pedido
    y la pasas con `--route <nuevo|mejora|forge|evoluciona|rebuild|shift>`: `forge` si solo pide entender o documentar,
@@ -57,8 +59,15 @@ decide», en piloto se aplica esta regla (cada uno trae su sección *En piloto a
    Brújula lo valida contra el pedido y los hechos antes de adoptarlo (paso 5). Los demás valores por defecto
    (nombre = carpeta, nivel `completo`) quedan como una decisión de impacto `bajo`; la ruta se registra una sola vez,
    en el paso 5, con impacto `alto`.
+   Lee lo que responde `init`. Si dice que el bloqueo de Claude Code **no** quedó activo (el proyecto ya tenía
+   `.claude/settings.json`), avísale a la persona en una línea, con la entrada que el mensaje da para pegar, y sigue:
+   sin el bloqueo, no preguntar y no escribir fuera de las carpetas de EncoreLab dependen solo de ti, así que cúmplelo
+   igual. Ese archivo es de la persona: no lo edites tú. Si `init` se niega porque la carpeta es la de usuario, la
+   raíz del disco o está dentro de otro proyecto ya preparado, tampoco lo puedes resolver solo: dile a la persona que
+   abra el asistente en la carpeta de su proyecto y termina.
 3. Si existe pero `encorelab mode` dice paso a paso: `encorelab mode piloto` (escribir `/encoreauto` es el pedido).
-   Si `encorelab resume` avisa que los agentes del proyecto son de otra versión: `encorelab update`.
+   Si `encorelab resume` avisa que los agentes del proyecto son de otra versión: `encorelab update`. Si `update`
+   responde que el proyecto es de una versión más nueva que el kernel, no lo bajes de versión: avisa y termina.
 4. Lee `.encorelab/setup.json` y `_encore_sdd/inputs/contexto.md`. Lo que está ahí se usa tal cual, salvo una ruta
    que solo sea el valor por defecto del kernel: esa la valida La Brújula (paso 5).
 5. Acto 0 con La Brújula (`encore-strategist/SKILL.md`) **sin ronda de preguntas ni confirmación**: completa el brief
@@ -116,6 +125,10 @@ propuesta aceptada y una sola para las rechazadas.
 
 Solo cuando el ciclo no puede avanzar, y nunca con una pregunta: handoff `blocked`, `encorelab state checkpoint` y un
 informe de lo que frenó, lo que intentaste y lo que tiene que hacer la persona (que retoma con `/encoreauto`).
+
+Un aterrizaje siempre deja su handoff en `_encore_sdd/handoffs/`: `blocked` si algo frenó, `partial` si se llenó el
+contexto. En Claude Code es lo que le dice al kernel que el turno puede terminar. Si terminas el turno a mitad del
+ciclo sin ese handoff, el kernel te pide una vez que sigas: o continúas con la fase, o aterrizas como corresponde.
 
 - Una compuerta sigue rechazando después de 2 intentos. Nunca `--force`.
 - La paridad de la **nueva versión** sigue en rojo tras agotar los intentos de corrección.

@@ -39,6 +39,9 @@ de `encorelab/SKILL.md`.
 1. `encorelab resume`. Si no existe `.encorelab/`, pide `encorelab init` (y elegir «Una idea → algo nuevo») o ejecuta
    `encorelab init --yes --project <nombre> --route nuevo --idea "<la idea>"`. Si la idea ya vino en el mensaje, ejecuta
    esa variante sin pedir el asistente (agrega `--autopilot` si la persona pidió piloto automático).
+   Lee lo que responde `init`: si dice que el bloqueo de Claude Code **no** quedó activo, díselo a la persona con la
+   entrada que el mensaje da para pegar (ese archivo es suyo, no lo edites tú); si se niega porque la carpeta es la de
+   usuario o está dentro de otro proyecto ya preparado, pídele abrir el asistente en la carpeta del proyecto y termina.
 2. Si `state.autopilot` es `true`, lee `encoreauto/SKILL.md` y sigue en piloto automático desde aquí: no mandas a la
    persona a hacer el brief ni hay entrevista (ver *En piloto automático*).
 3. En paso a paso, si la fase es `preflight`, lee `encore-strategist/SKILL.md` y haz el brief con `route: nuevo`.

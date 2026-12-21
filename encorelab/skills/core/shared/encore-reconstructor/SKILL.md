@@ -59,8 +59,11 @@ encorelab:
 ### Verificación de la reconstrucción (EncoreLab)
 
 Si existe `<output_folder>/migration/parity.json`, cada tarea se da por terminada solo cuando
-`encorelab parity --side target` pasa los escenarios que citan las claims de esa tarea. Al final ejecute
-`encorelab parity` (ambos lados) y adjunte el resultado como `verification` del handoff. Implemente desde las specs
+`encorelab parity --side target` pasa los escenarios que citan las claims de esa tarea. Esa corrida de un solo lado
+es una comprobación parcial (`✓ parcial`): los escenarios que son solo del legado se listan como no aplicables y no
+cuentan como fallo, pero un informe parcial no vale para la entrega. Al final ejecute `encorelab parity` sin `--side`
+(ambos lados): es la única corrida que acepta la compuerta de entrega, y queda en rojo si un lado no se puede
+ejecutar. Adjunte ese resultado como `verification` del handoff. Implemente desde las specs
 (`units/*/requirements.md`, `design.md`, `tasks.md`), no traduciendo línea a línea, y cite en cada función los IDs
 de claims que implementa. El código nuevo se escribe solo donde `.encorelab/config.json → allowedPaths` lo permita.
 

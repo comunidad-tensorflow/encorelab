@@ -24,7 +24,39 @@ def run(args, cwd=None, stdin="", shell=False, check=True):
     return r
 
 
+def git_bash():
+    """La ruta completa de Git Bash en Windows, o None si no está.
+
+    Se busca a partir de `git` (Git para Windows trae `bin\\bash.exe` junto a `cmd\\git.exe`), que es también donde lo
+    busca Claude Code. Nunca vale un `bash.exe` de la carpeta de Windows ni de WindowsApps: esos son el lanzador de
+    WSL, y con un nombre a secas (`bash`) Windows encuentra ese primero, antes de mirar el PATH.
+    """
+    candidates = []
+    git = shutil.which("git")
+    if git:
+        for parent in Path(git).resolve().parents:
+            candidates.append(parent / "bin" / "bash.exe")
+    for var in ("ProgramFiles", "ProgramW6432", "ProgramFiles(x86)", "LocalAppData"):
+        base = os.environ.get(var)
+        if base:
+            candidates.append(Path(base) / ("Programs" if var == "LocalAppData" else "") / "Git" / "bin" / "bash.exe")
+    found = shutil.which("bash")
+    if found:
+        candidates.append(Path(found))
+    windows = os.path.normcase(os.environ.get("SystemRoot") or r"C:\Windows").rstrip("\\/") + os.sep
+    for candidate in candidates:
+        where = os.path.normcase(str(candidate))
+        if candidate.is_file() and not where.startswith(windows) and (os.sep + "windowsapps" + os.sep) not in where.lower():
+            return str(candidate)
+    return None
+
+
 def main():
+    # En Windows la salida de este script va a una tubería en cp1252: sin esto, mostrar el error de un comando
+    # (con tildes y símbolos) fallaría al imprimirlo y se perdería el diagnóstico.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     expected = sys.argv[1] if len(sys.argv) > 1 else ""
     exe = shutil.which("encorelab")
     assert exe, "el comando encorelab no está en el PATH"
@@ -64,8 +96,15 @@ def main():
     shells = [("shell del sistema", lambda: {"args": command, "shell": True})]
     if os.name == "nt":
         shells.append(("PowerShell", lambda: {"args": ["powershell", "-NoProfile", "-Command", command]}))
-        if shutil.which("bash"):
-            shells.append(("Git Bash", lambda: {"args": ["bash", "-c", command]}))
+        bash = git_bash()
+        if bash:
+            print("Git Bash en", bash)
+            shells.append(("Git Bash", lambda: {"args": [bash, "-c", command]}))
+        elif os.environ.get("CI"):
+            # Es la shell con la que Claude Code corre el hook en Windows: en CI no se puede dar por probada sin correrla.
+            raise SystemExit("no encuentro Git Bash en este Windows y en CI el hook se tiene que probar con él")
+        else:
+            print("sin Git Bash: el hook no se prueba con él")
     else:
         shells.append(("sh", lambda: {"args": ["sh", "-c", command]}))
 

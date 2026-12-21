@@ -66,4 +66,4 @@ Archivo generado por el Arqueólogo. Lo usan el Detective, el Arquitecto y el Re
 
 ## Nota
 
-Guarda el checkpoint en `.encorelab/state.json` después de cada módulo analizado, antes de iniciar el siguiente.
+Guarda el checkpoint con `encorelab state checkpoint encore-archaeologist modulo=<nombre>` después de cada módulo analizado, antes de iniciar el siguiente (`.encorelab/state.json` no se edita a mano).

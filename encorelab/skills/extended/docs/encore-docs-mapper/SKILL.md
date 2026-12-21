@@ -180,7 +180,7 @@ Solo escribe en `_encore_docs/`. El código fuente del proyecto legado se lee pa
 | Código fuente (proyecto vacío) | Omite arquitetura.html y modulos.html. Genera solo un placeholder mínimo. |
 | `_encore_sdd/architecture.md` | Omite topologia.html. |
 | Python no disponible | Hace la extracción inline con Glob/Read; más lento pero funcional. |
-| Skill `encore-arquitectura-3d` ausente | Aborta con el mensaje "Instala con encorelab install antes de ejecutar /encore-docs-mapper". |
+| Skill `encore-arquitectura-3d` ausente | Aborta con el mensaje "Instala con encorelab update antes de ejecutar /encore-docs-mapper". |
 
 ## Cierre
 

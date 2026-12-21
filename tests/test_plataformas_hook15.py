@@ -12,6 +12,7 @@ import os
 import shutil
 import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -82,7 +83,7 @@ def test_case_variants_name_the_same_kernel_file(rel, protected):
     assert cp.protected_hit(rel, "linux") is None                   # en Linux es otro archivo
     for platform in EVERYWHERE:
         assert cp.protected_hit(protected, platform) == protected   # el nombre exacto se protege en todas partes
-        assert cp.protected_hit(".encorelab/state.json", platform) is None
+        assert cp.protected_hit(".encorelab/brief.json", platform) is None
 
 
 @pytest.mark.parametrize("platform", FOLDING)
@@ -93,7 +94,8 @@ def test_case_variants_of_kernel_files_are_blocked(tmp_path, platform):
     assert "solo el usuario" in decide(_write(root / ".ENCORELAB" / "Config.json"), root, platform)
     assert "encorelab decide add" in decide(_write(".encorelab/Decisions.json"), root, platform)   # aún no existe
     assert "encorelab hypothesis" in decide(_write(".Encorelab/HYPOTHESES.JSON", "Edit"), root, platform)
-    assert decide(_write(".encorelab/STATE.json"), root, platform) is None   # el resto de .encorelab sigue abierto
+    assert "encorelab state" in decide(_write(".encorelab/STATE.json"), root, platform)   # 1.5: solo lo escribe el kernel
+    assert decide(_write(".encorelab/Brief.json"), root, platform) is None   # el resto de .encorelab sigue abierto
     # las carpetas de EncoreLab y los globs del usuario valen con cualquier combinación de mayúsculas
     (root / ".encorelab" / "config.json").write_text(json.dumps({**OPEN, "allowedPaths": ["Src/**"]}), encoding="utf-8")
     assert decide(_write("_ENCORE_NEXT/app.py"), root, platform) is None
@@ -297,8 +299,12 @@ def test_plugin_mode_only_watches_encorelab_projects(tmp_path):
         out = _run_hook({**write, "cwd": str(project)}, *plugin, **env)
         assert out.returncode == 0, out.stderr
         assert json.loads(out.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
-    # sin modo plugin (hook del proyecto), una carpeta sin .encorelab/ no tiene config.json: bloquea
+    # 1.5: tampoco el hook del proyecto opina en una carpeta sin .encorelab/ (un settings.json que sobrevivió a la
+    # desinstalación o llegó con el repositorio no puede bloquear todas las escrituras)
     out = _run_hook({**write, "cwd": str(bare)})
+    assert out.returncode == 0 and out.stdout == "", out.stderr
+    # dentro de un proyecto con EncoreLab sigue fallando cerrado: sin config.json no se escribe fuera de sus carpetas
+    out = _run_hook({**write, "cwd": str(project)})
     assert "no existe" in json.loads(out.stdout)["hookSpecificOutput"]["permissionDecisionReason"]
 
 
@@ -339,6 +345,172 @@ def test_internal_error_blocks_writes_but_not_questions(tmp_path, monkeypatch, c
             assert out == ""
 
 
+# ------------------------------------------------------------------ archivos que solo escribe el kernel
+@pytest.mark.parametrize("rel, commands", [
+    (".encorelab/state.json", ("encorelab state advance --handoff", "encorelab state checkpoint", "encorelab state specs",
+                               "encorelab state set-next", "encorelab state set campo=valor", "lo cambia la persona")),
+    (".encorelab/security-accepted.json", ("encorelab security accept", "solo de la persona")),
+    (".encorelab/db-accepted.json", ("encorelab db accept", "solo de la persona")),
+])
+def test_kernel_records_are_closed_and_the_reason_names_the_command(tmp_path, rel, commands):
+    root = _project(tmp_path, config=OPEN)                                # ni con todo liberado se escriben a mano
+    for tool in ("Write", "Edit", "MultiEdit"):
+        reason = decide(_write(rel, tool), root)
+        assert reason and f"`{rel}`" in reason, reason
+        for text in commands:
+            assert text in reason, (text, reason)
+    assert decide({"tool_name": "NotebookEdit", "tool_input": {"notebook_path": rel}}, root)
+    assert decide(_write(root / rel), root)                                # y también con la ruta completa
+    out = _run_hook({**_write(rel), "cwd": str(root)})
+    assert commands[0] in json.loads(out.stdout)["hookSpecificOutput"]["permissionDecisionReason"]
+    for free in (".encorelab/brief.json", ".encorelab/security-target.json", ".encorelab/db-legacy.json"):
+        assert decide(_write(free), root) is None                          # el brief y los informes siguen abiertos
+
+
+# ------------------------------------------------------------------ hook Stop: el piloto no se queda esperando
+def _flying(root, phase="datos", autopilot=True, ago=3600, **extra):
+    """Proyecto con el ciclo en curso: la fase empezó hace ``ago`` segundos."""
+    at = (datetime.now(timezone.utc) - timedelta(seconds=ago)).isoformat(timespec="seconds")
+    state = {"output_folder": "_encore_sdd", "autopilot": autopilot, "phase": phase,
+             "events": [{"at": at, "type": "advance", "from": "preflight", "to": phase}], **extra}
+    return _project(root, state)
+
+
+def _handoff(root, name, status, phase, age=0, folder="_encore_sdd"):
+    path = root / folder / "handoffs" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"agent": "encore-dba", "phase": phase, "status": status}), encoding="utf-8")
+    if age:
+        old = path.stat().st_mtime - age
+        os.utime(path, (old, old))
+    return path
+
+
+def test_stop_hook_asks_the_pilot_to_go_on_only_once(tmp_path):
+    root = _flying(tmp_path)
+    reason = cp.stop_reason({}, root)
+    assert reason == cp.STOP_REASON.format(phase="datos")
+    assert reason.startswith("Piloto automático: el ciclo sigue en «datos». Si ibas a preguntar o a esperar a la persona, "
+                             "decide tú, regístralo con encorelab decide add y continúa.")
+    assert reason.endswith("Si la persona te pidió otra cosa en este turno o ya dejaste el aterrizaje anotado, termina.")
+    assert "\u2014" not in reason and "encorelab mode" not in reason        # ni rayas ni cómo salir del piloto
+    assert cp.stop_reason({"stop_hook_active": True}, root) is None        # ya siguió una vez: no se insiste
+    assert cp.stop_reason({"stop_hook_active": False}, root) == reason
+
+
+@pytest.mark.parametrize("state", [
+    {"autopilot": False, "phase": "datos"},                                # paso a paso
+    {"autopilot": "true", "phase": "datos"},                               # un valor que no es booleano no enciende nada
+    {"autopilot": True, "phase": "init"},                                  # el ciclo aún no empieza
+    {"autopilot": True, "phase": "concluido"},                             # el ciclo ya terminó
+    {"autopilot": True},                                                   # sin fase
+    {"autopilot": True, "phase": 7},
+])
+def test_stop_hook_is_silent_when_there_is_no_flight(tmp_path, state):
+    root = _project(tmp_path, {"output_folder": "_encore_sdd", **state})
+    assert cp.stop_reason({}, root) is None
+
+
+def test_stop_hook_is_silent_without_a_readable_project(tmp_path):
+    assert cp.stop_reason({}, tmp_path) is None                            # carpeta sin EncoreLab
+    (tmp_path / ".encorelab").mkdir()
+    assert cp.stop_reason({}, tmp_path) is None                            # sin estado
+    for junk in ("{ roto", "[1, 2]", ""):
+        (tmp_path / ".encorelab" / "state.json").write_text(junk, encoding="utf-8")
+        assert cp.stop_reason({}, tmp_path) is None
+
+
+def test_stop_hook_respects_a_landing(tmp_path):
+    for i, status in enumerate(("blocked", "partial")):
+        root = _flying(tmp_path / status)
+        assert cp.stop_reason({}, root)
+        _handoff(root, f"00{i}-encore-dba.json", status, "datos")
+        assert cp.stop_reason({}, root) is None                            # aterrizó: puede terminar el turno
+    # un handoff completo, un checkpoint de avance o un archivo roto no son un aterrizaje
+    root = _flying(tmp_path / "volando")
+    _handoff(root, "001-encore-scout.json", "completed", "datos")
+    (root / "_encore_sdd" / "handoffs" / "002-roto.json").write_text("{ roto", encoding="utf-8")
+    (root / "_encore_sdd" / "handoffs" / "003-lista.json").write_text("[]", encoding="utf-8")
+    state = json.loads((root / ".encorelab" / "state.json").read_text(encoding="utf-8"))
+    state["events"].append({"at": state["events"][0]["at"], "type": "checkpoint", "agent": "encore-dba"})
+    state["checkpoints"] = {"encore-dba": {"progress": "esquema leído"}}
+    (root / ".encorelab" / "state.json").write_text(json.dumps(state), encoding="utf-8")
+    assert cp.stop_reason({}, root)
+    # un aterrizaje viejo, de una fase que ya se superó, tampoco
+    _handoff(root, "000-encore-strategist.json", "partial", "preflight", age=7200)
+    assert cp.stop_reason({}, root)
+    _handoff(root, "004-encore-dba.json", "blocked", "preflight")          # escrito después del último avance: cuenta
+    assert cp.stop_reason({}, root) is None
+    # la carpeta de documentos es la del proyecto
+    root = _flying(tmp_path / "otra", output_folder="mis docs")
+    _handoff(root, "001-encore-dba.json", "blocked", "datos")              # en la carpeta por defecto: no es la suya
+    assert cp.stop_reason({}, root)
+    _handoff(root, "001-encore-dba.json", "blocked", "datos", folder="mis docs")
+    assert cp.stop_reason({}, root) is None
+
+
+def test_stop_hook_script_blocks_with_the_claude_code_contract(tmp_path):
+    root = _flying(tmp_path / "proyecto", phase="arquitectura")
+    out = _run_hook({"hook_event_name": "Stop", "stop_hook_active": False, "cwd": str(root)}, "stop")
+    assert out.returncode == 0, out.stderr
+    out.stdout.encode("ascii")                                             # lo lee igual cualquier consola de Windows
+    data = json.loads(out.stdout)
+    assert set(data) == {"decision", "reason"} and data["decision"] == "block"
+    assert data["reason"] == cp.STOP_REASON.format(phase="arquitectura")
+    again = _run_hook({"hook_event_name": "Stop", "stop_hook_active": True, "cwd": str(root)}, "stop")
+    assert again.returncode == 0 and again.stdout == ""
+    by_env = _run_hook({"hook_event_name": "Stop"}, "--plugin", "stop", CLAUDE_PROJECT_DIR=str(root))
+    assert json.loads(by_env.stdout)["decision"] == "block"                # el plugin lo llama con --plugin delante
+    bare = tmp_path / "sin-encorelab"
+    bare.mkdir()
+    for payload in ({"cwd": str(bare)}, {"cwd": str(tmp_path / "no-existe")}, {"cwd": 5}, "{ roto", "[]", ""):
+        out = _run_hook(payload, "stop")
+        assert out.returncode == 0 and out.stdout == "", (payload, out.stdout, out.stderr)   # nunca atrapa a nadie
+
+
+def test_stop_hook_never_fails_even_if_the_check_breaks(tmp_path, monkeypatch, capsys):
+    root = _flying(tmp_path)
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("fallo de prueba")
+
+    monkeypatch.setattr(cp, "stop_reason", boom)
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(root))
+    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(b"{}"), encoding="utf-8"))
+    with pytest.raises(SystemExit) as stop:
+        cp.main(["stop"])
+    assert stop.value.code == 0 and capsys.readouterr().out == ""
+
+
+def _kernel(root, *args, payload=None):
+    """`encorelab hook …` como lo registra `.claude/settings.json`: el kernel entero, con el evento por la entrada."""
+    drop = {"CLAUDE_PROJECT_DIR", "ENCORELAB_PLUGIN", "PYTHONPATH"}
+    env = {k: v for k, v in os.environ.items() if k.upper() not in drop}
+    env.update({"PYTHONPATH": str(ROOT), "PYTHONIOENCODING": "utf-8", "CLAUDE_PROJECT_DIR": str(root)})
+    return subprocess.run([sys.executable, "-m", "encorelab", "hook", *args], input=json.dumps(payload or {}),
+                          capture_output=True, text=True, encoding="utf-8", env=env, cwd=str(root))
+
+
+def test_kernel_hook_command_serves_policy_stop_and_unknown_names(tmp_path):
+    root = _flying(tmp_path / "proyecto")
+    write = {"tool_name": "Write", "tool_input": {"file_path": "src/a.js"}}
+    out = _kernel(root, "stop")
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout) == {"decision": "block", "reason": cp.STOP_REASON.format(phase="datos")}
+    for args in (("policy",), ()):                                         # sin nombre es el de siempre
+        out = _kernel(root, *args, payload=write)
+        assert out.returncode == 0, out.stderr
+        assert json.loads(out.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
+    # un nombre que esta versión no conoce (lo registró un kernel más nuevo): termina en silencio, sin bloquear
+    for name in ("futuro", "session-start"):
+        out = _kernel(root, name, payload=write)
+        assert out.returncode == 0 and out.stdout == "" and out.stderr == "", (name, out.stdout, out.stderr)
+        out = _run_hook({**write, "cwd": str(root)}, name)
+        assert out.returncode == 0 and out.stdout == "" and out.stderr == ""
+    out = _kernel(root, "futuro", "con", "argumentos", payload=write)
+    assert out.returncode == 0 and out.stdout == ""
+
+
 # ------------------------------------------------------------------ plugin exportado
 @pytest.fixture(scope="module")
 def plugin(tmp_path_factory):
@@ -371,8 +543,11 @@ def test_plugin_hooks_json_is_valid_and_has_no_posix_only_syntax(plugin):
     command = hook["command"]
     assert command == 'sh "${CLAUDE_PLUGIN_ROOT}/scripts/policy-hook.sh"'
     assert "ENCORELAB_PLUGIN=" not in command and "python" not in command     # ni prefijo VAR=valor ni nombre de intérprete
+    (stop,) = data["hooks"]["Stop"]                                           # el fin del turno no lleva matcher
+    assert stop == {"hooks": [{"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/scripts/policy-hook.sh" stop'}]}
+    assert set(data["hooks"]) == {"PreToolUse", "Stop"}
     script = (plugin / "scripts" / "policy-hook.sh").read_text(encoding="utf-8")
-    assert "check_policy.py" in script and "--plugin" in script
+    assert "check_policy.py" in script and "--plugin" in script and '"$@"' in script
     manifest = json.loads((plugin / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
     assert manifest["name"] == "encorelab" and manifest["version"] == __version__
 
@@ -426,6 +601,27 @@ def test_plugin_sh_launchers_run_the_kernel_and_the_hook(plugin, tmp_path):
     assert json.loads(out.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
     out = _sh(plugin / "scripts" / "policy-hook.sh", fake, write, CLAUDE_PROJECT_DIR=str(bare))
     assert out.returncode == 0 and out.stdout == "", out.stderr               # fuera de EncoreLab no dice nada
+
+
+@posix_sh
+def test_plugin_stop_hook_runs_through_the_launcher(plugin, tmp_path):
+    fake = _fake_bin(tmp_path / "bin", python3="real")
+    hook = plugin / "scripts" / "policy-hook.sh"
+    project = _flying(tmp_path / "proyecto", phase="construccion")
+    out = _sh(hook, fake, {"hook_event_name": "Stop"}, args=("stop",), CLAUDE_PROJECT_DIR=str(project))
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout) == {"decision": "block", "reason": cp.STOP_REASON.format(phase="construccion")}
+    out = _sh(hook, fake, {"stop_hook_active": True}, args=("stop",), CLAUDE_PROJECT_DIR=str(project))
+    assert out.returncode == 0 and out.stdout == ""
+    bare = tmp_path / "otro"
+    bare.mkdir()
+    out = _sh(hook, fake, {"hook_event_name": "Stop"}, args=("stop",), CLAUDE_PROJECT_DIR=str(bare))
+    assert out.returncode == 0 and out.stdout == ""                           # fuera de EncoreLab no dice nada
+    # sin Python no hay cómo mirar el estado: el turno termina, nunca se atrapa a la persona
+    none = _fake_bin(tmp_path / "bin2", python=STORE_ALIAS, python3=STORE_ALIAS, py=STORE_ALIAS)
+    out = _sh(hook, none, {"hook_event_name": "Stop"}, args=("stop",), only_fake=True, OS="Windows_NT",
+              CLAUDE_PROJECT_DIR=str(project))
+    assert out.returncode == 0 and out.stdout == "" and out.stderr == ""
 
 
 @posix_sh

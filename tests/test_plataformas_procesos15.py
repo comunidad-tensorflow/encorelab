@@ -409,7 +409,14 @@ def test_paridad_habla_utf8_con_los_lados(tmp_path, monkeypatch):
 def test_salida_que_no_es_utf8_no_detiene_la_paridad(tmp_path):
     latin = _guion(tmp_path / "latin.py", 'import sys\nsys.stdin.buffer.read()\nsys.stdout.buffer.write(b\'{"nombre": "Mu\\xf1oz"}\')\n')
     out, err, _ = runner._run_side({"cmd": [sys.executable, str(latin)]}, tmp_path, {})
-    assert err is None and out == {"nombre": "Mu\ufffdoz"}
+    # sin UTF-8 válido: en Windows se lee con la página de códigos del sistema (como en la 1.4); en los demás, U+FFFD
+    esperado = b"Mu\xf1oz".decode("mbcs", errors="replace") if os.name == "nt" else "Mu\ufffdoz"
+    assert err is None and out == {"nombre": esperado}
+    assert runner._decode(b"Mu\xf1oz", windows=True, ansi="cp1252") == "Mu\xf1oz"
+    assert runner._decode(b"Mu\xf1oz", windows=False) == "Mu\ufffdoz"
+    assert runner._decode("Muñoz".encode("utf-8"), windows=True, ansi="cp1252") == "Muñoz"      # UTF-8 válido gana
+    assert runner._decode("Muñoz".encode("cp850"), encoding="cp850") == "Muñoz"                 # `encoding` del lado
+    assert runner._decode(b"ok", encoding="no-existe") == "ok"
     bom = _guion(tmp_path / "bom.py", 'import sys\nsys.stdin.buffer.read()\nsys.stdout.buffer.write(b\'\\xef\\xbb\\xbf{"a": 1}\\r\\n\')\n')
     out, err, _ = runner._run_side({"cmd": [sys.executable, str(bom)]}, tmp_path, {})
     assert err is None and out == {"a": 1}

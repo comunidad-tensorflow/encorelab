@@ -21,16 +21,19 @@ un objeto JSON en stdout. ``expect`` es un subconjunto: cada clave presente debe
 coincidir (recursivo en objetos; listas completas). Números enteros y decimales se
 comparan por valor; booleanos no se confunden con números.
 
-Las dos tuberías van en UTF-8 en cualquier sistema. A un lado escrito en Python se le fija
+La entrada viaja como JSON en ASCII (lo demás como ``\\uXXXX``), que cualquier lado lee igual. La salida se lee
+como UTF-8; si no lo es, en Windows se lee con la página de códigos del sistema. Un lado que escribe en otra
+codificación la declara con ``"encoding"`` (``"cp850"``, ``"utf-16"``…). A un lado escrito en Python se le fija
 ``PYTHONIOENCODING=utf-8`` salvo que el propio lado defina otra cosa en ``env``.
 
 La paridad solo queda en verde (``ok``) si corrieron **todos** los lados pedidos: un lado omitido
 (falta ``node``, falta ``python3``…) es un fallo, no un aviso. Con ``--side`` se pide un solo lado
-a propósito; esa corrida vale para ese lado y el informe la marca como ``partial``.
+a propósito; esa corrida vale para ese lado y el informe la marca como ``partial``: no sirve para la
+entrega. En ella, los escenarios que son solo del otro lado (su clave ``sides``) no cuentan: van en
+``not_applicable``.
 """
 from __future__ import annotations
 
-import codecs
 import json
 import os
 import shutil
@@ -47,25 +50,87 @@ PARITY_FILE = "migration/parity.json"
 TIMEOUT_S = 30
 
 
+def _text_encoding(name) -> bool:
+    """¿``name`` es una codificación de texto que este Python conoce? (``hex`` o ``base64`` existen, pero no lo son)."""
+    try:
+        "a".encode(name)                                  # con un texto vacío Python ni siquiera busca la codificación
+        return True
+    except (LookupError, UnicodeError, TypeError, ValueError):
+        return False
+
+
+def _side_errors(name: str, side) -> list[str]:
+    """Lo que haría caer la corrida de un lado. Un lado sin ``cmd`` no entra aquí: ``run_parity`` lo cuenta como omitido."""
+    if not isinstance(side, dict):
+        return []
+    errs = []
+    enc = side.get("encoding")
+    if enc is not None and not (isinstance(enc, str) and _text_encoding(enc)):
+        errs.append(f"lado {name}: 'encoding' no es una codificación de texto que Python conozca: {enc!r} "
+                    "(por ejemplo \"cp1252\", \"cp850\" o \"utf-16\")")
+    limit = side.get("timeout")
+    if limit is not None and not isinstance(limit, (int, float)):
+        errs.append(f"lado {name}: 'timeout' debe ser un número de segundos")
+    if "cwd" in side and not isinstance(side["cwd"], str):
+        errs.append(f"lado {name}: 'cwd' debe ser un texto con la carpeta del lado")
+    if side.get("env") and not isinstance(side["env"], dict):
+        errs.append(f"lado {name}: 'env' debe ser un objeto con las variables de entorno")
+    return errs
+
+
 def load_parity(path: str | os.PathLike) -> dict:
+    """Lee y valida ``parity.json``. Todo lo que está mal sale junto en un ``ValueError`` de una sola línea.
+
+    El mensaje no nombra el archivo: quien lo muestra (``encorelab parity``) ya pone la ruta delante.
+    """
     try:
         data = json.loads(Path(path).read_bytes())      # desde bytes: acepta UTF-8 con BOM y UTF-16 (PowerShell 5.1)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"no es JSON válido (línea {e.lineno}, columna {e.colno}): {e.msg}") from e
     except (UnicodeDecodeError, ValueError) as e:
-        raise ValueError(f"{Path(path).name} no es JSON válido: {e}") from e
+        raise ValueError(f"no es JSON válido: no se pudo leer como UTF-8 ni como UTF-16 ({e})") from e
     if not isinstance(data, dict):
-        raise ValueError(f"{Path(path).name} debe ser un objeto JSON con 'sides' y 'scenarios'")
+        raise ValueError("debe ser un objeto JSON con 'sides' y 'scenarios'")
     errs = []
     if data.get("schema") not in (None, "encorelab.parity/1"):
         errs.append(f"schema no soportado: {data.get('schema')}")
-    if not isinstance(data.get("sides"), dict) or not data["sides"]:
+    sides = data.get("sides")
+    if not isinstance(sides, dict) or not sides:
         errs.append("'sides' debe definir al menos un lado con 'cmd'")
+        sides = {}
+    for side_name, side in sides.items():
+        errs += _side_errors(side_name, side)
+    scenarios = data.get("scenarios", [])
+    if not isinstance(scenarios, list):
+        errs.append("'scenarios' debe ser una lista de escenarios")
+        scenarios = []
     ids = set()
-    for s in data.get("scenarios", []):
+    for n, s in enumerate(scenarios, 1):
+        if not isinstance(s, dict):
+            errs.append(f"el escenario n.º {n} debe ser un objeto con id, input y expect")
+            continue
+        sid = s.get("id")
+        if isinstance(sid, (dict, list)):
+            errs.append(f"el escenario n.º {n} tiene un 'id' que no es un texto")
+            continue
         if "id" not in s or "input" not in s or "expect" not in s:
             errs.append(f"escenario incompleto: {s.get('id', '?')} (requiere id, input, expect)")
-        if s.get("id") in ids:
-            errs.append(f"id de escenario duplicado: {s['id']}")
-        ids.add(s.get("id"))
+        if sid in ids:
+            errs.append(f"id de escenario duplicado: {sid}")
+        ids.add(sid)
+        for key in ("claims", "sides"):
+            value = s.get(key)
+            if isinstance(value, str):
+                s[key] = [value]                          # un solo nombre escrito sin lista: vale igual
+            elif value is None and key in s:
+                s[key] = []                               # «null» es lo mismo que no ponerlo
+            elif value is not None and not (isinstance(value, list) and all(isinstance(x, str) for x in value)):
+                errs.append(f"escenario {sid}: '{key}' debe ser una lista de textos")
+        only = s.get("sides")
+        if isinstance(only, list) and only and sides and not any(x in sides for x in only if isinstance(x, str)):
+            # nunca correría: antes de avisarlo aquí, en una corrida completa contaba como fallo sin explicación
+            errs.append(f"escenario {sid}: 'sides' nombra {', '.join(map(str, only))}, y los lados definidos son "
+                        f"{', '.join(sides)}")
     if errs:
         raise ValueError("; ".join(errs))
     return data
@@ -153,21 +218,34 @@ def _decode(raw: bytes | None, encoding: str | None = None, windows: bool | None
     """
     raw = raw or b""
     windows = os.name == "nt" if windows is None else windows
-    enc = encoding or "utf-8"
+    # Una codificación que Python no conoce, o que no es de texto, se trata como si no se hubiera indicado
+    # (``load_parity`` ya la rechaza en ``parity.json``; esto es para quien llame a ``run_captured`` directamente).
+    enc = encoding if encoding and _text_encoding(encoding) else None
     try:
-        codecs.lookup(enc)
-    except LookupError:                                   # codificación que Python no conoce: se lee como UTF-8
-        enc, encoding = "utf-8", None
-    try:
-        text = raw.decode(enc)
-    except UnicodeDecodeError:
+        text = raw.decode(enc or "utf-8")
+    except UnicodeError:
         try:
-            text = raw.decode(ansi if windows and not encoding else enc, errors="replace")
-        except LookupError:                               # «mbcs» solo existe en Windows
-            text = raw.decode(enc, errors="replace")
+            text = raw.decode(enc or (ansi if windows else "utf-8"), errors="replace")
+        except (LookupError, UnicodeError):               # «mbcs» solo existe en Windows; algún códec no admite «replace»
+            text = raw.decode("utf-8", errors="replace")
     if text.startswith("\ufeff"):
         text = text[1:]
     return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def _kill_group(proc: subprocess.Popen) -> None:
+    """macOS y Linux: termina el grupo de procesos que encabeza ``proc`` (arrancó con ``start_new_session``).
+
+    No se pregunta antes con ``getpgid``: en macOS falla si el lanzador ya terminó y sigue sin recoger, que es justo
+    cuando queda vivo solo el programa real. ``killpg`` con el número de un proceso que no encabeza un grupo no hace
+    nada (da error y se ignora). Un proceso ya recogido no se toca: su número pudo pasar a otro.
+    """
+    if os.name == "nt" or proc.returncode is not None:
+        return
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except (OSError, AttributeError):
+        pass
 
 
 def _kill_tree(proc: subprocess.Popen) -> None:
@@ -177,12 +255,7 @@ def _kill_tree(proc: subprocess.Popen) -> None:
     grupo entero: un CLI instalado con npm es un lanzador que arranca el programa real, y sin esto el programa real
     seguía corriendo después del plazo.
     """
-    if os.name != "nt":
-        try:
-            if os.getpgid(proc.pid) == proc.pid:           # solo si de verdad encabeza su propio grupo
-                os.killpg(proc.pid, signal.SIGKILL)
-        except (OSError, AttributeError):
-            pass
+    _kill_group(proc)
     if os.name == "nt":
         taskkill = os.path.join(os.environ.get("SystemRoot") or r"C:\Windows", "System32", "taskkill.exe")
         try:
@@ -215,6 +288,52 @@ def _feed(pipe, data: bytes) -> None:
             pass
 
 
+def _forward_termination(proc: subprocess.Popen):
+    """Mientras ``proc`` corre, si a encorelab lo terminan (SIGTERM), se cierra su terminal (SIGHUP) o alguien pulsa
+    Ctrl+\\ (SIGQUIT), ``proc`` y sus hijos terminan con él. Devuelve la función que deja las señales como estaban.
+
+    El proceso arranca en su propia sesión para poder terminar su grupo entero al vencer el plazo. Por eso ya no le
+    llegan las señales que recibe el grupo de encorelab, y sin esto un fiscal o un lado seguiría corriendo solo
+    después de cancelar el comando (en la 1.4 terminaban juntos). Ctrl+C no pasa por aquí: llega como
+    ``KeyboardInterrupt`` y ``run_captured`` ya termina el grupo. Contra un SIGKILL no hay nada que hacer.
+
+    Solo en macOS y Linux y solo desde el hilo principal (Python no deja fijar señales desde otro). Una señal que
+    quien lanzó encorelab mandó ignorar (``nohup``) se sigue ignorando.
+    """
+    if os.name == "nt" or threading.current_thread() is not threading.main_thread():
+        return lambda: None
+    previous: dict = {}
+
+    def handler(signum, frame):
+        _kill_group(proc)
+        old = previous.get(signum, signal.SIG_DFL)
+        signal.signal(signum, old)
+        if callable(old):
+            old(signum, frame)                            # quien usa encorelab como biblioteca tenía su propio manejador
+        else:
+            os.kill(os.getpid(), signum)                  # y ahora sí: termina como habría terminado sin nosotros
+
+    for name in ("SIGTERM", "SIGHUP", "SIGQUIT"):
+        sig = getattr(signal, name, None)
+        try:
+            old = None if sig is None else signal.getsignal(sig)
+            if old is None or old == signal.SIG_IGN:      # None: la fijó código que no es Python; no se toca
+                continue
+            signal.signal(sig, handler)
+            previous[sig] = old
+        except (OSError, ValueError, TypeError):
+            continue
+
+    def restore() -> None:
+        for sig, old in previous.items():
+            try:
+                if signal.getsignal(sig) is handler:      # si alguien la cambió mientras tanto, manda lo suyo
+                    signal.signal(sig, old)
+            except (OSError, ValueError, TypeError):
+                pass
+    return restore
+
+
 def run_captured(argv: list[str], cwd: str | os.PathLike | None = None, env: dict | None = None,
                  stdin_text: str | None = None, timeout: float | None = None,
                  encoding: str | None = None) -> tuple[int, str, str]:
@@ -222,6 +341,10 @@ def run_captured(argv: list[str], cwd: str | os.PathLike | None = None, env: dic
 
     ``argv[0]`` debe ser una ruta ya resuelta (``resolve_executable``). ``stdin_text`` se entrega en UTF-8 tal
     cual por la entrada estándar; sin él, el proceso recibe una entrada vacía en vez de heredar la del terminal.
+
+    En macOS y Linux el proceso arranca en su propia sesión, sin terminal: no puede pedir nada por ``/dev/tty``
+    (un programa que lo intente falla enseguida en vez de quedarse esperando) y termina junto con sus hijos si vence
+    el plazo, si se interrumpe con Ctrl+C o si terminan a encorelab (ver ``_forward_termination``).
 
     Lanza ``OSError`` si el proceso no arranca y ``subprocess.TimeoutExpired`` si no termina en ``timeout``
     segundos (con lo que alcanzó a escribir, ya como texto, en ``.output`` y ``.stderr``).
@@ -231,23 +354,28 @@ def run_captured(argv: list[str], cwd: str | os.PathLike | None = None, env: dic
                             stdin=subprocess.DEVNULL if data is None else subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                             start_new_session=os.name != "nt")      # grupo propio: ver _kill_tree
-    if data is not None:
-        feeder = threading.Thread(target=_feed, args=(proc.stdin, data), daemon=True)
-        proc.stdin = None                                 # la tubería queda a cargo del hilo: communicate() no la toca
-        feeder.start()
+    restore = _forward_termination(proc)
     try:
-        out, err = proc.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired as exc:
-        _kill_tree(proc)
-        out, err = exc.output, exc.stderr                 # POSIX: lo leído hasta ahora
+        if data is not None:
+            feeder = threading.Thread(target=_feed, args=(proc.stdin, data), daemon=True)
+            proc.stdin = None                             # la tubería queda a cargo del hilo: communicate() no la toca
+            feeder.start()
         try:
-            out, err = proc.communicate(timeout=5)        # y lo que quedaba en las tuberías
-        except (subprocess.TimeoutExpired, OSError, ValueError):
-            pass                                          # un nieto sigue vivo con la tubería abierta: basta con lo anterior
-        raise subprocess.TimeoutExpired(argv, timeout, output=_decode(out, encoding), stderr=_decode(err, encoding)) from None
-    except BaseException:                                 # Ctrl+C incluido: no dejar al hijo corriendo
-        _kill_tree(proc)
-        raise
+            out, err = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired as exc:
+            _kill_tree(proc)
+            out, err = exc.output, exc.stderr             # POSIX: lo leído hasta ahora
+            try:
+                out, err = proc.communicate(timeout=5)    # y lo que quedaba en las tuberías
+            except (subprocess.TimeoutExpired, OSError, ValueError):
+                pass                                      # un nieto sigue vivo con la tubería abierta: basta con lo anterior
+            raise subprocess.TimeoutExpired(argv, timeout, output=_decode(out, encoding),
+                                            stderr=_decode(err, encoding)) from None
+        except BaseException:                             # Ctrl+C incluido: no dejar al hijo corriendo
+            _kill_tree(proc)
+            raise
+    finally:
+        restore()
     return proc.returncode, _decode(out, encoding), _decode(err, encoding)
 
 
@@ -388,11 +516,15 @@ def run_parity(spec: dict, base: str | os.PathLike, sides: list[str] | None = No
     results = []
     not_applicable = []
     for sc in spec.get("scenarios", []):
-        row = {"id": sc["id"], "title": sc.get("title", ""), "claims": sc.get("claims", []), "sides": {}}
+        row = {"id": sc["id"], "title": str(sc.get("title") or ""), "claims": sc.get("claims") or [], "sides": {}}
         outputs = {}
         only = sc.get("sides")  # cambio intencional (ruta rebuild): el escenario aplica solo a esos lados
-        if only and not any(n in only for n in wanted):
-            not_applicable.append(sc["id"])     # corrida de un lado: el escenario es del otro, no cuenta como fallo
+        if isinstance(only, str):
+            only = [only]
+        # Corrida de un lado (--side) y el escenario es de otro lado de parity.json: no aplica, no cuenta como fallo.
+        # En una corrida completa nada queda fuera: un escenario que no corre en ningún lado sigue siendo un fallo.
+        if only and sides and not any(n in only for n in wanted) and any(n in only for n in spec["sides"]):
+            not_applicable.append(sc["id"])
             continue
         for name in available:
             if only and name not in only:
@@ -408,12 +540,16 @@ def run_parity(spec: dict, base: str | os.PathLike, sides: list[str] | None = No
         if len(outputs) >= 2:
             names = list(outputs)
             ref = outputs[names[0]]
-            row["divergent"] = [n for n in names[1:]
-                                if subset_diff({k: ref.get(k) for k in sc["expect"] if k in ref}, outputs[n])]
+            if isinstance(sc["expect"], dict) and isinstance(ref, dict):
+                ref = {k: ref[k] for k in sc["expect"] if k in ref}
+            # si la respuesta o lo esperado no son objetos (una lista, un número), se compara la respuesta entera
+            row["divergent"] = [n for n in names[1:] if subset_diff(ref, outputs[n])]
+        if not row["sides"]:
+            row["error"] = "no corrió en ningún lado"       # su lado se omitió, o sus 'sides' no nombran ninguno
         row["passed"] = bool(row["sides"]) and all(v["passed"] for v in row["sides"].values())
         results.append(row)
 
-    covered = sorted({c for sc in spec.get("scenarios", []) for c in sc.get("claims", [])})
+    covered = sorted({c for sc in spec.get("scenarios", []) for c in sc.get("claims") or []})
     coverage = None
     if claims is not None:
         behavioral = [c for c in claims if c.kind in ("business_rule", "requirement", "state_machine", "flow", "contract")
@@ -459,8 +595,9 @@ def render_parity_report(report: dict, path: str | os.PathLike) -> Path:
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     sides = report["sides_run"]
+    partial = "comprobación parcial, " if report.get("partial") else ""       # que nadie la lea como la paridad completa
     lines = ["# Informe de paridad", "", f"> Generado por `encorelab parity` el {report['ran_at']}.", "",
-             f"**Resultado:** {'✅' if report['ok'] else '❌'} {report['passed']}/{report['scenarios']} escenarios pasan "
+             f"**Resultado:** {'✅' if report['ok'] else '❌'} {partial}{report['passed']}/{report['scenarios']} escenarios pasan "
              f"en {', '.join(sides) or 'ningún lado'}."]
     for n, why in report["sides_skipped"].items():
         lines.append(f"- Lado `{n}` omitido: {why}")
@@ -471,6 +608,9 @@ def render_parity_report(report: dict, path: str | os.PathLike) -> Path:
     if report.get("partial"):
         lines.append(f"- Corrida parcial (solo {', '.join(report.get('sides_requested') or sides)}). "
                      "Para la entrega corre `encorelab parity` sin `--side`.")
+    if report.get("not_applicable"):
+        lines.append("- Escenarios del otro lado, que no aplican a esta corrida: "
+                     + ", ".join(f"`{i}`" for i in report["not_applicable"]))
     cov = report.get("coverage")
     if cov:
         r = f"{cov['ratio'] * 100:.0f}%" if cov["ratio"] is not None else "n/d"
@@ -485,14 +625,17 @@ def render_parity_report(report: dict, path: str | os.PathLike) -> Path:
     for r in report["results"]:
         cells = []
         for n in sides:
-            s = r["sides"].get(n, {})
-            cells.append("✅" if s.get("passed") else "❌")
+            s = r["sides"].get(n)
+            # sin resultado en un lado que sí corrió: el escenario es solo del otro lado (su clave `sides`)
+            cells.append("n/a" if s is None else "✅" if s.get("passed") else "❌")
         lines.append(f"| {r['id']} | {r['title']} | {', '.join(r['claims'])} | " + " | ".join(cells) + " |")
     fails = [r for r in report["results"] if not r["passed"]]
     if fails:
         lines += ["", "## Fallos", ""]
         for r in fails:
             lines.append(f"### {r['id']} — {r['title']}")
+            if r.get("error"):
+                lines.append(f"- {r['error']}")
             for n, s in r["sides"].items():
                 if not s.get("passed"):
                     lines.append(f"- **{n}**: {s.get('error') or '; '.join(s.get('diffs', []))}")

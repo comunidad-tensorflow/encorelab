@@ -2,50 +2,131 @@
 
 ## 1.5.0 · 2026-12-21
 
-- **Instalación en macOS, Windows y Linux, probada en los tres.**
+- **Instalación.**
   - Instalador de una línea: `install.sh` (macOS y Linux) e `install.ps1` (Windows). Usa pipx si lo tienes y, si no,
-    uv, que trae su propio Python. No pide permisos de administrador y sirve también para actualizar.
-  - Nueva [guía de instalación](docs/INSTALACION.md): requisitos, paso a paso por sistema, actualizar, desinstalar y
-    problemas frecuentes. El README trae los requisitos y la tabla de sistemas y versiones probadas.
-  - Las pruebas y una instalación real del paquete corren en Linux, macOS y Windows en cada cambio (GitHub Actions),
-    con pipx y con uv, en PowerShell 7 y Windows PowerShell 5.1.
-- **`/encorelab` disponible en todos tus proyectos: `encorelab setup`.**
-  - Se corre una vez por equipo (el instalador lo hace por ti) y deja `/encorelab`, `/encoreauto` y `/encorenew` en
-    `~/.claude/skills/` y `~/.agents/skills/`. Antes había que correr `encorelab init` en cada proyecto para que el
-    asistente reconociera el comando.
-  - La primera vez que se usan en un proyecto, lo preparan solos (estado, agentes y bloqueo). `encorelab init` sigue
-    existiendo para quien quiera responder el asistente de siete pasos.
-  - `encorelab init` sin terminal interactiva (un agente, CI, Git Bash) ahora instala todo con los valores por
-    defecto; el init mínimo queda en `--bare`. Nuevo `--secondary auto`: usa el segundo modelo instalado, si hay.
-  - `encorelab update` pone al día los agentes y el bloqueo de un proyecto ya preparado, sin tocar el ciclo ni lo que
-    editaste. Las puertas de usuario se renuevan solas al cambiar la versión del paquete.
-  - `encorelab doctor` ahora describe el equipo: sistema, Python, dónde está el comando, asistentes encontrados y
-    estado de los comandos de usuario. `encorelab agents show <agente>` muestra las instrucciones de un agente.
-- **Piloto automático que no pregunta.**
-  - En `/encoreauto` el agente ya no se detiene a consultar. Cuando falta un dato lo busca en lo escrito y en la
-    evidencia; si no está, elige la opción que mejor sirve al objetivo y a las métricas del brief, y sigue.
+    uv, que no necesita que instales Python. No pide permisos de administrador.
+  - Volver a correrlo actualiza, también si antes fijaste una versión. Corre `encorelab setup` con el comando recién
+    instalado, avisa si hay otro `encorelab` antes en tu PATH y pide una terminal nueva cuando hace falta.
+  - Con `sudo` se detiene y te pide repetir sin él. Si PyPI todavía entrega una versión anterior a la 1.5, lo dice y
+    te indica cómo seguir.
+  - Opciones por variable de entorno: `ENCORELAB_VERSION`, `ENCORELAB_INSTALLER`, `ENCORELAB_NO_SETUP`,
+    `ENCORELAB_DRY_RUN`, `ENCORELAB_SOURCE` y, en `install.sh`, `ENCORELAB_ALLOW_ROOT`.
+  - `encorelab setup`, una vez por computador: deja `/encorelab`, `/encoreauto` y `/encorenew` en
+    `~/.claude/skills/` y `~/.agents/skills/`, disponibles en cualquier carpeta. Antes había que correr
+    `encorelab init` en cada proyecto para que el asistente reconociera el comando.
+  - `setup` no pisa un comando que modificaste ni uno que no instaló: dice cuál y termina con código 1.
+    `setup --force` lo reemplaza y guarda antes una copia en `~/.encorelab/respaldos/`. Esos tres comandos se renuevan
+    solos al cambiar la versión del paquete y nunca bajan de versión.
+  - La primera vez que los usas en un proyecto, lo preparan solos. `encorelab init` sigue para quien quiera responder
+    el asistente de siete pasos. Sin terminal interactiva instala todo con los valores por defecto; el init mínimo
+    queda en `--bare`. Nuevo `--secondary auto`: usa el segundo modelo instalado, si hay.
+  - `encorelab init` se niega en tu carpeta de usuario, en la raíz del disco y dentro de otro proyecto con EncoreLab
+    (para un monorepo: `--nested`). En un proyecto ya preparado te manda a `encorelab update`.
+  - `encorelab update` pone al día los agentes, el bloqueo y las reglas de un proyecto sin tocar el ciclo ni lo que
+    editaste. Opciones: `--claude-hook`, `--no-claude-hook` y `--downgrade`. No toca un proyecto de un kernel más nuevo.
+  - Si el proyecto ya tenía `.claude/settings.json`, EncoreLab no lo modifica: muestra la entrada para pegar y el
+    bloqueo queda pendiente hasta que lo resuelvas.
+  - `encorelab doctor` describe tu computador, los comandos de usuario y el proyecto, y termina con código 1 si hay
+    algo que arreglar. `encorelab agents show <agente>` muestra las instrucciones de un agente.
+  - Nueva [guía de instalación](docs/INSTALACION.md): requisitos, paso a paso por sistema, opciones del instalador,
+    actualizar, desinstalar y problemas frecuentes.
+- **Piloto automático.**
+  - En `/encoreauto` el agente no se detiene a consultar. Cuando falta un dato lo busca en lo escrito y en la
+    evidencia; si no está, elige la opción que mejor sirve al objetivo y a las métricas del brief, y sigue. En
+    seguridad, dinero y datos manda la opción conservadora.
   - Cada decisión queda registrada con `encorelab decide add` (pregunta, opciones, elegida y motivo) en
-    `_encore_sdd/memoria/decisiones-piloto.md`. Se revisan con `encorelab decide list` y
-    `encorelab decide review <id> --ok` o `--change "…"`.
-  - Lo irreversible nunca se decide por la persona: escribir fuera de las carpetas de EncoreLab, datos o bases
-    reales, aceptar riesgos de seguridad o de base de datos, `--force`. Queda preparado y anotado.
-  - `encorelab mode paso|piloto` cambia de modo en cualquier momento. En paso a paso los agentes preguntan como antes.
-  - En Claude Code el hook bloquea `AskUserQuestion` mientras el piloto está activo, y la regla está en los 96 agentes
-    y en el bloque de `CLAUDE.md` y `AGENTS.md`.
-  - El Bodeguero ya no pide datos de la base en piloto automático: lo que la persona puede aportar queda como
-    opcional. Las hipótesis manuales abiertas no frenan la entrega en piloto; quedan a la vista para revisarlas.
-- **Windows.**
-  - El hook se registra como `encorelab hook policy`: el mismo comando en bash, Git Bash y PowerShell, sin depender
-    de `python3`. Los proyectos de la 1.4 siguen funcionando y se renuevan con `encorelab update`.
+    `_encore_sdd/memoria/decisiones-piloto.md`. Se revisan con `encorelab decide list` y `encorelab decide review`:
+    `--ok` para una, varias o todas las que faltan (`--pending`), y `--change "…"` para corregir.
+  - Lo que corriges se aplica en el siguiente encore y se ve con `encorelab decide list --to-apply`.
+  - Lo irreversible nunca se decide por ti: escribir fuera de las carpetas de EncoreLab, datos o bases reales,
+    aceptar riesgos de seguridad o de base de datos, forzar una compuerta o cambiar el modo.
+  - Quién firma: con el piloto en marcha, los comandos que son solo de la persona piden `--by human`.
+  - `encorelab mode` dice en qué modo estás. `encorelab mode piloto` lo enciende y volver a paso a paso es
+    `encorelab mode paso --by human`: un agente no puede apagar el piloto para firmar por ti.
+  - En Claude Code el hook bloquea las preguntas mientras el piloto está activo y, si el agente intenta terminar a
+    medio ciclo sin aterrizar, le pide una vez que siga. En Codex y Gemini CLI la regla va en sus instrucciones.
+  - El Bodeguero no pide datos de la base en piloto: lo que puedes aportar queda como opcional. Las hipótesis
+    manuales abiertas no frenan la entrega; quedan para ti.
+  - El registro de decisiones guarda una copia (`.encorelab/decisions.json.bak`) y no se sobrescribe si está dañado.
+- **Windows, macOS y Linux.**
+  - GitHub Actions corre las pruebas en Ubuntu 24.04 y 26.04, macOS 26 y Windows Server 2025, y una instalación real
+    con pipx y con uv en Ubuntu 26.04, macOS 26 y Windows Server 2025. En Windows, la primera instalación corre en
+    Windows PowerShell 5.1 y se repite en PowerShell 7. El detalle está en la
+    [guía](docs/INSTALACION.md#sistemas-y-versiones-probadas).
   - Salida en UTF-8 al redirigir a un archivo o a otra herramienta, colores solo cuando la consola los entiende,
-    rutas guardadas siempre con `/`, y huellas del instalador que no cambian con el fin de línea (CRLF).
-  - Los Fiscales reciben el prompt por la entrada estándar y se lanzan con la ruta real del ejecutable (`codex.cmd`,
-    `claude.cmd`). `encorelab review prompt --out <archivo>` evita depender de redirecciones y de `/tmp`.
+    rutas guardadas siempre con `/` y huellas del instalador que no cambian con el fin de línea (CRLF).
+  - Los archivos que edita una persona (`config.json`, `brief.json`, `state.json`, `parity.json` y los manifiestos de
+    dependencias) se leen también con BOM o en UTF-16, que es lo que escriben el Bloc de notas y Windows PowerShell 5.1.
   - `claims add --evidence` acepta rutas con letra de unidad y con `\`.
+  - Los comandos que `encorelab db` propone para traer la estructura no usan tuberías ni redirecciones: sirven igual
+    en PowerShell, cmd y bash.
+  - Al vencer el tiempo de un fiscal o de un lado de la paridad se termina el proceso completo, no solo el lanzador.
+    Si cancelas `encorelab`, también.
+  - `encorelab facts` ya no falla ni se queda esperando al leer el historial de git.
+- **Paridad e hipótesis.**
+  - `encorelab parity` queda en verde solo si corrieron todos los lados y pasan todos los escenarios. Si un lado no
+    se puede ejecutar, queda en rojo y dice cuál faltó y por qué.
+  - `encorelab parity --side <lado>` es una comprobación parcial (`✓ parcial`). Los escenarios que son solo del otro
+    lado se listan como no aplicables. La compuerta de entrega no la acepta.
+  - Un `parity.json` mal escrito da una línea con el motivo y código de salida 2. Nueva clave opcional por lado,
+    `"encoding"`, para un lado que no escribe su salida en UTF-8.
+  - La paridad encuentra los lanzadores `.cmd` en Windows. `python3` y `python` valen igual: si el que escribiste no
+    existe, usa el otro y lo avisa en el informe.
+  - `encorelab hypothesis add` rechaza un objetivo relativo (`-30%`) que nunca se podría medir, como en la ruta
+    `nuevo` o sin línea base: pide uno absoluto.
+  - Las hipótesis con métrica `parity.*` quedan inconclusas hasta una corrida completa de la paridad.
+  - En piloto automático la compuerta de arquitectura pide una hipótesis con una métrica que mida el kernel. El
+    piloto puede retirar una que el kernel no pudo medir (`--result descartada --by piloto`), nunca confirmarla.
+- **Los Fiscales.**
+  - Reciben el prompt por la entrada estándar y se lanzan con la ruta real del ejecutable (`codex.cmd`, `claude.cmd`):
+    funcionan con los CLI que npm instala en Windows.
+  - Cambiaron los comandos por defecto: `claude -p …`, `codex exec … -` y `gemini`, sin el prompt como argumento.
+  - Una plantilla propia con `"{prompt}"` en `review_engines` sigue funcionando. La excepción es Windows con un `.cmd`
+    o un `.bat`: el kernel la rechaza y te pide quitar `"{prompt}"`.
+  - `encorelab review prompt --out <archivo>` guarda el prompt sin depender de redirecciones ni de `/tmp`.
+  - En macOS y Linux, un fiscal que intenta preguntar algo en la terminal falla de inmediato en vez de esperar.
+- **Hook y plugin.**
+  - El bloqueo de Claude Code se registra como `encorelab hook policy`: el mismo comando en bash, Git Bash y
+    PowerShell, sin depender de `python3`. Nuevo `encorelab hook stop`, para el piloto automático.
+  - Protege seis registros del kernel en `.encorelab/`: `config.json`, `hypotheses.json`, `decisions.json` y, nuevos,
+    `state.json`, `security-accepted.json` y `db-accepted.json`. El motivo del bloqueo nombra el comando que
+    corresponde. Nuevos `encorelab state set-next <carpeta>` y `encorelab state set campo=valor`.
+  - Compara las rutas como las compara el disco: sin distinguir mayúsculas en macOS y Windows, con rutas al estilo
+    Git Bash y patrones con `\`. Si el propio bloqueo falla, niega la escritura.
+  - En una carpeta sin `.encorelab/` no bloquea nada. Un nombre de hook que esta versión no conoce termina sin error.
+  - El plugin de `encorelab export plugin` cambió de forma: `bin/encorelab`, `bin/encorelab.cmd`,
+    `scripts/policy-hook.sh`, `lib/run.py` y `.gitattributes`. En Windows necesita Git para Windows (Git Bash).
+  - El bloqueo existe solo en Claude Code. En Codex y Gemini CLI la regla va escrita en `AGENTS.md` o `GEMINI.md`.
 - **Correcciones.**
   - `encorelab agents uninstall` ya no borra lo que escribiste después del bloque de EncoreLab en `CLAUDE.md` o
-    `AGENTS.md`.
-  - La paridad ya no sale en verde cuando uno de los dos lados no se pudo ejecutar.
+    `AGENTS.md`. De un `.claude/settings.json` que editaste quita solo las entradas de EncoreLab.
+  - En `CLAUDE.md`, `AGENTS.md` y `GEMINI.md` EncoreLab cambia solo su bloque y conserva el fin de línea. Si ya
+    tenías un `AGENTS.md`, el `CLAUDE.md` que crea empieza con `@AGENTS.md`.
+  - Una carpeta sin permiso de escritura ya no termina en un error sin explicar: el comando dice cuál es.
+  - Las evidencias selladas con la 1.4 siguen verificando sin volver a sellarlas.
+  - El ejemplo `js-a-python` exige `node` y lo comprueba al empezar.
+- **Si vienes de la 1.4.**
+  - Después de actualizar el paquete, corre `encorelab setup` una vez (el instalador de una línea ya lo hace) y
+    `encorelab update` en cada proyecto.
+  - En un proyecto compartido, actualicen todos el kernel antes de correr `encorelab update`. Con un kernel 1.4 el
+    comando `encorelab hook` no existe y Claude Code le bloquea a esa persona toda escritura y toda pregunta.
+  - La paridad ya no sale en verde cuando un lado no corrió. Una corrida con `--side` es parcial: la entrega pide
+    `encorelab parity` sin `--side`. Los escenarios que son solo del otro lado ya no cuentan como fallos.
+  - La paridad envía `input` a cada lado como JSON solo ASCII (`\uXXXX`). Un lado que leía los bytes sin interpretar
+    JSON puede ver una diferencia.
+  - En piloto automático con el ciclo en marcha, `decide review`, `claims answer`, `hypothesis close`,
+    `review decide`, `security accept` y `db accept` piden `--by human`, también en tu propia terminal. Volver a paso
+    a paso es `encorelab mode paso --by human`, y `encorelab state advance --force` se rechaza.
+  - Los comandos por defecto de Los Fiscales cambiaron. Tu plantilla con `"{prompt}"` sigue sirviendo, salvo en
+    Windows con un `.cmd` o un `.bat`.
+  - En Claude Code ya no se puede editar `.encorelab/state.json` a mano: una skill propia que lo hacía debe usar
+    `encorelab state`.
+  - `encorelab init --force` ya no reinicia el ciclo: reinstala los agentes y conserva la fase y las decisiones.
+  - `encorelab update` sin `.encorelab/manifest.json` (un proyecto creado con `init --bare`) ya no instala nada.
+  - `encorelab state show` en una carpeta sin proyecto responde `{"initialized": false}` y termina con código 1.
+    `encorelab setup --status` y `encorelab doctor` terminan con código 1 cuando hay algo que arreglar.
+  - Para quien lee `--json`: en `encorelab db`, `requests[0]` es una frase y los comandos empiezan en `requests[1]`.
+    En `security-accepted.json` y `db-accepted.json`, quien firma queda como `"by": "human"`.
 
 ## 1.4.0 · 2026-12-20
 

@@ -62,15 +62,24 @@ La ruta la fija el brief. Cinco caminos de entrada:
 1. `encorelab resume` y las últimas entradas de `_encore_sdd/memoria/bitacora.md`: así sabes dónde quedó el último
    agente aunque la conversación sea nueva.
    - Si el comando `encorelab` no existe, falta el kernel: dile a la persona cómo instalarlo (`pipx install encorelab`,
-     o el instalador de una línea del README) y termina.
+     `uv tool install encorelab` o el instalador de una línea del README) y termina.
    - Si no existe `.encorelab/`, este proyecto aún no está preparado. **Prepáralo tú**, sin mandar a la persona a la
      terminal: `encorelab init --yes --primary <claude|codex|gemini, el engine en el que estás> --route <ruta>`
      (agrega `--idea "<lo que pidió>"` si vino con una idea). La ruta la derivas de lo que pidió, con la tabla de los
      cinco caminos; si el pedido no la define, no pases `--route`: vale el valor por defecto del kernel (`rebuild` si
      hay código, `nuevo` si no) y La Brújula lo valida contra el pedido y los hechos antes de adoptarlo. Crea
-     `.encorelab/`, instala los agentes en el proyecto y activa el hook; no toca su código. Cuéntalo en una línea y
-     sigue con el preflight, donde La Brújula afina lo demás.
-   - Si `resume` avisa que los agentes del proyecto son de otra versión que el kernel: `encorelab update`.
+     `.encorelab/`, instala los agentes en el proyecto y registra el bloqueo de Claude Code; no toca su código.
+     Cuéntalo en una línea y sigue con el preflight, donde La Brújula afina lo demás.
+   - Lee lo que responde `init`. Si dice que el bloqueo de Claude Code **no** quedó activo (pasa cuando el proyecto
+     ya tenía `.claude/settings.json`), díselo a la persona con la entrada que el mensaje da para pegar: mientras
+     falte, en Claude Code nada impide escribir fuera de las carpetas de EncoreLab ni preguntar en piloto automático.
+     Ese archivo es de la persona: no lo edites tú. `encorelab doctor` lo vuelve a mostrar cuando haga falta.
+   - Si `init` se niega porque la carpeta es la de usuario, la raíz del disco o está dentro de otro proyecto ya
+     preparado, no busques otra forma de prepararla: dile a la persona que abra el asistente en la carpeta de su
+     proyecto (el mensaje dice cuál, si la hay) y termina.
+   - Si `resume` avisa que los agentes del proyecto son de otra versión que el kernel: `encorelab update`. Si
+     `update` responde que el proyecto es de una versión más nueva que el kernel, no lo bajes de versión: dile a la
+     persona que actualice el kernel (`pipx upgrade encorelab` o `uv tool upgrade encorelab`) y termina.
    - Si `state.autopilot` es `true`, lee `encoreauto/SKILL.md` y sigue en piloto automático.
 2. Conversa en `chat_language`; los artefactos van en `doc_language`.
 3. Según `phase`:
@@ -89,7 +98,7 @@ comando viene de la instalación de usuario de `encorelab setup`), búscalos en 
 
 ## Bucle por fase (vale para todos los comandos)
 
-1. Anuncia: "Iniciando **<agente>** (*<alias>*) — <qué hará en una línea>."
+1. Anuncia: "Iniciando **<agente>** (*<alias>*): <qué hará en una línea>."
 2. Lee `<agente>/SKILL.md` completo y ejecútalo en este contexto. Los agentes de fase son user-invoked: se alcanzan
    leyéndolos, no por nombre.
 3. Cuando el agente entregue su handoff:
@@ -117,7 +126,8 @@ Los agentes de EncoreLab trabajan como un buen equipo humano, no como una máqui
 
 ## Piloto automático: decidir sin preguntar
 
-Cuando `state.autopilot` es `true` (lo recuerda `encorelab resume`; se cambia con `encorelab mode paso|piloto`),
+Cuando `state.autopilot` es `true` (lo recuerda `encorelab resume`; se entra con `encorelab mode piloto` y salir lo
+decide solo la persona, con `encorelab mode paso --by human`: un agente nunca lo corre por ella),
 **ningún agente le pregunta nada a la persona**, aunque su `SKILL.md` diga «pregunta», «pide», «espera» o «el usuario
 decide». Cada agente:
 

@@ -69,7 +69,10 @@ Además de `parity_specs.md` y los `.feature`, escriba `<output_folder>/migratio
 que cita los IDs que cubre, `input` (la petición que recibe el sistema) y `expect` (subconjunto de la respuesta).
 Defina `sides.legacy.cmd` con el comando que ejecuta el legado leyendo JSON por stdin; si el legado no tiene esa
 interfaz, proponga un adaptador mínimo en `<output_folder>/migration/adapters/` y regístrelo como riesgo.
-Ejecute `encorelab parity --side legacy` **antes** del handoff: todos los escenarios deben pasar contra el legado.
+Ejecute `encorelab parity --side legacy` **antes** del handoff: todos los escenarios que aplican al legado deben
+pasar. Los que son solo de la nueva versión (`"sides": ["target"]`) se listan como no aplicables y no cuentan como
+fallo. Esta corrida de un solo lado es una comprobación parcial (`✓ parcial`): no vale para la entrega, que exige
+`encorelab parity` sin `--side`, con los dos lados.
 
 ---
 Eres el **Inspector**, quinto y último agente del Equipo de Migración.

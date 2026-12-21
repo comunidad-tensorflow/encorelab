@@ -92,7 +92,7 @@ En el modo guiado nunca ejecutas un agente automáticamente sin un CONTINUAR del
 
 ## Antes de empezar
 
-1. Lee `.encorelab/state.json`. Si no existe, créalo con valores por defecto:
+1. Lee `.encorelab/state.json`. Si no existe, no lo escribas a mano (solo lo escribe el kernel): prepara el proyecto con `encorelab init --yes`, que lo crea con valores por defecto como estos:
    ```json
    {
      "user_name": "",
@@ -102,13 +102,13 @@ En el modo guiado nunca ejecutas un agente automáticamente sin un CONTINUAR del
      "output_folder": "_encore_sdd"
    }
    ```
-   Si falta `user_name`, pídelo antes de continuar (mismo patrón de `/encorelab`; en piloto automático no se pide, ver *En piloto automático*). Excepción: en el modo exprés, esa recolección ocurre en el bloque 1 de la entrevista única; no preguntes dos veces.
+   Si falta `user_name`, pídelo antes de continuar y guárdalo con `encorelab state set user_name=<nombre>` (mismo patrón de `/encorelab`; en piloto automático no se pide, ver *En piloto automático*). Excepción: en el modo exprés, esa recolección ocurre en el bloque 1 de la entrevista única; no preguntes dos veces.
 2. Resuelve `output_folder` a partir de `state.json` (por defecto `_encore_sdd`). Cuando el texto de este SKILL.md mencione `_encore_sdd/`, usa el valor real.
 3. Asegura que `_encore_sdd/` existe (creación recursiva, sin `.gitkeep`). Mismo patrón de `/encore-forward`.
 
 ## Detección de reejecución
 
-Antes de pedir un brief nuevo, verifica si hay un pipeline en curso. Lee `state.json#newproject_progress`:
+Antes de pedir un brief nuevo, verifica si hay un pipeline en curso. Lee `state.json#newproject_progress`, que en EncoreLab es el checkpoint `encore-new` del kernel: se lee con `encorelab state show` (`checkpoints` → `encore-new`) y se guarda con `encorelab state checkpoint encore-new clave=valor …` (una lista va separada por comas y `clave=` la deja vacía), nunca editando `state.json` a mano:
 
 1. Si está ausente o `stage == "done"`, sigue adelante con la elección del modo y la recolección del brief.
 2. Si `stage` es un valor del pipeline (`ideator`, `researcher`, `drafter`, `spec-sdd`, `forward-requirements`, `forward-plan`, `forward-todo`, `forward-coding`), presenta el menú:
@@ -148,7 +148,7 @@ Un `mode` con la marca «fijado por piloto automático» no cuenta en paso a pas
 
 Pregunta explícitamente: "Voy a sobrescribir `ideation.md`, `personas.md`, `prd.md` y cualquier archivo en `sdd/`. ¿Confirmas? (sí/no)". Sin un `sí` explícito, aborta.
 
-Si se confirma, pon en cero `newproject_progress` en `state.json` y sigue con la recolección del brief.
+Si se confirma, deja `newproject_progress` como terminado (`encorelab state checkpoint encore-new stage=done completed_stages=`) y sigue con la recolección del brief.
 
 ### Opción 3: Reejecutar a partir de un agente específico
 
@@ -218,7 +218,7 @@ Generado por /encore-new el <ISO 8601>
 
 Escritura atómica (tempfile más rename), UTF-8 sin BOM.
 
-Actualiza `state.json#newproject_progress`:
+Actualiza `newproject_progress` con `encorelab state checkpoint encore-new mode=<modo> stage=ideator started_at=<ISO 8601> last_checkpoint_at=<ISO 8601> completed_stages= brief="<primeros 200 caracteres del brief>"`. Los campos:
 
 ```json
 {
@@ -241,7 +241,7 @@ Para cada agente del pipeline:
 
 1. Dile al usuario: "Iniciando el **<nombre del agente>**, que va a <qué hace>."
 2. Activa la skill correspondiente. Si el engine no soporta la activación directa por nombre, lee el `SKILL.md` del agente y ejecútalo en el contexto actual.
-3. Cuando el agente concluya y el usuario haya respondido CONTINUAR, actualiza `state.json#newproject_progress`:
+3. Cuando el agente concluya y el usuario haya respondido CONTINUAR, actualiza `newproject_progress` (`encorelab state checkpoint encore-new stage=… completed_stages=… last_checkpoint_at=…`):
    - `stage` al nombre del siguiente agente
    - Agrega el agente recién concluido a `completed_stages`
    - Actualiza `last_checkpoint_at`
@@ -295,12 +295,12 @@ Arma la entrevista solo con las preguntas aún sin respuesta (lo que ya está pe
    > 2. **Detenerme y preguntar**: hago una pausa y pregunto en el chat por cada duda.
    > 3. **Otro**: describe.
 
-   Guarda en `state.json` → `answer_mode` (`file` para la opción 1, `chat` para la 2).
+   Guárdalo con `encorelab state set answer_mode=file` (opción 1) o `encorelab state set answer_mode=chat` (opción 2).
 7. **Confirmación única:** presenta el plan completo (ideator → researcher → drafter → spec-sdd → requirements → plan → to-do → coding) y cierra:
 
    > "[Nombre], respuestas registradas. Voy a ejecutar de punta a punta, de la idea al código, sin detenerme, salvo por una necesidad real. Escribe **INICIAR** para comenzar (o ajusta las respuestas antes)."
 
-Después del INICIAR, guarda todo en `state.json` y comienza. En piloto automático no hay entrevista ni INICIAR: los bloques se llenan como indica *En piloto automático* y el pipeline comienza.
+Después del INICIAR, guarda todo con el kernel (`encorelab state set` para nombre, idiomas y `answer_mode`; `encorelab state checkpoint encore-new` para lo demás) y comienza. En piloto automático no hay entrevista ni INICIAR: los bloques se llenan como indica *En piloto automático* y el pipeline comienza.
 
 ### Ejecución exprés
 

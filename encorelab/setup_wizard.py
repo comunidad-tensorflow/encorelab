@@ -6,6 +6,9 @@ nivel y modo), instala los agentes en el proyecto y deja todo en ``.encorelab/se
 ``_encore_sdd/inputs/contexto.md`` para que La Brújula lo lea.
 
 Sin terminal interactiva (CI, tests) o con ``--yes`` usa los valores de los argumentos.
+
+Sobre un proyecto ya preparado no hace nada y apunta a ``encorelab update``. Con ``--force`` vuelve a instalar los
+agentes y el contexto, pero el ciclo (fase, eventos, modo) sigue donde estaba: ``--force`` nunca lo reinicia.
 """
 from __future__ import annotations
 
@@ -17,7 +20,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import DEFAULT_OUTPUT, ENCORE_DIR, __version__
+from . import DEFAULT_FORWARD, DEFAULT_OUTPUT, ENCORE_DIR, __version__
 
 AMBER, DIM, BOLD, GREEN, RED, RESET = "\033[38;5;42m", "\033[2m", "\033[1m", "\033[32m", "\033[31m", "\033[0m"
 
@@ -164,7 +167,7 @@ def banner(ui: UI) -> None:
 def menu(ui: UI) -> None:
     banner(ui)
     ui.out()
-    ui.out("  " + ui.c(AMBER, "encorelab setup") + "       una vez por equipo: /encorelab disponible en todos tus proyectos")
+    ui.out("  " + ui.c(AMBER, "encorelab setup") + "       una vez por computador: /encorelab disponible en todos tus proyectos")
     ui.out("  " + ui.c(AMBER, "encorelab init") + "        preparar este proyecto con el asistente (o escribe /encorelab en tu asistente)")
     ui.out("  " + ui.c(AMBER, "encorelab doctor") + "      revisar la instalación: sistema, Python, asistentes y agentes")
     ui.out("  " + ui.c(AMBER, "encorelab state show") + "  ver en qué acto va el ciclo")
@@ -184,38 +187,94 @@ def _has_code(root: Path) -> bool:
     return False
 
 
-def run_wizard(root: Path, args) -> int:
-    from .agents.installer import install
-    from .agents.registry import ENGINES
-    from .state.machine import StateMachine
+def _read_json(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_bytes())
+    except (OSError, UnicodeDecodeError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
 
-    interactive = sys.stdin.isatty() and not getattr(args, "yes", False)
+
+def _state_readable(root: Path) -> bool:
+    try:
+        return isinstance(json.loads((root / ENCORE_DIR / "state.json").read_bytes()), dict)
+    except (OSError, UnicodeDecodeError, ValueError):
+        return False
+
+
+def keep_or_backup_state(root: Path, say) -> bool:
+    """``init --force`` sobre un proyecto ya preparado: ¿se conserva el estado del ciclo?
+
+    True si ``state.json`` se puede leer: se deja tal cual (fase, eventos, piloto automático). Si no se puede leer,
+    se aparta con fecha en el nombre (no se borra), se avisa con ``say`` y se devuelve False para que se cree uno nuevo.
+    """
+    path = root / ENCORE_DIR / "state.json"
+    if not path.exists():
+        return False
+    if _state_readable(root):
+        return True
+    backup = path.with_name(f"state.json.respaldo-{datetime.now().strftime('%Y%m%d-%H%M%S')}")
+    os.replace(path, backup)
+    say(f"{ENCORE_DIR}/state.json no se podía leer: lo dejé como {ENCORE_DIR}/{backup.name} y empiezo un estado nuevo.")
+    return False
+
+
+def run_wizard(root: Path, args) -> int:
+    from .agents.installer import compare_versions, install, location_problem, manifest_status, newer_message, update
+    from .agents.registry import ENGINES
+    from .state.machine import StateMachine, in_assistant_session
+
+    # dentro de una sesión de asistente quien corre el comando es el agente, aunque haya una terminal: no se le pregunta
+    interactive = sys.stdin.isatty() and not getattr(args, "yes", False) and not in_assistant_session()
     color = use_color()
     ui = UI(color)
     det = detect_models()
     total = 7
 
+    problem = location_problem(root, nested=getattr(args, "nested", False))
+    if problem:                        # carpeta de usuario, raíz del disco o subcarpeta de un proyecto ya preparado
+        print(f"✗ {problem}", file=sys.stderr)
+        return 2
+    prepared = (root / ENCORE_DIR / "state.json").exists()
+    if prepared and not args.force:
+        ui.out(f"Este proyecto ya está preparado ({ENCORE_DIR}/ existe en {root}). Para ponerlo al día: encorelab update")
+        ui.out("Para volver a instalar los agentes sin tocar el ciclo: encorelab init --force")
+        return 1
+    if prepared:
+        before = manifest_status(root).get("version")
+        if compare_versions(before, __version__) == 1:         # un proyecto más nuevo no se reinstala con un kernel viejo
+            print(f"✗ {newer_message(before)}", file=sys.stderr)
+            return 1
+    # con --force sobre un proyecto preparado el ciclo se conserva y lo que ya se respondió es el valor por defecto
+    kept = prepared and _state_readable(root)
+    state0 = _read_json(root / ENCORE_DIR / "state.json") if kept else {}
+    prev = _read_json(root / ENCORE_DIR / "setup.json") if prepared else {}
+    company0 = prev.get("company") if isinstance(prev.get("company"), dict) else {}
+    models0 = prev.get("models") if isinstance(prev.get("models"), dict) else {}
+    scope0 = prev.get("scope") if isinstance(prev.get("scope"), list) else []
+
     a = {
-        "project": args.project or root.name,
-        "system": getattr(args, "system", "") or "",
-        "company": getattr(args, "company", "") or "",
-        "industry": getattr(args, "industry", "") or "",
-        "country": getattr(args, "country", "") or "",
-        "objective": getattr(args, "objective", "") or "",
-        "primary": getattr(args, "primary", None) or next((k for k in MODELS if det[k]), "claude"),
-        "secondary": getattr(args, "secondary", None) or "none",
-        "level": getattr(args, "level", None) or "completo",
+        "project": args.project or state0.get("project") or prev.get("project") or root.name,
+        "system": getattr(args, "system", "") or prev.get("system") or "",
+        "company": getattr(args, "company", "") or company0.get("name") or "",
+        "industry": getattr(args, "industry", "") or company0.get("industry") or "",
+        "country": getattr(args, "country", "") or company0.get("country") or "",
+        "objective": getattr(args, "objective", "") or prev.get("objective_hint") or "",
+        "primary": getattr(args, "primary", None) or (models0.get("primary") if models0.get("primary") in MODELS else None)
+                   or next((k for k in MODELS if det[k]), "claude"),
+        "secondary": getattr(args, "secondary", None) or (models0.get("secondary") if models0.get("secondary") in MODELS else None)
+                     or "none",
+        "level": getattr(args, "level", None) or (prev.get("level") if prev.get("level") in LEVELS else None) or "completo",
         "mode": "piloto" if getattr(args, "autopilot", False) else "paso",
         "hook": not getattr(args, "no_hook", False),
         "extended": bool(getattr(args, "extended", False)),
-        "route": getattr(args, "route", None) or ("nuevo" if not _has_code(root) else "rebuild"),
-        "idea": getattr(args, "idea", "") or "",
-        "scope": "",
+        "route": getattr(args, "route", None) or (prev.get("route") if prev.get("route") in ROUTES else None)
+                 or ("nuevo" if not _has_code(root) else "rebuild"),
+        "idea": getattr(args, "idea", "") or prev.get("idea") or "",
+        "scope": ", ".join(str(x) for x in scope0),
     }
-
-    if (root / ENCORE_DIR / "state.json").exists() and not args.force:
-        ui.out(f"{ENCORE_DIR}/ ya existe en {root}. Usa --force para reinstalar (no borra tu trabajo).")
-        return 1
+    if kept:                           # el modo de un ciclo en curso lo cambia la persona con `encorelab mode`
+        a["mode"] = "piloto" if state0.get("autopilot") is True else "paso"
 
     if interactive:
         if color:
@@ -261,13 +320,17 @@ def run_wizard(root: Path, args) -> int:
         a["level"] = ui.choose("¿Qué tan profundo?", [(k, f"{k:<10} {v['help']}") for k, v in LEVELS.items()], default=2)
 
         ui.step(7, total, "Modo")
-        a["mode"] = ui.choose("¿Cómo quieres avanzar?", [(k, v) for k, v in MODES.items()], default=1)
+        if kept:
+            ui.out(ui.c(DIM, f"   El ciclo ya empezó y sigue en modo {'piloto automático' if a['mode'] == 'piloto' else 'paso a paso'}. "
+                             "Se cambia con: encorelab mode paso|piloto"))
+        else:
+            a["mode"] = ui.choose("¿Cómo quieres avanzar?", [(k, v) for k, v in MODES.items()], default=1)
         a["hook"] = ui.yes("¿Bloquear en Claude Code cualquier escritura fuera de las carpetas de EncoreLab?", True)
         a["extended"] = ui.yes("¿Instalar también los 63 agentes extendidos (migración, docs, n8n, etc.)?", False)
 
         ui.out()
         ui.out(ui.c(AMBER, " ┌─ RESUMEN " + "─" * 64 + "┐"))
-        for k, v in (("Proyecto", a["project"]), ("Camino", ROUTES.get(a["route"], a["route"])), ("Empresa", " · ".join(x for x in (a["company"], a["industry"], a["country"]) if x) or "—"),
+        for k, v in (("Proyecto", a["project"]), ("Camino", ROUTES.get(a["route"], a["route"])), ("Empresa", " · ".join(x for x in (a["company"], a["industry"], a["country"]) if x) or "sin datos"),
                      ("Primario", MODELS[a["primary"]]["label"]),
                      ("Secundario", MODELS[a["secondary"]]["label"] if a["secondary"] != "none" else "ninguno"),
                      ("Nivel", a["level"]), ("Modo", "piloto automático" if a["mode"] == "piloto" else "paso a paso")):
@@ -281,12 +344,12 @@ def run_wizard(root: Path, args) -> int:
     if a["secondary"] == "auto":       # el segundo modelo que esté instalado, si hay: dos modelos se revisan entre sí
         a["secondary"] = next((k for k in MODELS if k != a["primary"] and det.get(k)), "none")
     if a["primary"] not in MODELS or (a["secondary"] != "none" and a["secondary"] not in MODELS):
-        print(f"modelo desconocido; use {', '.join(MODELS)} o none", file=sys.stderr)
+        print(f"modelo desconocido; usa {', '.join(MODELS)} o none", file=sys.stderr)
         return 2
     if a["secondary"] == a["primary"]:
         a["secondary"] = "none"
     if a["level"] not in LEVELS:
-        print(f"nivel desconocido; use {', '.join(LEVELS)}", file=sys.stderr)
+        print(f"nivel desconocido; usa {', '.join(LEVELS)}", file=sys.stderr)
         return 2
 
     engines = [MODELS[a["primary"]]["engine"]] + ([MODELS[a["secondary"]]["engine"]] if a["secondary"] != "none" else [])
@@ -294,22 +357,38 @@ def run_wizard(root: Path, args) -> int:
     lvl = LEVELS[a["level"]]
     agents_root = Path(__file__).resolve().parent / "skills"
     buckets = ("core", "extended", "vendored") if a["extended"] else ("core",)
+    # un ciclo en curso sigue escribiendo donde ya escribía
+    out_folder = (state0.get("output_folder") if kept else None) or getattr(args, "output", DEFAULT_OUTPUT) or DEFAULT_OUTPUT
+    fwd_folder = (state0.get("forward_folder") if kept else None) or DEFAULT_FORWARD
+    # el bloqueo: se pide, se descarta (--no-hook) o, si no hay Claude Code, ni se anota
+    hook = None if "claude-code" not in engines else bool(a["hook"])
 
     def do_state():
+        if kept:                       # --force no reinicia el ciclo: fase, eventos y modo quedan como estaban
+            return
+        if prepared:                   # un state.json ilegible no se borra: se aparta con fecha en el nombre
+            keep_or_backup_state(root, lambda t: ui.out("\n" + ui.c(RED, f"   ! {t}")))
         sm = StateMachine(root)
-        sm.state = StateMachine.fresh(project=a["project"], doc_level=lvl["doc_level"], engines=engines,
-                                      output_folder=getattr(args, "output", DEFAULT_OUTPUT) or DEFAULT_OUTPUT)
+        sm.state = StateMachine.fresh(project=a["project"], doc_level=lvl["doc_level"], engines=engines, output_folder=out_folder)
         sm.state["autopilot"] = a["mode"] == "piloto"
         sm.save()
 
     def do_agents():
-        return install(root, agents_root, engines, buckets=buckets, project=a["project"],
-                       claude_hook=a["hook"] and "claude-code" in engines)
+        # --force sobre un proyecto preparado: primero todo lo que ya estaba queda en esta versión (lo mismo que hace
+        # `encorelab update`) y después se instala lo que se eligió ahora
+        first = update(root, agents_root) if prepared else {}
+        res = install(root, agents_root, engines, buckets=buckets, project=a["project"], output_folder=out_folder,
+                      forward_folder=fwd_folder, claude_hook=hook, refresh=prepared)
+        if first.get("manifest") is not False:      # sin instalación anterior no hay nada que sumar
+            for key in ("updated", "kept", "notes"):
+                res[key] = list(dict.fromkeys((first.get(key) or []) + res[key]))
+        return res
 
     def do_context():
+        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         setup = {
             "schema": "encorelab.setup/1", "version": __version__,
-            "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "created_at": prev.get("created_at") or now, **({"updated_at": now} if prev else {}),
             "project": a["project"], "system": a["system"],
             "company": {"name": a["company"], "industry": a["industry"], "country": a["country"]},
             "objective_hint": a["objective"],
@@ -317,12 +396,13 @@ def run_wizard(root: Path, args) -> int:
             "reviewers": {"mode": "dual" if a["secondary"] != "none" else "single", "critic": a["primary"],
                           "cross": None if a["secondary"] == "none" else a["secondary"],
                           "optimizer": a["secondary"] if a["secondary"] != "none" else a["primary"], "sample": lvl["sample"]},
-            "level": a["level"], "doc_level": lvl["doc_level"], "autopilot": a["mode"] == "piloto",
+            "level": a["level"], "doc_level": (state0.get("doc_level") if kept else None) or lvl["doc_level"],
+            "autopilot": a["mode"] == "piloto",
             "route": a["route"], "idea": a["idea"],
             "scope": [s.strip() for s in a["scope"].split(",") if s.strip()],
         }
         (root / ENCORE_DIR / "setup.json").write_text(json.dumps(setup, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        inp = root / (getattr(args, "output", DEFAULT_OUTPUT) or DEFAULT_OUTPUT) / "inputs"
+        inp = root / out_folder / "inputs"
         inp.mkdir(parents=True, exist_ok=True)
         ctx = inp / "contexto.md"
         if not ctx.exists():
@@ -337,14 +417,29 @@ def run_wizard(root: Path, args) -> int:
                 "Agrega aquí lo que el código no cuenta: capturas de pantalla, dump de la base de datos, manuales,\n"
                 "quién conoce las reglas del negocio. La Brújula lo lee antes de preguntar.\n", encoding="utf-8")
 
-    ui.progress("Creando .encorelab/", do_state)
-    res = ui.progress(f"Instalando agentes ({', '.join(engines)})", do_agents)
-    ui.progress("Guardando contexto del proyecto", do_context)
+    try:
+        ui.progress("Conservando el ciclo en curso (.encorelab/)" if kept else "Creando .encorelab/", do_state)
+        res = ui.progress(f"Instalando agentes ({', '.join(engines)})", do_agents)
+        ui.progress("Guardando contexto del proyecto", do_context)
+    except PermissionError as e:       # carpeta de solo lectura o de otro usuario: mensaje, no un volcado de Python
+        ui.out()
+        print(f"✗ no pude escribir en {e.filename or root}: sin permiso. Revisa de quién es esa carpeta y repite.", file=sys.stderr)
+        return 1
+    pending = res["hook"]["state"] == "pendiente"
     for n in res.get("notes", []):
-        ui.out(ui.c(DIM, f"   • {n}"))
+        if not (pending and n == res["hook"]["text"]):         # eso va más abajo, y no en letra chica
+            ui.out(ui.c(DIM, f"   • {n}"))
 
     ui.out()
-    ui.out(ui.c(GREEN, "   ✓ Listo. ") + f"{res['agents']} agentes instalados.")
+    ui.out(ui.c(GREEN, "   ✓ Listo. ") + f"{res['agents']} agentes instalados."
+           + (f" El ciclo sigue donde estaba (fase {state0.get('phase')})." if kept else ""))
+    if res.get("kept"):
+        ui.out(f"   {len(res['kept'])} carpeta(s) de agente no se tocaron porque las modificaste: {', '.join(res['kept'][:5])}"
+               + (" y otras" if len(res["kept"]) > 5 else ""))
+    if pending:                        # se pidió el bloqueo y no quedó: que no pase por un detalle
+        ui.out()
+        ui.out(ui.c(RED, "   ! ") + ui.c(BOLD, res["hook"]["text"]))
+        ui.out("     Mientras tanto, en Claude Code nada impide escribir fuera de las carpetas de EncoreLab.")
     ui.out()
     start = "/encoreauto" if a["mode"] == "piloto" else ("/encorenew" if a["route"] == "nuevo" else "/encorelab")
     if "claude-code" in engines:
@@ -355,7 +450,11 @@ def run_wizard(root: Path, args) -> int:
     if a["secondary"] != "none" and not det.get(a["secondary"]):
         ui.out(ui.c(RED, f"   ! {MODELS[a['secondary']]['label']} no está instalado: el segundo fiscal no podrá correr hasta que lo instales."))
     if a["mode"] == "piloto":
-        ui.out(ui.c(DIM, "   Piloto automático: no te va a preguntar. Lo que decida queda en _encore_sdd/memoria/decisiones-piloto.md"))
+        if pending and "claude-code" in engines:    # sin el bloqueo, en Claude Code la regla de no preguntar es solo una instrucción
+            ui.out("   Piloto automático: los agentes tienen la instrucción de no preguntarte, pero sin el bloqueo Claude Code")
+            ui.out("   no se lo impide. Lo que decidan queda en _encore_sdd/memoria/decisiones-piloto.md")
+        else:
+            ui.out(ui.c(DIM, "   Piloto automático: no te va a preguntar. Lo que decida queda en _encore_sdd/memoria/decisiones-piloto.md"))
         ui.out(ui.c(DIM, "   para que lo revises (encorelab decide list). Para volver a paso a paso: encorelab mode paso."))
     ui.out(ui.c(DIM, "   Contexto guardado en _encore_sdd/inputs/contexto.md: agrega ahí capturas, dumps o documentos."))
     try:

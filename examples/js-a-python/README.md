@@ -17,15 +17,17 @@ bash examples/js-a-python/run_example.sh                 # pausa entre pasos; NO
 bash examples/js-a-python/run_example.sh ~/demo-pedidos  # o elige dónde dejar el resultado
 ```
 
-Requisitos: Python ≥ 3.9 y `node` (sin node, la paridad corre solo del lado Python). El script copia `legacy/` a una
-carpeta de trabajo y ejecuta el kernel de verdad; lo que haría cada agente (brief, claims, prosa, handoffs, plan,
-escenarios, código Python, actas) lo toma de `agent-output/` y `target/`.
+Requisitos: Python ≥ 3.9 y `node`, los dos. El legado es JavaScript y la paridad ejecuta los dos lados; desde la 1.5
+una paridad con un lado sin correr queda en rojo y no pasa la entrega, así que sin `node` el script se detiene al
+empezar y te lo dice. El script copia `legacy/` a una carpeta de trabajo y ejecuta el kernel de verdad; lo que haría
+cada agente (brief, claims, prosa, handoffs, plan, escenarios, código Python, actas) lo toma de `agent-output/` y
+`target/`.
 
 | Paso | Resultado |
 |---|---|
 | 1–2 · Acto 0 | instalación con hook · brief validado: ola 1, ruta `shift`, sin UI |
 | 3–7 · Forge | 28 claims (22 🟢 · 3 🟡 · 3 🔴), cinco fases cerradas por compuerta; una laguna respondida por "finanzas" |
-| 8 · Shift | arquitectura y plan; 29 escenarios de paridad en verde **contra el legado** antes de escribir código |
+| 8 · Shift | arquitectura y plan; 29 escenarios de paridad en verde **contra el legado** antes de escribir código (`--side legacy`: comprobación parcial) |
 | 9 · Build | Python en `_encore_next/`, documento ODD con 4 tareas y evidencia, paridad 29/29 en ambos lados, calidad antes/después |
 | 10 · Entrega | la compuerta exige ODD íntegro y paridad en verde (ruta `shift`) → `concluido` |
 | 11 · La trampa | con `round()` de Python fallan P-009 y P-010: un peso de diferencia por redondeo bancario |

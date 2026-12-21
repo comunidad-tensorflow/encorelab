@@ -68,7 +68,8 @@ confirmación: decides con el criterio de `encorelab/references/piloto-automatic
 - **Carpeta de la nueva versión sin autorizar** (el brief apunta fuera de las carpetas de EncoreLab y no está en
   `allowedPaths`): no paras a pedir el permiso ni escribes ahí. Construyes en `_encore_next/`, y para eso cambias
   exactamente dos campos, en este orden: `target_path` de `.encorelab/brief.json` pasa a `_encore_next` y repites
-  `encorelab brief validate`; después `state.json → next_folder` pasa a `_encore_next` (de ahí leen
+  `encorelab brief validate`; después `next_folder` pasa a `_encore_next` con
+  `encorelab state set-next _encore_next` (`state.json` no se edita a mano; de ahí leen
   `encorelab security --target`, `encorelab db --target` y `encorelab quality`). Solo esos dos campos y solo hacia
   `_encore_next`: nunca hacia otra carpeta. Lo registras con impacto `alto` y dejas la ruta pedida en `risks`, para
   que la persona la autorice después si quiere.

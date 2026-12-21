@@ -22,6 +22,7 @@ from pathlib import Path
 
 from . import DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR
 from .brief import normalize_target_path
+from .state.machine import is_autopilot
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "env", "__pycache__", ".pytest_cache", "dist", "build",
              ".mypy_cache", ".tox", ".idea", ".vscode", "vendor", "coverage", ".next", ".nuxt", ".claude", ".agents",
@@ -388,9 +389,17 @@ def accepted(root: Path) -> dict:
     return _read_json(Path(root) / ENCORE_DIR / "db-accepted.json") or {}
 
 
-def accept(root: str | os.PathLike, finding_id: str, note: str, by: str = "persona") -> dict:
-    if len(note.strip()) < 10:
-        raise ValueError("explique por qué se acepta (mínimo 10 caracteres)")
+ONLY_PERSON = ("aceptar un problema del esquema es solo de la persona (`--by human`): el agente lo corrige y vuelve a "
+               "correr `encorelab db --target`")
+
+
+def accept(root: str | os.PathLike, finding_id: str, note: str, by: str = "human") -> dict:
+    """Una persona acepta un problema del esquema. Queda escrito quién firmó; un agente no puede firmar."""
+    by = "human" if by == "persona" else by        # así se guardaba hasta la 1.4
+    if by != "human":
+        raise ValueError(ONLY_PERSON)
+    if len((note or "").strip()) < 10:
+        raise ValueError("explica por qué se acepta (mínimo 10 caracteres)")
     root = Path(root)
     acc = accepted(root)
     acc[finding_id] = {"note": note.strip(), "by": by, "at": _now()}
@@ -400,19 +409,50 @@ def accept(root: str | os.PathLike, finding_id: str, note: str, by: str = "perso
     return acc
 
 
-# Ningún comando usa la redirección `>`: en PowerShell 5.1 escribe UTF-16 y cambia los saltos de línea. Cada herramienta
-# escribe el archivo por su cuenta, así que el mismo texto sirve en PowerShell, cmd y bash.
+# Ningún comando usa la redirección `>` ni tuberías: en PowerShell 5.1 `>` escribe UTF-16 y cambia los saltos de línea,
+# y `sed`, `sort` o `uniq` no existen en PowerShell ni en cmd. Cada herramienta escribe el archivo por su cuenta, así
+# que el mismo texto sirve en PowerShell, cmd y bash. `{schema}` es el archivo del volcado tal como va en el comando
+# (entre comillas si la carpeta tiene espacios) y `{dir}` la carpeta de entradas del proyecto.
 REQUEST = {
-    "postgresql": "pg_dump --schema-only --no-owner --no-privileges -d <base> -f _encore_sdd/inputs/db/schema.sql",
-    "mysql": "mysqldump --no-data --routines --triggers --events --result-file=_encore_sdd/inputs/db/schema.sql <base>",
-    "sqlserver": "SSMS › Tareas › Generar scripts (solo esquema), o: sqlpackage /Action:Extract /p:ExtractAllTableData=false",
-    "oracle": "SELECT DBMS_METADATA.GET_DDL(object_type, object_name) FROM user_objects …, o: expdp CONTENT=METADATA_ONLY",
-    "sqlite": 'sqlite3 <archivo.db> ".output _encore_sdd/inputs/db/schema.sql" ".schema"',
-    "mongodb": "mongosh: db.getCollectionInfos() (validadores) y db.<col>.getIndexes() de cada colección → inputs/db/mongo.json",
-    "redis": "redis-cli INFO keyspace y redis-cli --scan --count 1000 | sed 's/[0-9a-f-]\\{8,\\}/<id>/g' | sort | uniq -c (patrones de llaves, sin valores)",
-    "elasticsearch": "GET /<indice>/_mapping y GET /<indice>/_settings → inputs/db/",
-    "neo4j": "SHOW CONSTRAINTS · SHOW INDEXES · CALL db.schema.visualization()",
+    "postgresql": ("pg_dump --schema-only --no-owner --no-privileges -d <base> -f {schema}",),
+    "mysql": ("mysqldump --no-data --routines --triggers --events {result_file} <base>",),
+    "sqlserver": ("SSMS › Tareas › Generar scripts (solo esquema), o: sqlpackage /Action:Extract /p:ExtractAllTableData=false",),
+    "oracle": ("SELECT DBMS_METADATA.GET_DDL(object_type, object_name) FROM user_objects …, o: expdp CONTENT=METADATA_ONLY",),
+    "sqlite": ('sqlite3 <archivo.db> ".output {sqlite_file}" ".schema"',),
+    "mongodb": ("mongosh: db.getCollectionInfos() (validadores) y db.<col>.getIndexes() de cada colección → {dir}/mongo.json",),
+    # dos comandos sueltos: cada uno corre igual en PowerShell, cmd y bash
+    "redis": ("redis-cli INFO keyspace",
+              "redis-cli --scan --count 1000",
+              "la salida de esos dos comandos va en {dir}/redis.txt (son nombres de llaves, sin valores; basta una "
+              "muestra por patrón y, si un nombre trae un dato de una persona, cámbialo por <id> antes de guardar)"),
+    "elasticsearch": ("GET /<indice>/_mapping y GET /<indice>/_settings → {dir}/",),
+    "neo4j": ("SHOW CONSTRAINTS · SHOW INDEXES · CALL db.schema.visualization()",),
 }
+_PLAIN_ARG = re.compile(r"[\w./\-]+\Z")
+_NOT_PORTABLE = set("'\"$`%!^&;()")      # ni entre comillas dobles se escriben igual en PowerShell, cmd y bash
+
+
+def request_lines(name: str, folder: str) -> list[str]:
+    """Las líneas `motor: comando` para pedir el volcado de ``name``, con la carpeta de entradas real del proyecto.
+
+    ``folder`` es la carpeta de entradas relativa al proyecto, con «/» (``_encore_sdd/inputs/db``). Si tiene espacios,
+    el argumento va entre comillas dobles, que entienden PowerShell, cmd y bash.
+    """
+    target = f"{folder}/schema.sql"
+    extra = []
+    if any(ch in _NOT_PORTABLE for ch in target):
+        # una carpeta así no se puede escribir igual en las tres consolas: el volcado sale al lado y se mueve
+        target = "schema.sql"
+        extra = [f"después mueve schema.sql a la carpeta `{folder}/`"]
+    plain = bool(_PLAIN_ARG.match(target))
+    values = {"dir": folder,
+              "schema": target if plain else f'"{target}"',
+              "result_file": f"--result-file={target}" if plain else f'"--result-file={target}"',
+              "sqlite_file": target if plain else f"'{target}'"}
+    lines = [f"{name}: {t.format(**values)}" for t in REQUEST.get(name, ())]
+    if extra and any("{schema}" in t or "{result_file}" in t or "{sqlite_file}" in t for t in REQUEST.get(name, ())):
+        lines += [f"{name}: {x}" for x in extra]
+    return lines
 
 
 def _rel(root: Path, p: Path) -> str:
@@ -467,18 +507,27 @@ def run(root: str | os.PathLike, scope: str = "legacy") -> dict:
     open_high = sum(1 for x in findings if x["severity"] == "alta" and not x["accepted"])
     relational = any(v["family"] == "relacional" for v in eng["engines"].values())
     requests = []
-    st = _read_json(root / ENCORE_DIR / "state.json")
-    autopilot = isinstance(st, dict) and st.get("autopilot") is True
-    if scope == "legacy" and (relational or eng["orms"]) and not schema["tables"]:
-        requests.append(
-            "No encontré el esquema en archivos. Piloto automático: no se lo pidas a la persona; sigue con lo que muestra "
-            "el código (modelos del ORM, migraciones, consultas) y regístralo con `encorelab decide add`. Si la persona "
-            "quiere afinarlo después, le sirve un volcado SOLO de estructura (sin datos):" if autopilot else
-            "No encontré el esquema en archivos. Pide a la persona un volcado SOLO de estructura (sin datos):")
+    autopilot = is_autopilot(_read_json(root / ENCORE_DIR / "state.json"))
+    inputs = _rel(root, out / "inputs" / "db")           # la carpeta de entradas real: `<output>/inputs/db`
     if scope == "legacy":
         for name in eng["engines"]:
             if name in REQUEST and (not schema["tables"] or eng["engines"][name]["family"] != "relacional"):
-                requests.append(f"{name}: {REQUEST[name]}")
+                requests += request_lines(name, inputs)
+        # La primera línea dice siempre para quién es la lista y qué hacer con ella según el modo: son comandos contra
+        # una base real, y sin ese encabezado un agente los ejecutaría o los pediría.
+        if (relational or eng["orms"]) and not schema["tables"]:
+            requests.insert(0, (
+                "No encontré el esquema en archivos. Piloto automático: no se lo pidas a la persona ni ejecutes tú estos "
+                "comandos (nunca te conectes a una base real); sigue con lo que muestra el código (modelos del ORM, "
+                "migraciones, consultas) y regístralo con `encorelab decide add`. Si la persona quiere afinarlo después, "
+                "le sirve un volcado SOLO de estructura (sin datos):" if autopilot else
+                "No encontré el esquema en archivos. Pide a la persona un volcado SOLO de estructura (sin datos); no lo "
+                "ejecutes tú:"))
+        elif requests:
+            requests.insert(0, (
+                "Opcional, para la persona después. No lo pidas ni lo ejecutes: nunca te conectes a una base real; sigue "
+                "con lo que muestra el código y regístralo con `encorelab decide add`:" if autopilot else
+                "Pídele esto a la persona (no lo ejecutes tú):"))
         if requests:        # los comandos escriben ahí el volcado: la carpeta tiene que existir
             extra[0].mkdir(parents=True, exist_ok=True)
     rep = {"schema": f"encorelab.db-{scope}/1", "scope": scope, "scanned_at": _now(),
@@ -486,7 +535,8 @@ def run(root: str | os.PathLike, scope: str = "legacy") -> dict:
            **eng, "schema_files": [p.relative_to(root).as_posix() if p.is_relative_to(root) else p.as_posix() for p in files]
            if hasattr(Path, "is_relative_to") else [str(p) for p in files],
            "tables": schema["tables"], "objects": schema["objects"], "findings": findings, "counts": counts,
-           "open_high": open_high, "requests": requests, "warnings": warnings, "autopilot": autopilot,
+           "open_high": open_high, "requests": requests, "inputs_folder": inputs, "warnings": warnings,
+           "autopilot": autopilot,
            "ok": open_high == 0 or scope == "legacy"}
     (root / ENCORE_DIR).mkdir(parents=True, exist_ok=True)
     (root / ENCORE_DIR / f"db-{scope}.json").write_text(json.dumps(rep, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -548,14 +598,16 @@ def render(rep: dict) -> str:
     if rep.get("warnings"):
         out += ["## Avisos", ""] + [f"- {w}" for w in rep["warnings"]] + [""]
     if rep.get("requests"):
+        head, cmds = rep["requests"][0], rep["requests"][1:]      # la primera línea es el encabezado según el modo
+        inputs = rep.get("inputs_folder") or f"{DEFAULT_OUTPUT}/inputs/db"
         if rep.get("autopilot"):
-            out += ["## Lo que la persona puede aportar después (opcional)", ""] + [f"- {r}" for r in rep["requests"]] + [
+            out += ["## Lo que la persona puede aportar después (opcional)", "", head, ""] + [f"- {r}" for r in cmds] + [
                 "", "El ciclo no espera por esto: sigue con lo que muestra el código y deja el supuesto en "
-                "`memoria/decisiones-piloto.md`. Si después aparece en `_encore_sdd/inputs/db/`, vuelve a correr "
+                f"`memoria/decisiones-piloto.md`. Si después aparece en `{inputs}/`, vuelve a correr "
                 "`encorelab db`. Nunca datos reales: solo estructura.", ""]
         else:
-            out += ["## Lo que falta pedirle a la persona", ""] + [f"- {r}" for r in rep["requests"]] + [
-                "", "Déjalo en `_encore_sdd/inputs/db/` y vuelve a correr `encorelab db`. Nunca datos reales: solo estructura.", ""]
+            out += ["## Lo que falta pedirle a la persona", "", head, ""] + [f"- {r}" for r in cmds] + [
+                "", f"Déjalo en `{inputs}/` y vuelve a correr `encorelab db`. Nunca datos reales: solo estructura.", ""]
     return "\n".join(out)
 
 

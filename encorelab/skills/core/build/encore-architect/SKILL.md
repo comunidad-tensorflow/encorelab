@@ -72,7 +72,8 @@ reparto entre IA y personas; el código lo escribe El Maestro Técnico.
      --metric quality.cc_per_function --op "<=" --target -30% --by encore-architect
    ```
    Métricas que el kernel mide solo: `quality.*` (con `%` relativo al legado), `parity.ratio`, `security.open_blocking`,
-   `db.open_high`. Si el resultado se mide fuera del sistema (tiempo de un proceso, ventas, encuesta) usa
+   `db.open_high`. El kernel rechaza un objetivo con `%` si no hay con qué compararlo (ruta `nuevo`, o `encorelab quality`
+   sin una línea base distinta de cero): ahí usa un objetivo absoluto, como `--target 2.5`. Si el resultado se mide fuera del sistema (tiempo de un proceso, ventas, encuesta) usa
    `--metric manual`: la cierra una persona (en piloto automático va solo como extra: ver *En piloto automático*).
    Cita el `H-…` en el paquete del plan. No edites `.encorelab/hypotheses.json` a mano: el hook lo bloquea.
 

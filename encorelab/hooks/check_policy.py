@@ -1,23 +1,32 @@
 #!/usr/bin/env python3
-"""Hook PreToolUse de Claude Code: hace cumplir la regla no destructiva de EncoreLab.
+"""Hooks de EncoreLab para Claude Code: la regla no destructiva y el piloto automático que no pregunta.
 
-Bloquea Write/Edit/MultiEdit/NotebookEdit fuera de las carpetas de EncoreLab salvo que
-``.encorelab/config.json`` lo permita. Falla cerrado: config ausente, JSON inválido o
-tipo incorrecto equivalen a ``allowLegacyEdits: false``.
+``policy`` (evento PreToolUse). Bloquea Write/Edit/MultiEdit/NotebookEdit fuera de las carpetas de EncoreLab salvo
+que ``.encorelab/config.json`` lo permita. Dentro de un proyecto con EncoreLab falla cerrado: config ausente, JSON
+inválido o tipo incorrecto equivalen a ``allowLegacyEdits: false``. También protege los registros que solo escribe el
+kernel (``config.json``, ``state.json``, ``decisions.json``, ``hypotheses.json`` y los riesgos aceptados). En una
+carpeta sin ``.encorelab/`` no opina nunca: ahí no hay proyecto que cuidar (por ejemplo, después de desinstalar).
 
-En piloto automático (``state.autopilot``) también bloquea ``AskUserQuestion`` mientras el ciclo
-no haya concluido: el agente no pregunta, decide y lo registra con ``encorelab decide add``.
+En piloto automático (``state.autopilot``) también bloquea las herramientas de pregunta (``AskUserQuestion`` y sus
+equivalentes) mientras el ciclo no haya concluido: el agente no pregunta, decide y lo registra con
+``encorelab decide add``.
+
+``stop`` (evento Stop). En piloto automático, con el ciclo en curso y sin un aterrizaje anotado desde el último
+avance de fase, le pide al agente una sola vez que siga en lugar de terminar el turno esperando a la persona.
+Nunca insiste (``stop_hook_active``) y ante cualquier error deja terminar: no puede atrapar a nadie.
 
 Registro en ``.claude/settings.json`` (lo crea ``encorelab init``; ``encorelab update`` lo renueva si nadie lo tocó):
 
     {"hooks": {"PreToolUse": [{"matcher": "Write|Edit|MultiEdit|NotebookEdit|AskUserQuestion",
-      "hooks": [{"type": "command", "command": "encorelab hook policy"}]}]}}
+      "hooks": [{"type": "command", "command": "encorelab hook policy"}]}],
+      "Stop": [{"hooks": [{"type": "command", "command": "encorelab hook stop"}]}]}}
 
-``encorelab hook policy`` ejecuta este mismo módulo. Se llama al kernel, y no a ``python3 <ruta>``, para que el mismo
-comando funcione en macOS, Linux y Windows (Git Bash o PowerShell) sin depender de cómo se llame el intérprete.
+``encorelab hook <nombre>`` ejecuta este mismo módulo. Se llama al kernel, y no a ``python3 <ruta>``, para que el
+mismo comando funcione en macOS, Linux y Windows (Git Bash o PowerShell) sin depender de cómo se llame el intérprete.
+Un nombre de hook que esta versión no conoce termina en silencio con código 0: así un proyecto compartido no se
+bloquea cuando alguien del equipo tiene un kernel más nuevo que registró otro hook.
 Las instalaciones de la 1.4 (``python3 "${CLAUDE_PROJECT_DIR}/.encorelab/hooks/check_policy.py"``) siguen funcionando.
-El plugin de Claude Code lo ejecuta con ``--plugin`` (o con la variable ``ENCORELAB_PLUGIN``): así solo vigila los
-proyectos que tienen ``.encorelab/``.
+El plugin de Claude Code lo ejecuta con ``--plugin`` (o con la variable ``ENCORELAB_PLUGIN``).
 
 Rutas y plataformas. La ruta pedida y los nombres protegidos o permitidos se comparan con la misma clave, la que usa
 el disco: en macOS y Windows no se distinguen mayúsculas (``.encorelab/CONFIG.JSON`` es ``config.json``), en Linux sí.
@@ -39,20 +48,31 @@ import os
 import re
 import sys
 import unicodedata
+from datetime import datetime
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
 CONFIG_REL = ".encorelab/config.json"
 HYPOTHESES_REL = ".encorelab/hypotheses.json"
 DECISIONS_REL = ".encorelab/decisions.json"
-PROTECTED = (CONFIG_REL, HYPOTHESES_REL, DECISIONS_REL)
+STATE_REL = ".encorelab/state.json"
+SECURITY_ACCEPTED_REL = ".encorelab/security-accepted.json"
+DB_ACCEPTED_REL = ".encorelab/db-accepted.json"
+PROTECTED = (CONFIG_REL, HYPOTHESES_REL, DECISIONS_REL, STATE_REL, SECURITY_ACCEPTED_REL, DB_ACCEPTED_REL)
 FIXED = (".encorelab", "_encore_next", "_encore_docs", "_encore_bugs", "_encore_refactor")
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
-ASK_TOOLS = {"AskUserQuestion"}
-ASK_DENIED = ("EncoreLab está en piloto automático: no se le pregunta a la persona. Elige la opción que mejor sirve al "
-              "objetivo del brief, regístrala con `encorelab decide add --question \"…\" --option \"…\" --chosen \"…\" "
-              "--why \"…\"` (agrega `--claim <id>` si resuelve un cacho) y sigue con la fase. La persona revisa las "
-              "decisiones al final. Solo si la pregunta no tiene relación con el ciclo de EncoreLab, escríbela en tu "
-              "respuesta. Para volver a preguntar en cada acto: `encorelab mode paso`.")
+# Herramientas con las que un asistente le pregunta a la persona: Claude Code, Gemini CLI y Codex.
+ASK_TOOLS = {"AskUserQuestion", "ask_user", "request_user_input"}
+# El motivo lo lee el modelo, no la persona: dice qué hacer en vez de preguntar y no explica cómo quitar el bloqueo.
+ASK_DENIED = ("EncoreLab está en piloto automático: no se le pregunta a la persona, ni con este menú ni escribiendo la "
+              "pregunta en tu respuesta. Elige la opción que mejor sirve al objetivo del brief (en seguridad, dinero y "
+              "datos, la conservadora), regístrala con `encorelab decide add --question \"…\" --option \"…\" "
+              "--chosen \"…\" --why \"…\"` (agrega `--claim <id>` si resuelve un cacho) y sigue con la fase. La persona "
+              "revisa las decisiones al final. El modo solo lo cambia la persona: no lo cambies tú.")
+STOP_REASON = ("Piloto automático: el ciclo sigue en «{phase}». Si ibas a preguntar o a esperar a la persona, decide tú, "
+               "regístralo con encorelab decide add y continúa. Si la persona te pidió otra cosa en este turno o ya "
+               "dejaste el aterrizaje anotado, termina.")
+IDLE_PHASES = ("init", "concluido")            # antes de empezar y después de terminar no hay ciclo en curso
+LANDED = ("blocked", "partial")                # handoff con el que un vuelo aterriza
 
 
 def deny(reason: str) -> None:
@@ -254,13 +274,35 @@ def encore_folders(root: Path) -> list[str]:
     return [*FIXED, out, fwd, nxt]
 
 
-def autopilot_active(root: Path) -> bool:
-    """Piloto automático encendido y ciclo en curso. Ante la duda (sin estado o ilegible), no bloquea preguntas."""
+def is_autopilot(state) -> bool:
+    """Piloto automático encendido: el valor guardado es exactamente ``true``.
+
+    Es la única definición del kernel (la usan el CLI, la memoria, las compuertas y este hook). Un valor que no sea
+    booleano, como el texto ``"false"`` escrito a mano, cuenta como apagado en todas partes.
+    """
+    return isinstance(state, dict) and state.get("autopilot") is True
+
+
+def cycle_running(state) -> bool:
+    """El ciclo está en curso: ya salió de la fase inicial y todavía no concluye."""
+    if not isinstance(state, dict):
+        return False
+    phase = state.get("phase")
+    return isinstance(phase, str) and bool(phase) and phase not in IDLE_PHASES
+
+
+def _state(root: Path):
     try:
         st = _load_json(root / ".encorelab" / "state.json")
     except (OSError, ValueError):
-        return False
-    return isinstance(st, dict) and st.get("autopilot") is True and st.get("phase") != "concluido"
+        return None
+    return st if isinstance(st, dict) else None
+
+
+def autopilot_active(root: Path) -> bool:
+    """Piloto automático encendido y ciclo sin concluir. Ante la duda (sin estado o ilegible), no bloquea preguntas."""
+    st = _state(root)
+    return is_autopilot(st) and st.get("phase") != "concluido"
 
 
 def _protected_reason(prot: str) -> str:
@@ -269,6 +311,16 @@ def _protected_reason(prot: str) -> str:
     if prot == HYPOTHESES_REL:
         return (f"`{HYPOTHESES_REL}` solo se escribe con `encorelab hypothesis add|check|close`: "
                 "el agente declara la hipótesis, el kernel mide el resultado.")
+    if prot == STATE_REL:
+        return (f"`{STATE_REL}` solo lo escribe el kernel. La fase avanza con `encorelab state advance --handoff "
+                "<archivo>`, el avance se anota con `encorelab state checkpoint <agente> clave=valor`, la organización "
+                "de las specs con `encorelab state specs --granularity <valor>`, la carpeta de la nueva versión con "
+                "`encorelab state set-next <carpeta>` y los datos del proyecto con `encorelab state set campo=valor`. "
+                "El modo (paso a paso o piloto automático) lo cambia la persona.")
+    if prot in (SECURITY_ACCEPTED_REL, DB_ACCEPTED_REL):
+        cmd = "encorelab security accept" if prot == SECURITY_ACCEPTED_REL else "encorelab db accept"
+        return (f"`{prot}` solo se escribe con `{cmd} <id> --note \"…\"`, y aceptar un riesgo es solo de la persona: "
+                "el agente corrige el hallazgo y vuelve a correr el escaneo.")
     return (f"`{DECISIONS_REL}` solo se escribe con `encorelab decide add`: el agente declara la decisión, "
             "el kernel la deja escrita y la persona la revisa con `encorelab decide review`.")
 
@@ -357,6 +409,53 @@ def _decide_target(target: str, root: Path, res_root: Path, platform: str) -> st
     return None
 
 
+# ------------------------------------------------------------------ hook Stop: el piloto no se queda esperando
+def _epoch(text) -> float | None:
+    try:
+        return datetime.fromisoformat(str(text)).timestamp()
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def landed(state: dict, root: Path) -> bool:
+    """¿Hay un aterrizaje anotado desde el último avance de fase?
+
+    Aterrizar es dejar un handoff con status ``blocked`` o ``partial``: cuenta el de la fase actual y el escrito
+    después del último avance. Un checkpoint de avance no cuenta: el piloto los deja a cada rato sin detenerse.
+    """
+    events = state.get("events")
+    since = 0.0
+    for ev in events if isinstance(events, list) else []:
+        if isinstance(ev, dict) and ev.get("type") in ("advance", "encore"):
+            since = _epoch(ev.get("at")) or since
+    folder = root / _folder(state.get("output_folder"), "_encore_sdd") / "handoffs"
+    try:
+        files = sorted(folder.glob("*.json"))
+    except OSError:
+        files = []
+    for f in files:
+        try:
+            h = _load_json(f)
+            recent = f.stat().st_mtime >= since
+        except (OSError, ValueError):
+            continue
+        if isinstance(h, dict) and h.get("status") in LANDED and (recent or h.get("phase") == state.get("phase")):
+            return True
+    return False
+
+
+def stop_reason(payload: dict, root: Path) -> str | None:
+    """Motivo para pedirle al agente que siga en vez de terminar el turno, o None si puede terminar."""
+    if payload.get("stop_hook_active"):          # ya siguió una vez por este hook: no se insiste
+        return None
+    if not (root / ".encorelab").is_dir():
+        return None
+    st = _state(root)
+    if not is_autopilot(st) or not cycle_running(st) or landed(st, root):
+        return None
+    return STOP_REASON.format(phase=st.get("phase"))
+
+
 def project_root(raw: str, platform: str) -> Path:
     """Carpeta del proyecto. En Windows vale también escrita de la otra forma (``/c/Users/...``) si esa es la que existe."""
     first = Path(raw)
@@ -368,22 +467,53 @@ def project_root(raw: str, platform: str) -> Path:
     return first
 
 
-def main(argv=None) -> None:
-    args = sys.argv[1:] if argv is None else list(argv)
+def _read_event():
+    """El evento que manda el asistente por la entrada estándar, o None si no es un objeto JSON."""
     try:                               # Claude Code envía UTF-8; en Windows la consola puede estar en otra página
         raw = sys.stdin.buffer.read().decode("utf-8-sig", "replace") if hasattr(sys.stdin, "buffer") else sys.stdin.read()
         payload = json.loads(raw or "{}")
     except ValueError:
-        sys.exit(0)
-    if not isinstance(payload, dict):
-        sys.exit(0)
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _event_root(payload: dict) -> Path:
     cwd = payload.get("cwd")
-    root = project_root(os.environ.get("CLAUDE_PROJECT_DIR") or (cwd if isinstance(cwd, str) else "") or os.getcwd(),
+    return project_root(os.environ.get("CLAUDE_PROJECT_DIR") or (cwd if isinstance(cwd, str) else "") or os.getcwd(),
                         sys.platform)
-    # Instalado como plugin de Claude Code (activo en todos los proyectos): solo vigila los
-    # proyectos donde EncoreLab está inicializado.
-    plugin = bool(os.environ.get("ENCORELAB_PLUGIN")) or "--plugin" in args
-    if plugin and not (root / ".encorelab").is_dir():
+
+
+def stop_main() -> None:
+    """Hook Stop. Cualquier fallo deja terminar el turno: este hook nunca atrapa a una persona."""
+    try:
+        payload = _read_event()
+        reason = stop_reason(payload, _event_root(payload)) if payload is not None else None
+        if reason:
+            sys.stdout.write(json.dumps({"decision": "block", "reason": reason}))
+    except Exception:
+        pass
+    sys.exit(0)
+
+
+def main(argv=None) -> None:
+    args = sys.argv[1:] if argv is None else list(argv)
+    names = [x for x in args if isinstance(x, str) and not x.startswith("-")]
+    name = names[0] if names else "policy"
+    if name == "stop":
+        stop_main()
+    if name != "policy":               # un hook que registró una versión más nueva del kernel: esta no estorba
+        sys.exit(0)
+    payload = _read_event()
+    if payload is None:
+        sys.exit(0)
+    root = _event_root(payload)
+    # Sin `.encorelab/` no hay proyecto que vigilar: vale para el plugin (activo en todos los proyectos) y para un
+    # `.claude/settings.json` que sobrevivió a la desinstalación o llegó con el repositorio.
+    try:
+        watched = (root / ".encorelab").is_dir()
+    except (OSError, ValueError):
+        watched = False
+    if not watched:
         sys.exit(0)
     try:
         reason = decide(payload, root)

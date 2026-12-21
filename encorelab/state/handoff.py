@@ -33,10 +33,14 @@ REQUIRED = ("agent", "phase", "status", "summary", "artifacts", "next")
 
 
 def load_handoff(path: str | os.PathLike) -> dict:
+    """Lee un handoff. ``ValueError`` (con el nombre del archivo) si no es JSON válido o no es un objeto."""
     p = Path(path)
-    data = json.loads(p.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(p.read_bytes())               # en bytes: json reconoce UTF-8 (con o sin marca), UTF-16 y UTF-32
+    except ValueError as e:                             # JSON mal formado o bytes que no son texto
+        raise ValueError(f"{p} no es JSON válido: {e}") from None
     if not isinstance(data, dict):
-        raise ValueError("el handoff debe ser un objeto JSON")
+        raise ValueError(f"{p}: el handoff debe ser un objeto JSON")
     return data
 
 

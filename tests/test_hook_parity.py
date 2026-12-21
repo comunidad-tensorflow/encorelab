@@ -51,7 +51,10 @@ def test_hook_blocks_legacy_and_allows_encore_folders(legacy):
     assert "no existe" in decide(_write("Write", "src/auth/auth.service.js"), legacy)
     # carpetas propias siempre permitidas
     assert decide(_write("Write", "_encore_sdd/claims/x.jsonl"), legacy) is None
-    assert decide(_write("Edit", str(legacy / ".encorelab/state.json")), legacy) is None
+    assert decide(_write("Edit", str(legacy / ".encorelab/brief.json")), legacy) is None
+    # 1.5: state.json ya no se edita a mano (ahí vive el modo); el motivo nombra los comandos que lo escriben
+    why = decide(_write("Edit", str(legacy / ".encorelab/state.json")), legacy)
+    assert "encorelab state advance" in why and "encorelab state set-next" in why and "lo cambia la persona" in why
     # config.json es intocable por el agente
     assert "solo el usuario" in decide(_write("Write", ".encorelab/config.json"), legacy)
     cfg = legacy / ".encorelab/config.json"
@@ -99,6 +102,8 @@ def test_install_claude_hook_only_if_settings_absent(legacy):
     entry = settings["hooks"]["PreToolUse"][0]
     assert entry["hooks"][0]["command"] == "encorelab hook policy"      # mismo comando en macOS, Linux y Windows
     assert "AskUserQuestion" in entry["matcher"] and "Write" in entry["matcher"]
+    (stop,) = settings["hooks"]["Stop"]                                 # 1.5: el piloto no termina el turno esperando
+    assert "matcher" not in stop and stop["hooks"] == [{"type": "command", "command": "encorelab hook stop"}]
     assert (legacy / ".encorelab/hooks/check_policy.py").exists()
     uninstall(legacy)
     assert not (legacy / ".claude/settings.json").exists()

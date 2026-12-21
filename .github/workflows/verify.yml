@@ -18,23 +18,26 @@ jobs:
       - run: python -m pytest -q
       - run: python -m encorelab agents doctor
 
-  # Las mismas pruebas en los tres sistemas.
+  # Las mismas pruebas en los tres sistemas. Las etiquetas nombran el sistema exacto que se declara probado.
   plataformas:
     name: plataformas (${{ matrix.os }}, ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-26.04, macos-26, windows-2025]
         python: ["3.11", "3.13", "3.15"]
         include:
-          - { os: windows-latest, python: "3.9" }
+          - { os: windows-2025, python: "3.9" }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with: { python-version: "${{ matrix.python }}" }
       - run: python -m pip install pytest
+      # Con esta variable, abrir texto sin encoding= es un error en las pruebas (tests/conftest.py).
       - run: python -m pytest -q
+        env:
+          PYTHONWARNDEFAULTENCODING: "1"
       - run: python -m encorelab agents doctor
       - name: La salida se puede guardar en un archivo (bash)
         shell: bash
@@ -69,7 +72,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-26.04, macos-26, windows-2025]
         tool: [pipx, uv]
     defaults:
       run:
@@ -80,16 +83,48 @@ jobs:
         with: { python-version: "3.13" }
       - uses: actions/download-artifact@v8
         with: { name: dist, path: dist }
-      - name: Instalar con install.sh (macOS y Linux)
-        if: runner.os != 'Windows'
-        run: ENCORELAB_SOURCE="$(ls "$PWD"/dist/*.whl)" ENCORELAB_INSTALLER="${{ matrix.tool }}" sh ./install.sh
-      - name: Instalar con install.ps1 (PowerShell 7)
-        if: runner.os == 'Windows'
-        shell: pwsh
+
+      # En las tres imágenes la carpeta de pipx ya viene en el PATH. Se lleva a una que no está, para que la
+      # primera instalación tenga que encontrar el comando fuera del PATH, ajustarlo y pedir una terminal nueva.
+      - name: Llevar pipx a una carpeta que no está en el PATH
+        if: matrix.tool == 'pipx'
         run: |
+          echo "PIPX_HOME=$RUNNER_TEMP/pipx-casa" >> "$GITHUB_ENV"
+          echo "PIPX_BIN_DIR=$RUNNER_TEMP/pipx-bin" >> "$GITHUB_ENV"
+
+      # Primera instalación, en la forma documentada: el instalador llega por tubería.
+      - name: Instalar con install.sh por tubería (macOS y Linux)
+        if: runner.os != 'Windows'
+        run: |
+          # El comando queda fuera del PATH de esta terminal con pipx (paso anterior) y cuando hay que traer uv.
+          pide_terminal=no
+          if [ "${{ matrix.tool }}" = "pipx" ]; then pide_terminal=si; fi
+          if [ "${{ matrix.tool }}" = "uv" ] && ! command -v uv >/dev/null 2>&1; then pide_terminal=si; fi
+          cat ./install.sh | ENCORELAB_SOURCE="$(ls "$PWD"/dist/*.whl)" ENCORELAB_INSTALLER="${{ matrix.tool }}" sh | tee salida-instalar.txt
+          grep -F "Listo." salida-instalar.txt
+          grep -F 'en Codex, $encorelab.' salida-instalar.txt
+          # El instalador corrió `setup` con el comando recién instalado, antes de que nadie toque el PATH.
+          version="$(ls dist/*.whl | sed -E 's/.*encorelab-([^-]+)-.*/\1/')"
+          grep -F "encorelab $version en " salida-instalar.txt
+          if [ "$pide_terminal" = "si" ]; then grep -F "Abre una terminal nueva" salida-instalar.txt; fi
+      - name: Instalar con install.ps1 por tubería (Windows PowerShell 5.1, iex)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          # Como en la terminal de una persona: lo que un programa escribe en su salida de error no es un fallo.
+          $ErrorActionPreference = "Continue"
           $env:ENCORELAB_SOURCE = (Get-ChildItem dist/*.whl).FullName
           $env:ENCORELAB_INSTALLER = "${{ matrix.tool }}"
-          ./install.ps1
+          # El comando queda fuera del PATH de esta terminal con pipx (paso anterior) y cuando hay que traer uv.
+          $pideTerminal = ("${{ matrix.tool }}" -eq "pipx") -or -not (Get-Command uv -ErrorAction SilentlyContinue)
+          powershell -NoProfile -ExecutionPolicy ByPass -c "Get-Content -Raw ./install.ps1 | iex" | Tee-Object -Variable salida
+          if ($LASTEXITCODE -ne 0) { throw "install.ps1 termino con $LASTEXITCODE" }
+          $texto = $salida | Out-String
+          if ($texto -notmatch "Listo\.") { throw "el instalador no llego al final" }
+          if ($texto -notmatch 'en Codex, \$encorelab\.') { throw "falta la linea de cierre" }
+          $version = (Get-ChildItem dist/*.whl).Name -replace '^encorelab-([^-]+)-.*$', '$1'
+          if ($texto -notmatch [regex]::Escape("encorelab $version en ")) { throw "no uso el comando recien instalado ($version)" }
+          if ($pideTerminal -and $texto -notmatch "Abre una terminal nueva") { throw "el comando quedo fuera del PATH y no pidio una terminal nueva" }
       - name: Poner el comando en el PATH de los pasos siguientes
         run: |
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
@@ -98,17 +133,82 @@ jobs:
           else
             PATH="$HOME/.local/bin:$PATH" uv tool dir --bin >> "$GITHUB_PATH"
           fi
-      - name: Repetir con Windows PowerShell 5.1 (actualiza lo ya instalado)
+
+      # Segunda pasada sobre lo ya instalado, ahora corriendo el archivo y con el comando ya en el PATH.
+      - name: Repetir con install.sh como archivo (macOS y Linux)
+        if: runner.os != 'Windows'
+        run: ENCORELAB_SOURCE="$(ls "$PWD"/dist/*.whl)" ENCORELAB_INSTALLER="${{ matrix.tool }}" sh ./install.sh
+      - name: Repetir con install.ps1 como archivo (PowerShell 7)
         if: runner.os == 'Windows'
-        shell: powershell
+        shell: pwsh
         run: |
           $env:ENCORELAB_SOURCE = (Get-ChildItem dist/*.whl).FullName
           $env:ENCORELAB_INSTALLER = "${{ matrix.tool }}"
           ./install.ps1
-      - name: El instalador se puede simular sin cambiar nada
+
+      # Sin elegir herramienta ni origen: el instalador tiene que reconocer solo lo que ya está instalado.
+      - name: La simulación reconoce lo ya instalado y no cambia nada (macOS y Linux)
         if: runner.os != 'Windows'
-        run: ENCORELAB_DRY_RUN=1 sh ./install.sh
+        run: |
+          ENCORELAB_DRY_RUN=1 sh ./install.sh | tee salida-simular.txt
+          grep -F "EncoreLab ya estaba instalado con ${{ matrix.tool }}" salida-simular.txt
+          grep -F "Simulacion terminada" salida-simular.txt
+      - name: La simulación reconoce lo ya instalado y no cambia nada (Windows PowerShell 5.1)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Continue"
+          $env:ENCORELAB_DRY_RUN = "1"
+          $texto = ./install.ps1 6>&1 | Out-String
+          $texto
+          if ($texto -notmatch "EncoreLab ya estaba instalado con ${{ matrix.tool }}") { throw "no reconocio la instalacion existente" }
+          if ($texto -notmatch "Simulacion terminada") { throw "la simulacion no termino" }
+      - name: La simulación reconoce lo ya instalado y no cambia nada (PowerShell 7)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          $env:ENCORELAB_DRY_RUN = "1"
+          $texto = ./install.ps1 6>&1 | Out-String
+          $texto
+          if ($texto -notmatch "EncoreLab ya estaba instalado con ${{ matrix.tool }}") { throw "no reconocio la instalacion existente" }
+          if ($texto -notmatch "Simulacion terminada") { throw "la simulacion no termino" }
+
       - name: Usar el comando instalado como lo haría una persona
         run: |
-          version="$(ls dist/*.whl | sed -E 's/.*encorelab-([0-9.]+)-.*/\1/')"
+          version="$(ls dist/*.whl | sed -E 's/.*encorelab-([^-]+)-.*/\1/')"
           python .github/scripts/probar_instalacion.py "$version"
+
+      # Último paso, contra el índice real: quien tiene una versión anterior y vuelve a correr el instalador se
+      # actualiza. Sin `setup`, porque las versiones publicadas antes de la 1.5 no lo tienen.
+      - name: Actualizar desde la 1.3.0 publicada (macOS y Linux)
+        if: runner.os != 'Windows'
+        run: |
+          ENCORELAB_VERSION=1.3.0 ENCORELAB_INSTALLER="${{ matrix.tool }}" ENCORELAB_NO_SETUP=1 sh ./install.sh
+          antes="$(encorelab --version)"
+          case "$antes" in *1.3.0*) ;; *) echo "esperaba la 1.3.0, hay: $antes"; exit 1 ;; esac
+          ENCORELAB_NO_SETUP=1 sh ./install.sh | tee salida-actualizar.txt
+          grep -F "EncoreLab ya estaba instalado con ${{ matrix.tool }}" salida-actualizar.txt
+          despues="$(encorelab --version)"
+          echo "antes: $antes; despues: $despues"
+          case "$despues" in *1.3.0*) echo "no se actualizo: sigue en la 1.3.0"; exit 1 ;; esac
+      - name: Actualizar desde la 1.3.0 publicada (Windows PowerShell 5.1)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Continue"
+          $env:ENCORELAB_NO_SETUP = "1"
+          $env:ENCORELAB_VERSION = "1.3.0"
+          $env:ENCORELAB_INSTALLER = "${{ matrix.tool }}"
+          ./install.ps1
+          $antes = "$(encorelab --version)"
+          if ($antes -notmatch "1\.3\.0") { throw "esperaba la 1.3.0, hay: $antes" }
+          Remove-Item Env:ENCORELAB_VERSION
+          Remove-Item Env:ENCORELAB_INSTALLER
+          $texto = ./install.ps1 6>&1 | Out-String
+          $texto
+          if ($texto -notmatch "EncoreLab ya estaba instalado con ${{ matrix.tool }}") { throw "no reconocio la instalacion existente" }
+          $despues = "$(encorelab --version)"
+          "antes: $antes; despues: $despues"
+          if ($despues -notmatch "encorelab \d") { throw "el comando no responde despues de actualizar: $despues" }
+          if ($despues -match "1\.3\.0") { throw "no se actualizo: sigue en la 1.3.0" }

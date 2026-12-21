@@ -5,7 +5,7 @@ Gemini CLI) buscan sus comandos en carpetas de *skills*, y un paquete de Python 
 los *wheels* no ejecutan código de instalación. Por eso ``/encorelab`` no aparecía hasta correr ``encorelab init``
 dentro de cada proyecto.
 
-``encorelab setup`` se corre **una vez por equipo** y copia los comandos de entrada (``/encorelab``, ``/encoreauto``,
+``encorelab setup`` se corre **una vez por computador** y copia los comandos de entrada (``/encorelab``, ``/encoreauto``,
 ``/encorenew``) a las carpetas de skills del usuario:
 
 - ``~/.claude/skills/``   → Claude Code
@@ -20,20 +20,28 @@ Reglas (las mismas del instalador de proyecto):
 - Solo biblioteca estándar. Solo se copian los comandos de entrada, no los 96 agentes: una skill de usuario se carga
   en todas las sesiones y no debe llenar el menú.
 - Manifiesto con SHA-256 en ``~/.encorelab/global.json``. Nunca se pisa una carpeta que no instaló EncoreLab ni una
-  que la persona modificó; ``--uninstall`` borra solo lo intacto.
-- Al cambiar la versión del kernel, las skills de usuario se renuevan solas (``refresh_if_stale``): en Claude Code la
-  skill de usuario gana sobre la del proyecto, así que no puede quedarse vieja.
+  que la persona modificó; ``--uninstall`` borra solo lo intacto y nunca a través de un enlace. ``--force`` es la
+  única forma de reemplazar una de esas carpetas, y antes guarda una copia fechada en ``~/.encorelab/respaldos/``.
+- Cada carpeta se cambia de una sola vez (copia temporal y cambio de nombre) y con un candado, para que dos comandos
+  a la vez o un comando cortado no dejen una puerta a medias.
+- Al subir la versión del kernel, las skills de usuario se renuevan solas (``refresh_if_stale``) en la carpeta donde
+  quedaron anotadas, no en la que salga del entorno de ese comando. En Claude Code la skill de usuario gana sobre la
+  del proyecto, así que no puede quedarse vieja. Si lo instalado es de un kernel más nuevo, no se toca.
+
+Quién gana cuando la misma puerta está en la carpeta de usuario y en la del proyecto: en Claude Code, la de usuario;
+en Gemini CLI, la del proyecto; Codex muestra las dos. ``encorelab doctor`` avisa cuando no son iguales.
 """
 from __future__ import annotations
 
 import json
 import os
 import shutil
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 from . import __version__
-from .agents.installer import _matches, _sha
+from .agents.installer import USER_LEVEL, _files, _matches, _put_skill, _same_path, _sha, _sweep, _write_json, compare_versions
 
 SCHEMA = "encorelab.global/1"
 DOORS = ("encorelab", "encoreauto", "encorenew")
@@ -43,7 +51,12 @@ TARGETS = {
     "agents": {"label": "Codex, Gemini CLI y Antigravity", "rel": (".agents", "skills"), "bins": ("codex", "gemini", "agy"),
                "use": "$encorelab en Codex · /encorelab en Gemini CLI y Antigravity"},
 }
-IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store")
+LOCK, BACKUPS = USER_LEVEL[1], USER_LEVEL[2]     # nombres dentro de ~/.encorelab/, junto a global.json
+LOCK_STALE = 120.0                               # segundos: un candado más viejo es de un proceso que ya no existe
+
+
+class Busy(RuntimeError):
+    """Otro comando de encorelab está instalando las puertas en este momento."""
 
 
 def home() -> Path:
@@ -67,10 +80,6 @@ def detected(target: str) -> bool:
     return any(shutil.which(b) for b in TARGETS[target]["bins"])
 
 
-def _files(d: Path) -> list[Path]:
-    return sorted(f for f in d.rglob("*") if f.is_file() and f.name != ".DS_Store" and "__pycache__" not in f.parts)
-
-
 def load() -> dict | None:
     try:
         data = json.loads(manifest_path().read_text(encoding="utf-8"))
@@ -88,8 +97,102 @@ def _sources(agents_root: str | Path) -> dict[str, Path]:
     return {n: by_name[n] for n in DOORS}
 
 
+# ------------------------------------------------------------------ carpetas anotadas
+def _stored(p: Path) -> str:
+    """Cómo se anota una carpeta: ``~/…`` si está dentro de la de usuario, para que valga aunque esa cambie de ruta."""
+    try:
+        rel = Path(os.path.abspath(str(p))).relative_to(Path(os.path.abspath(str(home()))))
+    except ValueError:
+        return str(p)
+    return "~/" + rel.as_posix() if rel.parts else "~"
+
+
+def _located(s: str) -> Path:
+    if s == "~" or s.startswith("~/"):
+        return home().joinpath(*[x for x in s[2:].split("/") if x])
+    return Path(s)
+
+
+def _places(data: dict | None, known_only: bool = True) -> list[dict]:
+    """Cada carpeta con puertas anotadas. Un destino puede tener más de una (por ejemplo, con y sin
+    ``CLAUDE_CONFIG_DIR``): la primera es la principal y las demás van en ``also``."""
+    out = []
+    for t, info in ((data or {}).get("targets") or {}).items():
+        if not isinstance(info, dict) or (known_only and t not in TARGETS):
+            continue
+        for rec in [info] + [x for x in (info.get("also") or []) if isinstance(x, dict)]:
+            if rec.get("dir"):
+                out.append({"target": t, "dir": _located(str(rec["dir"])), "files": dict(rec.get("files") or {}),
+                            "kept": list(rec.get("kept") or [])})
+    return out
+
+
+def _record(place: dict) -> dict:
+    files = place["files"]
+    return {"dir": _stored(place["dir"]), "skills": sorted({k.split("/", 1)[0] for k in files}),
+            "kept": sorted(place.get("kept") or []), "files": files}
+
+
+# ------------------------------------------------------------------ candado
+class _Lock:
+    """Candado simple (un archivo creado en exclusiva) para que dos comandos no instalen las puertas a la vez.
+
+    ``wait`` son los segundos que se espera a que lo suelten antes de rendirse con ``Busy``. Un candado más viejo que
+    ``LOCK_STALE`` es de un proceso que murió y se quita. Si no se puede crear (carpeta sin permiso) se sigue sin
+    él: el error de verdad saldrá al escribir.
+    """
+
+    def __init__(self, wait: float):
+        self.wait, self.held = wait, False
+        self.path = manifest_path().parent / LOCK
+
+    def __enter__(self):
+        deadline = time.monotonic() + self.wait
+        cleaned = False
+        while True:
+            try:
+                self.path.parent.mkdir(parents=True, exist_ok=True)
+                fd = os.open(str(self.path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            except FileExistsError:
+                try:
+                    stale = time.time() - self.path.stat().st_mtime > LOCK_STALE
+                except OSError:
+                    stale = False                              # lo acaban de soltar
+                if stale and not cleaned:
+                    cleaned = True
+                    try:
+                        self.path.unlink()
+                    except OSError:
+                        pass
+                    continue
+                if time.monotonic() >= deadline:
+                    raise Busy("otro comando de encorelab está instalando los comandos de usuario; espera unos segundos "
+                               "y repite") from None
+                time.sleep(0.05)
+            except OSError:
+                return self
+            else:
+                os.write(fd, str(os.getpid()).encode("ascii"))
+                os.close(fd)
+                self.held = True
+                return self
+
+    def __exit__(self, *exc):
+        if self.held:
+            try:
+                self.path.unlink()
+            except OSError:
+                pass
+        return False
+
+
+# ------------------------------------------------------------------ instalar
 def _state(dest: Path, src: Path, recorded: dict[str, str]) -> str:
-    """``absent`` · ``current`` (idéntico al paquete) · ``owned`` (instalado por EncoreLab, intacto) · ``foreign``."""
+    """``absent`` · ``current`` (idéntico al paquete) · ``owned`` (de EncoreLab, intacto) · ``foreign`` (no se toca).
+
+    Es de EncoreLab una carpeta vacía (una copia que se cortó) o una en la que cada archivo coincide con la huella
+    anotada o con la del paquete. Un enlace simbólico siempre es de la persona.
+    """
     if dest.is_symlink():
         return "foreign"
     if not dest.exists():
@@ -100,52 +203,126 @@ def _state(dest: Path, src: Path, recorded: dict[str, str]) -> str:
     want = {f.relative_to(src).as_posix(): _sha(f) for f in _files(src)}
     if have == want:
         return "current"
-    if have and all(_matches(dest / rel, recorded.get(f"{dest.name}/{rel}")) for rel in have):
+    if all(have[rel] == want.get(rel) or _matches(dest / rel, recorded.get(f"{dest.name}/{rel}")) for rel in have):
         return "owned"
     return "foreign"
 
 
-def install(agents_root: str | Path, targets: list[str] | None = None) -> dict:
-    """Copia los comandos de entrada a las carpetas de skills del usuario. Idempotente."""
-    bad = [t for t in (targets or []) if t not in TARGETS]
-    if bad:
-        raise ValueError(f"destino desconocido: {', '.join(bad)}. Válidos: {', '.join(TARGETS)}")
-    old = load() or {}
-    wanted = list(dict.fromkeys(targets or list(TARGETS)))
-    src = _sources(agents_root)
-    out_targets: dict[str, dict] = dict(old.get("targets") or {})
-    report = []
-    for t in wanted:
-        base = skills_dir(t)
-        prev = out_targets.get(t) or {}
-        recorded: dict[str, str] = dict(prev.get("files") or {}) if prev.get("dir") == str(base) else {}
-        files: dict[str, str] = {}
-        row = {"target": t, "label": TARGETS[t]["label"], "dir": str(base), "detected": detected(t),
-               "installed": [], "updated": [], "kept": [], "use": TARGETS[t]["use"]}
+def _why_kept(dest: Path, recorded: dict[str, str]) -> str:
+    if dest.is_symlink():
+        return "enlace"                          # la persona la enlazó a otra carpeta
+    if any(k.startswith(dest.name + "/") for k in recorded):
+        return "modificada"                      # la instaló EncoreLab y la persona la cambió
+    return "ajena"                               # ya existía y no la instaló EncoreLab
+
+
+def _set_aside(dest: Path, target: str, stamp: str) -> str:
+    """``--force``: aparta lo que hay en ``dest`` sin perderlo y devuelve la frase que dice dónde quedó.
+
+    La copia va a ``~/.encorelab/respaldos/``, fuera de la carpeta de skills: ahí dentro el asistente la cargaría
+    como una skill más. Si ``dest`` es un enlace se quita solo el enlace: la carpeta a la que apunta no se toca.
+    """
+    if dest.is_symlink():
+        to = os.readlink(str(dest))
+        dest.unlink()
+        return f"era un enlace a {to}; quité el enlace y esa carpeta sigue igual"
+    base = manifest_path().parent / BACKUPS / stamp / target
+    base.mkdir(parents=True, exist_ok=True)
+    to = base / dest.name
+    n = 1
+    while to.exists():
+        n += 1
+        to = base / f"{dest.name}-{n}"
+    shutil.move(str(dest), str(to))
+    return f"lo que había quedó guardado en {to}"
+
+
+def _install_place(place: dict, src: dict[str, Path], force: bool, stamp: str, primary: bool) -> dict:
+    t, base, recorded = place["target"], place["dir"], place["files"]
+    row = {"target": t, "label": TARGETS[t]["label"], "dir": str(base), "detected": detected(t), "primary": primary,
+           "installed": [], "updated": [], "current": [], "kept": [], "why": {}, "backups": [], "error": None,
+           "use": TARGETS[t]["use"]}
+    files: dict[str, str] = {}
+    try:
         base.mkdir(parents=True, exist_ok=True)
+        _sweep(base)
         for name, sdir in src.items():
             dest = base / name
             st = _state(dest, sdir, recorded)
+            if st == "foreign" and force:
+                row["backups"].append(f"{name}: {_set_aside(dest, t, stamp)}")
+                st = "absent"
             if st == "foreign":                      # no es nuestro o lo modificaron: no se toca
                 row["kept"].append(name)
+                row["why"][name] = _why_kept(dest, recorded)
                 # lo que sí era nuestro sigue anotado: así `--status` y `--uninstall` lo informan como modificado
                 files.update({k: v for k, v in recorded.items() if k.startswith(name + "/")})
                 continue
-            if st == "owned":
-                shutil.rmtree(dest)
             if st in ("absent", "owned"):
-                shutil.copytree(sdir, dest, ignore=IGNORE)
-                row["installed" if st == "absent" else "updated"].append(name)
+                _put_skill(sdir, dest)
+            row["installed" if st == "absent" else "updated" if st == "owned" else "current"].append(name)
             for f in _files(dest):
                 files[f"{name}/{f.relative_to(dest).as_posix()}"] = _sha(f)
-        out_targets[t] = {"dir": str(base), "skills": sorted({k.split("/", 1)[0] for k in files}), "files": files}
-        report.append(row)
-    data = {"schema": SCHEMA, "version": __version__,
-            "installed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "targets": out_targets}
-    mp = manifest_path()
-    mp.parent.mkdir(parents=True, exist_ok=True)
-    mp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return {"version": __version__, "manifest": str(mp), "targets": report}
+    except OSError as e:
+        row["error"] = e.strerror or str(e)
+        done = set(row["installed"] + row["updated"] + row["current"] + row["kept"])
+        files.update({k: v for k, v in recorded.items() if k.split("/", 1)[0] not in done})   # lo que no se alcanzó
+    place["files"], place["kept"] = files, list(row["kept"])
+    return row
+
+
+def install(agents_root: str | Path, targets: list[str] | None = None, force: bool = False, refresh: bool = False) -> dict:
+    """Copia los comandos de entrada a las carpetas de skills del usuario. Idempotente.
+
+    Sin ``refresh`` (``encorelab setup``) instala en la carpeta que corresponde al entorno de este comando: esas
+    filas van en ``targets``. Lo demás que ya estaba anotado (otro destino, o el mismo en otra carpeta) también se
+    mantiene al día, porque la versión anotada vale para todo, y va en ``others``. Con ``refresh`` (la renovación
+    automática) solo se renuevan las carpetas ya anotadas, no se crea ninguna nueva, y todas van en ``targets``.
+    ``force`` reemplaza lo que no es de EncoreLab o fue modificado, guardando antes una copia fechada.
+    Un error de permisos en una carpeta no impide instalar en las demás: queda en ``error`` de su fila.
+    """
+    bad = [t for t in (targets or []) if t not in TARGETS]
+    if bad:
+        raise ValueError(f"destino desconocido: {', '.join(bad)}. Válidos: {', '.join(TARGETS)}")
+    src = _sources(agents_root)
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    with _Lock(0.0 if refresh else 15.0):
+        old = load() or {}
+        recorded = _places(old)
+        wanted = [] if refresh else list(dict.fromkeys(targets or list(TARGETS)))
+        by_target: dict[str, list[dict]] = {}
+        report, others, dropped = [], [], []
+        for t in TARGETS:
+            mine = [p for p in recorded if p["target"] == t]
+            if t in wanted:
+                here = skills_dir(t)
+                cur = next((p for p in mine if _same_path(p["dir"], here)), None)
+                if cur is None:
+                    cur = {"target": t, "dir": here, "files": {}, "kept": []}
+                rest = [p for p in mine if p is not cur]
+                dropped += [str(p["dir"]) for p in rest if not p["dir"].is_dir()]     # esa carpeta ya no existe
+                todo = [cur] + [p for p in rest if p["dir"].is_dir()]
+            else:
+                todo = [p for p in mine if p["dir"].is_dir()]                         # solo donde ya estaban
+                by_target[t] = [p for p in mine if not p["dir"].is_dir()]             # las demás siguen anotadas
+            for i, place in enumerate(todo):
+                asked = t in wanted and i == 0
+                row = _install_place(place, src, force, stamp, primary=asked)
+                (report if asked or refresh else others).append(row)
+            by_target[t] = todo + by_target.get(t, [])
+        failed = any(r["error"] for r in report + others)
+        out_targets = {t: info for t, info in (old.get("targets") or {}).items() if t not in TARGETS}
+        for t, places in by_target.items():
+            if places:
+                out_targets[t] = {**_record(places[0]), "also": [_record(p) for p in places[1:]]}
+        # si algo falló se conserva la versión anterior: así la renovación automática lo vuelve a intentar
+        version = old.get("version") if failed and old.get("version") else __version__
+        data = {"schema": SCHEMA, "version": version,
+                "installed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "targets": out_targets}
+        mp = manifest_path()
+        _write_json(mp, data)
+    return {"version": __version__, "manifest": str(mp), "targets": report, "others": others, "dropped": dropped,
+            "ok": not failed and not any(r["kept"] for r in report + others)}
 
 
 def status() -> dict:
@@ -155,12 +332,10 @@ def status() -> dict:
                 "targets": [{"target": t, "label": c["label"], "dir": str(skills_dir(t)), "detected": detected(t),
                              "skills": [], "use": c["use"]} for t, c in TARGETS.items()]}
     rows = []
-    for t, info in data["targets"].items():
-        if t not in TARGETS:
-            continue
-        base = Path(info.get("dir") or skills_dir(t))
+    for p in _places(data):
+        base, files = p["dir"], p["files"]
         intact = modified = missing = 0
-        for rel, h in (info.get("files") or {}).items():
+        for rel, h in files.items():
             f = base / rel
             if not f.is_file():
                 missing += 1
@@ -168,35 +343,89 @@ def status() -> dict:
                 intact += 1
             else:
                 modified += 1
+        t = p["target"]
         rows.append({"target": t, "label": TARGETS[t]["label"], "dir": str(base), "detected": detected(t),
-                     "skills": info.get("skills") or [], "intact": intact, "modified": modified, "missing": missing,
-                     "use": TARGETS[t]["use"]})
+                     "skills": sorted({k.split("/", 1)[0] for k in files}), "intact": intact, "modified": modified,
+                     "missing": missing, "kept": p["kept"],
+                     "not_installed": [d for d in DOORS if not any(k.startswith(d + "/") for k in files)],
+                     "writable": os.access(str(base), os.W_OK) if base.is_dir() else None, "use": TARGETS[t]["use"]})
+    rel = compare_versions(data.get("version"), __version__)
     return {"installed": True, "version": data.get("version"), "current": data.get("version") == __version__,
-            "manifest": str(manifest_path()), "targets": rows}
+            "newer": rel == 1, "manifest": str(manifest_path()), "targets": rows}
+
+
+def problems(st: dict | None = None) -> tuple[list[str], list[str]]:
+    """Lo que ``doctor`` y ``setup --status`` dicen de las puertas: ``(fallas, avisos)``.
+
+    Falla (✗): algo no está como EncoreLab lo dejó y la persona no puede usar las puertas, o no al día. Aviso (!):
+    algo que la persona hizo a propósito y conviene que recuerde.
+    """
+    st = st or status()
+    bad: list[str] = []
+    warn: list[str] = []
+    if not st.get("installed"):
+        return bad, warn
+    if st.get("newer"):
+        bad.append(f"los comandos de usuario son de la versión {st['version']} y este kernel es la {__version__}: "
+                   "actualiza el kernel (`pipx upgrade encorelab`) en vez de bajarlos de versión")
+    elif not st.get("current"):
+        bad.append(f"los comandos de usuario son de la versión {st['version']} y el kernel es la {__version__}: "
+                   "corre `encorelab setup`")
+    for r in st["targets"]:
+        where = f"{r['label']} ({r['dir']})"
+        if r["not_installed"] or r["missing"]:
+            what = ", ".join(r["not_installed"]) or f"{r['missing']} archivo(s)"
+            bad.append(f"{where}: faltan comandos ({what}). Corre `encorelab setup`"
+                       + ("; si dice que no los tocó porque ya existían, `encorelab setup --force`" if r["kept"] else ""))
+        if r["writable"] is False:
+            bad.append(f"{where}: no tengo permiso de escritura en esa carpeta. Revisa de quién es")
+        if r["modified"]:
+            warn.append(f"{where}: {r['modified']} archivo(s) modificados por ti. Tu copia manda y EncoreLab no la "
+                        "renueva; para volver a la de EncoreLab: `encorelab setup --force` (guarda antes una copia)")
+    return bad, warn
+
+
+def _inside(path: Path, base: Path) -> bool:
+    try:
+        path.resolve().relative_to(base)
+    except (OSError, ValueError):
+        return False
+    return True
 
 
 def uninstall() -> dict:
-    """Quita solo lo que EncoreLab instaló y sigue intacto. Lo modificado se conserva."""
+    """Quita solo lo que EncoreLab instaló y sigue intacto. Lo modificado se conserva.
+
+    No borra a través de un enlace: una puerta enlazada a otra carpeta (unos *dotfiles*, una copia del código) es de
+    la persona, y todo lo que cuelga de ella se conserva.
+    """
     data = load()
     if not data:
         return {"installed": False, "removed": [], "kept": []}
     removed, kept = [], []
-    for t, info in data["targets"].items():
-        base = Path(info.get("dir") or "")
-        if not info.get("dir"):
+    for p in _places(data, known_only=False):
+        base = p["dir"]
+        try:
+            real_base = base.resolve()
+        except OSError:
             continue
-        for rel, h in (info.get("files") or {}).items():
+        names = sorted({rel.split("/", 1)[0] for rel in p["files"]})
+        linked = {n for n in names if (base / n).is_symlink()}
+        for rel, h in p["files"].items():
             f = base / rel
-            if f.is_file() and not f.is_symlink():
-                if _matches(f, h):
-                    f.unlink()
-                    removed.append(str(f))
-                else:
-                    kept.append(str(f))
-        for name in info.get("skills") or []:        # carpetas que quedaron vacías
+            if not (f.is_file() or f.is_symlink()):
+                continue
+            if rel.split("/", 1)[0] in linked or f.is_symlink() or not _inside(f, real_base):
+                kept.append(str(f))
+            elif _matches(f, h):
+                f.unlink()
+                removed.append(str(f))
+            else:
+                kept.append(str(f))
+        for name in names:                           # carpetas que quedaron vacías
             d = base / name
             if d.is_dir() and not d.is_symlink():
-                for sub in sorted((x for x in d.rglob("*") if x.is_dir()), key=lambda x: -len(x.parts)):
+                for sub in sorted((x for x in d.rglob("*") if x.is_dir() and not x.is_symlink()), key=lambda x: -len(x.parts)):
                     try:
                         sub.rmdir()
                     except OSError:
@@ -213,12 +442,60 @@ def uninstall() -> dict:
 
 
 def refresh_if_stale(agents_root: str | Path) -> dict | None:
-    """Si hay instalación de usuario de otra versión, la renueva. Nunca interrumpe el comando que se está corriendo."""
+    """Si la instalación de usuario es de una versión anterior, la renueva. Nunca interrumpe el comando en curso.
+
+    Solo renueva hacia adelante: si lo instalado es de un kernel más nuevo, o la versión anotada no se puede leer,
+    no toca nada. Si otro comando ya lo está haciendo (candado tomado), tampoco.
+    """
     try:
         data = load()
-        if not data or data.get("version") == __version__:
+        if not data or compare_versions(data.get("version"), __version__) != -1:
             return None
-        targets = [t for t in data["targets"] if t in TARGETS]
-        return install(agents_root, targets) if targets else None
+        return install(agents_root, refresh=True) if any(t in TARGETS for t in data["targets"]) else None
     except Exception:
         return None
+
+
+def refresh_notice(res: dict | None) -> list[str]:
+    """Lo que el comando en curso le cuenta a la persona (por stderr) sobre la renovación automática."""
+    out: list[str] = []
+    rows = (res or {}).get("targets") or []
+    if any(r["installed"] or r["updated"] for r in rows):
+        out.append(f"encorelab: comandos de usuario actualizados a la versión {__version__}")
+    for r in rows:
+        if r["error"]:
+            out.append(f"encorelab: no pude renovar los comandos de usuario en {r['dir']}: {r['error']}")
+        elif r["kept"]:
+            out.append(f"encorelab: no renové {', '.join(r['kept'])} en {r['dir']} porque no están como EncoreLab los "
+                       f"dejó (los modificaste, o no son suyos); siguen en su versión anterior. {kept_hint(r)}")
+    return out
+
+
+def kept_hint(row: dict) -> str:
+    """Qué hacer con las puertas que ``setup`` no tocó."""
+    why = set((row.get("why") or {}).values())
+    if why == {"enlace"}:
+        return "Son enlaces a otra carpeta: actualízala ahí, o usa `encorelab setup --force` (quita el enlace, no la carpeta)."
+    return "Para reemplazarlas por las de esta versión: `encorelab setup --force` (guarda antes una copia en ~/.encorelab/respaldos/)."
+
+
+def differs_from_project(project_root: str | Path) -> list[str]:
+    """Avisos de precedencia: puertas del proyecto que no son iguales a las de usuario (``doctor``)."""
+    root = Path(project_root)
+    rules = {"claude": "en Claude Code manda la de usuario, así que la del proyecto no se usa",
+             "agents": "Codex muestra las dos y Gemini CLI usa la del proyecto"}
+    out: list[str] = []
+    for p in _places(load()):
+        rel = "/".join(TARGETS[p["target"]]["rel"])
+        diff = []
+        for name in DOORS:
+            mine, theirs = p["dir"] / name, root / rel / name
+            if mine.is_dir() and theirs.is_dir():
+                a = {f.relative_to(mine).as_posix(): _sha(f) for f in _files(mine)}
+                b = {f.relative_to(theirs).as_posix(): _sha(f) for f in _files(theirs)}
+                if a != b:
+                    diff.append(name)
+        if diff:
+            out.append(f"{', '.join(diff)}: la copia de este proyecto ({rel}/) no es igual a la de usuario "
+                       f"({p['dir']}); {rules[p['target']]}")
+    return out

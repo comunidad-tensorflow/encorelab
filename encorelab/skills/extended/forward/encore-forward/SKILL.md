@@ -274,7 +274,7 @@ Si hay `paused-features` con entradas, en cualquier estado, agrega una línea:
 Excepciones permitidas, siempre creación de algo que aún no existe, jamás sobrescritura:
 
 1. Crear la carpeta `_encore_sdd/` (con `.gitkeep`) si está ausente, conforme a la sección "Contexto de extracción reversa".
-2. Actualizar `.encorelab/state.json` solo para completar el nombre del usuario aún en blanco. No toques otros campos.
+2. Completar el nombre del usuario aún en blanco, con `encorelab state set user_name=<nombre>` (`.encorelab/state.json` no se edita a mano). No toques otros campos.
 
 ## En piloto automático
 

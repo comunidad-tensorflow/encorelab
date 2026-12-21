@@ -178,7 +178,7 @@ Solo escribe en `_encore_docs/`. `chronicle.md`, `modules.json`, `deps.json` se 
 | `modules.json`/`deps.json` (el Mapper no corrió) | Invoca los scripts de extracción antes de continuar. |
 | `chronicle.md` | Omite timeline.html, registra el motivo en `pagesOmitted`. |
 | Python no disponible | Hace el parsing en línea vía Read + regex. |
-| Skill `encore-highcharts-visualizer` ausente | Aborta con un mensaje claro indicando `encorelab install`. |
+| Skill `encore-highcharts-visualizer` ausente | Aborta con un mensaje claro que indica correr `encorelab update` (repone las skills del proyecto que falten). |
 
 ## Cierre
 

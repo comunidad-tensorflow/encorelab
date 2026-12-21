@@ -61,6 +61,10 @@ def check_evidence(root: Path, ev: Evidence) -> tuple[str, str | None]:
     start = ev.line_start
     end = ev.line_end or ev.line_start
     if start < 1 or end > len(lines):
+        # Un sello de la 1.4 puede citar líneas que con la cuenta nueva ya no existen: la cuenta antigua daba más
+        # líneas a un archivo con saltos de página. Si el archivo sigue igual, la evidencia no falta.
+        if ev.hash is not None and _stamped_by_1_4(root, ev, start, end):
+            return "ok", ev.hash
         return "missing", None
     current = hash_lines(lines[start - 1:end])
     if ev.hash is None:

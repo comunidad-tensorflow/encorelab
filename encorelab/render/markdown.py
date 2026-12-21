@@ -96,14 +96,23 @@ def unit_dir(unit: str) -> str:
     return safe_path(str(unit))
 
 
+def _plain(unit: str) -> str:
+    """El nombre de la unidad sin tramos vacíos ni «.»: la carpeta en la que la 1.4 la escribía (``src/orders/``,
+    ``./src/orders`` y ``src//orders`` eran ``src/orders``)."""
+    return "/".join(seg for seg in str(unit).split("/") if seg not in ("", "."))
+
+
 def _listed(base: Path, rel: str) -> bool:
     """¿Existe ``rel`` bajo ``base`` escrito exactamente así, tramo por tramo?
 
     Mira el listado de cada carpeta en vez de ``exists()``: no confunde mayúsculas en Windows ni en macOS, no sigue
-    un ``..`` y no toma por carpeta un nombre de dispositivo de Windows.
+    un ``..`` y no toma por carpeta un nombre de dispositivo de Windows. Los tramos vacíos y «.» no cuentan.
     """
     cur = base
-    for seg in rel.split("/"):
+    segs = _plain(rel).split("/") if _plain(rel) else []
+    if not segs:
+        return False
+    for seg in segs:
         try:
             if seg not in os.listdir(cur):
                 return False
@@ -127,8 +136,9 @@ def unit_dirs(units, base: Path | None = None) -> dict:
     out = {}
     for u in units:
         out[u] = unit_dir(u)
-        if out[u] != str(u) and base is not None and _listed(base, str(u)):
-            out[u] = str(u)
+        plain = _plain(u)                       # ``./pagos:v2`` ya está en disco como ``pagos:v2``
+        if out[u] != plain and base is not None and _listed(base, plain):
+            out[u] = plain
     groups: dict[str, list] = {}
     for u in sorted(out, key=str):
         groups.setdefault(unicodedata.normalize("NFC", out[u]).casefold(), []).append(u)

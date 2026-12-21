@@ -69,10 +69,15 @@ exec $PY "$D/../lib/run.py" "$@"
 
 # Hook de política. Lo llama hooks/hooks.json con `sh`. Sin Python no hay quien revise: en un proyecto con EncoreLab
 # la escritura se detiene (código 2, el motivo va por stderr) y las preguntas pasan; fuera de EncoreLab no hace nada.
+# El mismo script atiende el hook Stop (`policy-hook.sh stop`): sin Python deja terminar el turno, nunca lo retiene.
 HOOK_SH = """#!/bin/sh
-# EncoreLab: bloqueo de politica del plugin de Claude Code. Le pasa el evento a check_policy.py.
+# EncoreLab: hooks del plugin de Claude Code. Le pasa el evento a check_policy.py.
+# Sin argumento revisa una escritura o una pregunta (PreToolUse); con "stop" atiende el fin del turno (Stop).
 """ + _SH_HERE + _SH_PICK_PYTHON + """if [ -n "$PY" ]; then
-  exec $PY "$D/../lib/encorelab/hooks/check_policy.py" --plugin
+  exec $PY "$D/../lib/encorelab/hooks/check_policy.py" --plugin "$@"
+fi
+if [ "${1:-}" = "stop" ]; then
+  exit 0
 fi
 [ -d "${CLAUDE_PROJECT_DIR:-.}/.encorelab" ] || exit 0
 case "$(cat)" in
@@ -116,13 +121,19 @@ PLUGIN_GITATTRIBUTES = "bin/encorelab text eol=lf\nscripts/*.sh text eol=lf\n*.c
 # `--plugin` va como argumento porque el prefijo `VARIABLE=valor comando` solo lo entienden los shells POSIX.
 PLUGIN_HOOK_MATCHER = "Write|Edit|MultiEdit|NotebookEdit|AskUserQuestion"
 PLUGIN_HOOK_COMMAND = 'sh "${CLAUDE_PLUGIN_ROOT}/scripts/policy-hook.sh"'
+# El evento Stop no lleva `matcher`. En piloto automático pide seguir, una sola vez, si el turno iba a terminar con el
+# ciclo en curso y sin un aterrizaje anotado.
+PLUGIN_STOP_COMMAND = PLUGIN_HOOK_COMMAND + " stop"
 
 
 def plugin_hooks() -> dict:
-    return {"hooks": {"PreToolUse": [{
-        "matcher": PLUGIN_HOOK_MATCHER,
-        "hooks": [{"type": "command", "command": PLUGIN_HOOK_COMMAND}],
-    }]}}
+    return {"hooks": {
+        "PreToolUse": [{
+            "matcher": PLUGIN_HOOK_MATCHER,
+            "hooks": [{"type": "command", "command": PLUGIN_HOOK_COMMAND}],
+        }],
+        "Stop": [{"hooks": [{"type": "command", "command": PLUGIN_STOP_COMMAND}]}],
+    }}
 
 
 def _write_script(path: Path, text: str, eol: str = "\n", executable: bool = True) -> None:
@@ -192,7 +203,7 @@ PLUGIN_README = (
     "Cuando eso pasa, Claude Code puede frenar las escrituras y las preguntas en todos tus proyectos mientras el "
     "plugin esté activo. Tienes dos salidas:\n\n"
     "1. Instala Git para Windows y abre una sesión nueva de Claude Code.\n"
-    "2. Desactiva el plugin y usa el bloqueo por proyecto: corre `pip install encorelab` y luego `encorelab init` "
+    "2. Desactiva el plugin y usa el bloqueo por proyecto: instala el kernel (`pipx install encorelab` o `uv tool install encorelab`) y luego corre `encorelab init` "
     "(o `encorelab update`) en tu proyecto. Ese bloqueo llama a `encorelab hook policy` y funciona también en "
     "PowerShell.\n\n"
     "Si publicas esta carpeta en un repositorio, conserva `.gitattributes`: evita que git cambie el fin de línea "

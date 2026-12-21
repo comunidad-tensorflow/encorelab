@@ -23,6 +23,7 @@ from pathlib import Path
 
 from . import DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR
 from .claims.verify import split_lines
+from .state.machine import is_autopilot
 
 SEVERITIES = ("critica", "alta", "media", "baja")
 BLOCKING = ("critica", "alta")
@@ -149,9 +150,17 @@ def accepted(root: str | os.PathLike) -> dict:
     return _read_json(Path(root) / ENCORE_DIR / "security-accepted.json") or {}
 
 
-def accept(root: str | os.PathLike, finding_id: str, note: str, by: str = "persona") -> dict:
-    if len(note.strip()) < 10:
-        raise ValueError("explique por qué se acepta el riesgo (mínimo 10 caracteres)")
+ONLY_PERSON = ("aceptar un riesgo es solo de la persona (`--by human`): el agente corrige el hallazgo y vuelve a correr "
+               "el escaneo")
+
+
+def accept(root: str | os.PathLike, finding_id: str, note: str, by: str = "human") -> dict:
+    """Una persona acepta el riesgo de un hallazgo. Queda escrito quién firmó; un agente no puede firmar."""
+    by = "human" if by == "persona" else by        # así se guardaba hasta la 1.4
+    if by != "human":
+        raise ValueError(ONLY_PERSON)
+    if len((note or "").strip()) < 10:
+        raise ValueError("explica por qué se acepta el riesgo (mínimo 10 caracteres)")
     root = Path(root)
     acc = accepted(root)
     acc[finding_id] = {"note": note.strip(), "by": by, "at": _now()}
@@ -223,6 +232,10 @@ def gate_reasons(root: str | os.PathLike, scope: str) -> list[str]:
     open_b = [f for f in rep.get("findings", []) if f.get("severity") in BLOCKING and f.get("id") not in acc]
     if open_b:
         ids = ", ".join(f["id"] for f in open_b[:5]) + (" …" if len(open_b) > 5 else "")
+        # en piloto automático no se sugiere aceptar: esa salida es solo de la persona
+        way = ("Aceptar un riesgo es solo de la persona: si no se puede corregir, aterriza con un handoff `blocked`"
+               if is_autopilot(_state(root)) else
+               "O que una persona acepte el riesgo con `encorelab security accept <id> --note …`")
         return [f"El Sereno: {len(open_b)} hallazgo(s) crítico(s) o alto(s) sin corregir en el código nuevo ({ids}). "
-                f"Corrija y vuelva a correr `{cmd}`, o que una persona acepte el riesgo con `encorelab security accept <id> --note …`"]
+                f"Corrige y vuelve a correr `{cmd}`. {way}"]
     return []
