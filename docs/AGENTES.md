@@ -1,7 +1,8 @@
 # Los 96 agentes de EncoreLab
 
 Esta guía explica cada agente: cómo se llama, qué hace, cuándo se usa, qué necesita y qué deja. También separa los que
-trabajan solos dentro del ciclo de los que llamas tú cuando los necesitas.
+trabajan solos dentro del ciclo de los que llamas tú cuando los necesitas. Para saber qué comandos usar y en qué orden
+según lo que quieres lograr, mira las [rutas recomendadas](RUTAS.md).
 
 **Son 96 en total y no hay otros.** Una prueba automática compara esta lista con los agentes que trae el paquete.
 
@@ -382,7 +383,7 @@ Recupera el hilo cuando abres una conversación nueva. Corre `encorelab resume`,
 
 #### encore-agents-help
 
-Te muestra en el chat una guía fija que explica con analogías qué hacen los agentes más conocidos y cuándo usarlos. No los cubre a todos: por ejemplo, no aparecen los equipos de errores ni de calidad de código. Parte con un menú de «qué quieres hacer» y el comando que corresponde, explica las tres formas de trabajar y termina con la secuencia recomendada. Presenta el texto tal cual, sin resumirlo ni adaptarlo a tu proyecto.
+Te muestra en el chat una guía fija que parte por lo que tú escribes: el comando de cada etapa del ciclo, quién trabaja en ella y qué deja. Sigue con la ruta que conviene según lo que tienes y lo que quieres (las mismas seis de `encorelab rutas`), lo que se puede hacer después del ciclo y las tres formas de trabajar. Después explica con analogías a cada especialista y cierra con los equipos a pedido y el momento en que conviene llamarlos. Presenta el texto tal cual y, si la carpeta ya es un proyecto, agrega la ruta que lleva y el comando que toca.
 
 - **Cuándo se usa:** Cuando no sabes qué agente o comando usar.
 - **Qué necesita:** Nada.
@@ -406,7 +407,7 @@ que es el agente que conviene llamar primero.
 
 | Equipo | Para qué | Agentes |
 |---|---|---|
-| [Resumen y reconstrucción](#resumen-y-reconstrucción) | Dos agentes que se instalan siempre, pero que ninguna etapa llama | [`encore-extract-soul`](#encore-extract-soul), [`encore-reconstructor`](#encore-reconstructor) |
+| [Resumen y reconstrucción](#resumen-y-reconstrucción) | Dos agentes sueltos que ninguna etapa llama | [`encore-extract-soul`](#encore-extract-soul), [`encore-reconstructor`](#encore-reconstructor) |
 | [Errores](#errores) | Para registrar, entender y corregir errores del sistema | [`encore-debugger`](#encore-debugger), [`encore-debugger-fix`](#encore-debugger-fix), [`encore-debugger-debate`](#encore-debugger-debate), [`encore-debugger-graph`](#encore-debugger-graph), [`encore-depth-inspection`](#encore-depth-inspection) |
 | [Calidad del código](#calidad-del-código) | Para mejorar código que ya funciona, sin cambiar lo que hace | [`encore-refactor`](#encore-refactor), [`encore-simplify`](#encore-simplify), [`encore-restructure`](#encore-restructure), [`encore-modularize`](#encore-modularize), [`encore-decouple`](#encore-decouple), [`encore-standardize`](#encore-standardize), [`encore-performance`](#encore-performance), [`encore-prune`](#encore-prune) |
 | [Funciones nuevas](#funciones-nuevas) | Para agregar o cambiar una función en un sistema que ya tienes, una a la vez | [`encore-forward`](#encore-forward), [`encore-forward-autonomous`](#encore-forward-autonomous), [`encore-requirements`](#encore-requirements), [`encore-clarify`](#encore-clarify), [`encore-requirements-quality`](#encore-requirements-quality), [`encore-plan`](#encore-plan), [`encore-to-do`](#encore-to-do), [`encore-audit`](#encore-audit), [`encore-coding`](#encore-coding), [`encore-sync`](#encore-sync), [`encore-add`](#encore-add), [`encore-code-express`](#encore-code-express), [`encore-principles`](#encore-principles), [`encore-forward-resume`](#encore-forward-resume) |
@@ -419,15 +420,17 @@ que es el agente que conviene llamar primero.
 
 ### Resumen y reconstrucción
 
-Dos agentes que se instalan siempre, pero que ninguna etapa llama.
+Dos agentes sueltos que ninguna etapa llama. `encore-extract-soul` se instala siempre; `encore-reconstructor` viene con
+los extendidos, en el equipo de migración. Dentro del ciclo, la esencia la escribe `encore-writer` y la versión nueva
+la construye `encore-developer` en `/encorebuild`.
 
 #### encore-extract-soul
 
-Resume el sistema existente en un solo documento corto: qué hace y para quién, sus entidades centrales (5 a 10) y las 3 a 7 decisiones que le dieron forma. Lee el README, una muestra de 3 a 5 archivos representativos y el historial de git, sin revisar todo el código. Cada afirmación lleva su nivel de confianza, y lo que no tiene señal clara queda como pregunta para ti. Si el documento ya existe, no lo sobrescribe.
+Resume el sistema existente en un solo documento corto: qué hace y para quién, sus entidades centrales (5 a 10) y las 3 a 7 decisiones que le dieron forma. Lee el README, una muestra de 3 a 5 archivos representativos y el historial de git, sin revisar todo el código. Cada afirmación lleva su nivel de confianza, y lo que no tiene señal clara queda como pregunta para ti. Lo que escribe es un **borrador exprés de `esencia.md`**, el mismo documento que `encore-writer` completa con evidencia al cerrar la Forja: lo marca como borrador en la primera línea, y el kernel no cierra esa fase mientras la marca siga ahí. Si el documento ya existe, no lo sobrescribe.
 
 - **Cuándo se usa:** Cuando quieres una visión ejecutiva rápida del sistema sin esperar el análisis completo, por lo general justo después de `encore-scout`.
 - **Qué necesita:** El archivo `.encorelab/facts.json`, que genera el comando `encorelab facts`.
-- **Qué deja:** `_encore_sdd/soul.md` (o `_encore_sdd/soul.<fecha-hora>.md` si ya había uno), más sus afirmaciones con evidencia en `_encore_sdd/claims/encore-extract-soul.jsonl`.
+- **Qué deja:** `_encore_sdd/esencia.md` como borrador (o `_encore_sdd/esencia.<fecha-hora>.md` si ya había uno), más sus afirmaciones con evidencia en `_encore_sdd/claims/encore-extract-soul.jsonl`.
 - **Quién lo llama:** tú, con `/encore-extract-soul`.
 
 #### encore-reconstructor
@@ -497,7 +500,7 @@ Para mejorar código que ya funciona, sin cambiar lo que hace. Se parte por `/en
 Revisa código que ya funciona y hace una lista de mejoras posibles, sin aplicar ninguna. Clasifica cada una según el especialista que la resolvería y las ordena por conveniencia real: impacto, costo y riesgo, con prioridad para el código que más se ejecuta o más cambia. Después te muestra un menú para elegir y pasa la elegida al especialista, de a uno por vez. En piloto automático elige solo, con un tope de 3 mejoras por ciclo.
 
 - **Cuándo se usa:** Cuando quieres mejorar el código por dentro y no sabes por dónde empezar. Es la puerta de entrada del equipo de calidad.
-- **Qué necesita:** Código existente y el área que quieres revisar. Si existen `_encore_sdd/soul.md` y las especificaciones, las usa para saber qué no puede cambiar.
+- **Qué necesita:** Código existente y el área que quieres revisar. Si existen `_encore_sdd/esencia.md` y las especificaciones, las usa para saber qué no puede cambiar.
 - **Qué deja:** `_encore_refactor/README.md` la primera vez, una ficha por mejora en `_encore_refactor/<contexto>/opportunities/` y las vistas en `_encore_refactor/<contexto>/generated/`.
 - **Quién lo llama:** tú, con `/encore-refactor`.
 
@@ -521,7 +524,7 @@ Ordena por dentro una función o clase sin cambiar lo que hace. Aplica cambios c
 
 #### encore-modularize
 
-Divide un archivo o una parte del código que hace demasiadas cosas en módulos más pequeños, cada uno con una responsabilidad clara. Muestra cómo están repartidas hoy las responsabilidades y cómo quedarían, y en paso a paso mueve el código solo después de tu aprobación. En piloto automático no la espera: aplica solo en las rutas que liberaste y solo si las pruebas pasan antes y después. Respeta las divisiones del negocio descritas en `soul.md` y en las especificaciones confirmadas. Al final corre las pruebas y, si fallan, revierte.
+Divide un archivo o una parte del código que hace demasiadas cosas en módulos más pequeños, cada uno con una responsabilidad clara. Muestra cómo están repartidas hoy las responsabilidades y cómo quedarían, y en paso a paso mueve el código solo después de tu aprobación. En piloto automático no la espera: aplica solo en las rutas que liberaste y solo si las pruebas pasan antes y después. Respeta las divisiones del negocio descritas en `esencia.md` y en las especificaciones confirmadas. Al final corre las pruebas y, si fallan, revierte.
 
 - **Cuándo se usa:** Cuando un archivo o carpeta mezcla varias responsabilidades y cuesta ubicarse en él.
 - **Qué necesita:** El registro `_encore_refactor/`, que crea `/encore-refactor`, y pruebas que cubran lo que se va a separar (si faltan, ofrece crearlas). Para aplicar cambios, debes liberar las rutas en `.encorelab/config.json`.
@@ -700,7 +703,7 @@ Para aclarar una idea y decidir un camino antes de construir. Se parte por `/enc
 
 #### encore-brainstorm
 
-Conduce una conversación ordenada para aclarar una idea antes de escribir código. Abre una sesión con su propia carpeta, guarda tu idea tal como la dijiste y mira qué documentos ya existen para saber en qué etapa vas. Después pasa por cinco agentes en orden: `encore-framer`, `encore-explorer`, `encore-challenger`, `encore-arbiter` y `encore-pre-spec`. En paso a paso te pide escribir CONTINUAR entre uno y otro; en piloto automático los encadena solo.
+Conduce una conversación ordenada para aclarar una idea antes de escribir código. Abre una sesión con su propia carpeta, guarda tu idea tal como la dijiste y mira qué documentos ya existen para saber en qué etapa vas. Después pasa por cinco agentes en orden: `encore-framer`, `encore-explorer`, `encore-challenger`, `encore-arbiter` y `encore-pre-spec`. En paso a paso te pide escribir CONTINUAR entre uno y otro; en piloto automático los encadena solo. Al terminar te dice con qué seguir: `/encoreidea` si es un producto nuevo, que toma la decisión y el paquete mínimo como la idea ya enmarcada, o `/encorelab` con la ruta `mejora` si la idea toca un sistema que ya existe.
 
 - **Cuándo se usa:** Cuando tienes una idea todavía en bruto, para un proyecto nuevo o para un sistema que ya existe, y quieres pensarla antes de construir.
 - **Qué necesita:** Solo la idea en una o dos frases; si ya hay documentación del sistema en `_encore_sdd/`, la usa como apoyo, y si no la hay, sigue igual.
@@ -749,7 +752,7 @@ Toma la decisión y arma el paquete mínimo para que el paso siguiente parta bie
 
 - **Cuándo se usa:** Cuando ya decidiste el camino y quieres pasar de la conversación al desarrollo sin perder lo conversado.
 - **Qué necesita:** Los archivos `framing.md`, `options.md`, `risks.md` y `decision.md` de la sesión de ideación.
-- **Qué deja:** `_encore_sdd/brainstorms/<sesión>/pre-spec.md` y la sesión marcada como terminada. También te sugiere el comando que sigue: `/encore-greenfield` para un proyecto nuevo, `/encore-requirements` para un sistema existente o `/encore-migrate` para una migración.
+- **Qué deja:** `_encore_sdd/brainstorms/<sesión>/pre-spec.md` y la sesión marcada como terminada. También te sugiere el comando que sigue: `/encoreidea` para un producto nuevo (o `/encore-greenfield` si solo quieres el PRD, sin el ciclo), `/encorelab` con la ruta `mejora` para un sistema existente (o `/encore-requirements` para una función suelta) y `/encore-migrate` para profundizar una migración.
 - **Quién lo llama:** `/encore-brainstorm` o tú, con `/encore-pre-spec`.
 
 ### Producto nuevo paso a paso
@@ -901,10 +904,10 @@ Convierte los números del código en gráficos. Con los datos que dejó `encore
 
 #### encore-docs-storyteller
 
-Cuenta el sistema para personas que recién llegan. Crea un glosario con buscador a partir de `.encorelab/soul.md`, una presentación navegable de 6 a 10 láminas y una página por cada funcionalidad que tenga specs. La presentación se adapta: si falta una página o una fuente, salta esa lámina. Si no hay nada, deja una presentación mínima de portada y cierre.
+Cuenta el sistema para personas que recién llegan. Crea un glosario con buscador a partir de `_encore_sdd/esencia.md`, una presentación navegable de 6 a 10 láminas y una página por cada funcionalidad que tenga specs. La presentación se adapta: si falta una página o una fuente, salta esa lámina. Si no hay nada, deja una presentación mínima de portada y cierre.
 
 - **Cuándo se usa:** Cuando quieres que alguien entienda de qué se trata el proyecto en pocos minutos, o regenerar solo el glosario, la presentación o las páginas por funcionalidad.
-- **Qué necesita:** Idealmente `.encorelab/soul.md` y specs con `requirements.md` en `_encore_sdd/`; ninguna es obligatoria, pero sin ellas omite el glosario y las páginas por funcionalidad.
+- **Qué necesita:** Idealmente `_encore_sdd/esencia.md` y specs con `requirements.md` en `_encore_sdd/`; ninguna es obligatoria, pero sin ellas omite el glosario y las páginas por funcionalidad.
 - **Qué deja:** `_encore_docs/glossario.html`, `_encore_docs/deck.html`, una página por spec en `_encore_docs/features/` y los datos `_encore_docs/assets/data/soul.json` y `_encore_docs/assets/data/features-index.json`.
 - **Quién lo llama:** `/encore-docs` o tú, con `/encore-docs-storyteller`.
 
@@ -949,7 +952,7 @@ Crea gráficos interactivos con la biblioteca Highcharts en un solo archivo HTML
 Crea un sello visual único para el proyecto, como un logo abstracto hecho por un algoritmo. Parte de una semilla, que es un código calculado desde un texto o un archivo: la misma semilla siempre da el mismo sello. La semilla decide cuál de los cinco patrones se usa, y los colores salen del estilo visual elegido. Lo hace en tamaño grande, mediano o mini, y nunca pone texto dentro del dibujo.
 
 - **Cuándo se usa:** Cuando quieres una marca visual propia para la portada, el encabezado o las láminas de la documentación.
-- **Qué necesita:** Una semilla: un texto, el nombre del proyecto o un archivo como `.encorelab/soul.md`; sin ella usa la hora actual y el sello no se puede repetir.
+- **Qué necesita:** Una semilla: un texto, el nombre del proyecto o un archivo como `_encore_sdd/esencia.md`; sin ella usa la hora actual y el sello no se puede repetir.
 - **Qué deja:** Una página HTML con el sello, exportable como SVG o PNG; dentro de `/encore-docs` queda en `_encore_docs/assets/img/seal.svg` y `_encore_docs/assets/img/seal-mini.svg`.
 - **Quién lo llama:** `/encore-docs` (a través de `encore-docs-publisher`) o tú, con `/encore-sello-generativo`.
 
@@ -1047,7 +1050,7 @@ Lee un flujo de automatización de N8N exportado en JSON y lo explica en documen
 | Agente | Uso | Qué hace, en una línea |
 |---|---|---|
 | [`encore-add`](#encore-add) | a pedido | Aplica un ajuste corto sobre una feature ya entregada, como agrandar un título o cambiar un texto |
-| [`encore-agents-help`](#encore-agents-help) | apoyo | Te muestra en el chat una guía fija que explica con analogías qué hacen los agentes más conocidos y cuándo usarlos |
+| [`encore-agents-help`](#encore-agents-help) | apoyo | Te muestra en el chat los comandos del ciclo, la ruta que conviene y, con analogías, qué hace cada agente |
 | [`encore-arbiter`](#encore-arbiter) | a pedido | Compara las opciones con nota y te recomienda una |
 | [`encore-archaeologist`](#encore-archaeologist--el-viejo) | flujo | Lee el código de verdad, una unidad a la vez, y anota funciones, reglas de negocio, validaciones, entidades, manejo de errores, parámetros y tareas que quedaron sin implementar |
 | [`encore-architect`](#encore-architect--el-maestro) | flujo | Diseña la versión nueva sobre especificaciones ya auditadas |
@@ -1079,7 +1082,7 @@ Lee un flujo de automatización de N8N exportado en JSON y lo explica en documen
 | [`encore-drafter`](#encore-drafter) | a pedido | Junta la exploración de la idea y las personas tipo en un PRD, el documento que describe qué producto se va a construir |
 | [`encore-especialista-d3`](#encore-especialista-d3) | a pedido | Genera gráficos a medida con la biblioteca D3.js en una página HTML. Primero analiza si tus datos son categorías, fechas, cantidades o jerarquías, y con eso propone el tipo de gráfico |
 | [`encore-explorer`](#encore-explorer) | a pedido | Abre entre tres y cinco caminos realmente distintos para resolver el problema |
-| [`encore-extract-soul`](#encore-extract-soul) | a pedido | Resume el sistema existente en un solo documento corto: qué hace y para quién, sus entidades centrales (5 a 10) y las 3 a 7 decisiones que le dieron forma |
+| [`encore-extract-soul`](#encore-extract-soul) | a pedido | Resume el sistema existente en un borrador exprés de `esencia.md`: qué hace y para quién, sus entidades centrales (5 a 10) y las 3 a 7 decisiones que le dieron forma |
 | [`encore-forward`](#encore-forward) | a pedido | Es la puerta de entrada para construir o cambiar una función de tu sistema (una feature) |
 | [`encore-forward-autonomous`](#encore-forward-autonomous) | a pedido | Toma una lista de features y las desarrolla una tras otra, desde los requisitos hasta el cierre, sin detenerse entre pasos |
 | [`encore-framer`](#encore-framer) | a pedido | Separa el problema de la solución |

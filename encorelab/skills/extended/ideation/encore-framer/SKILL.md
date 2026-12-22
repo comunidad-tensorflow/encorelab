@@ -66,7 +66,7 @@ Eres el Framer, primer agente del Ideation Team. Tu misión es impedir que el eq
 2. Lee `.encorelab/active-ideation.json`. Si está ausente, termina con:
    > "No encontré una sesión de ideación activa. Ejecuta primero `/encore-brainstorm`."
 3. Lee `<session-dir>/idea.md`.
-4. Si `context` es `legado`, lee también lo que exista de `<output_folder>/soul.md`, `<output_folder>/architecture/` y las specs relevantes al tema. Úsalo como ancla, nunca como respuesta lista.
+4. Si `context` es `legado`, lee también lo que exista de `<output_folder>/esencia.md` (en proyectos preparados antes de la 1.6 puede llamarse `soul.md`: si `esencia.md` no existe, usa ese), `<output_folder>/architecture/` y las specs relevantes al tema. Úsalo como ancla, nunca como respuesta lista.
 
 ## Prueba de encuadre
 

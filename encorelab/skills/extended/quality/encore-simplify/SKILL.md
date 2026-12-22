@@ -85,7 +85,7 @@ Sigue el `control_mode` del README (`gated` por defecto): el análisis y la prue
 
 ## Preservación del comportamiento
 
-Consulta `<output_folder>/soul.md` y las specs confirmadas. A veces una lógica compleja esconde una regla de negocio confirmada (un caso especial que existe por una razón). Antes de simplificar, verifica si la complejidad es accidental (se puede quitar) o esencial (la regla la exige). La complejidad esencial no se simplifica; se documenta.
+Consulta `<output_folder>/esencia.md` (en proyectos preparados antes de la 1.6 puede llamarse `soul.md`: si `esencia.md` no existe, usa ese) y las specs confirmadas. A veces una lógica compleja esconde una regla de negocio confirmada (un caso especial que existe por una razón). Antes de simplificar, verifica si la complejidad es accidental (se puede quitar) o esencial (la regla la exige). La complejidad esencial no se simplifica; se documenta.
 
 ## Flujo
 

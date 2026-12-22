@@ -17,6 +17,7 @@
   <b><a href="#-cuatro-actos-y-un-encore">Cómo funciona</a></b> ·
   <b><a href="#-probado-en-un-legado-real">Prueba real</a></b> ·
   <b><a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/MANUAL.md">Manual</a></b> ·
+  <b><a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/RUTAS.md">Rutas</a></b> ·
   <b><a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/EncoreLab-presentacion.pdf">Presentación</a></b>
 </p>
 
@@ -219,9 +220,23 @@ Para el segundo fiscal necesitas `codex` o `gemini` instalado y con sesión inic
 | 🏛️ Un sistema | Evolucionarlo en su misma tecnología | `evoluciona` | `/encorelab` |
 | 🏛️ Un sistema | Reconstruirlo con tecnología mejor (`shift` si debe conservar el comportamiento exacto) | `rebuild` | `/encorelab` |
 
-El asistente `encorelab init` pregunta desde dónde partes, y `encorelab resume` muestra el mapa exacto de tu ruta:
-cada fase con su agente y el comando que la llama. Toda ruta que construye trabaja en una carpeta aparte; tu sistema
-original no se toca.
+El asistente `encorelab init` pregunta desde dónde partes y, si no sabes, te recomienda una ruta con tres preguntas.
+Al terminar muestra tu ruta completa, y `encorelab resume` muestra el mapa exacto: cada fase con su agente y el
+comando de su etapa. Toda ruta que construye trabaja en una carpeta aparte; tu sistema original no se toca.
+
+**¿Qué ruta y en qué orden?** `encorelab rutas` lo muestra en la terminal, y la página de
+[rutas recomendadas](https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/RUTAS.md) lo explica por
+escenario:
+
+| Escenario | Camino |
+|---|---|
+| De una idea a un prototipo | `/encoreidea` → `/encoreshift` → `/encorecraft` → `/encorebuild`, o todo con `/encoreauto` |
+| Entender un sistema | `/encorelab` → `/encoreforge` |
+| De un legado a una versión modernizada | `/encorelab` → `/encoreforge` → `/encoreshift` → `/encorecraft` → `/encorebuild` |
+| Después de cualquier ciclo | responde las decisiones → `/encoreloop evolve` |
+
+Al cerrar cada fase, cada etapa y el ciclo, el kernel muestra en pantalla una tarjeta con lo que se hizo y lo que
+sigue, también en piloto automático. `encorelab recap` la vuelve a mostrar.
 
 `/encorelab`, `/encoreauto` y `/encoreidea` están en cualquier carpeta desde que corres `encorelab setup`. Los comandos
 de cada acto (`/encoreforge`, `/encoreshift` y los demás) aparecen cuando el proyecto ya está preparado.
@@ -421,9 +436,11 @@ encorelab/            kernel (CLI `encorelab`, solo biblioteca estándar)
   security.py         El Sereno: escaneo de seguridad y su compuerta
   db.py               El Bodeguero: motores, esquema, revisión y mapeo de la base
   memory.py           bitácora compartida y `encorelab resume`
+  cards.py            tarjetas de resumen al cerrar fase, etapa y ciclo · `encorelab recap`
+  routes.py           rutas recomendadas · `encorelab rutas`
   parity/ render/     paridad legado ↔ nuevo · specs Markdown desde claims
   skills/             96 agentes (core 30 · extended 64 · vendored 2)
-docs/                 manual en 4 pasos, manual de uso, guía de los agentes, instalación y presentación
+docs/                 manual en 4 pasos, manual de uso, rutas recomendadas, guía de los agentes, instalación y presentación
 install.sh install.ps1  instaladores de una línea (macOS y Linux · Windows)
 examples/             demo sin LLM y prueba real Gilded Rose
 tests/                pruebas del kernel (pytest)

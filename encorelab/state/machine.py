@@ -53,6 +53,9 @@ STATE_FILE = f"{ENCORE_DIR}/state.json"
 ROUTES = ("nuevo", "mejora", "forge", "evoluciona", "rebuild", "shift")
 SYSTEM_ROUTES = ("mejora", "forge", "evoluciona", "rebuild", "shift")      # parten de un sistema existente
 PARITY_ROUTES = ("shift", "evoluciona")                                    # paridad obligatoria en la entrega
+# La esencia del sistema es un solo documento, ``<output>/esencia.md``. ``/encore-extract-soul`` puede dejar un borrador
+# exprés antes de que la Forja termine: lo marca con esta línea, y la fase que escribe la esencia no cierra con ella.
+ESSENCE_DRAFT = "<!-- encorelab:esencia-express -->"
 
 # fase → agente principal, artefactos requeridos (relativos a output_folder), siguiente fase,
 # comando que la conduce y alias criollo del agente para los logs.
@@ -390,6 +393,15 @@ class StateMachine:
             if not (self.output_dir / lap).exists():
                 reasons.append(f"vuelta {self.idea_lap()} de la idea: falta {self.state.get('output_folder')}/{lap} "
                                "(qué se mantiene, qué cambia y qué es nuevo respecto de lo ya construido)")
+        if "esencia.md" in spec.get("requires", []):
+            try:
+                draft = ESSENCE_DRAFT in (self.output_dir / "esencia.md").read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                draft = False                      # si falta, ya lo dice la lista de artefactos
+            if draft:
+                reasons.append(f"{self.state.get('output_folder')}/esencia.md sigue siendo el borrador exprés de "
+                               "/encore-extract-soul: complétalo con la claim de cada afirmación y quita la línea "
+                               f"`{ESSENCE_DRAFT}`")
         if spec.get("fiscales"):
             brief = _read_json(self.encore_dir / "brief.json") or {}
             mode = (brief.get("reviewers") or {}).get("mode", "single")

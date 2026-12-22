@@ -157,8 +157,8 @@ Actualiza `.encorelab/active-ideation.json#current-stage` a `done`.
 
 Resuelve el comando de destino según el campo `context` de `active-ideation.json`:
 
-- **legado:** `/encore-requirements`. Informa que puede recibir el `pre-spec.md` como argumento de contexto y que las `[DUDA]` de aquí serán reaprovechadas por `/encore-clarify`.
-- **greenfield:** `/encore-greenfield`. Informa que el Ideator consumirá `decision.md` y `pre-spec.md` en lugar de rehacer el brainstorm desde cero.
+- **greenfield:** `/encoreidea` (ruta `nuevo` del ciclo). Informa que La Brújula y El Inventor leerán `decision.md` y `pre-spec.md` como la idea ya enmarcada, en lugar de rehacer el brainstorm desde cero. Solo si la persona quiere un PRD sin abrir un ciclo: `/encore-greenfield`, cuyo Ideator consume los mismos dos archivos.
+- **legado:** `/encorelab` con la ruta `mejora` (el ciclo, en una copia aparte). Para una función suelta sin abrir un ciclo: `/encore-requirements`, que puede recibir el `pre-spec.md` como argumento de contexto; las `[DUDA]` de aquí serán reaprovechadas por `/encore-clarify`.
 - Si el usuario dice que la intención es migrar un legado, ofrece `/encore-migrate` usando `decision.md` como brief.
 
 ## Informe final

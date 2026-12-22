@@ -57,34 +57,78 @@ encorelab:
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
 
 ---
-Presenta exactamente el texto de abajo, sin cambios, sin resumir.
+Presenta exactamente el texto de abajo, sin cambios, sin resumir. Después, si la carpeta ya es un proyecto de
+EncoreLab (`.encorelab/state.json` existe), agrega una línea con la ruta que lleva y el comando que toca ahora: salen
+de `encorelab resume`.
 
 ---
 
-# Agentes de EncoreLab — guía con analogías
+# Agentes de EncoreLab: guía con analogías
 
-EncoreLab es un equipo de especialistas. Cada agente hace una sola cosa, y la hace bien.
+EncoreLab es un equipo de especialistas. Cada agente hace una sola cosa, y la hace bien. Tú no llamas a los
+especialistas uno por uno: escribes el **comando de una etapa** y ese comando llama a los suyos, en orden. El kernel
+(`encorelab`) revisa cada cierre: el agente declara, el kernel verifica.
 
 ---
 
-## Menú principal
+## El ciclo: los comandos que escribes
 
-| ¿Qué quieres hacer? | Comando | Equipo |
+| Etapa | Comando | Quién trabaja | Qué deja |
+|---|---|---|---|
+| Preflight | `/encorelab` | La Brújula | el brief: objetivo, métricas, ruta y Fiscales |
+| Idea | `/encoreidea` | El Inventor | una idea convertida en esencia y specs (ruta `nuevo`) |
+| Forja | `/encoreforge` | El Sapo, El Viejo, El Sabueso, El Bodeguero, El Escribano, Los Fiscales y El Sereno | el sistema entendido: specs con evidencia, base actual, revisión y ronda de seguridad |
+| Giro | `/encoreshift` | El Maestro y El Bodeguero | arquitectura, tecnología, base nueva y plan por partes |
+| Oficio | `/encorecraft` | El Copuchento y El Vitrinero | diseño de la interfaz y prototipo (solo si hay interfaz) |
+| Obra | `/encorebuild` | El Maestro Técnico, El Sereno y Los Fiscales | código nuevo verificado, control de seguridad y entrega |
+| Encore | `/encoreloop` | El Director | después del ciclo: `check`, `fiscales` o `evolve` |
+
+| Además | Comando | Para qué |
 |---|---|---|
-| Descubrir y documentar un sistema legado | `/encorelab` | EncoreLab Agents Core |
-| Correr todo el ciclo de una vez, sin preguntas ni pausas | `/encoreauto` | El Director en piloto automático |
-| Aclarar la idea antes de cualquier código | `/encore-brainstorm` | Ideation Agents |
-| Crear un proyecto nuevo a partir de una idea | `/encore-greenfield` | Code New Project Agents |
-| Implementar o evolucionar código a partir de las specs | `/encore-forward` | Code Forward Agents |
-| Planificar la migración de un legado | `/encore-migrate` | Migration Agents |
-| Generar un mini-sitio visual de la documentación | `/encore-docs` | Documentation Agents |
-| Descubrir cómo vender y cuánto cobrar por el software o por una feature | `/encore-pricing` | Pricing and Size Agents |
-| Diseñar, criticar, auditar o pulir una interfaz de frontend | `/impeccable` | Equipo de frontend (Impeccable) |
-| Entender qué agente usar | `/encore-agents-help` | Guía de agentes |
+| Todo de una vez | `/encoreauto` | recorre todas las etapas de la ruta, sin preguntas: decide, lo deja escrito y sigue |
+| Retomar | `/encoreresume` | después de `/clear`: muestra dónde quedó el último agente y sigue desde ahí |
+| Solo la base de datos | `/encoredatos` | El Bodeguero, suelto. Dentro del ciclo ya lo llaman la Forja y el Giro |
+| Solo la seguridad | `/encoresereno` | El Sereno, suelto. Dentro del ciclo ya lo llaman la Forja y la Obra |
 
-El equipo de Pricing entra por `/encore-pricing`. Los translators usan `/encore-n8n`.
+Al cerrar cada fase, cada etapa y el ciclo aparece en pantalla una **tarjeta** con lo que se hizo y lo que sigue.
+`encorelab recap` la vuelve a mostrar.
 
-**Tres formas de trabajar.** Eliges una en la entrevista inicial. En **paso a paso** avanzas por etapas y los agentes te
+---
+
+## Qué ruta te conviene
+
+| Tienes | Quieres | Ruta | Camino |
+|---|---|---|---|
+| Una idea | Un prototipo que funcione | `nuevo` | `/encoreidea` → `/encoreshift` → `/encorecraft` → `/encorebuild` |
+| Un sistema y una idea | Mejorar una parte | `mejora` | `/encorelab` → `/encoreforge` (solo esa área) → `/encoreshift` → `/encorecraft` → `/encorebuild` |
+| Un sistema | Entenderlo y documentarlo | `forge` | `/encorelab` → `/encoreforge` |
+| Un sistema | El mismo, mejorado, en su tecnología | `evoluciona` | `/encorelab` → `/encoreforge` → `/encoreshift` → `/encorecraft` → `/encorebuild` |
+| Un legado | Una versión modernizada | `rebuild` | `/encorelab` → `/encoreforge` → `/encoreshift` → `/encorecraft` → `/encorebuild` |
+| Un legado | Otra tecnología, mismo comportamiento | `shift` | igual que `rebuild`, con paridad obligatoria |
+
+`/encorecraft` corre solo si hay interfaz. Cualquier ruta se puede lanzar entera con `/encoreauto <pedido>`.
+`encorelab rutas` muestra esta tabla en la terminal, y `encorelab rutas <ruta>`, el detalle de una: fases, quién
+trabaja, el modo que conviene y lo que sigue. Si no sabes cuál elegir, `encorelab init` te la recomienda con tres
+preguntas.
+
+**Después del ciclo:**
+
+| Necesitas | Haz |
+|---|---|
+| Otra vuelta de mejora | responde las decisiones y escribe `/encoreloop evolve` |
+| Saber si las specs siguen vigentes | `/encoreloop check` |
+| Otra revisión sin abrir ciclo | `/encoreloop fiscales` |
+| Una función nueva entre ciclos | `/encore-forward` y después `/encoreloop check` |
+| Un cambio chico | `/encore-code-express` |
+| Corregir un error | `/encore-debugger` y después `/encore-debugger-fix` |
+| Mejorar el código por dentro | `/encore-refactor` |
+| Mostrar el sistema a otros | `/encore-docs` |
+
+---
+
+## Tres formas de trabajar
+
+Eliges una en la entrevista inicial. En **paso a paso** avanzas por etapas y los agentes te
 preguntan solo lo decisivo. En **etapa autónoma** también avanzas por etapas, pero cada una corre sola, guarda las dudas y
 se detiene al cerrar. En **piloto automático** (`/encoreauto`) corren todas las etapas seguidas, sin preguntas. En las tres,
 lo que un agente decide sin preguntarte queda escrito en `_encore_sdd/memoria/decisiones-piloto.md`: respondes ahí mismo, en
@@ -94,14 +138,141 @@ irreversible) no se ejecuta sin ti: queda preparado y anotado. `encorelab mode` 
 
 ---
 
-## 💡 EncoreLab Brainstorm, la mesa antes de la obra
+## Los especialistas del ciclo
+
+Los llama el comando de su etapa. Puedes llamar a uno suelto cuando quieres solo esa parte.
+
+### 🎼 El Director: el director de orquesta
+**Comando:** `/encorelab`
+
+Un director de orquesta no toca ningún instrumento. Conoce la partitura completa y dice quién entra cuándo, en qué orden, a qué ritmo. Sin él, cada músico tocaría su parte sin conectarse con los demás.
+
+> Usa `/encorelab` para empezar o retomar. Mira en qué fase va el proyecto y te lleva al comando que toca.
+
+### 🧭 La Brújula: la estratega
+**Agente:** `encore-strategist` · **Etapa:** Preflight
+
+Antes de zarpar, alguien decide a qué puerto se va y qué no se lleva a bordo. La Brújula no rema: fija el rumbo.
+
+> Deja el brief: objetivo, métricas, ruta, qué no se hará y cómo trabajan Los Fiscales. Te muestra la ruta por etapas antes de partir.
+
+### 💡 El Inventor: de la idea al plano
+**Agente:** `encore-inventor` · **Etapa:** Idea
+
+El inventor no acepta "quiero una app": pregunta qué problema resuelve, desafía las suposiciones más riesgosas y recién entonces dibuja.
+
+> Solo en la ruta `nuevo`. Convierte la idea en esencia y specs por unidad. En la segunda vuelta escribe solo lo que cambia.
+
+### 🗺️ El Sapo: el corredor de propiedades
+**Comando:** `/encore-scout` · **Etapa:** Forja
+
+El corredor hace el primer recorrido por el inmueble. No abre cajones, no lee documentos, no toca nada. Solo mapea: cuántas habitaciones, en qué barrio está, qué instalaciones existen, cuál es el estado general.
+
+> Genera el inventario del proyecto (lenguajes, frameworks, módulos, dependencias) sin entrar en el código.
+
+### ⛏️ El Viejo: el excavador
+**Comando:** `/encore-archaeologist` · **Etapa:** Forja
+
+El arqueólogo excava el terreno con paciencia, capa por capa. Cataloga cada artefacto encontrado: tamaño, material, ubicación, forma. No interpreta la civilización, solo describe con precisión lo que hay allí.
+
+> Analiza el código módulo por módulo: funciones, algoritmos, estructuras de datos y flujos de control. Guarda el avance después de cada módulo.
+
+### 🔍 El Sabueso: el detective
+**Comando:** `/encore-detective` · **Etapa:** Forja
+
+El detective llega después del arqueólogo. Mira los artefactos catalogados y pregunta: *"Pero ¿por qué está esto aquí? ¿Quién lo puso? ¿Qué revela sobre quien vivió aquí?"* No excava. Interpreta.
+
+> Extrae reglas de negocio implícitas, lee el historial git como un diario y reconstruye decisiones que nadie documentó.
+
+### 📐 El Topógrafo: el cartógrafo
+**Comando:** `/encore-cartographer` · **Etapa:** Forja
+
+El cartógrafo visita un territorio y produce mapas formales: planta, mapa de elevación, plano estructural. Alguien que nunca estuvo allí puede entenderlo todo mirando los mapas.
+
+> Sintetiza lo descubierto en diagramas C4, ERD completo y mapa de integraciones.
+
+### 🗄️ El Bodeguero: el jefe de bodega
+**Comando:** `/encoredatos` · **Etapas:** Forja y Giro
+
+Conoce cada rincón de la bodega: motor, esquema, reglas que viven en la base, volumen y riesgos, en cualquier familia
+(relacional, documental, clave-valor, búsqueda, analítica, vectorial, grafos). Primero entiende la base actual (fase
+`datos`) y después diseña la nueva con su migración y vuelta atrás (fase `datos-objetivo`). Nunca pide datos reales.
+
+### 📝 El Escribano: el notario
+**Comando:** `/encore-writer` · **Etapa:** Forja
+
+El notario transforma lo descubierto en contratos formales, precisos y trazables. Cada cláusula tiene su grado de certeza declarado. El documento vale como contrato: un agente de IA puede reimplementar el sistema a partir de él.
+
+> Genera las specs por unidad y `esencia.md`, el documento que todos los agentes leen después, con trazabilidad al código.
+
+### ⚖️ Los Fiscales: los que intentan perforar el contrato
+**Comando:** `/encore-reviewer` (con `encore-optimizer`) · **Etapas:** Forja y Obra
+
+Los fiscales toman los contratos del notario e intentan perforarlos: *"Esto es una contradicción. Este punto no tiene prueba. Esta regla desaparece si el usuario hace X."* No quieren destruir, quieren garantizar que lo que quede en pie sea sólido. Con dos modelos, uno revisa lo que afirma el otro.
+
+> Revisan las specs, reclasifican la confianza y levantan preguntas para una persona. En la Obra firman el acta de entrega.
+
+### 🔦 El Sereno: el que hace la ronda
+**Comando:** `/encoresereno` · **Etapas:** Forja y Obra
+
+El sereno recorre la cuadra de noche y prueba cada puerta. No espera a que entren a robar.
+
+> En la Forja deja los riesgos de seguridad del legado y cómo repararlos. En la Obra controla el código nuevo: la entrega no cierra con críticos abiertos.
+
+### 🏛️ El Maestro: el arquitecto
+**Agente:** `encore-architect` · **Etapa:** Giro
+
+El arquitecto no pone ladrillos. Decide la estructura, los materiales y el orden de la obra, y deja un plano que otro puede seguir.
+
+> Define la arquitectura futura, la tecnología, la estrategia de migración y el plan por partes.
+
+### 🪟 El Copuchento y El Vitrinero: los de la vitrina
+**Agentes:** `encore-ux-researcher` y `encore-ui-designer` · **Etapa:** Oficio
+
+Uno escucha a quienes usan el local y anota lo que les cuesta. El otro arma la vitrina para que se entienda de una mirada.
+
+> Solo si hay interfaz. Dejan el brief de experiencia, los tokens de diseño y un prototipo.
+
+### 🧱 El Maestro Técnico: el maestro de obra
+**Agente:** `encore-developer` · **Etapa:** Obra
+
+El maestro de obra construye por partes y no da una por terminada hasta que pasa la prueba.
+
+> Construye la versión nueva en su carpeta, una tarea a la vez, con cada resultado verificado por el kernel.
+
+---
+
+## Apoyos que puedes llamar en cualquier etapa
+
+| Agente | Analogía | Comando |
+|---|---|---|
+| **Soul Extractor** | El biógrafo exprés: una página con quién es el sistema y qué decisiones lo moldearon. Deja un borrador de `esencia.md` que El Escribano completa con evidencia | `/encore-extract-soul` |
+| **Visor** | El ilustrador forense: reconstruye la interfaz a partir de capturas de pantalla, sin el sistema corriendo | `/encore-visor` |
+| **Design System** | El estilista: cataloga colores, tipografía, espaciados y tokens del proyecto | `/encore-design-system` |
+
+---
+
+## Equipos a pedido
+
+El ciclo no los llama solo. Los llamas tú cuando los necesitas.
+
+| Cuándo | Equipo | Comando |
+|---|---|---|
+| Antes de la Idea, con la idea en bruto | **Brainstorm**, la mesa antes de la obra: decide qué vale la pena construir. Su entrega queda lista para `/encoreidea` | `/encore-brainstorm` |
+| Dentro del Giro | **Migrate**: profundiza una migración con cambio de paradigma o muchas pantallas | `/encore-migrate` |
+| Entre ciclos | **Forward**: especifica y construye una función nueva sin abrir un ciclo | `/encore-forward` |
+| Después de la Forja | **Docs**: publica lo documentado como un mini-sitio visual | `/encore-docs` |
+| Con un error por corregir | **Bugs**: encuentra la causa y prepara el arreglo | `/encore-debugger` |
+| Con código que cuesta mantener | **Quality**: mejora el código por dentro sin cambiar lo que hace | `/encore-refactor` |
+| Para ponerle precio | **Pricing**: cuánto cobrar por el software o por una función | `/encore-pricing` |
+| Para un producto nuevo, solo el PRD y las specs, sin el ciclo | **Greenfield**: `Ideator → Persona Researcher → Drafter → Spec SDD` | `/encore-greenfield` |
+| Para llevar un flujo a n8n | **Translators** | `/encore-n8n` |
+| Para diseñar o pulir una interfaz | **Impeccable**, el director de arte del frontend | `/impeccable` |
+
+### 💡 Brainstorm, la mesa antes de la obra
 **Comando:** `/encore-brainstorm`
 
 Antes de que el albañil levante una pared, alguien se sienta a la mesa y pregunta qué se quiere con la casa: para quién es, qué duele de vivir como hoy, cuáles son los caminos posibles, qué puede salir mal. Nadie dibuja planos en esa mesa. Solo se decide qué vale la pena construir.
-
-> Usa EncoreLab Brainstorm cuando la idea todavía está en bruto, en proyecto nuevo o en legado. Conduce `Framer → Explorer → Challenger → Arbiter → Pre-Spec` y entrega el resultado a `/encore-greenfield` (greenfield) o a `/encore-requirements` (legado).
-
-**Los cinco de la mesa:**
 
 | Agente | Analogía | Comando |
 |---|---|---|
@@ -111,124 +282,10 @@ Antes de que el albañil levante una pared, alguien se sienta a la mesa y pregun
 | **Arbiter** | El juez que da el veredicto y asume lo que se pierde con él, pero quien decide eres tú | `/encore-arbiter` |
 | **Pre-Spec** | El escribano que entrega lo mínimo para que la obra comience, y nada más | `/encore-pre-spec` |
 
----
-
-## 🆕 EncoreLab New — el fundador de producto
-**Comando:** `/encore-greenfield`
-
-El fundador empieza con una idea todavía en bruto, investiga el problema, entiende para quién existe el producto, consolida un PRD y lo transforma todo en especificaciones listas para implementar.
-
-> Usa EncoreLab New para proyectos greenfield. Conduce `Ideator → Researcher → Drafter → Spec SDD` y entrega el resultado a `/encore-forward`.
-
----
-
-## 🎼 EncoreLab — orquestador central
-**Comando:** `/encorelab`
-
-Un director de orquesta no toca ningún instrumento. Conoce la partitura completa y dice quién entra cuándo, en qué orden, a qué ritmo. Sin él, cada músico tocaría su parte sin conectarse con los demás.
-
-> Usa EncoreLab para iniciar o retomar el análisis completo. Él se encarga de la secuencia por ti.
-
----
-
-## 🗺️ Scout — el corredor de inmuebles
-**Comando:** `/encore-scout`
-
-El corredor hace el primer recorrido por el inmueble. No abre cajones, no lee documentos, no toca nada. Solo mapea: cuántas habitaciones, en qué barrio está, qué instalaciones existen, cuál es el estado general.
-
-> Usa el Scout al comienzo. Genera el inventario del proyecto —lenguajes, frameworks, módulos, dependencias— sin entrar en el código.
-
----
-
-## 🧬 Soul Extractor: el biógrafo exprés
-**Comando:** `/encore-extract-soul`
-
-El biógrafo exprés visita al personaje, lee las anotaciones del corredor (Scout), hojea rápidamente algunos álbumes de familia y el historial de cartas (git log), y produce una biografía de una página: quién es, qué hace y las decisiones fundacionales que moldearon toda su vida. No es la historia completa, es el alma destilada.
-
-> Usa el Soul Extractor justo después del Scout, cuando quieras una síntesis ejecutiva del sistema (propósito, entidades centrales y decisiones fundacionales) en una sola Spec, sin esperar todo el pipeline. No sustituye al Archaeologist ni al Detective.
-
----
-
-## ⛏️ Archaeologist — el excavador
-**Comando:** `/encore-archaeologist`
-
-El arqueólogo excava el terreno con paciencia, capa por capa. Cataloga cada artefacto encontrado: tamaño, material, ubicación, forma. No interpreta la civilización, solo describe con precisión lo que hay allí.
-
-> Usa el Archaeologist para analizar el código módulo por módulo. Extrae funciones, algoritmos, estructuras de datos y flujos de control. Avanza sin pausas y guarda el avance después de cada módulo.
-
----
-
-## 🔍 Detective — el Sherlock Holmes
-**Comando:** `/encore-detective`
-
-Sherlock Holmes llega después del arqueólogo. Mira los artefactos catalogados y pregunta: *"Pero ¿por qué está esto aquí? ¿Quién lo puso? ¿Qué revela sobre quien vivió aquí?"* No excava. Interpreta.
-
-> Usa el Detective después del Archaeologist. Extrae reglas de negocio implícitas, lee el historial git como un diario y reconstruye decisiones que nadie documentó.
-
----
-
-## 📐 Architect — el cartógrafo
-**Comando:** `/encore-cartographer`
-
-El cartógrafo visita un territorio y produce mapas formales: planta, mapa de elevación, plano estructural. Alguien que nunca estuvo allí puede entenderlo todo mirando los mapas.
-
-> Usa el Architect después del Detective. Sintetiza todo en diagramas C4, ERD completo y mapa de integraciones.
-
----
-
-## 📝 Writer — el notario
-**Comando:** `/encore-writer`
-
-El notario transforma lo descubierto en contratos formales, precisos y trazables. Cada cláusula tiene su grado de certeza declarado. El documento vale como contrato: un agente de IA puede reimplementar el sistema a partir de él.
-
-> Usa el Writer después del Architect. Genera las specs SDD, OpenAPI y user stories con trazabilidad al código.
-
----
-
-## ⚖️ Reviewer — el revisor de specs
-**Comando:** `/encore-reviewer`
-
-El Reviewer toma los contratos del Writer e intenta perforarlos: *"Esto es una contradicción. Este punto no tiene prueba. Esta regla desaparece si el usuario hace X."* No quiere destruir, quiere garantizar que lo que quede en pie sea sólido.
-
-> Usa el Reviewer después del Writer. Revisa críticamente las specs, reclasifica la confianza y levanta preguntas para validación humana.
-
----
-
-## 🖼️ Visor — el ilustrador forense
-**Comando:** `/encore-visor`
-
-El ilustrador forense trabaja solo con imágenes. Recibe capturas de pantalla del sistema y reconstruye fielmente la interfaz: pantallas, formularios, flujos de navegación. No necesita que el sistema esté corriendo, solo las fotos.
-
-> Usa el Visor cuando tengas capturas de pantalla disponibles. Documenta la UI sin necesidad de acceso al sistema.
-
----
-
-## 🗄️ El Bodeguero — DBA experto
-**Comando:** `/encoredatos`
-
-Conoce cada rincón de la bodega: motor, esquema, reglas que viven en la base, volumen y riesgos, en cualquier familia
-(relacional, documental, clave-valor, búsqueda, analítica, vectorial, grafos). Primero entiende la base actual (fase
-`datos`) y después diseña la nueva con su migración y vuelta atrás (fase `datos-objetivo`). Nunca pide datos reales.
-
----
-
-## 🎨 Design System — el estilista
-**Comando:** `/encore-design-system`
-
-El estilista cataloga el guardarropa: paleta de colores, tipografía, espaciados, tokens de diseño. Las "reglas de moda" que gobiernan la apariencia del sistema: qué se puede y qué no se puede combinar.
-
-> Usa el Design System cuando haya archivos CSS, temas o capturas de pantalla de la interfaz. Extrae los tokens visuales del proyecto.
-
----
-
-## 💰 EncoreLab Pricing: el consultor de precios
+### 💰 Pricing: el consultor de precios
 **Comando:** `/encore-pricing`
 
-Un buen consultor de precios no empieza por el número. Antes, pregunta cómo quieres vender: por encargo para un cliente, como licencia, alquiler, suscripción o en una tienda de apps. Solo después de saber el modelo llama a cada especialista: quien investiga el mercado, quien anota cómo cobras, quien mide la obra, quien arma el presupuesto y quien calcula cuántos clientes pagan la cuenta. Al final, nunca recibes un solo número: recibes rangos, escenarios y lo que exige cada precio.
-
-> Usa EncoreLab Pricing cuando quieras saber cuánto cobrar por el software o por una feature, seas principiante o experto. Detecta dónde te quedaste en `_pricing/` y conduce `Advisor → Profile → Product` (producto) o `Size → Estimate` (servicio, por feature). El Research entra cuando prefieres investigar en lugar de informar.
-
-**Los seis especialistas:**
+Un buen consultor de precios no empieza por el número. Antes pregunta cómo quieres vender: por encargo, como licencia, alquiler, suscripción o en una tienda de apps. Solo después llama a cada especialista.
 
 | Agente | Analogía | Comando |
 |---|---|---|
@@ -239,9 +296,7 @@ Un buen consultor de precios no empieza por el número. Antes, pregunta cómo qu
 | **Estimate** | El presupuestador que entrega tres escenarios, nunca un solo número | `/encore-pricing-estimate` |
 | **Product** | El planificador que dice cuántos clientes pagan la cuenta con cada precio | `/encore-pricing-product` |
 
----
-
-## 🎨 Impeccable: el director de arte del frontend
+### 🎨 Impeccable: el director de arte del frontend
 **Comando:** `/impeccable`
 
 Un director de arte premiado no acepta la plantilla que todo el mundo usa. Mira la pantalla que ya tienes, pregunta para quién existe y qué necesita lograr el visitante, y solo entonces decide: hacerla más audaz, más tranquila, más clara, más rápida. Trabaja con 24 comandos de diseño (`critique`, `audit`, `polish`, `bolder`, `quieter`, `animate`, `typeset`, `layout`, `harden`, entre otros) y verifica el resultado mirando la pantalla renderizada, no solo el código.
@@ -250,19 +305,14 @@ Un director de arte premiado no acepta la plantilla que todo el mundo usa. Mira 
 
 ---
 
-## Secuencia recomendada
+## En resumen
 
 ```
-Proyecto legado: /encorelab → descubrimiento y especificaciones
-Todo de una vez: /encoreauto → ciclo completo en piloto automático (decide, lo deja escrito y sigue)
-Proyecto nuevo:  /encore-greenfield → PRD y specs → /encore-forward
-Migración:       /encorelab → /encore-migrate → /encore-forward
-Fijar precios:   /encore-pricing → advisor → profile → product | size → estimate
-Frontend:        /impeccable init → /impeccable <comando> <objetivo>
-
-Pipeline legado manual:
-Scout → Archaeologist (módulo por módulo) → Detective → Architect → Writer → Reviewer
-
-Opcionales en cualquier fase:
-Soul Extractor · Visor · Data Master · Design System · EncoreLab Docs
+Idea a prototipo:        /encoreidea → /encoreshift → /encorecraft → /encorebuild
+Entender un sistema:     /encorelab → /encoreforge
+Legado a versión nueva:  /encorelab → /encoreforge → /encoreshift → /encorecraft → /encorebuild
+Todo de una vez:         /encoreauto <pedido>
+Después del ciclo:       responder las decisiones → /encoreloop evolve
+Retomar:                 /encoreresume
+Ver las rutas:           encorelab rutas
 ```

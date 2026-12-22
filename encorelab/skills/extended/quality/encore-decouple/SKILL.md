@@ -83,7 +83,7 @@ Exige pruebas que fijen el comportamiento de los componentes acoplados; sin cobe
 
 ## Preservación del comportamiento
 
-Consulta `<output_folder>/soul.md` y las specs confirmadas. La inversión de dependencias cambia quién depende de quién, nunca el resultado observable.
+Consulta `<output_folder>/esencia.md` (en proyectos preparados antes de la 1.6 puede llamarse `soul.md`: si `esencia.md` no existe, usa ese) y las specs confirmadas. La inversión de dependencias cambia quién depende de quién, nunca el resultado observable.
 
 ## Flujo
 

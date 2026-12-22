@@ -32,14 +32,15 @@ una vez por computador). Si instalas a mano con `pipx install encorelab` o `uv t
 `encorelab setup` una vez.
 
 El asistente pregunta en siete pasos: proyecto, **desde dónde partes** (los cinco caminos de abajo, más la idea si
-partes de una), empresa (rubro, país, objetivo), modelo primario, modelo secundario opcional, nivel (`ligero` ·
+partes de una; si no sabes cuál, elige «No sé: recomiéndame una ruta» y te la propone con tres preguntas), empresa (rubro, país, objetivo), modelo primario, modelo secundario opcional, nivel (`ligero` ·
 `completo` · `detallado`) y [cómo prefieres trabajar](#cómo-prefieres-trabajar). Luego crea
 `.encorelab/` (estado, config, manifiesto y `setup.json`), copia 30 agentes a las carpetas de skills de tus asistentes
 (`.claude/skills/`, `.agents/skills/`), añade un bloque a `CLAUDE.md`, `AGENTS.md` o `GEMINI.md` según tus asistentes
 (sin borrar lo tuyo) y deja `_encore_sdd/inputs/contexto.md` para el primer agente. Para todos los agentes (96),
 responde que sí a los extendidos. Sin preguntas (scripts, CI):
 `encorelab init --yes --project mi-sistema --primary claude --secondary codex --level completo --route rebuild`
-(agrega `--mode etapa` o `--mode piloto` para que no te pregunte).
+(agrega `--mode etapa` o `--mode piloto` para que no te pregunte). Al terminar, `init` muestra **tu ruta completa**:
+las etapas que vienen, el comando de cada una y con cuál se empieza.
 
 Si Claude Code es uno de tus asistentes, `init` registra además el hook que bloquea escrituras fuera de las carpetas
 de EncoreLab (`.claude/settings.json`). Si ese archivo ya existía, EncoreLab no lo modifica: `init` te muestra la
@@ -61,13 +62,18 @@ fija el brief: si ya está cerrado, lo nuevo queda anotado y La Brújula lo toma
 |---|---|---|---|
 | Una idea | Algo nuevo | `nuevo` · `/encoreidea` | brief → ideación (El Inventor) → arquitectura → diseño → construcción → control → entrega |
 | Una idea | Mejorar un sistema existente | `mejora` | brief → Forja **acotada al `scope`** → ronda → arquitectura → … → entrega, siempre en copia aparte |
-| Un sistema | Entenderlo | `forge` | brief → Forja (con `esencia.md`) → ronda de El Sereno |
+| Un sistema | Entenderlo | `forge` | brief → Forja (con `esencia.md`) → ronda de El Sereno. No construye |
 | Un sistema | Evolucionarlo en su tecnología | `evoluciona` | Forja → ronda → arquitectura → … → entrega, con paridad obligatoria |
 | Un sistema | Reconstruirlo con tecnología mejor | `rebuild` (`shift` si debe comportarse igual) | Forja → ronda → arquitectura → … → entrega |
 
-Todas se empiezan con `/encorelab`, o con `/encoreidea` si partes de una idea nueva. `/encoreforge` y los comandos de
-los demás actos existen cuando el proyecto ya está preparado. `encorelab resume` muestra tu secuencia exacta con el
-agente y el comando de cada fase.
+Todas se empiezan con `/encorelab`, que hace el brief, o con `/encoreidea` si partes de una idea nueva. La ruta `forge`
+también: primero `/encorelab` y después `/encoreforge`. Los comandos de los demás actos existen cuando el proyecto ya
+está preparado. `encorelab resume` muestra tu secuencia exacta con el agente de cada fase y el comando de su etapa.
+
+**Rutas recomendadas.** `encorelab rutas` muestra los seis escenarios con su camino por etapas, y
+`encorelab rutas <ruta>`, el detalle de una: comandos, quién trabaja, el modo que conviene y lo que sigue. La página
+[Rutas recomendadas](RUTAS.md) lo explica con ejemplos: de una idea a un prototipo, de un legado a una versión
+modernizada en uno o dos ciclos, y qué hacer después de cada ciclo.
 
 **Memoria y `/clear`:** cada cambio de fase deja una entrada en `_encore_sdd/memoria/bitacora.md` (qué hizo el agente,
 sus decisiones, preguntas y riesgos abiertos, quién sigue y con qué comando) y en `decisiones.md`. Todo agente la lee
@@ -92,6 +98,20 @@ Es la última pregunta de `encorelab init`. Si el proyecto se preparó solo, te 
 Una **etapa** es lo que corre un comando: Preflight, Idea, Forja (con datos y ronda), Giro (con la base nueva), Oficio y
 Obra (con control y entrega). Por etapas, al cerrar la última fase de una, `encorelab state advance` dice que la etapa
 cerró y con qué comando se corre la siguiente, y `encorelab resume` lo recuerda. La siguiente parte cuando tú lo pides.
+
+### Lo que ves en pantalla
+
+En los tres modos, el kernel arma una **tarjeta** cada vez que algo cierra, y el agente la muestra tal cual:
+
+| Cierra | Tarjeta | Qué trae |
+|---|---|---|
+| Una fase | de fase | qué hizo, archivos, claims, decisiones, lo pendiente, la duración y lo que sigue |
+| Una etapa | de etapa | lo mismo para toda la etapa, más lo que midió el kernel: Fiscales, base de datos, seguridad |
+| El ciclo | de ciclo | una fila por etapa, el total, dónde quedó el producto y cómo ejecutarlo, y el siguiente paso de tu ruta |
+
+En piloto automático nadie se detiene entre etapas, pero la tarjeta de etapa aparece igual: es el aviso de que se
+pasó de una a otra. `encorelab recap` vuelve a mostrar la última (`--stage Forja` para una etapa, `--cycle` para el
+ciclo, también a mitad de camino), y todas quedan en `_encore_sdd/memoria/resumen-etapas.md`.
 
 Una duda es **decisiva** si cumple las tres: cambia lo que se va a construir, no está escrita ni en la evidencia, y
 equivocarse obliga a rehacer. También se te pregunta lo que solo tú sabes y los permisos que solo tú das.
@@ -312,6 +332,15 @@ como «Quedan para la persona» y tú las cierras después con
 | `fiscales` | Otra ronda de revisión dual sin abrir un ciclo |
 | `evolve` | Nuevo ciclo: aplica lo que respondiste en el archivo de decisiones, archiva el actual en `.encorelab/cycles/NN/` y abre el preflight. Con `reuse_forge: true` en el brief salta directo a arquitectura si las claims siguen verificadas |
 
+Con el ciclo concluido, la tarjeta del ciclo y `encorelab resume` nombran el siguiente paso **según tu ruta**. Después
+de `forge`, `/encoreloop evolve` abre el ciclo que construye a partir de la documentación. Después de una ruta que
+construye, abre el siguiente encore y la Forja se reutiliza: `/encoreforge` no hace falta otra vez.
+
+**Otra vuelta de una idea.** En la ruta `nuevo`, `/encoreloop evolve` abre la siguiente vuelta sobre lo ya construido.
+El Inventor escribe qué cambia en `ideacion/vuelta-NN.md` y actualiza solo las specs que toca; el kernel no cierra la
+Idea sin ese documento. Si prefieres tratar lo construido como un sistema, la ruta `forge` lo documenta, y las que
+construyen (`rebuild`, `shift`, `evoluciona`, `mejora`) piden otra carpeta en `target_path`.
+
 ## 7. Comandos de terminal (sin agente)
 
 | Comando | Qué hace |
@@ -325,10 +354,12 @@ como «Quedan para la persona» y tú las cierras después con
 | `encorelab decide list` · `decide list --to-apply` · `decide review <id> --ok` · `decide review --ok --pending` · `decide review <id> --change "…"` | ver, confirmar (una, varias o todas las que faltan) o corregir lo que se decidió sin preguntar |
 | `encorelab decide applied <id> --note "…"` | lo corre el agente cuando ya aplicó un cambio que pediste. Acepta varias decisiones a la vez |
 | `encorelab resume` | dónde quedó el trabajo: mapa de la ruta, último agente, preguntas abiertas y comando para seguir |
+| `encorelab rutas` · `rutas <ruta>` | las [rutas recomendadas](RUTAS.md): los seis escenarios · una ruta en detalle. Funciona en cualquier carpeta |
+| `encorelab recap` · `recap --stage [etapa]` · `recap --cycle` | vuelve a mostrar las tarjetas de resumen: la última · la de una etapa · el ciclo, con una fila por etapa |
 | `encorelab state show` · `state set-next <carpeta>` · `state set campo=valor` | fase, ruta, plan y qué falta para cerrar · carpeta de la versión nueva (la del brief o `_encore_next`) · datos del proyecto: `project`, `user_name`, `chat_language`, `doc_language`, `answer_mode` |
 | `encorelab db [--target]` · `db accept <id> --note "…"` | El Bodeguero: motores, esquema y problemas de la base actual o de la nueva · aceptar un problema |
 | `encorelab security [--target]` · `security accept <id> --note "…"` | El Sereno: escaneo del legado o del código nuevo · aceptar un riesgo |
-| `encorelab facts` · `slice <módulo>` | hechos deterministas · recorte por módulo |
+| `encorelab facts` · `slice <módulo>` | hechos deterministas (sin contar la carpeta de la versión nueva, salvo que sea el único código) · recorte por módulo |
 | `encorelab claims list --confidence cacho` | cachos abiertos |
 | `encorelab claims answer <id> --confidence firme --note "…"` | responder un cacho |
 | `encorelab usage --claude` | costo: tiempo por fase, llamadas y tokens (incluye Claude Code) |

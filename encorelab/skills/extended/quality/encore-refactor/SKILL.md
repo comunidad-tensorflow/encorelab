@@ -90,7 +90,7 @@ Toda oportunidad pertenece a un contexto. El usuario habla de forma natural ("el
 
 ## Etapa 1: inventario de oportunidades
 
-1. Lee `<output_folder>/soul.md` (si existe) y los artefactos de `<output_folder>` del contexto: definen el comportamiento que NO puede cambiar y las fronteras de dominio.
+1. Lee `<output_folder>/esencia.md` (si existe; en proyectos preparados antes de la 1.6 puede llamarse `soul.md`: si `esencia.md` no existe, usa ese) y los artefactos de `<output_folder>` del contexto: definen el comportamiento que NO puede cambiar y las fronteras de dominio.
 2. Lee el código del objetivo. Detecta oportunidades y clasifica cada una por el verbo del especialista responsable:
    - **restructure**: métodos largos, clases dios, condicionales anidados, duplicación (nivel método/clase)
    - **modularize**: responsabilidades mezcladas, archivo/carpeta que hace demasiadas cosas

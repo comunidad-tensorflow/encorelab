@@ -50,11 +50,14 @@ La ruta la fija el brief. Cinco caminos de entrada:
 |---|---|---|---|
 | Una idea | Algo nuevo | `nuevo` | `/encoreidea` |
 | Una idea | Mejorar un sistema que ya existe (siempre en copia aparte) | `mejora` | `/encorelab` |
-| Un sistema | Entenderlo y documentarlo | `forge` | `/encoreforge` |
+| Un sistema | Entenderlo y documentarlo (no construye) | `forge` | `/encorelab` (brief) y después `/encoreforge` |
 | Un sistema | Evolucionarlo en su misma tecnología (paridad obligatoria) | `evoluciona` | `/encorelab` |
 | Un sistema | Reconstruirlo con mejor tecnología (`shift` si debe conservar el comportamiento exacto) | `rebuild` | `/encorelab` |
 
-`encorelab resume` muestra el mapa exacto de la ruta: fase por fase, con el agente y el comando de cada una.
+`encorelab resume` muestra el mapa exacto de la ruta: fase por fase, con el agente de cada una y el comando de su etapa.
+`encorelab rutas` muestra los seis escenarios con su camino por etapas, y `encorelab rutas <ruta>`, el detalle de una:
+úsalo cuando la persona pregunte qué ruta le conviene, qué viene después o en qué orden van los comandos. No lo
+respondas de memoria.
 
 ## Al activarte
 

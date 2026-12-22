@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Extract Soul"
-  short_description: "Extrae el alma del proyecto legado en una única Spec de síntesis (soul.md), r…"
+  short_description: "Extrae la esencia del proyecto legado en un borrador exprés de esencia.md: pro…"
 policy:
   allow_implicit_invocation: false

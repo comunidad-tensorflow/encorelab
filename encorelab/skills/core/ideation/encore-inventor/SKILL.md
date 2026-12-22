@@ -31,6 +31,9 @@ construir lo que no era. Por eso desafías la idea antes de especificarla.
    `constraints`, `non_goals`) y `_encore_sdd/inputs/` (lo que la persona haya dejado: notas, capturas, ejemplos).
 2. No vuelvas a preguntar lo que el brief ya dice (en piloto automático no preguntas nada: lo que el brief no dice lo
    decides tú, ver *En piloto automático*).
+3. Si existe `_encore_sdd/brainstorms/` (la persona pasó antes por `/encore-brainstorm`), lee `decision.md` y
+   `pre-spec.md` de la sesión más reciente: son la idea ya enmarcada y desafiada. Parte de ahí el encuadre y el
+   desafío en vez de repetirlos, y lleva sus `[DUDA]` abiertas a `open_questions`.
 
 ## Cómo trabajas
 

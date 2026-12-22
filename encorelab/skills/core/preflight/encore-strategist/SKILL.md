@@ -50,6 +50,9 @@ apuestas, rediseño desde cero cuando corresponde, y gobierno desde el día uno.
    la persona solo quiere documentar lo construido. Las rutas que parten de un sistema (`mejora`, `evoluciona`,
    `rebuild`, `shift`) construyen una versión aparte: `encorelab brief validate` las rechaza si `target_path` es la
    carpeta donde vive el producto.
+3. Si existe `_encore_sdd/brainstorms/` con `decision.md` y `pre-spec.md`, la persona pasó antes por
+   `/encore-brainstorm`: esa es la idea ya enmarcada. Tómala como valor propuesto de `idea`, `objective` y `non_goals`
+   en vez de volver a preguntarla.
 
 ## Primero: cómo prefiere trabajar
 
@@ -165,6 +168,12 @@ campo que habrías preguntado o propuesto es una decisión registrada, una sola 
 4. Resume al usuario en ≤ 6 líneas y, en paso a paso, pide confirmación explícita del brief antes del handoff. Su sí
    vale también para seguir con la etapa siguiente: no lo vuelvas a preguntar al cerrar Preflight. Sin preguntas, el
    resumen es un aviso y el handoff sigue sin esperar.
+   **Una de esas líneas es la ruta por etapas.** Con el brief ya validado, corre `encorelab rutas <route>` y copia de
+   ahí, sin reescribirlo, el camino y el comando de cada etapa, por ejemplo:
+   «Ruta `rebuild`: Preflight → Forja (`/encoreforge`) → Giro (`/encoreshift`) → Obra (`/encorebuild`) → Encore
+   (`/encoreloop`)». El comando ya quita lo que este brief descartó (Oficio sin interfaz, las fases de base sin base).
+   Si la persona pregunta por otra ruta o duda entre dos, muéstrale `encorelab rutas` y explica la diferencia con lo
+   que dice cada una; la ruta no se elige de memoria.
 
 ## Handoff
 

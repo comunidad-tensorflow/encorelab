@@ -121,7 +121,7 @@ funciona.
 | Pregunta | Qué te pide | Qué queda si te saltas el paso 3 |
 |---|---|---|
 | 1. El proyecto | El nombre y qué hace el sistema | El nombre de la carpeta |
-| 2. ¿Desde dónde partes? | Uno de los cinco caminos de la tabla siguiente y, si partes de una idea, la idea | El camino que se desprende de lo que pediste. Si no queda claro, `rebuild` si hay código y `nuevo` si no |
+| 2. ¿Desde dónde partes? | Uno de los cinco caminos de la tabla siguiente y, si partes de una idea, la idea. Si no sabes cuál, elige «No sé: recomiéndame una ruta» | El camino que se desprende de lo que pediste. Si no queda claro, `rebuild` si hay código y `nuevo` si no |
 | 3. La empresa | Empresa, rubro, país y qué quieres lograr | Vacío |
 | 4. Modelo primario | Quién hace el trabajo: Claude Code, Codex o Gemini CLI | El asistente que estás usando |
 | 5. Modelo secundario | Si un segundo asistente revisa el trabajo | Ninguno con `/encorelab`. Con `/encoreauto`, el segundo que tengas instalado |
@@ -137,6 +137,11 @@ Los cinco caminos de la pregunta 2:
 | `forge` | Un sistema | Entenderlo y documentarlo |
 | `evoluciona` | Un sistema | Evolucionarlo en su misma tecnología |
 | `rebuild` | Un sistema | Reconstruirlo con mejor tecnología |
+
+Si eliges «No sé: recomiéndame una ruta», te hace hasta tres preguntas (si ya existe un sistema, qué quieres tener al
+final y, si lo reconstruyes, si debe hacer exactamente lo mismo) y te propone una. Al terminar la entrevista ves **tu
+ruta completa**: las etapas que vienen y el comando de cada una. En cualquier momento, `encorelab rutas` muestra los
+seis escenarios, y la página de [rutas recomendadas](RUTAS.md) los explica con ejemplos.
 
 Antes de presionar Enter mira dos valores propuestos: el país viene como Chile y, si tienes un segundo asistente
 instalado, viene elegido como modelo secundario. Al final te pregunta también por el bloqueo que protege tu código en
@@ -215,7 +220,8 @@ vuelvas a otra forma de trabajar. Lo mismo pasa si elegiste piloto automático e
    comandos, según cómo lo tengas configurado.
 3. Lo irreversible no lo hace: borrar lo que ya existía, tocar bases o datos reales, aceptar riesgos de seguridad. Lo
    deja preparado y anotado para ti.
-4. Al terminar te muestra un resumen.
+4. Al pasar de una etapa a otra muestra una tarjeta con lo que hizo, sin detenerse. Al terminar muestra la tarjeta
+   del ciclo: una fila por etapa, dónde quedó el producto, cómo ejecutarlo y cuál es el siguiente paso de tu ruta.
    [Responde sus decisiones en el archivo](#responder-las-dudas-en-el-archivo) y abre el ciclo siguiente con
    `/encoreloop evolve`.
 
@@ -229,9 +235,11 @@ escribiste la idea, o si queda un riesgo grave que no pudo corregir. Lo resuelve
 3. La Brújula arma el plan inicial: objetivo, métricas de éxito, camino y si un segundo modelo revisa. Si elegiste que te
    pregunte, consulta solo lo que no se puede deducir y lo demás te lo propone para que lo confirmes de una vez. Con tu
    confirmación empieza también la etapa siguiente. Si elegiste sin preguntas, lo completa y lo deja anotado.
-4. Al cerrar cada etapa se detiene y te resume qué hizo, cuántas dudas esperan tu respuesta y qué etapa sigue. Tú revisas.
+4. Al cerrar cada etapa se detiene y te muestra una tarjeta: qué hizo, qué archivos dejó, cuántas dudas esperan tu
+   respuesta y con qué comando sigue la etapa siguiente. Tú revisas.
 5. Para seguir, escribe `/encorelab` o «continuar», ese día u otro: retoma donde quedó.
-6. Al terminar la última etapa te muestra las métricas. Otro ciclo se abre con `/encoreloop evolve`.
+6. Al terminar la última etapa te muestra la tarjeta del ciclo, con el siguiente paso de tu ruta. Otro ciclo se abre
+   con `/encoreloop evolve`.
 
 ## Después: cambiar de modo y retomar
 
@@ -243,6 +251,8 @@ escribiste la idea, o si queda un riesgo grave que no pudo corregir. Lo resuelve
 | Volver a que te pregunte | `encorelab mode paso --by human` en la terminal. Solo puedes hacerlo tú: el asistente no vuelve por su cuenta |
 | Retomar otro día | `/encorelab` en tu asistente, en la misma carpeta |
 | Ver qué se hizo y qué sigue | `encorelab resume` en la terminal |
+| Volver a ver el resumen de una etapa o del ciclo | `encorelab recap` en la terminal (`--cycle` para el ciclo completo) |
+| Ver qué ruta conviene y en qué orden van los comandos | `encorelab rutas` en la terminal |
 | Cambiar lo que respondiste en el paso 3 | `encorelab init --force` en la terminal. La forma de trabajar, con las filas de arriba |
 
 Los comandos de terminal de esta tabla se corren dentro de la carpeta del proyecto.

@@ -219,7 +219,7 @@ Si el barrido excede el timeout, aborta con aviso e indexa solo lo descubierto h
 
 Estructura usando `templates/documentation/pages/index.html.tpl`:
 
-1. **Hero**: sello grande inline + nombre del proyecto + tagline (1 frase derivada de `soul.md` o placeholder).
+1. **Hero**: sello grande inline + nombre del proyecto + tagline (1 frase derivada de `_encore_sdd/esencia.md` o placeholder).
 2. **Índice**: cards que enlazan a todas las páginas del equipo presentes en `_encore_docs/`. Cada card tiene ícono, título y 1 línea descriptiva. Orden: arquitetura, modulos, topologia, metricas, timeline, glossario, deck, features (link agregado); index es la puerta de entrada.
 3. **Secciones de auxiliares descubiertos** (una por categoría):
    - **Code Reviews**: links a HTMLs con `category=review`

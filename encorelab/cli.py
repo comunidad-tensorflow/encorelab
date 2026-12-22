@@ -1693,6 +1693,20 @@ def cmd_rutas(a):
     if (root / ENCORE_DIR / "state.json").exists():
         sm = _state(root)
         state, current, ui, database = sm.state, sm.state.get("route"), sm.state.get("ui"), sm.has_database()
+        if sm.phase in ("init", "preflight"):          # el brief se está escribiendo: lo que ya dice vale antes de avanzar
+            try:
+                brief = json.loads((root / ENCORE_DIR / "brief.json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                brief = {}
+            if isinstance(brief, dict) and brief.get("route") in routes.SCENARIOS:
+                current = brief["route"]
+                ui = brief["ui"] if isinstance(brief.get("ui"), bool) else ui
+            elif current is None:                      # todavía no hay brief: lo que se respondió en `encorelab init`
+                try:
+                    chosen = json.loads((root / ENCORE_DIR / "setup.json").read_text(encoding="utf-8")).get("route")
+                except (OSError, ValueError, AttributeError):
+                    chosen = None
+                current = chosen if chosen in routes.SCENARIOS else None
     route = (a.route or "").lower() or None
     if route and route not in routes.SCENARIOS:
         print(f"✗ no existe la ruta '{a.route}'. Las rutas son: {', '.join(routes.ORDER)}", file=sys.stderr)

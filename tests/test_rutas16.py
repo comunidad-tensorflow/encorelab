@@ -258,6 +258,19 @@ def test_rutas_marks_the_route_of_the_project(tmp_path, capsys):
     assert "Oficio*" in capsys.readouterr().out
 
 
+def test_rutas_follows_the_brief_while_it_is_being_written(tmp_path, capsys):
+    assert run_cli(tmp_path, "init", "--yes", "--project", "demo", "--primary", "claude", "--route", "forge") == 0
+    capsys.readouterr()
+    assert run_cli(tmp_path, "rutas") == 0                                         # sin brief: lo que se eligió en init
+    assert "▶ forge " in capsys.readouterr().out
+    assert run_cli(tmp_path, "state", "advance") == 0                              # init → preflight
+    brief(tmp_path, route="nuevo")                                                 # La Brújula ya escribió: sin interfaz ni base
+    capsys.readouterr()
+    assert run_cli(tmp_path, "rutas", "nuevo") == 0
+    out = capsys.readouterr().out
+    assert "Camino      Preflight → Idea → Giro → Obra → Encore" in out and "datos-objetivo" not in out
+
+
 def test_rutas_json(tmp_path, capsys):
     assert run_cli(tmp_path, "rutas", "--json") == 0
     data = json.loads(capsys.readouterr().out)
@@ -405,3 +418,95 @@ def test_a_recommendation_can_be_turned_down(legacy, interview, capsys):
     assert code == 0 and "Te recomiendo shift" in out
     assert shown["Elige el camino"][1] == ["nuevo", "mejora", "forge", "evoluciona", "rebuild", "shift", "recomienda"]
     assert _setup(legacy)["route"] == "forge"
+
+
+# ---------------------------------------------------------------- D3: una sola esencia, en un solo archivo
+def test_an_express_draft_of_the_essence_does_not_close_the_phase(tmp_path):
+    sm = project(tmp_path, "etapa", "generacion", route="forge")
+    out = tmp_path / "_encore_sdd"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "esencia.md").write_text(f"{machine.ESSENCE_DRAFT}\n# Esencia del sistema (borrador exprés)\n", encoding="utf-8")
+    reasons = sm._phase_checks(PHASES["generacion"])
+    assert [r for r in reasons if "sigue siendo el borrador exprés de /encore-extract-soul" in r and "_encore_sdd/esencia.md" in r]
+    (out / "esencia.md").write_text("# Esencia del sistema\n\nPropósito: vender repuestos (C-ventas-001).\n", encoding="utf-8")
+    assert not [r for r in sm._phase_checks(PHASES["generacion"]) if "borrador" in r]
+    # la ruta nuevo escribe la misma esencia, con la misma regla
+    idea = project(tmp_path, "etapa", "ideacion", route="nuevo")
+    (out / "esencia.md").write_text(f"{machine.ESSENCE_DRAFT}\n", encoding="utf-8")
+    assert [r for r in idea._phase_checks(PHASES["ideacion"]) if "borrador exprés" in r]
+    assert not [r for r in project(tmp_path, "etapa", "excavacion")._phase_checks(PHASES["excavacion"]) if "borrador" in r]
+
+
+def test_every_agent_reads_the_essence_from_the_same_file():
+    """Hasta la 1.5.1 el extractor escribía soul.md y otros lo buscaban en .encorelab/: ahora todos nombran esencia.md."""
+    from encorelab.cli import AGENTS_ROOT
+    extractor = (AGENTS_ROOT / "core/shared/encore-extract-soul/SKILL.md").read_text(encoding="utf-8")
+    writer = (AGENTS_ROOT / "core/discovery/encore-writer/SKILL.md").read_text(encoding="utf-8")
+    assert "Único archivo: `<output_folder>/esencia.md`" in extractor
+    assert machine.ESSENCE_DRAFT in extractor and machine.ESSENCE_DRAFT in writer
+    for path in sorted(AGENTS_ROOT.rglob("*")):
+        if not path.is_file() or path.suffix not in (".md", ".json", ".yaml", ".yml"):
+            continue
+        text = path.read_text(encoding="utf-8")
+        if "soul.md" in text:                      # se nombra solo como el archivo de antes, al lado del vigente
+            assert text.count("esencia.md") >= text.count("soul.md"), path.relative_to(AGENTS_ROOT)
+
+
+# ---------------------------------------------------------------- C1, D1 y D5: lo escrito nombra lo que existe
+def _named(text):
+    import re
+    from encorelab.agents.registry import Registry
+    from encorelab.cli import AGENTS_ROOT, build_parser
+    skills = set(Registry(AGENTS_ROOT).agents)
+    sub = next(a for a in build_parser()._actions if getattr(a, "choices", None) and "init" in a.choices)
+    slash = set(re.findall(r"`/([\w-]+)", text)) - {"clear"}
+    return slash, slash - skills, set(re.findall(r"`encorelab ([a-z]+)", text)) - set(sub.choices)
+
+
+def test_the_routes_page_names_the_six_routes_and_only_what_exists():
+    import re
+    from pathlib import Path
+    docs = Path(__file__).resolve().parent.parent / "docs"
+    text = (docs / "RUTAS.md").read_text(encoding="utf-8")
+    slash, missing, no_cli = _named(text)
+    assert not missing and not no_cli, (missing, no_cli)
+    assert {"encorelab", "encoreidea", "encoreforge", "encoreshift", "encorecraft", "encorebuild", "encoreloop",
+            "encoreauto", "encore-brainstorm", "encore-migrate", "encore-forward"} <= slash
+    for route in routes.ORDER:
+        assert f"`{route}`" in text and routes.SCENARIOS[route]["title"] in text, route
+        assert f"| {routes.path_line(route)} |" in text, route                     # el camino de la página es el del kernel
+    for need, _ in routes.AFTER:
+        assert need in text or need.replace("Un error", "Corregir un error") in text, need
+    for target in re.findall(r"\]\((?!https?:)([^)\s]+)\)", text):                  # los enlaces a las otras guías
+        path, _, anchor = target.partition("#")
+        doc = docs / path if path else docs / "RUTAS.md"
+        assert doc.exists(), target
+        if anchor:
+            slugs = {re.sub(r"[^\w\- ]", "", h.strip().lower()).replace(" ", "-")
+                     for h in re.findall(r"^#{1,6} (.+)$", doc.read_text(encoding="utf-8"), re.M)}
+            assert anchor in slugs, target
+    for name in ("README.md", "docs/MANUAL.md"):
+        assert "RUTAS.md" in (docs.parent / name).read_text(encoding="utf-8"), name
+
+
+def test_the_agents_guide_starts_from_the_cycle_and_the_routes():
+    from encorelab.cli import AGENTS_ROOT
+    text = (AGENTS_ROOT / "core/shared/encore-agents-help/SKILL.md").read_text(encoding="utf-8")
+    body = text[text.index("# Agentes de EncoreLab"):]
+    slash, missing, no_cli = _named(body)
+    assert not missing and not no_cli, (missing, no_cli)
+    assert {"encorelab", "encoreidea", "encoreforge", "encoreshift", "encorecraft", "encorebuild", "encoreloop",
+            "encoreauto", "encoreresume"} <= slash
+    for route in routes.ORDER:
+        assert f"| `{route}` |" in body, route
+    assert "`encorelab rutas`" in body and "`encorelab recap`" in body
+    assert "Pipeline legado manual" not in body and "Data Master" not in body       # la secuencia heredada de Reversa
+
+
+def test_a_brainstorm_ends_at_the_idea_route():
+    from encorelab.cli import AGENTS_ROOT
+    for name in ("encore-brainstorm", "encore-pre-spec"):
+        text = (AGENTS_ROOT / f"extended/ideation/{name}/SKILL.md").read_text(encoding="utf-8")
+        assert "**greenfield:** `/encoreidea`" in text, name
+    inventor = (AGENTS_ROOT / "core/ideation/encore-inventor/SKILL.md").read_text(encoding="utf-8")
+    assert "_encore_sdd/brainstorms/" in inventor and "`pre-spec.md`" in inventor

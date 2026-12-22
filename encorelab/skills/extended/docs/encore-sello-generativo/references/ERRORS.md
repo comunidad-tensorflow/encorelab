@@ -201,7 +201,7 @@ function exportAs(mode) {
 
 No aplica directamente, porque la skill no persiste estado entre ejecuciones. El seed siempre viene del invocador (agente orquestador), y la reproducibilidad depende solo de él.
 
-Si el invocador perdió el seed, el agente debe recalcularlo a partir de soul.md (sha256). Esta skill no es responsable de eso.
+Si el invocador perdió el seed, el agente debe recalcularlo a partir de `_encore_sdd/esencia.md` (sha256). Esta skill no es responsable de eso.
 
 ---
 

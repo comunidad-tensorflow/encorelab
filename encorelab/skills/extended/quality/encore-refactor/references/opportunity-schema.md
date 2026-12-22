@@ -23,7 +23,7 @@ roi:
   est_return: <retorno esperado en una frase>
 state: proposed | approved | applied | reverted | declined
 traceability:
-  soul: [<locator en soul.md>, ...]   # reglas/decisiones del alma que tocan el objetivo
+  soul: [<locator en esencia.md>, ...]   # reglas/decisiones del alma que tocan el objetivo
   specs: [<ruta#ancla>, ...]          # secciones de spec confirmadas relacionadas
 ---
 

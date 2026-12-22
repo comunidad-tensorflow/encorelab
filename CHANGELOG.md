@@ -1,5 +1,58 @@
 # Cambios
 
+## 1.6.0 · 2026-12-22
+
+- **Tarjetas en pantalla.** Al cerrar cada fase, cada etapa y el ciclo, el kernel arma una tarjeta y el agente la
+  muestra tal cual, en los tres modos. Lo que ya quedaba en los archivos sigue quedando: esto se agrega.
+  - La de **fase** trae qué hizo, archivos, claims, decisiones, lo pendiente, la duración y lo que sigue.
+  - La de **etapa** resume todas sus fases y agrega lo que midió el kernel: Fiscales, base de datos y seguridad. En piloto
+    automático es además el aviso de que se pasó de una etapa a otra, sin detenerse.
+  - La del **ciclo** trae una fila por etapa, el total, dónde quedó el producto, cómo ejecutarlo y el siguiente paso.
+  - `encorelab recap`, nuevo, las vuelve a mostrar: la última, la de una etapa (`--stage Forja`) o el ciclo (`--cycle`).
+    Todas quedan en `_encore_sdd/memoria/resumen-etapas.md`.
+  - El handoff de la entrega acepta `run`: cómo se ejecuta lo construido. Sale en la tarjeta del ciclo.
+- **El cierre nombra el siguiente paso de tu ruta, y por qué.** Después de `forge`, `/encoreloop evolve` abre el ciclo
+  que construye a partir de la documentación. Después de una ruta que construye, abre el siguiente encore y la Forja se
+  reutiliza: el cierre ya no deja espacio para recomendar `/encoreforge` otra vez. Lo dicen la tarjeta del ciclo,
+  `encorelab resume` y el piloto automático.
+- **Rutas recomendadas.** `encorelab rutas`, nuevo, muestra los seis escenarios con su camino por etapas y lo que se
+  puede hacer después del ciclo. `encorelab rutas <ruta>` detalla una: comandos, fases, quién trabaja, el modo que
+  conviene y lo que sigue. El camino se calcula con las mismas piezas que mueven el ciclo, así que lo que se muestra es lo
+  que el kernel va a recorrer. Funciona en cualquier carpeta; dentro de un proyecto marca la ruta que lleva.
+  - La página nueva [Rutas recomendadas](docs/RUTAS.md) lo explica con ejemplos: de una idea a un prototipo, de un legado
+    a una versión modernizada en uno o dos ciclos, y los equipos a pedido que se conectan con el ciclo
+    (`/encore-brainstorm` antes de la Idea, `/encore-migrate` dentro del Giro, `/encore-forward` entre ciclos).
+  - `encorelab init` muestra tu ruta completa al terminar: las etapas que vienen y el comando de cada una.
+  - En la entrevista, «¿Desde dónde partes?» ofrece **No sé: recomiéndame una ruta**. Con tres preguntas propone una, y
+    es la forma de llegar a `shift` sin conocer su nombre.
+  - La Brújula muestra la ruta por etapas en el resumen del brief.
+  - `/encore-brainstorm` termina apuntando a `/encoreidea`, y La Brújula y El Inventor leen su decisión como la idea ya
+    enmarcada.
+- **Un comando por etapa.** `encorelab resume` y las tarjetas nombran el comando de la etapa también en las fases de
+  base de datos y de seguridad: `/encoreforge`, `/encoreshift` o `/encorebuild`. `/encoredatos` y `/encoresereno` siguen
+  existiendo para correrlas sueltas.
+- **Otra vuelta de una idea.** En la ruta `nuevo`, `/encoreloop evolve` abre la siguiente vuelta sobre lo ya construido.
+  El Inventor escribe qué cambia en `ideacion/vuelta-NN.md` y actualiza solo las specs que toca; el kernel no cierra la
+  Idea sin ese documento. Una ruta que parte de un sistema (`mejora`, `evoluciona`, `rebuild`, `shift`) ya no puede
+  construir encima del único código del proyecto: `encorelab brief validate` pide otra carpeta en `target_path`.
+- **`encorelab facts` deja fuera la versión nueva.** La carpeta donde se construye ya no cuenta como módulo del
+  sistema, salvo que sea el único código del proyecto. El comando dice cuál de los dos casos aplicó.
+- **`/encorenew` ahora es `/encoreidea`.** El nombre anterior se confundía con «nuevo proyecto». No queda un alias:
+  `encorelab update` en cada proyecto y `encorelab setup` en tu computador retiran el comando antiguo. Si lo habías
+  modificado, lo conservan y te avisan.
+- **Seis agentes a pedido cambian de nombre**, porque chocaban con comandos del ciclo: `encore-new` pasa a
+  `encore-greenfield`, `encore-resume` a `encore-forward-resume`, `encore-optimize` a `encore-performance`,
+  `encore-designer` a `encore-migration-designer`, `encore-researcher` a `encore-persona-researcher` y `encore-quality` a
+  `encore-requirements-quality`. `encorelab update` retira los anteriores.
+- **`encore-reconstructor` pasa a los agentes a pedido**, en el equipo de migración. Dentro del ciclo, la versión nueva
+  la construye El Maestro Técnico en `/encorebuild`. Los principales son ahora 30 y los extendidos 64; el total sigue en 96.
+- **Una sola esencia.** `/encore-extract-soul` escribía `soul.md` y otros agentes lo buscaban en otra carpeta. Ahora hay
+  un solo documento, `_encore_sdd/esencia.md`: el extractor deja ahí un borrador exprés marcado como tal, El Escribano
+  lo completa con evidencia y el kernel no cierra la fase mientras siga siendo borrador. Los agentes de calidad, de ideas
+  y de documentación leen ese archivo; en un proyecto anterior a la 1.6 siguen aceptando `soul.md`.
+- **`/encore-agents-help`, reescrito.** Parte por los comandos de cada etapa y por la ruta que conviene, en vez de la
+  secuencia heredada, y dice cuándo llamar a cada equipo a pedido.
+
 ## 1.5.1 · 2026-12-21
 
 - **Tú eliges cómo trabajar.** La última pregunta de `encorelab init` es qué hacer con las dudas del camino. Si el
