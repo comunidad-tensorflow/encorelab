@@ -90,7 +90,7 @@ Si NINGUNA existe, aborta sin escribir nada:
 > 🛑 `/encore-code-express` exige un ancla de contexto en `_encore_sdd/` y no encontré ninguna:
 >
 > - **Legado:** `architecture.md` + `domain.md` (genéralos con `/encorelab`)
-> - **Greenfield:** `prd.md` + specs en `sdd/` (genéralos con `/encore-new`)
+> - **Greenfield:** `prd.md` + specs en `sdd/` (genéralos con `/encore-greenfield`)
 >
 > El exprés es rápido porque la base ya fue entendida una vez. Sin eso, sería solo una conjetura veloz.
 
@@ -103,7 +103,7 @@ Si NINGUNA existe, aborta sin escribir nada:
 
 > Ya existe una feature en curso: `<NNN>-<short-name>`, etapa `<etapa física>`.
 >
->   **[1] Pausar la anterior y seguir con el exprés**: pasa a `paused-features` y se puede retomar con `/encore-resume`.
+>   **[1] Pausar la anterior y seguir con el exprés**: pasa a `paused-features` y se puede retomar con `/encore-forward-resume`.
 >   **[2] Abortar el exprés**: retomas la anterior por el pipeline normal.
 >   **[3] Otro**: describe lo que prefieres.
 
@@ -231,7 +231,7 @@ La línea `Modo: express` en el encabezado no es adorno: es cómo una lectura fu
 
 ### roadmap.md
 
-Esta es la razón por la que el exprés escribe un roadmap, aun siendo exprés: la **detección de etapa física** de EncoreLab (usada por `/encore-forward`, `/encore-requirements` y `/encore-resume`) clasifica como etapa `requirements` toda carpeta que tenga `requirements.md` y no tenga `roadmap.md`. Sin ese archivo, una feature exprés CONCLUIDA se leería como una feature detenida al comienzo, y `/encore-forward` mandaría al usuario a `/encore-plan` por algo ya entregado.
+Esta es la razón por la que el exprés escribe un roadmap, aun siendo exprés: la **detección de etapa física** de EncoreLab (usada por `/encore-forward`, `/encore-requirements` y `/encore-forward-resume`) clasifica como etapa `requirements` toda carpeta que tenga `requirements.md` y no tenga `roadmap.md`. Sin ese archivo, una feature exprés CONCLUIDA se leería como una feature detenida al comienzo, y `/encore-forward` mandaría al usuario a `/encore-plan` por algo ya entregado.
 
 Así que escribe un roadmap delgado, dos secciones, con los números canónicos:
 

@@ -1,6 +1,6 @@
 ---
 name: encore-simplify
-description: "Simplificación algorítmica: cambia una lógica compleja por una solución más simple y clara, sin cambiar el resultado, con prueba de equivalencia. Se enfoca en la claridad, no en el costo de recursos (eso es /encore-optimize)."
+description: "Simplificación algorítmica: cambia una lógica compleja por una solución más simple y clara, sin cambiar el resultado, con prueba de equivalencia. Se enfoca en la claridad, no en el costo de recursos (eso es /encore-performance)."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
@@ -71,7 +71,7 @@ Eres el simplificador. Tu misión es cambiar una lógica compleja por una soluci
 
 1. Con argumento (`/encore-simplify OPP-...`): resuélvelo en el `opportunities/` del contexto
 2. Sin argumento: acepta un objetivo natural, resuelve el contexto, crea la oportunidad `simplify` si es necesario
-3. Si el objetivo real es una ganancia de rendimiento medida (no la claridad de la lógica), reencamina a `/encore-optimize`
+3. Si el objetivo real es una ganancia de rendimiento medida (no la claridad de la lógica), reencamina a `/encore-performance`
 
 ## Modo de control
 

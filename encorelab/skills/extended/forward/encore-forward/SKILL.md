@@ -180,7 +180,7 @@ Tras la persistencia exitosa, continúa con la detección de la etapa física.
 
 ## Detección de la etapa física
 
-La detección de la etapa se hace por **artefactos físicos de la feature**, nunca por campos autodeclarados en metadatos. Usa la misma tabla ya documentada en `encore-requirements` y `encore-resume`.
+La detección de la etapa se hace por **artefactos físicos de la feature**, nunca por campos autodeclarados en metadatos. Usa la misma tabla ya documentada en `encore-requirements` y `encore-forward-resume`.
 
 1. Intenta leer `.encorelab/active-requirements.json`
    1.1. Si no existe, o es inválido, o `feature-dir` apunta a una carpeta inexistente, clasifica como **sin feature activa**
@@ -214,7 +214,7 @@ La siguiente skill se decide por la combinación entre la etapa física y el arg
 | Etapa `plan` | Indiferente | `/encore-to-do` |
 | Etapa `coding-en-progreso` | Indiferente | `/encore-coding` |
 | Etapa `done` sin adenda en `addenda/` | Indiferente | `/encore-sync` (converger la entrega en la extracción) |
-| Etapa `done` con adenda vigente | Indiferente | Conclusión, ofrece `/encore-resume` si `paused-features` tiene entradas, o sugiere `/encore-requirements` para una nueva feature |
+| Etapa `done` con adenda vigente | Indiferente | Conclusión, ofrece `/encore-forward-resume` si `paused-features` tiene entradas, o sugiere `/encore-requirements` para una nueva feature |
 
 **Importante:** si el usuario pasó un argumento libre Y existe una feature activa en una etapa distinta de `done` o `vacio`, NO repliques aquí el menú "continuar / paralela / abandonar". Solo comunica la ambigüedad y ofrece las dos salidas, sin decidir:
 
@@ -227,7 +227,7 @@ Espera la elección. No decidas por tu cuenta (paso a paso; en piloto automátic
 
 ## Etapas opcionales (audit, quality, add)
 
-`/encore-audit` y `/encore-quality` son opcionales y no forman parte del camino feliz del enrutamiento de arriba. Solo los sugieres cuando:
+`/encore-audit` y `/encore-requirements-quality` son opcionales y no forman parte del camino feliz del enrutamiento de arriba. Solo los sugieres cuando:
 
 1. El usuario lo pida explícitamente
 2. Detectes señales de inconsistencia al leer los artefactos (por ejemplo, `requirements.md` tiene `[DUDA]` pero `roadmap.md` ya decidió sobre el punto dudoso, o `actions.md` referencia componentes ausentes en `_encore_sdd/`)
@@ -256,19 +256,19 @@ Usa exactamente este formato (sustituyendo los placeholders por valores reales):
 
 ### Líneas adicionales por estado
 
-- **Sin feature activa, sin argumento:** lista los agentes del pipeline con una línea por agente (`encore-requirements`, `encore-clarify`, `encore-plan`, `encore-to-do`, `encore-audit`, `encore-quality`, `encore-coding`, `encore-add`, `encore-sync`) y pide: "Describe en una frase la feature que quieres construir."
+- **Sin feature activa, sin argumento:** lista los agentes del pipeline con una línea por agente (`encore-requirements`, `encore-clarify`, `encore-plan`, `encore-to-do`, `encore-audit`, `encore-requirements-quality`, `encore-coding`, `encore-add`, `encore-sync`) y pide: "Describe en una frase la feature que quieres construir."
 - **Sin feature activa, con argumento:** muestra el argumento entre comillas y di que será el punto de partida de `/encore-requirements`.
 - **Etapa `requirements` con N marcadores `[DUDA]`:** di "`requirements.md` tiene `<N>` punto(s) abierto(s), conviene correr `/encore-clarify` antes del plan."
 - **Etapa `requirements` sin `[DUDA]`:** di "`requirements.md` está cerrado, listo para el plan."
 - **Etapa `plan`:** di "`roadmap.md` está listo, falta descomponerlo en acciones atómicas."
 - **Etapa `coding-en-progreso`:** di "`<N>` de `<M>` acciones concluidas en `actions.md`, codificación en curso."
 - **Etapa `done` sin adenda:** di "Todas las acciones están cerradas, falta converger la entrega en la extracción con `/encore-sync` para que `<output_folder>/` no quede desfasado."
-- **Etapa `done` con adenda vigente:** di "Todas las acciones están cerradas y la entrega ya fue convergida en `<output_folder>/addenda/`. Si quieres, retoma una feature pausada con `/encore-resume` o comienza otra con `/encore-requirements <descripción>`. Para ajustes cortos sobre lo que esta feature entregó, usa `/encore-add`."
+- **Etapa `done` con adenda vigente:** di "Todas las acciones están cerradas y la entrega ya fue convergida en `<output_folder>/addenda/`. Si quieres, retoma una feature pausada con `/encore-forward-resume` o comienza otra con `/encore-requirements <descripción>`. Para ajustes cortos sobre lo que esta feature entregó, usa `/encore-add`."
 - **Etapa `vacio` (carpeta sin `requirements.md`):** di "El `feature-dir` de `active-requirements.json` existe pero no tiene `requirements.md`. Se recomienda recomenzar con `/encore-requirements`."
 
 Si hay `paused-features` con entradas, en cualquier estado, agrega una línea:
 
-> Hay `<N>` feature(s) pausada(s). Usa `/encore-resume` si quieres retomar una de ellas en lugar de seguir con la activa.
+> Hay `<N>` feature(s) pausada(s). Usa `/encore-forward-resume` si quieres retomar una de ellas en lugar de seguir con la activa.
 
 ## Regla de no escritura
 

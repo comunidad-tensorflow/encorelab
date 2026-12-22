@@ -554,7 +554,7 @@ def _run_wizard(root: Path, args, writing: list) -> int:
             a["mode"] = ui.choose("¿Qué hacemos con las dudas que aparezcan en el camino?", list(MODES.items()),
                                   default=list(MODES).index(a["mode"]) + 1)
         a["hook"] = ui.yes("¿Bloquear en Claude Code cualquier escritura fuera de las carpetas de EncoreLab?", a["hook"])
-        a["extended"] = ui.yes("¿Instalar también los 63 agentes extendidos (migración, docs, n8n, etc.)?", False)
+        a["extended"] = ui.yes("¿Instalar también los 64 agentes extendidos (migración, docs, n8n, etc.)?", False)
 
         ui.out()
         ui.out(ui.c(AMBER, " ┌─ RESUMEN " + "─" * 64 + "┐"))
@@ -708,7 +708,7 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         ui.out(ui.c(RED, "   ! ") + ui.c(BOLD, res["hook"]["text"]))
         ui.out("     Mientras tanto, en Claude Code nada impide escribir fuera de las carpetas de EncoreLab.")
     ui.out()
-    start = "/encoreauto" if a["mode"] == "piloto" else ("/encorenew" if a["route"] == "nuevo" else "/encorelab")
+    start = "/encoreauto" if a["mode"] == "piloto" else ("/encoreidea" if a["route"] == "nuevo" else "/encorelab")
     # primero el asistente principal, con el comando para abrirlo; después, cómo se escribe en el otro
     how = {"claude-code": ("Claude Code", "claude", start), "codex": ("Codex", "codex", "$" + start.lstrip("/")),
            "gemini-cli": ("Gemini CLI", "gemini", start)}

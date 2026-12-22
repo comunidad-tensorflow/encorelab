@@ -74,7 +74,7 @@ EncoreLab es un equipo de especialistas. Cada agente hace una sola cosa, y la ha
 | Descubrir y documentar un sistema legado | `/encorelab` | EncoreLab Agents Core |
 | Correr todo el ciclo de una vez, sin preguntas ni pausas | `/encoreauto` | El Director en piloto automático |
 | Aclarar la idea antes de cualquier código | `/encore-brainstorm` | Ideation Agents |
-| Crear un proyecto nuevo a partir de una idea | `/encore-new` | Code New Project Agents |
+| Crear un proyecto nuevo a partir de una idea | `/encore-greenfield` | Code New Project Agents |
 | Implementar o evolucionar código a partir de las specs | `/encore-forward` | Code Forward Agents |
 | Planificar la migración de un legado | `/encore-migrate` | Migration Agents |
 | Generar un mini-sitio visual de la documentación | `/encore-docs` | Documentation Agents |
@@ -99,7 +99,7 @@ irreversible) no se ejecuta sin ti: queda preparado y anotado. `encorelab mode` 
 
 Antes de que el albañil levante una pared, alguien se sienta a la mesa y pregunta qué se quiere con la casa: para quién es, qué duele de vivir como hoy, cuáles son los caminos posibles, qué puede salir mal. Nadie dibuja planos en esa mesa. Solo se decide qué vale la pena construir.
 
-> Usa EncoreLab Brainstorm cuando la idea todavía está en bruto, en proyecto nuevo o en legado. Conduce `Framer → Explorer → Challenger → Arbiter → Pre-Spec` y entrega el resultado a `/encore-new` (greenfield) o a `/encore-requirements` (legado).
+> Usa EncoreLab Brainstorm cuando la idea todavía está en bruto, en proyecto nuevo o en legado. Conduce `Framer → Explorer → Challenger → Arbiter → Pre-Spec` y entrega el resultado a `/encore-greenfield` (greenfield) o a `/encore-requirements` (legado).
 
 **Los cinco de la mesa:**
 
@@ -114,7 +114,7 @@ Antes de que el albañil levante una pared, alguien se sienta a la mesa y pregun
 ---
 
 ## 🆕 EncoreLab New — el fundador de producto
-**Comando:** `/encore-new`
+**Comando:** `/encore-greenfield`
 
 El fundador empieza con una idea todavía en bruto, investiga el problema, entiende para quién existe el producto, consolida un PRD y lo transforma todo en especificaciones listas para implementar.
 
@@ -255,7 +255,7 @@ Un director de arte premiado no acepta la plantilla que todo el mundo usa. Mira 
 ```
 Proyecto legado: /encorelab → descubrimiento y especificaciones
 Todo de una vez: /encoreauto → ciclo completo en piloto automático (decide, lo deja escrito y sigue)
-Proyecto nuevo:  /encore-new → PRD y specs → /encore-forward
+Proyecto nuevo:  /encore-greenfield → PRD y specs → /encore-forward
 Migración:       /encorelab → /encore-migrate → /encore-forward
 Fijar precios:   /encore-pricing → advisor → profile → product | size → estimate
 Frontend:        /impeccable init → /impeccable <comando> <objetivo>

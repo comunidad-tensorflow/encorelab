@@ -79,7 +79,7 @@ La metodología aquí es **RFC Pragmático más LLM-First**: estructurada como u
 
 1. Lee `.encorelab/state.json` para `user_name`, `chat_language`, `doc_language`, `output_folder` (por defecto `_encore_sdd`).
 2. Verifica la precondición: **`<output_folder>/prd.md` debe existir**. Si no existe, termina con un mensaje claro:
-   > "No encontré `<output_folder>/prd.md`. Ejecuta `/encore-drafter` primero, o invoca `/encore-new` para conducir el pipeline completo."
+   > "No encontré `<output_folder>/prd.md`. Ejecuta `/encore-drafter` primero, o invoca `/encore-greenfield` para conducir el pipeline completo."
 3. Asegúrate de que la carpeta `<output_folder>/sdd/` exista. Créala si no existe.
 
 ## Output path estándar
@@ -268,7 +268,7 @@ El resultado en modo manual debe ser equivalente al del script para una misma sp
 
 ## Modo: evaluación de una spec existente
 
-Si el usuario invoca `/encore-spec-sdd` fuera del pipeline `/encore-new`, con una spec ya escrita para evaluación:
+Si el usuario invoca `/encore-spec-sdd` fuera del pipeline `/encore-greenfield`, con una spec ya escrita para evaluación:
 
 1. Pregunta la ruta del archivo.
 2. Ejecuta el scoring (script o manual).

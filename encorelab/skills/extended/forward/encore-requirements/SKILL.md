@@ -161,7 +161,7 @@ Espera la respuesta. NO elijas por tu cuenta, NO interpretes el silencio como co
 }
 ```
 
-   2.1. Los campos `started-at`, `current-stage` y `stages-completed` permiten que `/encore-resume` retome luego esa feature sin perder los datos originales
+   2.1. Los campos `started-at`, `current-stage` y `stages-completed` permiten que `/encore-forward-resume` retome luego esa feature sin perder los datos originales
 3. Agrega esa entrada al final del array `paused-features` (push, en orden cronológico)
 4. Sigue normalmente a "Resolución del directorio de la feature". Al escribir el nuevo `active-requirements.json` (paso 5 de esa sección), INCLUYE el array `paused-features` actualizado en el JSON
 

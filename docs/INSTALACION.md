@@ -61,7 +61,7 @@ Qué hace el instalador, en orden:
 
 1. Instala el paquete `encorelab` con pipx si lo tienes o con uv si no. Si no hay ninguno, instala uv en tu carpeta
    de usuario. Si EncoreLab ya estaba instalado con una de las dos herramientas, usa esa y lo actualiza.
-2. Corre `encorelab setup` con el comando que acaba de instalar: deja `/encorelab`, `/encoreauto` y `/encorenew`
+2. Corre `encorelab setup` con el comando que acaba de instalar: deja `/encorelab`, `/encoreauto` y `/encoreidea`
    disponibles en todos tus proyectos.
 3. Si la carpeta del comando no estaba en el PATH de tu terminal, la agrega y termina con «Abre una terminal nueva
    para que el comando encorelab quede disponible.» También lo pide siempre que tuvo que instalar uv. Ábrela antes de
@@ -239,8 +239,8 @@ Con Codex o Gemini CLI, abre `codex` o `gemini` en lugar de `claude`. Dentro del
 
 | Asistente | Por etapas | Piloto automático | Desde una idea |
 |---|---|---|---|
-| Claude Code, Gemini CLI | `/encorelab` | `/encoreauto` | `/encorenew` |
-| Codex | `$encorelab` | `$encoreauto` | `$encorenew` |
+| Claude Code, Gemini CLI | `/encorelab` | `/encoreauto` | `/encoreidea` |
+| Codex | `$encorelab` | `$encoreauto` | `$encoreidea` |
 
 La primera vez en cada proyecto, EncoreLab lo prepara solo: crea `.encorelab/` con el estado del ciclo, instala sus
 agentes en el proyecto y, si usas Claude Code, registra el bloqueo que protege tu código. No toca tu sistema. Los
@@ -282,7 +282,7 @@ Por eso existen dos comandos, y el instalador de una línea corre el primero por
 
 | Comando | Cuándo | Qué deja |
 |---|---|---|
-| `encorelab setup` | Una vez por computador | Los tres comandos de usuario (`/encorelab`, `/encoreauto`, `/encorenew`) en tus carpetas de usuario. Quedan disponibles en cualquier carpeta |
+| `encorelab setup` | Una vez por computador | Los tres comandos de usuario (`/encorelab`, `/encoreauto`, `/encoreidea`) en tus carpetas de usuario. Quedan disponibles en cualquier carpeta |
 | `encorelab init` | Una vez por proyecto. Lo corren esos tres comandos solos la primera vez | El estado del ciclo, los agentes de ese proyecto, su política de escritura y el contexto. Vive con el proyecto para que tu equipo lo comparta |
 
 Lo de cada proyecto no puede ser global: el estado, las compuertas y las carpetas protegidas son distintos en cada
@@ -508,7 +508,7 @@ y dónde.
 la lista.
 
 **`/encoreforge` u otro acto no existe.** Fuera de un proyecto preparado solo existen `/encorelab`, `/encoreauto` y
-`/encorenew`. Empieza con uno de ellos: prepara el proyecto y los demás aparecen.
+`/encoreidea`. Empieza con uno de ellos: prepara el proyecto y los demás aparecen.
 
 **`encorelab doctor` dice que el bloqueo de Claude Code no está activo.** El proyecto ya tenía
 `.claude/settings.json` y EncoreLab no lo modifica. Pega dentro de `"hooks"` la entrada que muestra el mensaje, o

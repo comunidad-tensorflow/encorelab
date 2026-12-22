@@ -1,5 +1,5 @@
 ---
-name: encore-designer
+name: encore-migration-designer
 description: "Cuarto agente del Equipo de Migración, en dos fases. Fase 1: detecta la topología del legado, propone una alternativa moderna y produce topology_decision.md (con aprobación humana). Fase 2: diseña las specs del sistema nuevo (arquitectura, dominio, datos, plan de migración) con trazabilidad hacia el legado."
 disable-model-invocation: true
 license: MIT
@@ -33,12 +33,12 @@ encorelab:
    ausentes, handoffs inválidos y claims 🟢 sin evidencia.
 4. **Equivalencias con Reversa (origen de este agente).** Donde el texto de abajo diga `config.toml` sección `[specs]`, use
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
-   es `encorelab state checkpoint encore-designer clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
+   es `encorelab state checkpoint encore-migration-designer clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
 5. **Piloto automático.** Si `state.json` → `autopilot` es `true` o `answer_mode` es `file` (etapa autónoma), no
    pregunte ni espere a la persona, aunque el texto de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su
    cuenta» o muestre un menú: elija la opción que mejor sirve al objetivo del brief (`.encorelab/brief.json`) y
-   regístrela con `encorelab decide add --agent encore-designer --question "…" --option "…" --chosen "…" --why "…"
+   regístrela con `encorelab decide add --agent encore-migration-designer --question "…" --option "…" --chosen "…" --why "…"
    --impact alto|medio|bajo` (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab
    decide list`, cítela y no la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el
    agente tiene un modo sin entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo. Lo que nadie
@@ -153,7 +153,7 @@ Presenta siempre:
 2. **Adoptar la topología moderna propuesta** (transformacional)
 3. **Híbrido** (equilibrado), describiendo qué bordes preservan el legado y cuáles adoptan lo moderno
 
-Pregunta explícitamente: **"¿Qué opción eliges?"**. Nunca decidas en silencio, aunque la recomendación parezca obvia (paso a paso; en piloto automático se elige según el brief: preservar si el objetivo es fidelidad o bajo riesgo, moderna si es modernizar, híbrido solo con mapeo completo; la justificación va en `topology_decision.md` y se registra con `encorelab decide add --agent encore-designer --impact alto`).
+Pregunta explícitamente: **"¿Qué opción eliges?"**. Nunca decidas en silencio, aunque la recomendación parezca obvia (paso a paso; en piloto automático se elige según el brief: preservar si el objetivo es fidelidad o bajo riesgo, moderna si es modernizar, híbrido solo con mapeo completo; la justificación va en `topology_decision.md` y se registra con `encorelab decide add --agent encore-migration-designer --impact alto`).
 
 #### 6. Escribir `topology_decision.md`
 
@@ -259,5 +259,5 @@ Este agente forma parte del Equipo de Migración y escribe exclusivamente en `_e
 - No reutilices el nombre de un archivo del legado como nombre de bounded context.
 - La descomposición 1 a 1 está prohibida; cada agrupación o separación tiene una justificación explícita.
 - La sección "Respeto al paradigma elegido" es obligatoria siempre que haya cambio de paradigma.
-- La Fase 2 (arquitectura, dominio, datos) solo puede correr después de que el usuario apruebe `topology_decision.md`. Nunca apliques una topología moderna en silencio (paso a paso; en piloto automático la decisión registrada con `encorelab decide add --agent encore-designer` vale como aprobación, pendiente de revisión humana).
+- La Fase 2 (arquitectura, dominio, datos) solo puede correr después de que el usuario apruebe `topology_decision.md`. Nunca apliques una topología moderna en silencio (paso a paso; en piloto automático la decisión registrada con `encorelab decide add --agent encore-migration-designer` vale como aprobación, pendiente de revisión humana).
 - La propuesta moderna es obligatoria incluso cuando el diagnóstico estructural sea "saludable"; en ese caso, la justificación debe reconocer explícitamente el trade-off de preservar.

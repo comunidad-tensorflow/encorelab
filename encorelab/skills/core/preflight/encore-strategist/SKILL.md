@@ -144,7 +144,7 @@ campo que habrías preguntado o propuesto es una decisión registrada, una sola 
 - No cambia: `target_path` es siempre una copia aparte dentro del proyecto y `.encorelab/config.json` no se toca.
   Único caso sin salida: ruta `nuevo` sin ninguna idea escrita (ni en el setup, ni en el contexto, ni en el pedido).
   No hay qué construir: dilo en una línea y termina: en piloto automático,
-  «escribe `/encoreauto <tu idea en una frase>`»; en etapa autónoma, «escribe `/encorenew <tu idea en una frase>`».
+  «escribe `/encoreauto <tu idea en una frase>`»; en etapa autónoma, «escribe `/encoreidea <tu idea en una frase>`».
 
 ## Salida
 

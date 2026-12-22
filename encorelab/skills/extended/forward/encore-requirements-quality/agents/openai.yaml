@@ -1,5 +1,5 @@
 interface:
-  display_name: "EncoreLab Quality"
+  display_name: "EncoreLab Requirements Quality"
   short_description: "Auditoría de claridad textual del requirements"
 policy:
   allow_implicit_invocation: false

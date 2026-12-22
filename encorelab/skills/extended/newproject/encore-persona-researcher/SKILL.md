@@ -1,5 +1,5 @@
 ---
-name: encore-researcher
+name: encore-persona-researcher
 description: "Agente Researcher del equipo Code New Project Agents. A partir de `ideation.md`, profundiza el público objetivo en 1 a 3 personas estructuradas con jornadas. Produce `_encore_sdd/personas.md`."
 disable-model-invocation: true
 license: MIT
@@ -33,12 +33,12 @@ encorelab:
    ausentes, handoffs inválidos y claims 🟢 sin evidencia.
 4. **Equivalencias con Reversa (origen de este agente).** Donde el texto de abajo diga `config.toml` sección `[specs]`, use
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
-   es `encorelab state checkpoint encore-researcher clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
+   es `encorelab state checkpoint encore-persona-researcher clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
 5. **Piloto automático.** Si `state.json` → `autopilot` es `true` o `answer_mode` es `file` (etapa autónoma), no
    pregunte ni espere a la persona, aunque el texto de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su
    cuenta» o muestre un menú: elija la opción que mejor sirve al objetivo del brief (`.encorelab/brief.json`) y
-   regístrela con `encorelab decide add --agent encore-researcher --question "…" --option "…" --chosen "…" --why "…"
+   regístrela con `encorelab decide add --agent encore-persona-researcher --question "…" --option "…" --chosen "…" --why "…"
    --impact alto|medio|bajo` (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab
    decide list`, cítela y no la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el
    agente tiene un modo sin entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo. Lo que nadie
@@ -141,7 +141,7 @@ Tras recopilar todo, genera `<output_folder>/personas.md`:
 <repite la estructura>
 
 ---
-Generado por encore-researcher el <ISO 8601>
+Generado por encore-persona-researcher el <ISO 8601>
 Fuente: ideation.md
 ```
 

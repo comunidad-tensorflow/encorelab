@@ -15,7 +15,7 @@ trabajan solos dentro del ciclo de los que llamas tú cuando los necesitas.
 
 - En **Claude Code** y **Gemini CLI** escribe `/` y el nombre, por ejemplo `/encore-debugger`. En **Codex**, `$encore-debugger`.
 - En el flujo normal no necesitas llamar a ninguno por su nombre: `/encorelab` te dice qué etapa toca.
-- `encorelab init` instala los 31 principales. Los otros 65 (63 extendidos, más `impeccable` y `frontend-design`) se
+- `encorelab init` instala los 30 principales. Los otros 66 (64 extendidos, más `impeccable` y `frontend-design`) se
   agregan respondiendo que sí en la entrevista, o después, desde la carpeta del proyecto:
 
   ```bash
@@ -37,7 +37,7 @@ Estos 28 hacen el ciclo completo. 10 son comandos, que conducen el trabajo, y 18
 | Etapa | Para qué | Comando | Especialistas, en orden |
 |---|---|---|---|
 | **Preflight** | Acordar el objetivo y el camino | `/encorelab` | [`encore-strategist`](#encore-strategist--la-brújula) |
-| **Idea** | Solo si partes de una idea, sin sistema anterior (ruta `nuevo`) | `/encorenew` | [`encore-inventor`](#encore-inventor--el-inventor) |
+| **Idea** | Solo si partes de una idea, sin sistema anterior (ruta `nuevo`) | `/encoreidea` | [`encore-inventor`](#encore-inventor--el-inventor) |
 | **Forja** | Entender el sistema actual y dejarlo escrito con evidencia | `/encoreforge` | [`encore-scout`](#encore-scout--el-sapo), [`encore-visor`](#encore-visor), [`encore-archaeologist`](#encore-archaeologist--el-viejo), [`encore-detective`](#encore-detective--el-sabueso), [`encore-cartographer`](#encore-cartographer--el-topógrafo), [`encore-ux-researcher`](#encore-ux-researcher--el-copuchento), [`encore-dba`](#encore-dba--el-bodeguero), [`encore-writer`](#encore-writer--el-escribano), [`encore-reviewer`](#encore-reviewer--los-fiscales), [`encore-optimizer`](#encore-optimizer--el-segundo-de-los-fiscales), [`encore-sereno`](#encore-sereno--el-sereno) |
 | **Giro** | Diseñar la versión nueva: arquitectura, tecnología, base de datos y plan | `/encoreshift` | [`encore-architect`](#encore-architect--el-maestro), [`encore-dba`](#encore-dba--el-bodeguero) |
 | **Oficio** | Diseñar la experiencia y las pantallas, solo si hay interfaz | `/encorecraft` | [`encore-ux-researcher`](#encore-ux-researcher--el-copuchento), [`encore-design-system`](#encore-design-system), [`encore-ui-designer`](#encore-ui-designer--el-vitrinero), [`frontend-design`](#frontend-design) |
@@ -77,13 +77,13 @@ Define qué vale la pena hacer, para qué y cómo se sabrá que funcionó, antes
 - **Cuándo se usa:** Al comienzo de cada ciclo, cuando hay que acordar el objetivo y el camino.
 - **Qué necesita:** El proyecto preparado con EncoreLab. Si existen, aprovecha `.encorelab/setup.json` y `_encore_sdd/inputs/contexto.md`.
 - **Qué deja:** `.encorelab/brief.json`, validado por el programa, y `_encore_sdd/brief.md`, una página legible para el negocio.
-- **Quién lo llama:** `/encorelab`, `/encorenew`, `/encoreforge`, `/encoreauto` o `/encoreloop`.
+- **Quién lo llama:** `/encorelab`, `/encoreidea`, `/encoreforge`, `/encoreauto` o `/encoreloop`.
 
 ### Idea
 
 Solo si partes de una idea, sin sistema anterior (ruta `nuevo`).
 
-#### encorenew
+#### encoreidea
 
 Abre la ruta `nuevo`, para cuando no hay un sistema que entender sino una idea que convertir en producto. Si el proyecto no está preparado, lo prepara con la idea que escribiste. Hace el brief con La Brújula y pasa la idea a El Inventor, que la convierte en especificaciones. Después sigue con arquitectura, diseño de la base de datos si la necesita, diseño de pantallas si las hay, construcción, control de seguridad y entrega, cada fase con su agente.
 
@@ -91,7 +91,7 @@ Abre la ruta `nuevo`, para cuando no hay un sistema que entender sino una idea q
 - **Cuándo se usa:** Cuando quieres construir algo nuevo desde una idea, sin un sistema anterior.
 - **Qué necesita:** Una idea escrita, en el mensaje, en la configuración inicial o en `_encore_sdd/inputs/contexto.md`.
 - **Qué deja:** En la fase de ideación, `_encore_sdd/esencia.md`, el encuadre de la idea y las especificaciones en `_encore_sdd/units/`. Más adelante, el código nuevo en `_encore_next/`.
-- **Quién lo llama:** `/encorelab`, `/encoreauto` o tú, con `/encorenew`.
+- **Quién lo llama:** `/encorelab`, `/encoreauto` o tú, con `/encoreidea`.
 
 #### encore-inventor · El Inventor
 
@@ -101,7 +101,7 @@ Convierte una idea en especificaciones que otro agente pueda construir. Primero 
 - **Cuándo se usa:** En la ruta `nuevo`, después del brief y antes de diseñar la arquitectura.
 - **Qué necesita:** El brief cerrado con la idea, el objetivo y las métricas en `.encorelab/brief.json`.
 - **Qué deja:** `_encore_sdd/ideacion/encuadre.md`, `_encore_sdd/esencia.md`, las especificaciones en `_encore_sdd/units/` y sus afirmaciones en `_encore_sdd/claims/encore-inventor.jsonl`.
-- **Quién lo llama:** `/encorenew` o `/encoreauto`.
+- **Quién lo llama:** `/encoreidea` o `/encoreauto`.
 
 ### Forja
 
@@ -215,7 +215,7 @@ Es el auditor. Al cerrar el análisis vuelve al código, toma al menos el 20 % d
 - **Cuándo se usa:** Antes de diseñar sobre las especificaciones, para saber cuánto confiar en ellas, y al final, para decidir si la versión nueva se puede entregar.
 - **Qué necesita:** En la revisión, las afirmaciones y las especificaciones de `_encore_sdd/units/`; en la entrega, el código nuevo, `_encore_sdd/target/plan.md` y `_encore_sdd/build/delivery-report.md`.
 - **Qué deja:** En la revisión, `_encore_sdd/confidence-report.md`, `_encore_sdd/questions.md`, `_encore_sdd/gaps.md`, `_encore_sdd/claims/encore-reviewer.jsonl` y, si la revisión fue `dual`, `_encore_sdd/fiscales-report.md`. En la entrega, el veredicto dentro de `_encore_sdd/build/delivery-report.md`, además de `_encore_sdd/quality-report.md` y `_encore_sdd/hipotesis.md`.
-- **Quién lo llama:** `/encoreforge`, `/encorebuild`, `/encorenew` o `/encoreloop`.
+- **Quién lo llama:** `/encoreforge`, `/encorebuild`, `/encoreidea` o `/encoreloop`.
 
 #### encore-optimizer · el segundo de Los Fiscales
 
@@ -245,7 +245,7 @@ Cuida la seguridad en dos momentos. En la `ronda` revisa el sistema actual sin t
 - **Cuándo se usa:** Al terminar de documentar el sistema actual y otra vez antes de entregar el código nuevo.
 - **Qué necesita:** Para la `ronda`, el análisis del sistema cerrado, y lee `_encore_sdd/esencia.md`, `_encore_sdd/architecture.md` y `_encore_sdd/datos/diagnostico.md` si existen. Para el `control`, el código nuevo ya construido y, si partiste de un sistema anterior, `_encore_sdd/seguridad/legado.md`.
 - **Qué deja:** En la `ronda`, `_encore_sdd/seguridad/legado.md`, `_encore_sdd/seguridad/escaneo-legado.md` y `.encorelab/security-legacy.json`. En el `control`, `_encore_sdd/seguridad/entrega.md` y `.encorelab/security-target.json`. También sus afirmaciones en `_encore_sdd/claims/encore-sereno.jsonl` y su informe de entrega en `_encore_sdd/handoffs/`.
-- **Quién lo llama:** `/encoresereno`, `/encoreforge`, `/encorebuild` o `/encorenew`.
+- **Quién lo llama:** `/encoresereno`, `/encoreforge`, `/encorebuild` o `/encoreidea`.
 
 ### Giro
 
@@ -269,7 +269,7 @@ Diseña la versión nueva sobre especificaciones ya auditadas. Se pregunta qué 
 - **Cuándo se usa:** Cuando el sistema ya está documentado y auditado, o la idea ya tiene sus especificaciones, y toca decidir qué se construye y en qué orden.
 - **Qué necesita:** El brief, las especificaciones de `_encore_sdd/units/` y `_encore_sdd/esencia.md`. Si hay sistema anterior, también las propuestas de mejora aceptadas, `_encore_sdd/architecture.md` y `_encore_sdd/seguridad/legado.md`.
 - **Qué deja:** En `_encore_sdd/target/`: `architecture.md`, `stack.md`, `migration.md`, `plan.md`, las decisiones en `adrs/` y `ownership.md` cuando el brief apunta a mejorar la calidad o a un sistema nuevo. También sus afirmaciones en `_encore_sdd/claims/encore-architect.jsonl` y su informe de entrega en `_encore_sdd/handoffs/`.
-- **Quién lo llama:** `/encoreshift` o `/encorenew`.
+- **Quién lo llama:** `/encoreshift` o `/encoreidea`.
 
 ### Oficio
 
@@ -293,7 +293,7 @@ Diseña la interfaz de la versión nueva. Primero escribe un plan con colores, t
 - **Cuándo se usa:** Cuando la versión nueva tiene interfaz y quieres ver y ajustar el diseño antes de construirla.
 - **Qué necesita:** El brief con la decisión de marca (`keep`, `evolve` o `new`), `_encore_sdd/target/design/ux-brief.md` y `_encore_sdd/target/architecture.md`. Si existen, ayudan las capturas y las reglas visuales del sistema actual: `_encore_sdd/design-system/design-system.md`, que las reúne, y `_encore_sdd/design-system/tokens.md`, con los valores.
 - **Qué deja:** `design-plan.md`, `tokens.json` y `prototype/index.html` en `_encore_sdd/target/design/`, y su informe de entrega en `_encore_sdd/handoffs/`.
-- **Quién lo llama:** `/encorecraft` o `/encorenew`.
+- **Quién lo llama:** `/encorecraft` o `/encoreidea`.
 
 #### encore-design-system
 
@@ -337,7 +337,7 @@ Construye la versión nueva tarea por tarea, siguiendo el plan de `encore-archit
 - **Cuándo se usa:** Cuando el plan está listo y quieres generar el código de la versión nueva.
 - **Qué necesita:** `_encore_sdd/target/plan.md`, las especificaciones de `_encore_sdd/units/` y el brief; usa también el diseño, el plan de migración de la base y los requisitos de seguridad si existen.
 - **Qué deja:** El código en `_encore_next/` (o en la carpeta que fije el brief), un documento por parte en `_encore_sdd/build/tasks/`, `_encore_sdd/build/delivery-report.md` con lo que se construyó y las pruebas que se corrieron, y su informe de entrega para el agente siguiente en `_encore_sdd/handoffs/`. En las rutas `evoluciona` y `shift` agrega `_encore_sdd/migration/parity.json`.
-- **Quién lo llama:** `/encorebuild` o `/encorenew`.
+- **Quién lo llama:** `/encorebuild` o `/encoreidea`.
 
 ### Encore
 
@@ -365,7 +365,7 @@ Corre todas las fases de la ruta, una tras otra, sin preguntarte ni esperar un s
 - **Cuándo se usa:** Cuando quieres que el ciclo avance solo, completo o hasta una fase (`/encoreauto hasta arquitectura`), y revisar las decisiones después.
 - **Qué necesita:** El programa `encorelab` instalado. Si partes de cero con algo nuevo, al menos una idea escrita en una frase.
 - **Qué deja:** Los archivos de cada fase, las decisiones en `_encore_sdd/memoria/decisiones-piloto.md` para que las respondas ahí mismo, y un resumen final en pantalla. Si se detiene antes, un informe en `_encore_sdd/handoffs/` con lo que lo frenó.
-- **Quién lo llama:** `/encorelab`, `/encorenew`, `/encoreresume`, `/encoreloop` o tú, con `/encoreauto`.
+- **Quién lo llama:** `/encorelab`, `/encoreidea`, `/encoreresume`, `/encoreloop` o tú, con `/encoreauto`.
 
 ## De apoyo
 
@@ -408,11 +408,11 @@ que es el agente que conviene llamar primero.
 |---|---|---|
 | [Resumen y reconstrucción](#resumen-y-reconstrucción) | Dos agentes que se instalan siempre, pero que ninguna etapa llama | [`encore-extract-soul`](#encore-extract-soul), [`encore-reconstructor`](#encore-reconstructor) |
 | [Errores](#errores) | Para registrar, entender y corregir errores del sistema | [`encore-debugger`](#encore-debugger), [`encore-debugger-fix`](#encore-debugger-fix), [`encore-debugger-debate`](#encore-debugger-debate), [`encore-debugger-graph`](#encore-debugger-graph), [`encore-depth-inspection`](#encore-depth-inspection) |
-| [Calidad del código](#calidad-del-código) | Para mejorar código que ya funciona, sin cambiar lo que hace | [`encore-refactor`](#encore-refactor), [`encore-simplify`](#encore-simplify), [`encore-restructure`](#encore-restructure), [`encore-modularize`](#encore-modularize), [`encore-decouple`](#encore-decouple), [`encore-standardize`](#encore-standardize), [`encore-optimize`](#encore-optimize), [`encore-prune`](#encore-prune) |
-| [Funciones nuevas](#funciones-nuevas) | Para agregar o cambiar una función en un sistema que ya tienes, una a la vez | [`encore-forward`](#encore-forward), [`encore-forward-autonomous`](#encore-forward-autonomous), [`encore-requirements`](#encore-requirements), [`encore-clarify`](#encore-clarify), [`encore-quality`](#encore-quality), [`encore-plan`](#encore-plan), [`encore-to-do`](#encore-to-do), [`encore-audit`](#encore-audit), [`encore-coding`](#encore-coding), [`encore-sync`](#encore-sync), [`encore-add`](#encore-add), [`encore-code-express`](#encore-code-express), [`encore-principles`](#encore-principles), [`encore-resume`](#encore-resume) |
+| [Calidad del código](#calidad-del-código) | Para mejorar código que ya funciona, sin cambiar lo que hace | [`encore-refactor`](#encore-refactor), [`encore-simplify`](#encore-simplify), [`encore-restructure`](#encore-restructure), [`encore-modularize`](#encore-modularize), [`encore-decouple`](#encore-decouple), [`encore-standardize`](#encore-standardize), [`encore-performance`](#encore-performance), [`encore-prune`](#encore-prune) |
+| [Funciones nuevas](#funciones-nuevas) | Para agregar o cambiar una función en un sistema que ya tienes, una a la vez | [`encore-forward`](#encore-forward), [`encore-forward-autonomous`](#encore-forward-autonomous), [`encore-requirements`](#encore-requirements), [`encore-clarify`](#encore-clarify), [`encore-requirements-quality`](#encore-requirements-quality), [`encore-plan`](#encore-plan), [`encore-to-do`](#encore-to-do), [`encore-audit`](#encore-audit), [`encore-coding`](#encore-coding), [`encore-sync`](#encore-sync), [`encore-add`](#encore-add), [`encore-code-express`](#encore-code-express), [`encore-principles`](#encore-principles), [`encore-forward-resume`](#encore-forward-resume) |
 | [Ideas](#ideas) | Para aclarar una idea y decidir un camino antes de construir | [`encore-brainstorm`](#encore-brainstorm), [`encore-framer`](#encore-framer), [`encore-explorer`](#encore-explorer), [`encore-challenger`](#encore-challenger), [`encore-arbiter`](#encore-arbiter), [`encore-pre-spec`](#encore-pre-spec) |
-| [Producto nuevo paso a paso](#producto-nuevo-paso-a-paso) | Una alternativa a `/encorenew` más conversada, que llega hasta las especificaciones | [`encore-new`](#encore-new), [`encore-ideator`](#encore-ideator), [`encore-researcher`](#encore-researcher), [`encore-drafter`](#encore-drafter), [`encore-spec-sdd`](#encore-spec-sdd) |
-| [Migración](#migración) | Para planificar el paso de un sistema antiguo a otra tecnología | [`encore-migrate`](#encore-migrate), [`encore-paradigm-advisor`](#encore-paradigm-advisor), [`encore-curator`](#encore-curator), [`encore-migration-strategist`](#encore-migration-strategist), [`encore-designer`](#encore-designer), [`encore-screen-translator`](#encore-screen-translator), [`encore-inspector`](#encore-inspector) |
+| [Producto nuevo paso a paso](#producto-nuevo-paso-a-paso) | Una alternativa a `/encoreidea` más conversada, que llega hasta las especificaciones | [`encore-greenfield`](#encore-greenfield), [`encore-ideator`](#encore-ideator), [`encore-persona-researcher`](#encore-persona-researcher), [`encore-drafter`](#encore-drafter), [`encore-spec-sdd`](#encore-spec-sdd) |
+| [Migración](#migración) | Para planificar el paso de un sistema antiguo a otra tecnología | [`encore-migrate`](#encore-migrate), [`encore-paradigm-advisor`](#encore-paradigm-advisor), [`encore-curator`](#encore-curator), [`encore-migration-strategist`](#encore-migration-strategist), [`encore-migration-designer`](#encore-migration-designer), [`encore-screen-translator`](#encore-screen-translator), [`encore-inspector`](#encore-inspector) |
 | [Documentación visual](#documentación-visual) | Para mostrar el sistema en un mini-sitio, con mapas y gráficos | [`encore-docs`](#encore-docs), [`encore-docs-mapper`](#encore-docs-mapper), [`encore-docs-analyst`](#encore-docs-analyst), [`encore-docs-storyteller`](#encore-docs-storyteller), [`encore-docs-publisher`](#encore-docs-publisher), [`encore-arquitectura-3d`](#encore-arquitectura-3d), [`encore-especialista-d3`](#encore-especialista-d3), [`encore-highcharts-visualizer`](#encore-highcharts-visualizer), [`encore-sello-generativo`](#encore-sello-generativo), [`encore-image-prompt-json`](#encore-image-prompt-json) |
 | [Precios](#precios) | Para saber cuánto cobrar por el software o por una función | [`encore-pricing`](#encore-pricing), [`encore-pricing-advisor`](#encore-pricing-advisor), [`encore-pricing-profile`](#encore-pricing-profile), [`encore-pricing-research`](#encore-pricing-research), [`encore-pricing-size`](#encore-pricing-size), [`encore-pricing-estimate`](#encore-pricing-estimate), [`encore-pricing-product`](#encore-pricing-product) |
 | [Traductores](#traductores) | Para llevar un flujo de otra herramienta a especificaciones | [`encore-n8n`](#encore-n8n) |
@@ -505,7 +505,7 @@ Revisa código que ya funciona y hace una lista de mejoras posibles, sin aplicar
 
 Cambia una lógica enredada por una más simple que da el mismo resultado. Primero distingue si la complejidad sobra o si una regla del negocio la exige; en el segundo caso no la toca y la documenta. Te muestra el plan con una tabla de casos, entrada y salida, que prueba que ambas versiones responden igual, incluso en casos límite. En paso a paso aplica el cambio solo con tu aprobación. En piloto automático no la espera: aplica solo en las rutas que liberaste y solo si las pruebas pasan antes y después. Si las pruebas fallan, revierte.
 
-- **Cuándo se usa:** Cuando una lógica cuesta de entender y quieres claridad. Si lo que buscas es velocidad, corresponde `encore-optimize`.
+- **Cuándo se usa:** Cuando una lógica cuesta de entender y quieres claridad. Si lo que buscas es velocidad, corresponde `encore-performance`.
 - **Qué necesita:** El registro `_encore_refactor/`, que crea `/encore-refactor`, y pruebas que fijen el resultado actual (si faltan, ofrece crearlas). Para aplicar cambios, debes liberar las rutas en `.encorelab/config.json`.
 - **Qué deja:** En `_encore_refactor/<contexto>/transformations/OPP-.../`: `plan.html`, `transformation.md`, `CHG-NNN.diff` y las evidencias en `before-after/` y `safety-net/`. El cambio queda en tu código si se aprueba.
 - **Quién lo llama:** `/encore-refactor` o tú, con `/encore-simplify`.
@@ -546,14 +546,14 @@ Unifica los nombres, el formato y la organización del código según el estilo 
 - **Qué deja:** En `_encore_refactor/<contexto>/transformations/OPP-.../`: `transformation.md` y un `CHG-NNN.diff` por lote. Los cambios quedan en tu código si se aprueban.
 - **Quién lo llama:** `/encore-refactor` o tú, con `/encore-standardize`.
 
-#### encore-optimize
+#### encore-performance
 
 Hace que una parte del código use menos tiempo, memoria o recursos, sin cambiar el resultado. Mide antes, ubica el punto lento con evidencia, propone la mejora y, en paso a paso, la aplica solo con tu aprobación. En piloto automático no la espera: aplica solo en las rutas que liberaste y solo si las pruebas pasan antes y después. Luego comprueba que las mismas entradas dan las mismas salidas y vuelve a medir. Si el número no mejoró, deshace el cambio.
 
 - **Cuándo se usa:** Cuando una parte del sistema es lenta o gasta demasiado y quieres una mejora comprobada con números.
 - **Qué necesita:** El registro `_encore_refactor/`, que crea `/encore-refactor`, y pruebas que fijen el resultado actual (si faltan, ofrece crearlas). Para aplicar cambios, debes liberar las rutas en `.encorelab/config.json`.
 - **Qué deja:** En `_encore_refactor/<contexto>/transformations/OPP-.../`: `plan.html`, `transformation.md` con la medición antes y después, `CHG-NNN.diff` y las evidencias en `before-after/` y `safety-net/`. El cambio queda en tu código si se aprueba.
-- **Quién lo llama:** `/encore-refactor` o tú, con `/encore-optimize`.
+- **Quién lo llama:** `/encore-refactor` o tú, con `/encore-performance`.
 
 #### encore-prune
 
@@ -575,7 +575,7 @@ Es la puerta de entrada para construir o cambiar una función de tu sistema (una
 - **Cuándo se usa:** Cuando quieres agregar o cambiar una función, de a una, y que el sistema te vaya diciendo qué paso sigue.
 - **Qué necesita:** Nada. Si no hay análisis previo del sistema, trabaja como proyecto nuevo.
 - **Qué deja:** No escribe documentos de la feature. Solo crea `_encore_sdd/` y `_encore_forward/` si faltan, y guarda en `.encorelab/state.json` cómo quieres organizar las especificaciones.
-- **Quién lo llama:** `/encore-new`, `/encore-pricing` o tú, con `/encore-forward`.
+- **Quién lo llama:** `/encore-greenfield`, `/encore-pricing` o tú, con `/encore-forward`.
 
 #### encore-forward-autonomous
 
@@ -593,7 +593,7 @@ Convierte una idea escrita en una frase o un párrafo en un documento de requisi
 - **Cuándo se usa:** Cuando empiezas una feature nueva. Es el primer paso del ciclo forward.
 - **Qué necesita:** Una descripción de lo que quieres construir. El análisis en `_encore_sdd/` ayuda, pero no es obligatorio.
 - **Qué deja:** `_encore_forward/<NNN>-<nombre>/requirements.md` y la feature activa anotada en `.encorelab/active-requirements.json`.
-- **Quién lo llama:** `/encore-forward`, `/encore-forward-autonomous`, `/encore-new` o tú, con `/encore-requirements`.
+- **Quién lo llama:** `/encore-forward`, `/encore-forward-autonomous`, `/encore-greenfield` o tú, con `/encore-requirements`.
 
 #### encore-clarify
 
@@ -604,14 +604,14 @@ Busca en los requisitos las marcas `[DUDA]`, las frases vagas, los términos sin
 - **Qué deja:** El mismo `_encore_forward/<NNN>-<nombre>/requirements.md`, con una sección `## Aclaraciones` y las dudas resueltas.
 - **Quién lo llama:** `/encore-forward`, `/encore-forward-autonomous` o tú, con `/encore-clarify`.
 
-#### encore-quality
+#### encore-requirements-quality
 
 Revisa si los requisitos están bien escritos, no si el código funciona. Hace entre diez y treinta preguntas sobre claridad, secciones completas, términos consistentes, casos límite y ausencia de jerga. Al final da un veredicto: aprobado, aprobado con reservas o reprobado, con el motivo de cada punto fallido. No modifica los requisitos.
 
 - **Cuándo se usa:** Cuando quieres comprobar que los requisitos se entienden sin ambigüedad. Es un paso opcional.
 - **Qué necesita:** Una feature activa con su `requirements.md`.
 - **Qué deja:** `_encore_forward/<NNN>-<nombre>/audit/requirements-audit.md`.
-- **Quién lo llama:** `/encore-forward-autonomous` o tú, con `/encore-quality`.
+- **Quién lo llama:** `/encore-forward-autonomous` o tú, con `/encore-requirements-quality`.
 
 #### encore-plan
 
@@ -620,7 +620,7 @@ Traduce los requisitos en una propuesta técnica. Describe solo lo que cambia re
 - **Cuándo se usa:** Cuando los requisitos están listos y hay que decidir cómo se va a construir.
 - **Qué necesita:** Una feature activa con su `requirements.md`.
 - **Qué deja:** En `_encore_forward/<NNN>-<nombre>/`: `roadmap.md`, `investigation.md`, `data-delta.md`, `onboarding.md` y, solo si cambian conexiones externas, `interfaces/<nombre>.md`.
-- **Quién lo llama:** `/encore-forward`, `/encore-forward-autonomous`, `/encore-new` o tú, con `/encore-plan`.
+- **Quién lo llama:** `/encore-forward`, `/encore-forward-autonomous`, `/encore-greenfield` o tú, con `/encore-plan`.
 
 #### encore-to-do
 
@@ -629,7 +629,7 @@ Divide el plan en tareas pequeñas, cada una terminable de una vez y sin pregunt
 - **Cuándo se usa:** Cuando el plan está listo y falta convertirlo en una lista de trabajo.
 - **Qué necesita:** Una feature activa con su `roadmap.md`.
 - **Qué deja:** `_encore_forward/<NNN>-<nombre>/actions.md`, con todas las tareas sin marcar.
-- **Quién lo llama:** `/encore-forward`, `/encore-forward-autonomous`, `/encore-new` o tú, con `/encore-to-do`.
+- **Quién lo llama:** `/encore-forward`, `/encore-forward-autonomous`, `/encore-greenfield` o tú, con `/encore-to-do`.
 
 #### encore-audit
 
@@ -647,7 +647,7 @@ Escribe el código siguiendo la lista de tareas, grupo por grupo y respetando la
 - **Cuándo se usa:** Cuando la lista de tareas está lista y quieres pasar al código.
 - **Qué necesita:** El `actions.md` de la feature, tu permiso de edición y contexto en `_encore_sdd/`: `architecture.md` con `domain.md`, o `prd.md` con al menos una especificación en `sdd/`.
 - **Qué deja:** El código en tu proyecto y, en `_encore_forward/<NNN>-<nombre>/`: `actions.md` con las tareas marcadas, `progress.jsonl`, `legacy-impact.md` y `regression-watch.md`.
-- **Quién lo llama:** `/encore-forward`, `/encore-forward-autonomous`, `/encore-new` o tú, con `/encore-coding`.
+- **Quién lo llama:** `/encore-forward`, `/encore-forward-autonomous`, `/encore-greenfield` o tú, con `/encore-coding`.
 
 #### encore-sync
 
@@ -685,14 +685,14 @@ Crea o actualiza las reglas permanentes del proyecto, esas que valen para todas 
 - **Qué deja:** `.encorelab/principles.md` y un informe con fecha en `.encorelab/principles-impact-YYYYMMDD.md`.
 - **Quién lo llama:** tú, con `/encore-principles`.
 
-#### encore-resume
+#### encore-forward-resume
 
 Retoma una feature que dejaste en pausa y la vuelve la activa. Te muestra la lista de pausadas, con la etapa y el avance de cada una, y tú eliges. La feature que estaba activa pasa a la lista de pausadas si no estaba terminada. No crea features ni borra carpetas.
 
 - **Cuándo se usa:** Cuando dejaste una feature a medias y quieres volver a ella.
 - **Qué necesita:** Una feature activa y al menos una pausada en `.encorelab/active-requirements.json`.
 - **Qué deja:** `.encorelab/active-requirements.json` actualizado con la feature elegida.
-- **Quién lo llama:** tú, con `/encore-resume`.
+- **Quién lo llama:** tú, con `/encore-forward-resume`.
 
 ### Ideas
 
@@ -749,39 +749,39 @@ Toma la decisión y arma el paquete mínimo para que el paso siguiente parta bie
 
 - **Cuándo se usa:** Cuando ya decidiste el camino y quieres pasar de la conversación al desarrollo sin perder lo conversado.
 - **Qué necesita:** Los archivos `framing.md`, `options.md`, `risks.md` y `decision.md` de la sesión de ideación.
-- **Qué deja:** `_encore_sdd/brainstorms/<sesión>/pre-spec.md` y la sesión marcada como terminada. También te sugiere el comando que sigue: `/encore-new` para un proyecto nuevo, `/encore-requirements` para un sistema existente o `/encore-migrate` para una migración.
+- **Qué deja:** `_encore_sdd/brainstorms/<sesión>/pre-spec.md` y la sesión marcada como terminada. También te sugiere el comando que sigue: `/encore-greenfield` para un proyecto nuevo, `/encore-requirements` para un sistema existente o `/encore-migrate` para una migración.
 - **Quién lo llama:** `/encore-brainstorm` o tú, con `/encore-pre-spec`.
 
 ### Producto nuevo paso a paso
 
-Una alternativa a `/encorenew` más conversada, que llega hasta las especificaciones. Se parte por `/encore-new`.
+Una alternativa a `/encoreidea` más conversada, que llega hasta las especificaciones. Se parte por `/encore-greenfield`.
 
-#### encore-new
+#### encore-greenfield
 
-Lleva una idea desde una frase hasta las especificaciones de un producto nuevo. Guarda tu idea y ejecuta en orden `encore-ideator`, `encore-researcher`, `encore-drafter` y `encore-spec-sdd`. En modo guiado te pide CONTINUAR entre uno y otro, y termina en las especificaciones. En modo exprés te entrevista una sola vez al inicio y sigue hasta el código con `encore-requirements`, `encore-plan`, `encore-to-do` y `encore-coding`.
+Lleva una idea desde una frase hasta las especificaciones de un producto nuevo. Guarda tu idea y ejecuta en orden `encore-ideator`, `encore-persona-researcher`, `encore-drafter` y `encore-spec-sdd`. En modo guiado te pide CONTINUAR entre uno y otro, y termina en las especificaciones. En modo exprés te entrevista una sola vez al inicio y sigue hasta el código con `encore-requirements`, `encore-plan`, `encore-to-do` y `encore-coding`.
 
-- **Cuándo se usa:** Cuando partes un proyecto desde cero y quieres personas tipo, documento de producto y especificaciones con nota; no es lo mismo que `/encorenew`, el comando del ciclo estándar para una idea nueva.
+- **Cuándo se usa:** Cuando partes un proyecto desde cero y quieres personas tipo, documento de producto y especificaciones con nota; no es lo mismo que `/encoreidea`, el comando del ciclo estándar para una idea nueva.
 - **Qué necesita:** Una idea en una frase o un párrafo corto. Si el proyecto todavía no está preparado, el propio agente lo prepara con `encorelab init --yes`. El modo exprés usa además cuatro agentes del equipo forward (`encore-requirements`, `encore-plan`, `encore-to-do` y `encore-coding`), que también son extendidos y deben estar instalados.
 - **Qué deja:** En `_encore_sdd/`: `newproject-brief.md`, y por medio de sus agentes `ideation.md`, `personas.md`, `prd.md` y `sdd/<componente>.md`. En modo exprés también deja los documentos de la función en `_encore_forward/<NNN>-<nombre>/` y el código nuevo.
-- **Quién lo llama:** tú, con `/encore-new`.
+- **Quién lo llama:** tú, con `/encore-greenfield`.
 
 #### encore-ideator
 
 Explora la idea en bruto con seis preguntas, de a una: qué problema resuelve, qué valor entrega, qué alternativas existen, para quién es, cómo medirás el éxito y qué supuestos podrían matar el proyecto. Si ya terminaste una sesión de `/encore-brainstorm`, aprovecha esas respuestas y solo pregunta lo que falta. Resume todo en un documento y marca como indefinido lo que no respondiste.
 
 - **Cuándo se usa:** Como primer paso de un proyecto nuevo, cuando solo tienes la idea escrita en una frase.
-- **Qué necesita:** El archivo `_encore_sdd/newproject-brief.md`, que crea `/encore-new`.
+- **Qué necesita:** El archivo `_encore_sdd/newproject-brief.md`, que crea `/encore-greenfield`.
 - **Qué deja:** `_encore_sdd/ideation.md`, con problema, valor, alternativas, público, métricas de éxito y supuestos por validar.
-- **Quién lo llama:** `/encore-new` o tú, con `/encore-ideator`.
+- **Quién lo llama:** `/encore-greenfield` o tú, con `/encore-ideator`.
 
-#### encore-researcher
+#### encore-persona-researcher
 
 Convierte el público objetivo en una, dos o tres personas tipo, según lo que elijas. Para cada una te pregunta su contexto diario, su nivel técnico y su objetivo de fondo. Luego propone su recorrido con el producto en cinco a siete pasos y lo ajusta contigo hasta dos veces.
 
 - **Cuándo se usa:** Cuando la idea ya está explorada y necesitas saber con más detalle para quién es el producto.
 - **Qué necesita:** El archivo `_encore_sdd/ideation.md`, que escribe `encore-ideator`.
 - **Qué deja:** `_encore_sdd/personas.md`, con el perfil y el recorrido de cada persona tipo.
-- **Quién lo llama:** `/encore-new` o tú, con `/encore-researcher`.
+- **Quién lo llama:** `/encore-greenfield` o tú, con `/encore-persona-researcher`.
 
 #### encore-drafter
 
@@ -790,7 +790,7 @@ Junta la exploración de la idea y las personas tipo en un PRD, el documento que
 - **Cuándo se usa:** Cuando ya tienes la idea explorada y las personas tipo, y quieres un solo documento que explique el producto.
 - **Qué necesita:** Los archivos `_encore_sdd/ideation.md` y `_encore_sdd/personas.md`; los dos son obligatorios.
 - **Qué deja:** `_encore_sdd/prd.md`.
-- **Quién lo llama:** `/encore-new` o tú, con `/encore-drafter`.
+- **Quién lo llama:** `/encore-greenfield` o tú, con `/encore-drafter`.
 
 #### encore-spec-sdd
 
@@ -799,7 +799,7 @@ Divide el PRD (el documento del producto) en componentes y te pide confirmar esa
 - **Cuándo se usa:** Cuando el documento del producto está listo y hay que bajarlo a especificaciones que se puedan programar, o cuando quieres saber qué tan buena es una especificación existente.
 - **Qué necesita:** El archivo `_encore_sdd/prd.md`; para evaluar una especificación suelta basta con la ruta de ese archivo.
 - **Qué deja:** Un archivo `_encore_sdd/sdd/<componente>.md` por componente, con su nota, vacíos y sugerencias al final.
-- **Quién lo llama:** `/encore-new` o tú, con `/encore-spec-sdd`.
+- **Quién lo llama:** `/encore-greenfield` o tú, con `/encore-spec-sdd`.
 
 ### Migración
 
@@ -807,7 +807,7 @@ Para planificar el paso de un sistema antiguo a otra tecnología. Se parte por `
 
 #### encore-migrate
 
-Dirige la planificación del paso de un sistema antiguo a una tecnología nueva, sin tocar el código antiguo ni escribir el nuevo. Revisa que exista la documentación del sistema y te hace una entrevista corta sobre objetivo, métricas, plazos, riesgos, tecnología de destino y alcance. Luego ejecuta en orden `encore-paradigm-advisor`, `encore-curator`, `encore-migration-strategist`, `encore-designer`, `encore-screen-translator` y `encore-inspector`, y se detiene contigo en cada decisión grande. Con `--auto` o en piloto automático usa valores por defecto y los deja anotados para que los revises.
+Dirige la planificación del paso de un sistema antiguo a una tecnología nueva, sin tocar el código antiguo ni escribir el nuevo. Revisa que exista la documentación del sistema y te hace una entrevista corta sobre objetivo, métricas, plazos, riesgos, tecnología de destino y alcance. Luego ejecuta en orden `encore-paradigm-advisor`, `encore-curator`, `encore-migration-strategist`, `encore-migration-designer`, `encore-screen-translator` y `encore-inspector`, y se detiene contigo en cada decisión grande. Con `--auto` o en piloto automático usa valores por defecto y los deja anotados para que los revises.
 
 - **Cuándo se usa:** Cuando el sistema actual ya está documentado y quieres un plan completo para reconstruirlo en otra tecnología.
 - **Qué necesita:** La documentación del sistema en `_encore_sdd/`: son obligatorios `code-analysis.md`, `domain.md`, `architecture.md`, `dependencies.md`, `inventory.md`, `gaps.md` y `confidence-report.md`.
@@ -841,14 +841,14 @@ Compara al menos dos maneras de pasar del sistema antiguo al nuevo, por ejemplo 
 - **Qué deja:** `migration_strategy.md`, `risk_register.md` y `cutover_plan.md` en `_encore_sdd/migration/`.
 - **Quién lo llama:** `/encore-migrate` o tú, con `/encore-migration-strategist`.
 
-#### encore-designer
+#### encore-migration-designer
 
 Diseña el sistema nuevo en dos fases. Primero mira cómo está organizado el código actual, propone una organización moderna y te deja elegir entre conservar, modernizar o mezclar. Con esa decisión aprobada, escribe la arquitectura, el modelo del negocio, el modelo de datos y el plan para mover los datos. Cada pieza nueva debe decir de qué parte del sistema antiguo viene.
 
 - **Cuándo se usa:** Cuando ya se eligió la estrategia de migración y hace falta el diseño del sistema nuevo.
 - **Qué necesita:** Los archivos `migration_brief.md`, `paradigm_decision.md`, `target_business_rules.md` y `migration_strategy.md` en `_encore_sdd/migration/`, con la estrategia ya confirmada por ti.
 - **Qué deja:** En `_encore_sdd/migration/`: `topology_decision.md` en la primera fase, y `target_architecture.md`, `target_domain_model.md`, `target_data_model.md` y `data_migration_plan.md` en la segunda.
-- **Quién lo llama:** `/encore-migrate` o tú, con `/encore-designer`.
+- **Quién lo llama:** `/encore-migrate` o tú, con `/encore-migration-designer`.
 
 #### encore-screen-translator
 
@@ -1068,7 +1068,7 @@ Lee un flujo de automatización de N8N exportado en JSON y lo explica en documen
 | [`encore-decouple`](#encore-decouple) | a pedido | Reduce las dependencias directas entre partes del código para que sea más fácil cambiarlas y probarlas por separado |
 | [`encore-depth-inspection`](#encore-depth-inspection) | a pedido | Revisa a fondo una funcionalidad completa que falla seguido |
 | [`encore-design-system`](#encore-design-system) | flujo | Extrae las reglas visuales del sistema actual: colores, tipografía, espaciados, bordes, sombras y componentes propios |
-| [`encore-designer`](#encore-designer) | a pedido | Diseña el sistema nuevo de una migración: arquitectura, datos y plan |
+| [`encore-migration-designer`](#encore-migration-designer) | a pedido | Diseña el sistema nuevo de una migración: arquitectura, datos y plan |
 | [`encore-detective`](#encore-detective--el-sabueso) | flujo | Busca el porqué del sistema y lo que no se puede romper |
 | [`encore-developer`](#encore-developer--el-maestro-técnico) | flujo | Construye la versión nueva tarea por tarea, siguiendo el plan de `encore-architect` |
 | [`encore-docs`](#encore-docs) | a pedido | Dirige al equipo de documentación visual y arma un mini-sitio web que se abre con doble clic, sin servidor ni internet |
@@ -1092,8 +1092,8 @@ Lee un flujo de automatización de N8N exportado en JSON y lo explica en documen
 | [`encore-migration-strategist`](#encore-migration-strategist) | a pedido | Compara al menos dos maneras de pasar del sistema antiguo al nuevo, por ejemplo cambiar todo de una vez o ir reemplazando por partes |
 | [`encore-modularize`](#encore-modularize) | a pedido | Divide un archivo o una parte del código que hace demasiadas cosas en módulos más pequeños, cada uno con una responsabilidad clara |
 | [`encore-n8n`](#encore-n8n) | a pedido | Lee un flujo de automatización de N8N exportado en JSON y lo explica en documentos, para que puedas rehacerlo en Python u otro lenguaje |
-| [`encore-new`](#encore-new) | a pedido | Lleva una idea desde una frase hasta las especificaciones de un producto nuevo |
-| [`encore-optimize`](#encore-optimize) | a pedido | Hace que una parte del código use menos tiempo, memoria o recursos, sin cambiar el resultado |
+| [`encore-greenfield`](#encore-greenfield) | a pedido | Lleva una idea desde una frase hasta las especificaciones de un producto nuevo |
+| [`encore-performance`](#encore-performance) | a pedido | Hace que una parte del código use menos tiempo, memoria o recursos, sin cambiar el resultado |
 | [`encore-optimizer`](#encore-optimizer--el-segundo-de-los-fiscales) | flujo | Propone qué conviene mejorar antes de diseñar la versión nueva |
 | [`encore-paradigm-advisor`](#encore-paradigm-advisor) | a pedido | Te avisa cuando cambiar de tecnología también cambia la forma de pensar el sistema |
 | [`encore-plan`](#encore-plan) | a pedido | Traduce los requisitos en una propuesta técnica |
@@ -1107,13 +1107,13 @@ Lee un flujo de automatización de N8N exportado en JSON y lo explica en documen
 | [`encore-pricing-size`](#encore-pricing-size) | a pedido | Mide el tamaño de una feature leyendo su planificación, no su código |
 | [`encore-principles`](#encore-principles) | a pedido | Crea o actualiza las reglas permanentes del proyecto, esas que valen para todas las features |
 | [`encore-prune`](#encore-prune) | a pedido | Elimina código que ya nadie usa, pero solo si puede demostrarlo |
-| [`encore-quality`](#encore-quality) | a pedido | Revisa si los requisitos están bien escritos, no si el código funciona |
+| [`encore-requirements-quality`](#encore-requirements-quality) | a pedido | Revisa si los requisitos están bien escritos, no si el código funciona |
 | [`encore-reconstructor`](#encore-reconstructor) | a pedido | Convierte las especificaciones en un plan de tareas ordenado desde la base hacia arriba: primero la base de datos, después las entidades, los módulos, la API y los flujos de usuario |
 | [`encore-refactor`](#encore-refactor) | a pedido | Revisa código que ya funciona y hace una lista de mejoras posibles, sin aplicar ninguna |
 | [`encore-requirements`](#encore-requirements) | a pedido | Convierte una idea escrita en una frase o un párrafo en un documento de requisitos completo |
-| [`encore-researcher`](#encore-researcher) | a pedido | Convierte el público objetivo en una, dos o tres personas tipo, según lo que elijas |
+| [`encore-persona-researcher`](#encore-persona-researcher) | a pedido | Convierte el público objetivo en una, dos o tres personas tipo, según lo que elijas |
 | [`encore-restructure`](#encore-restructure) | a pedido | Ordena por dentro una función o clase sin cambiar lo que hace |
-| [`encore-resume`](#encore-resume) | a pedido | Retoma una feature que dejaste en pausa y la vuelve la activa |
+| [`encore-forward-resume`](#encore-forward-resume) | a pedido | Retoma una feature que dejaste en pausa y la vuelve la activa |
 | [`encore-reviewer`](#encore-reviewer--los-fiscales) | flujo | Audita: vuelve al código a comprobar lo que afirmaron los demás y, al final, revisa la entrega |
 | [`encore-scout`](#encore-scout--el-sapo) | flujo | Hace el primer recorrido por el sistema |
 | [`encore-screen-translator`](#encore-screen-translator) | a pedido | Convierte cada pantalla del sistema antiguo en una descripción precisa para quien programe la nueva |
@@ -1136,7 +1136,7 @@ Lee un flujo de automatización de N8N exportado en JSON y lo explica en documen
 | [`encoreforge`](#encoreforge) | flujo | Conduce la etapa que entiende el sistema actual y lo deja escrito en especificaciones con evidencia |
 | [`encorelab`](#encorelab--el-director) | flujo | Es la puerta de entrada y el orquestador: no analiza código, coordina a los demás agentes |
 | [`encoreloop`](#encoreloop) | flujo | Mantiene vigente lo aprendido y abre la siguiente vuelta de mejora |
-| [`encorenew`](#encorenew) | flujo | Abre la ruta `nuevo`, para cuando no hay un sistema que entender sino una idea que convertir en producto |
+| [`encoreidea`](#encoreidea) | flujo | Abre la ruta `nuevo`, para cuando no hay un sistema que entender sino una idea que convertir en producto |
 | [`encoreresume`](#encoreresume) | apoyo | Recupera el hilo cuando abres una conversación nueva |
 | [`encoresereno`](#encoresereno) | flujo | Conduce la parte de seguridad con El Sereno, en dos momentos |
 | [`encoreshift`](#encoreshift) | flujo | Conduce la fase donde se diseña el sistema futuro, con El Maestro |

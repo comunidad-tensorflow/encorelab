@@ -19,7 +19,7 @@ from encorelab.state.machine import StateMachine
 from tests.conftest import run_cli
 
 REPO = Path(__file__).resolve().parent.parent
-DOORS = ("encorelab", "encoreauto", "encorenew")
+DOORS = ("encorelab", "encoreauto", "encoreidea")
 
 
 def _read(p):
@@ -68,12 +68,12 @@ def test_setup_installs_only_the_doors_for_every_assistant(home):
 
 
 def test_setup_never_touches_what_it_did_not_install(home):
-    mine = home / ".claude" / "skills" / "encorenew"
+    mine = home / ".claude" / "skills" / "encoreidea"
     mine.mkdir(parents=True)
-    _write(mine / "SKILL.md", "---\nname: encorenew\ndescription: la mía\n---\nmi propia skill\n")
+    _write(mine / "SKILL.md", "---\nname: encoreidea\ndescription: la mía\n---\nmi propia skill\n")
     res = gs.install(AGENTS_ROOT, ["claude"])
     row = res["targets"][0]
-    assert row["kept"] == ["encorenew"] and sorted(row["installed"]) == ["encoreauto", "encorelab"]
+    assert row["kept"] == ["encoreidea"] and sorted(row["installed"]) == ["encoreauto", "encorelab"]
     assert "mi propia skill" in _read(mine / "SKILL.md")
     assert gs.uninstall()["installed"]
     assert "mi propia skill" in _read(mine / "SKILL.md")                     # sigue ahí
@@ -993,7 +993,7 @@ def test_a_door_left_half_copied_is_repaired(home):
     shutil.rmtree(base / "encorelab")
     (base / "encorelab").mkdir()                                             # la copia se cortó: carpeta vacía
     extra = [p for p in (base / "encoreauto").rglob("*") if p.is_file() and p.name != "SKILL.md"]
-    for p in (base / "encorenew").rglob("*"):                                # o quedó solo una parte
+    for p in (base / "encoreidea").rglob("*"):                                # o quedó solo una parte
         if p.is_file() and p.name != "SKILL.md":
             p.unlink()
     mp = home / ".encorelab" / "global.json"
@@ -1104,7 +1104,7 @@ def test_refresh_does_not_claim_to_have_updated_what_the_person_edited(tmp_path,
     r = _cli("--root", str(tmp_path / "x"), "agents", "list", env=env)
     assert r.returncode == 0
     assert "comandos de usuario actualizados" not in r.stderr                # antes lo decía igual
-    assert "no renové encorelab, encoreauto, encorenew" in r.stderr and "encorelab setup --force" in r.stderr
+    assert "no renové encorelab, encoreauto, encoreidea" in r.stderr and "encorelab setup --force" in r.stderr
     assert all(_read(d) == OLD_SKILL for d in doors)
     st = _cli("setup", "--status", env=env)
     assert "3 modificado(s)" in st.stdout and "modificados por ti" in st.stdout

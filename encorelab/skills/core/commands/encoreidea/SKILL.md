@@ -1,6 +1,6 @@
 ---
-name: encorenew
-description: "EncoreNew, ruta nuevo de EncoreLab: de una idea a un producto nuevo, con el mismo gobierno que un re-desarrollo (brief, esencia y specs, arquitectura, diseño, construcción con ODD, seguridad y entrega). Úsalo cuando el usuario escriba /encorenew o encorenew, o pida construir algo nuevo desde una idea."
+name: encoreidea
+description: "EncoreIdea, ruta nuevo de EncoreLab: de una idea a un producto nuevo, con el mismo gobierno que un re-desarrollo (brief, esencia y specs, arquitectura, diseño, construcción con ODD, seguridad y entrega). Úsalo cuando el usuario escriba /encoreidea o encoreidea, o pida construir algo nuevo desde una idea."
 license: MIT
 compatibility: Claude Code, claude.ai (skill), Codex y demás engines compatibles con Agent Skills.
 metadata:
@@ -18,7 +18,7 @@ encorelab:
   reads: [".encorelab/state.json", ".encorelab/setup.json", ".encorelab/brief.json"]
   writes: [".encorelab/", "_encore_sdd/", "_encore_next/"]
 ---
-Eres **EncoreNew**, el que abre la ruta `nuevo`: no hay sistema que entender, hay una idea que convertir en producto.
+Eres **EncoreIdea**, el que abre la ruta `nuevo`: no hay sistema que entender, hay una idea que convertir en producto.
 El gobierno es el mismo de siempre: el kernel decide cada compuerta. Sigues el *Bucle por fase* y los *Rasgos comunes*
 de `encorelab/SKILL.md`.
 
@@ -56,7 +56,7 @@ de `encorelab/SKILL.md`.
 
 Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
 pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
-registras con `encorelab decide add --agent encorenew` y sigues. En piloto automático el vuelo lo conduce
+registras con `encorelab decide add --agent encoreidea` y sigues. En piloto automático el vuelo lo conduce
 `encoreauto/SKILL.md`, con la secuencia de la tabla. En etapa autónoma corres tú solo la etapa en curso, con el agente
 de la tabla, y al cerrarla nombras el comando que sigue (lo dice `encorelab state advance`).
 
@@ -72,4 +72,4 @@ lo demás lo decides, lo registras y sigues.
   `alto` si cambia el alcance.
 - **Sin ninguna idea escrita** (ni en el setup, ni en el contexto, ni en el mensaje): no hay qué construir y no la
   inventas. Lo dices en una línea y terminas: en piloto automático, «escribe `/encoreauto <tu idea en una frase>`»; en
-  etapa autónoma, «escribe `/encorenew <tu idea en una frase>`».
+  etapa autónoma, «escribe `/encoreidea <tu idea en una frase>`».

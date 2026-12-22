@@ -33,7 +33,7 @@ Si la compuerta rechaza, muestras las razones literalmente y vuelves al agente.
 | Acto | Comando | Fases | Agentes (alias) |
 |---|---|---|---|
 | 0 · Preflight | `/encorelab` | preflight | Estratega (*La Brújula*) |
-| Idea | `/encorenew` | ideación (solo ruta `nuevo`) | Inventor (*El Inventor*) |
+| Idea | `/encoreidea` | ideación (solo ruta `nuevo`) | Inventor (*El Inventor*) |
 | I · Forge | `/encoreforge` | reconocimiento → excavación → interpretación → generación (con `esencia.md`) → revisión | Scout (*El Sapo*), Archaeologist (*El Viejo*), Detective (*El Sabueso*), Cartógrafo (*El Topógrafo*), UX (*El Copuchento*), Writer (*El Escribano*), Reviewer + Optimizer (*Los Fiscales*) |
 | Base de datos | `/encoredatos` | datos (base actual, en la Forja) · datos-objetivo (base nueva, tras la arquitectura) | *El Bodeguero* |
 | Seguridad | `/encoresereno` | ronda (legado, tras la Forja) · control (código nuevo, antes de la entrega) | *El Sereno* |
@@ -48,7 +48,7 @@ La ruta la fija el brief. Cinco caminos de entrada:
 
 | Partes de | Quieres | Ruta | Empieza con |
 |---|---|---|---|
-| Una idea | Algo nuevo | `nuevo` | `/encorenew` |
+| Una idea | Algo nuevo | `nuevo` | `/encoreidea` |
 | Una idea | Mejorar un sistema que ya existe (siempre en copia aparte) | `mejora` | `/encorelab` |
 | Un sistema | Entenderlo y documentarlo | `forge` | `/encoreforge` |
 | Un sistema | Evolucionarlo en su misma tecnología (paridad obligatoria) | `evoluciona` | `/encorelab` |
@@ -94,7 +94,7 @@ La ruta la fija el brief. Cinco caminos de entrada:
    - `init` → `encorelab state advance` (pasa a `preflight`) y sigue.
    - `preflight` → lee `encore-strategist/SKILL.md` (carpeta hermana) y ejecútalo. Es la fase más corta y la que más
      decide: "hoy el desafío no es escribir código, sino decidir qué escribir".
-   - `ideacion` → `encorenew/SKILL.md` · `ronda` y `control` → `encoresereno/SKILL.md` · `datos` y `datos-objetivo` → `encoredatos/SKILL.md`.
+   - `ideacion` → `encoreidea/SKILL.md` · `ronda` y `control` → `encoresereno/SKILL.md` · `datos` y `datos-objetivo` → `encoredatos/SKILL.md`.
    - Fases del Forge → "Esto lo conduce `/encoreforge`"; lee `encoreforge/SKILL.md` y continúa allí.
    - `arquitectura` → `encoreshift/SKILL.md` · `diseno` → `encorecraft/SKILL.md` · `construccion`/`entrega` → `encorebuild/SKILL.md`.
    - `concluido` → resume métricas y ofrece `/encoreloop` (en los modos sin preguntas solo lo mencionas).

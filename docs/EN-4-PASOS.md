@@ -45,7 +45,7 @@ powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/com
 ```
 
 Esa línea instala el comando `encorelab` y corre por ti `encorelab setup`, que deja `/encorelab`, `/encoreauto` y
-`/encorenew` dentro de tu asistente, en todas tus carpetas. Si termina con «Abre una terminal nueva», ábrela y sigue
+`/encoreidea` dentro de tu asistente, en todas tus carpetas. Si termina con «Abre una terminal nueva», ábrela y sigue
 con el paso 2.
 
 ### Otra forma: a mano
@@ -140,7 +140,7 @@ Los cinco caminos de la pregunta 2:
 
 Antes de presionar Enter mira dos valores propuestos: el país viene como Chile y, si tienes un segundo asistente
 instalado, viene elegido como modelo secundario. Al final te pregunta también por el bloqueo que protege tu código en
-Claude Code y por los 63 agentes extendidos. Ahí puedes dejar lo propuesto. Qué hace cada agente está en la
+Claude Code y por los 64 agentes extendidos. Ahí puedes dejar lo propuesto. Qué hace cada agente está en la
 [guía de los 96 agentes](AGENTES.md).
 
 Tres cosas más:
@@ -201,7 +201,7 @@ Ahí escribes uno de estos comandos:
 |---|---|---|
 | Piloto automático | `/encoreauto` | `$encoreauto` |
 | Por etapas | `/encorelab` | `$encorelab` |
-| Por etapas, desde una idea nueva | `/encorenew` | `$encorenew` |
+| Por etapas, desde una idea nueva | `/encoreidea` | `$encoreidea` |
 
 `/encoreauto` deja la carpeta en piloto automático. Desde ahí `/encorelab` también avanza sin preguntarte, hasta que
 vuelvas a otra forma de trabajar. Lo mismo pasa si elegiste piloto automático en `encorelab init`.

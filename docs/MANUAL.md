@@ -27,14 +27,14 @@ encorelab init                         # asistente en modo texto (opcional: /enc
 
 En Windows, el instalador es
 `powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/comunidad-tensorflow/encorelab/main/install.ps1 | iex"`.
-El instalador deja `/encorelab`, `/encoreauto` y `/encorenew` disponibles en todos tus proyectos (`encorelab setup`,
+El instalador deja `/encorelab`, `/encoreauto` y `/encoreidea` disponibles en todos tus proyectos (`encorelab setup`,
 una vez por computador). Si instalas a mano con `pipx install encorelab` o `uv tool install encorelab`, corre después
 `encorelab setup` una vez.
 
 El asistente pregunta en siete pasos: proyecto, **desde dónde partes** (los cinco caminos de abajo, más la idea si
 partes de una), empresa (rubro, país, objetivo), modelo primario, modelo secundario opcional, nivel (`ligero` ·
 `completo` · `detallado`) y [cómo prefieres trabajar](#cómo-prefieres-trabajar). Luego crea
-`.encorelab/` (estado, config, manifiesto y `setup.json`), copia 31 agentes a las carpetas de skills de tus asistentes
+`.encorelab/` (estado, config, manifiesto y `setup.json`), copia 30 agentes a las carpetas de skills de tus asistentes
 (`.claude/skills/`, `.agents/skills/`), añade un bloque a `CLAUDE.md`, `AGENTS.md` o `GEMINI.md` según tus asistentes
 (sin borrar lo tuyo) y deja `_encore_sdd/inputs/contexto.md` para el primer agente. Para todos los agentes (96),
 responde que sí a los extendidos. Sin preguntas (scripts, CI):
@@ -59,13 +59,13 @@ fija el brief: si ya está cerrado, lo nuevo queda anotado y La Brújula lo toma
 
 | Partes de | Quieres | Ruta | Secuencia |
 |---|---|---|---|
-| Una idea | Algo nuevo | `nuevo` · `/encorenew` | brief → ideación (El Inventor) → arquitectura → diseño → construcción → control → entrega |
+| Una idea | Algo nuevo | `nuevo` · `/encoreidea` | brief → ideación (El Inventor) → arquitectura → diseño → construcción → control → entrega |
 | Una idea | Mejorar un sistema existente | `mejora` | brief → Forja **acotada al `scope`** → ronda → arquitectura → … → entrega, siempre en copia aparte |
 | Un sistema | Entenderlo | `forge` | brief → Forja (con `esencia.md`) → ronda de El Sereno |
 | Un sistema | Evolucionarlo en su tecnología | `evoluciona` | Forja → ronda → arquitectura → … → entrega, con paridad obligatoria |
 | Un sistema | Reconstruirlo con tecnología mejor | `rebuild` (`shift` si debe comportarse igual) | Forja → ronda → arquitectura → … → entrega |
 
-Todas se empiezan con `/encorelab`, o con `/encorenew` si partes de una idea nueva. `/encoreforge` y los comandos de
+Todas se empiezan con `/encorelab`, o con `/encoreidea` si partes de una idea nueva. `/encoreforge` y los comandos de
 los demás actos existen cuando el proyecto ya está preparado. `encorelab resume` muestra tu secuencia exacta con el
 agente y el comando de cada fase.
 
@@ -316,7 +316,7 @@ como «Quedan para la persona» y tú las cierras después con
 
 | Comando | Qué hace |
 |---|---|
-| `encorelab setup` · `setup --status` · `setup --force` · `setup --uninstall` | una vez por computador: deja `/encorelab`, `/encoreauto` y `/encorenew` disponibles en todos tus proyectos. `--force` reemplaza también lo que modificaste y guarda antes una copia |
+| `encorelab setup` · `setup --status` · `setup --force` · `setup --uninstall` | una vez por computador: deja `/encorelab`, `/encoreauto` y `/encoreidea` disponibles en todos tus proyectos. `--force` reemplaza también lo que modificaste y guarda antes una copia |
 | `encorelab doctor` | revisa la instalación: sistema, Python, asistentes encontrados, comandos de usuario y proyecto. Marca con ✗ lo que hay que arreglar y termina con código 1 si hay alguno |
 | `encorelab upgrade` · `upgrade --check` | busca una versión nueva del programa y la instala · solo revisa si hay |
 | `encorelab update` · `update --claude-hook` · `update --no-claude-hook` · `update --downgrade` | pone al día los agentes, el bloqueo y las reglas de un proyecto después de actualizar el paquete, y agrega «Tu respuesta» a un `decisiones-piloto.md` anterior; no toca el ciclo. Mira [Actualizar](INSTALACION.md#actualizar) |

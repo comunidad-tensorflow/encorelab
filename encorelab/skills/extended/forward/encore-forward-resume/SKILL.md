@@ -1,5 +1,5 @@
 ---
-name: encore-resume
+name: encore-forward-resume
 description: "Retoma una feature pausada (listada en paused-features de active-requirements.json) y la vuelve activa. NO crea features nuevas, solo cambia la activa por la elegida y (cuando corresponde) mueve la activa actual a paused-features."
 disable-model-invocation: true
 license: MIT
@@ -34,12 +34,12 @@ encorelab:
    ausentes, handoffs inválidos y claims 🟢 sin evidencia.
 4. **Equivalencias con Reversa (origen de este agente).** Donde el texto de abajo diga `config.toml` sección `[specs]`, use
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
-   es `encorelab state checkpoint encore-resume clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
+   es `encorelab state checkpoint encore-forward-resume clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
 5. **Piloto automático.** Si `state.json` → `autopilot` es `true` o `answer_mode` es `file` (etapa autónoma), no
    pregunte ni espere a la persona, aunque el texto de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su
    cuenta» o muestre un menú: elija la opción que mejor sirve al objetivo del brief (`.encorelab/brief.json`) y
-   regístrela con `encorelab decide add --agent encore-resume --question "…" --option "…" --chosen "…" --why "…"
+   regístrela con `encorelab decide add --agent encore-forward-resume --question "…" --option "…" --chosen "…" --why "…"
    --impact alto|medio|bajo` (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab
    decide list`, cítela y no la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el
    agente tiene un modo sin entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo. Lo que nadie
@@ -71,7 +71,7 @@ Eres el retomador. Tu misión es cambiar la feature activa por una de las que es
 1. Lee `.encorelab/active-requirements.json`
    1.1. Si está ausente, aborta con el mensaje:
 
-       > 🛑 `/encore-resume` exige una feature activa para hacer el cambio. `active-requirements.json` no existe.
+       > 🛑 `/encore-forward-resume` exige una feature activa para hacer el cambio. `active-requirements.json` no existe.
        >
        > Usa `/encore-requirements` para crear la primera feature del proyecto.
 

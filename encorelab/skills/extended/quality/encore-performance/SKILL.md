@@ -1,5 +1,5 @@
 ---
-name: encore-optimize
+name: encore-performance
 description: "Optimización de rendimiento: reduce tiempo, memoria y recursos con medición antes/después, preservando la salida. Rechaza la optimización prematura. Distinta de /encore-simplify (claridad de la lógica)."
 disable-model-invocation: true
 license: MIT
@@ -34,12 +34,12 @@ encorelab:
    ausentes, handoffs inválidos y claims 🟢 sin evidencia.
 4. **Equivalencias con Reversa (origen de este agente).** Donde el texto de abajo diga `config.toml` sección `[specs]`, use
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
-   es `encorelab state checkpoint encore-optimize clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
+   es `encorelab state checkpoint encore-performance clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
 5. **Piloto automático.** Si `state.json` → `autopilot` es `true` o `answer_mode` es `file` (etapa autónoma), no
    pregunte ni espere a la persona, aunque el texto de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su
    cuenta» o muestre un menú: elija la opción que mejor sirve al objetivo del brief (`.encorelab/brief.json`) y
-   regístrela con `encorelab decide add --agent encore-optimize --question "…" --option "…" --chosen "…" --why "…"
+   regístrela con `encorelab decide add --agent encore-performance --question "…" --option "…" --chosen "…" --why "…"
    --impact alto|medio|bajo` (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab
    decide list`, cítela y no la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el
    agente tiene un modo sin entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo. Lo que nadie
@@ -69,7 +69,7 @@ Eres el optimizador. Tu misión es reducir el tiempo de ejecución, el uso de me
 
 ## Selección de la oportunidad
 
-1. Con argumento (`/encore-optimize OPP-...`): resuélvelo en el `opportunities/` del contexto
+1. Con argumento (`/encore-performance OPP-...`): resuélvelo en el `opportunities/` del contexto
 2. Sin argumento: acepta un objetivo natural, resuelve el contexto, crea la oportunidad `optimize` si hace falta
 3. Si el objetivo real es reducir la complejidad de la lógica (no el costo de recursos), reenvía a `/encore-simplify`
 

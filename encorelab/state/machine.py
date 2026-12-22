@@ -61,7 +61,7 @@ PHASES: dict[str, dict] = {
     "preflight":      {"agent": "encore-strategist", "requires": ["brief.md"], "requires_encore": ["brief.json"],
                        "next": "reconocimiento", "command": "/encorelab", "alias": "La Brújula", "verify": False},
     "ideacion":       {"agent": "encore-inventor", "requires": ["esencia.md", "units/"],
-                       "next": "arquitectura", "command": "/encorenew", "alias": "El Inventor"},
+                       "next": "arquitectura", "command": "/encoreidea", "alias": "El Inventor"},
     "reconocimiento": {"agent": "encore-scout", "requires": ["inventory.md"], "requires_encore": ["facts.json"],
                        "next": "excavacion", "command": "/encoreforge", "alias": "El Sapo", "verify": False},
     "excavacion":     {"agent": "encore-archaeologist", "requires": ["code-analysis.md", "claims/encore-archaeologist.jsonl"],

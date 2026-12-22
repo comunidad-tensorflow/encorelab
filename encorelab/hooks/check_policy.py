@@ -93,7 +93,7 @@ LANDED = ("blocked", "partial")                # handoff con el que un vuelo ate
 # Las etapas del ciclo: lo que la persona lanza con un comando y corre de principio a fin. Cada una agrupa sus fases.
 STAGES = {
     "Preflight": ("/encorelab", ("init", "preflight")),
-    "Idea": ("/encorenew", ("ideacion",)),
+    "Idea": ("/encoreidea", ("ideacion",)),
     "Forja": ("/encoreforge", ("reconocimiento", "excavacion", "interpretacion", "datos", "generacion", "revision", "ronda")),
     "Giro": ("/encoreshift", ("arquitectura", "datos-objetivo")),
     "Oficio": ("/encorecraft", ("diseno",)),

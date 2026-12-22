@@ -815,6 +815,8 @@ def cmd_setup(a):
             print(f"      {gs.kept_hint(r)}")
         for b in r["backups"]:           # --force: qué se reemplazó y dónde quedó lo que había
             print(f"      {b}")
+        for note in gs.retired_notes(r):     # un comando que cambió de nombre
+            print(f"      · {note}")
     for d in res.get("dropped", []):
         print(f"  · {d} ya no existe: la saqué del registro")
     if not res["ok"]:
@@ -906,7 +908,8 @@ def cmd_update(a):
     done = res.get("version") == res["to"]               # la versión solo se anota cuando todo quedó en ella
     print((f"EncoreLab {res['to']}" + ("" if same or not res.get("from") else f" (antes {res['from']})") if done else
            f"EncoreLab: puesta al día incompleta, el proyecto sigue anotado en la versión {res.get('version')} (el kernel es la {res['to']})")
-          + f" · {len(res['updated'])} actualizados · {len(res['created'])} archivos nuevos · {len(res['kept'])} conservados")
+          + f" · {len(res['updated'])} actualizados · {len(res['created'])} archivos nuevos · {len(res['kept'])} conservados"
+          + (f" · {len(res['retired'])} retirados" if res.get("retired") else ""))
     for k in res["kept"]:
         print(f"  = {k}: lo modificaste tú o no lo instaló EncoreLab; no se toca")
     for n in res.get("notes", []):
@@ -1845,7 +1848,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--agents-root", default=str(AGENTS_ROOT)); s.add_argument("--json", action="store_true")
 
     s = sub.add_parser("setup", help="Una vez por computador: /encorelab disponible en todos tus proyectos",
-                       description="Una vez por computador: copia /encorelab, /encoreauto y /encorenew a tus carpetas de skills "
+                       description="Una vez por computador: copia /encorelab, /encoreauto y /encoreidea a tus carpetas de skills "
                                    "(~/.claude/skills y ~/.agents/skills) para que estén disponibles en todos tus proyectos. "
                                    "No toca una carpeta que no instaló EncoreLab o que modificaste, salvo con --force. "
                                    "Termina con código 1 si algo no quedó instalado.")

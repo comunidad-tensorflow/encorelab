@@ -93,7 +93,7 @@ decide», en piloto se aplica esta regla (cada uno trae su sección *En piloto a
 Repite hasta que la fase sea `concluido` o hasta la fase indicada en el argumento (`/encoreauto hasta arquitectura`):
 
 1. `encorelab resume` → fase, agente y comando que corresponde, con la bitácora de lo anterior.
-2. Lee el `SKILL.md` del comando del acto (`encorenew` en `ideacion`, `encoreforge`, `encoresereno` en `ronda` y
+2. Lee el `SKILL.md` del comando del acto (`encoreidea` en `ideacion`, `encoreforge`, `encoresereno` en `ronda` y
    `control`, `encoredatos` en `datos` y `datos-objetivo`, `encoreshift`, `encorecraft`, `encorebuild`) y ejecuta la
    fase con su agente. **Toda** decisión o insumo que el acto pediría lo resuelves con la regla: ruta, nivel de
    documentación, granularidad de specs, esquema de la base, capturas, stack, estrategia de migración, dirección

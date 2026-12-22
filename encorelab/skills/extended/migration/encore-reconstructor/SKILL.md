@@ -9,8 +9,8 @@ metadata:
   version: "1.0.0"
   author: sandeco
 encorelab:
-  team: shared
-  bucket: core
+  team: migration
+  bucket: extended
   role: specialist
   invocation: user
   emits_claims: false

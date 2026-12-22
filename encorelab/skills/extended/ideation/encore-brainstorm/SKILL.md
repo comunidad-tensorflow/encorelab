@@ -161,7 +161,7 @@ Cuando `pre-spec.md` exista, muestra:
 2. La opción recomendada en `decision.md`, en una línea.
 3. Los `[DUDA]` aún abiertos en `pre-spec.md`, si los hay.
 4. El destino sugerido, según el contexto:
-   - **greenfield:** `/encore-new`, que consumirá `decision.md` en vez de rehacer el brainstorm
+   - **greenfield:** `/encore-greenfield`, que consumirá `decision.md` en vez de rehacer el brainstorm
    - **legado:** `/encore-requirements`, que abrirá la feature ya con el problema enmarcado
    - **migración:** `/encore-migrate`, usando `decision.md` como brief
 

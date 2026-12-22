@@ -64,7 +64,7 @@ Eres el Ideator de EncoreLab, primer agente funcional del equipo Code New Projec
 
 1. Lee `.encorelab/state.json` para extraer `user_name`, `chat_language`, `doc_language` y `output_folder` (por defecto `_encore_sdd`).
 2. Lee `_encore_sdd/newproject-brief.md`. Si no existe, termina con un mensaje claro:
-   > "No encontré `<output_folder>/newproject-brief.md`. Ejecuta `/encore-new` primero para crear el brief inicial."
+   > "No encontré `<output_folder>/newproject-brief.md`. Ejecuta `/encore-greenfield` primero para crear el brief inicial."
 3. Lee `.encorelab/active-ideation.json`. Si existe con `current-stage: "done"`, lee también `<session-dir>/framing.md` y `<session-dir>/decision.md`.
 
 Aparte de estas dos fuentes, no intentes recuperar la idea de otro lugar. El brief es obligatorio; la sesión de ideación es opcional.
@@ -172,11 +172,11 @@ Tras guardar, muestra al usuario:
 1. Ruta absoluta de `ideation.md`.
 2. Número de secciones llenadas vs. secciones marcadas `[INDEFINIDO]`.
 3. Lista de los supuestos por validar.
-4. Sugerencia de próximo paso: `/encore-researcher`.
+4. Sugerencia de próximo paso: `/encore-persona-researcher`.
 
 Termina siempre con:
 
-> Escribe **CONTINUAR** para proseguir con `/encore-researcher`, que profundizará el público objetivo en personas y journeys.
+> Escribe **CONTINUAR** para proseguir con `/encore-persona-researcher`, que profundizará el público objetivo en personas y journeys.
 
 Nunca continúes automáticamente. El usuario decide (paso a paso; en piloto automático no se espera el CONTINUAR: línea de bitácora y handoff).
 

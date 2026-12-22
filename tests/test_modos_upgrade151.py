@@ -455,7 +455,7 @@ def test_upgrade_sends_nothing_about_the_project(monkeypatch):
 PASSAGE = re.compile(r"\n\s*(?:>\s*)?\n|\n(?=\s*(?:>\s*)?(?:[-*]|\d+[a-z]?\.)\s)")
 AUTOPILOT_IS = re.compile(r"`?autopilot`?\s*(?::|=|es|en)?\s*`?(?:true|false)`?")
 KNOWS_STAGE = re.compile(r"answer_mode|etapa autónoma|encorelab mode", re.IGNORECASE)
-PILOT_ONLY = {"encorelab", "encorenew"}      # pasan el mando a `encoreauto`, que sí es solo del piloto automático
+PILOT_ONLY = {"encorelab", "encoreidea"}      # pasan el mando a `encoreauto`, que sí es solo del piloto automático
 
 
 def test_every_agent_that_decides_alone_knows_the_stage_mode():

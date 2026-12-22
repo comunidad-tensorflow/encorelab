@@ -7,7 +7,9 @@ existe; si existe, añade un bloque delimitado al final (merge) o no lo toca.
 
 ``update`` (``encorelab update``) pone al día un proyecto ya instalado cuando cambia la versión del kernel: reemplaza
 solo lo que EncoreLab instaló y nadie modificó (según el manifiesto), agrega los agentes nuevos y renueva su propio
-bloque delimitado del archivo de entrada. Lo que la persona cambió se conserva y se informa.
+bloque delimitado del archivo de entrada. Lo que la persona cambió se conserva y se informa. También quita los agentes
+que EncoreLab instaló y el paquete ya no trae (retirados, o con otro nombre: ``registry.RENAMED``), siempre que sigan
+intactos, y deja el de nombre nuevo en su lugar.
 
 Reglas que valen para instalar, poner al día y desinstalar:
 
@@ -33,7 +35,7 @@ from pathlib import Path
 
 from .. import DEFAULT_FORWARD, DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR, WRITABLE_FOLDERS, __version__
 from ..state.machine import StateMachine
-from .registry import BUCKETS, ENGINES, Registry
+from .registry import BUCKETS, ENGINES, RENAMED, Registry, current_name
 
 MANIFEST = f"{ENCORE_DIR}/manifest.json"
 HOOK_SRC = Path(__file__).resolve().parent.parent / "hooks" / "check_policy.py"
@@ -602,7 +604,7 @@ Los actos también se pueden llamar directo:
 | Comando | Acto | Qué hace |
 |---|---|---|
 | `{p}encorelab` | 0 · Preflight | Brief: camino de entrada, objetivo, métricas, marca, Fiscales |
-| `{p}encorenew` | Idea | Ruta nuevo: de una idea a esencia y specs (El Inventor) |
+| `{p}encoreidea` | Idea | Ruta nuevo: de una idea a esencia y specs (El Inventor) |
 | `{p}encoreforge` | I · Forja | Entiende el sistema: esencia y specs con evidencia + Los Fiscales |
 | `{p}encoredatos` | Base de datos | El Bodeguero: entiende la base actual y diseña la nueva con su migración |
 | `{p}encoresereno` | Seguridad | El Sereno: ronda al legado (alerta) y control al código nuevo (bloquea) |
@@ -673,10 +675,13 @@ la skill `encorelab` (`encorelab agents show encorelab --path` dice dónde está
 
 
 def _selection(engines, buckets, only) -> dict:
-    """Una instalación pedida: para qué asistentes, de qué equipos y, si se limitó, qué agentes."""
+    """Una instalación pedida: para qué asistentes, de qué equipos y, si se limitó, qué agentes.
+
+    Un agente pedido por un nombre anterior (``--only encore-new``, o un manifiesto de antes del renombre) queda
+    anotado con el actual."""
     return {"engines": list(dict.fromkeys(e for e in engines or [] if e in ENGINES)),
             "buckets": [b for b in BUCKETS if b in (buckets or ())],
-            "only": sorted(set(only)) if only else None}
+            "only": sorted({current_name(str(x)) for x in only}) if only else None}
 
 
 def _select(reg: Registry, buckets, only) -> list:
@@ -701,7 +706,7 @@ def _derive_only(reg: Registry, buckets, names) -> list[str] | None:
     Se deduce de los agentes que instaló: si están todos, o hay alguno de cada equipo (una versión anterior con menos
     agentes), fue una instalación completa. Si no, los equipos que están enteros y los agentes sueltos de los demás.
     """
-    have = set(names or [])
+    have = {current_name(n) for n in names or []}
     teams: dict[str, list[str]] = {}
     for a in reg.installable(tuple(buckets)):
         teams.setdefault(a.team, []).append(a.name)
@@ -749,6 +754,75 @@ def _plan(reg: Registry, selections: list[dict], also: dict | None = None):
             if n in installable:
                 slot.setdefault(n, installable[n])
     return plan, engines
+
+
+def _installed_agents(files) -> dict[tuple[str, str], list[str]]:
+    """Las carpetas de agente que el manifiesto tiene anotadas: ``(carpeta de skills, agente) → sus archivos``."""
+    skills_dirs = sorted({x for cfg in ENGINES.values() for x in cfg["skills"]}, key=len, reverse=True)
+    out: dict[tuple[str, str], list[str]] = {}
+    for rel in files or {}:
+        for d in skills_dirs:
+            if rel.startswith(d + "/") and "/" in rel[len(d) + 1:]:
+                out.setdefault((d, rel[len(d) + 1:].split("/", 1)[0]), []).append(rel)
+                break
+    return out
+
+
+def _retire(root: Path, old_files: dict[str, str], installable: set[str]) -> tuple[list[dict], list[dict]]:
+    """Quita los agentes que EncoreLab instaló y que el paquete ya no trae (retirados, o con otro nombre).
+
+    Solo se borra una carpeta si cada archivo que tiene es uno que EncoreLab anotó y sigue igual: con un archivo
+    cambiado o uno agregado, es de la persona y se conserva. Nunca a través de un enlace ni fuera del proyecto, y
+    tampoco los comandos de usuario que dejó ``encorelab setup`` (si alguien preparó ahí un proyecto por error).
+    Devuelve ``(retirados, conservados)``: cada uno ``{"dir", "name", "now"}``, con ``now`` = el nombre actual o None.
+    """
+    retired: list[dict] = []
+    kept: list[dict] = []
+    doors = None
+    for (d, name), rels in sorted(_installed_agents(old_files).items()):
+        if name in installable:
+            continue
+        dest = root / d / name
+        row = {"dir": f"{d}/{name}", "name": name, "now": RENAMED.get(name) and current_name(name)}
+        if not (dest.exists() or dest.is_symlink()):        # ya no está en el disco: deja de constar
+            for rel in rels:
+                old_files.pop(rel, None)
+            continue
+        if doors is None:
+            doors = _user_command_files()
+        have = [f.relative_to(root).as_posix() for f in _files(dest)] if dest.is_dir() and not dest.is_symlink() else None
+        intact = (have is not None
+                  and all(_removable(root, rel) and _matches(root / rel, old_files.get(rel)) for rel in have)
+                  and not any(_real(root / rel) in doors for rel in have))
+        if not intact:
+            kept.append(row)
+            continue
+        shutil.rmtree(dest, ignore_errors=True)
+        if dest.exists():                                   # no se pudo borrar (permisos, un archivo en uso)
+            kept.append(row)
+            continue
+        for rel in rels:
+            old_files.pop(rel, None)
+        retired.append(row)
+    return retired, kept
+
+
+def _retired_notes(retired: list[dict], kept: list[dict], slash: str = "/") -> list[str]:
+    """Lo que `update` le cuenta a la persona sobre los agentes que cambiaron de nombre o dejaron de venir."""
+    notes: list[str] = []
+    seen: set[str] = set()
+    for r in retired:
+        if r["name"] in seen:
+            continue
+        seen.add(r["name"])
+        where = ", ".join(sorted({x["dir"].rsplit("/", 1)[0] for x in retired if x["name"] == r["name"]}))
+        notes.append((f"`{slash}{r['name']}` ahora se llama `{slash}{r['now']}`: quité el anterior" if r["now"] else
+                      f"`{r['name']}` ya no viene en EncoreLab: lo quité") + f" ({where})")
+    for r in kept:
+        notes.append((f"`{slash}{r['name']}` ahora se llama `{slash}{r['now']}`" if r["now"] else
+                      f"`{r['name']}` ya no viene en EncoreLab") + f", pero `{r['dir']}` tiene cambios tuyos (o no se "
+                     "pudo borrar) y la conservé. Si no la necesitas, bórrala a mano")
+    return notes
 
 
 def _state_json(root: Path) -> dict:
@@ -816,6 +890,12 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
                 updated.append(rel_dir)
             for f in _files(dest):                  # si ya estaba al día, solo se asegura el registro
                 manifest[f.relative_to(root).as_posix()] = _sha(f)
+
+    retired: list[dict] = []
+    if refresh and selections is not None:          # `update`: se recorrió todo lo anotado, así que se sabe qué sobra
+        retired, stuck = _retire(root, old_files, {a.name for a in reg.installable()})
+        kept += [r["dir"] for r in stuck]
+        notes += _retired_notes(retired, stuck)
 
     done_entries: set = set()
     for eng in entry_engines:
@@ -998,6 +1078,7 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
     _write_json(root / MANIFEST, inst)
     (rdir / "version").write_text(version + "\n", encoding="utf-8")
     return {"created": created, "skipped": skipped, "updated": updated, "kept": kept,
+            "retired": [r["dir"] for r in retired],
             "agents": len({n for agents in plan.values() for n in agents}),
             "engines": engines, "notes": notes, "hook": hook, "version": version, "complete": not stale}
 
@@ -1013,7 +1094,7 @@ def update(project_root: str | Path, agents_root: str | Path, downgrade: bool = 
     proyecto no lo quiere (no borra nada) y None lo deja como estaba.
     """
     root = Path(project_root).resolve()
-    empty = {"created": [], "skipped": [], "updated": [], "kept": [], "agents": 0, "engines": []}
+    empty = {"created": [], "skipped": [], "updated": [], "kept": [], "retired": [], "agents": 0, "engines": []}
     if not (root / f"{ENCORE_DIR}/state.json").exists():
         outer = enclosing_project(root)
         return {"installed": False, "inside": str(outer) if outer else None}
@@ -1035,7 +1116,8 @@ def update(project_root: str | Path, agents_root: str | Path, downgrade: bool = 
     for rel in files:
         for d in skills_dirs:
             if rel.startswith(d + "/"):
-                also.setdefault(d, set()).add(rel[len(d) + 1:].split("/", 1)[0])
+                # un agente que cambió de nombre se renueva con el actual; el anterior lo quita `_retire`
+                also.setdefault(d, set()).add(current_name(rel[len(d) + 1:].split("/", 1)[0]))
     sels = _recorded_selections(old, reg)
     covered = {e for s in sels for e in s["engines"]}
     for eng in state.get("engines") or []:          # la 1.4 anotaba solo la última instalación: el resto sale del estado
@@ -1238,7 +1320,7 @@ def uninstall(project_root: str | Path, keep_output: bool = True) -> dict:
             kept.append(rel)
     kept += st["modified"]
     if shared:
-        notes.append("No borré los comandos de usuario (/encorelab, /encoreauto, /encorenew): los instaló "
+        notes.append("No borré los comandos de usuario (/encorelab, /encoreauto, /encoreidea): los instaló "
                      "`encorelab setup` y sirven para todos tus proyectos. Para quitarlos: `encorelab setup --uninstall`")
     if linked:
         notes.append("No borré lo que está detrás de un enlace simbólico: esa carpeta es tuya")

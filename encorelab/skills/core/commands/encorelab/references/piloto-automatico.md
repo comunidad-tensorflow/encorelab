@@ -9,7 +9,7 @@ La persona elige en la entrevista inicial cómo prefiere trabajar. `encorelab mo
 | `etapa` · etapa autónoma | nada: guarda las dudas en el archivo | al cerrar cada etapa |
 | `piloto` · piloto automático | nada: guarda las dudas en el archivo | al terminar el ciclo |
 
-Una **etapa** es lo que se lanza con un comando: el brief (`/encorelab`), la idea (`/encorenew`), la Forja
+Una **etapa** es lo que se lanza con un comando: el brief (`/encorelab`), la idea (`/encoreidea`), la Forja
 (`/encoreforge`, hasta la ronda de El Sereno), el Giro (`/encoreshift`), el Oficio (`/encorecraft`) y la Obra
 (`/encorebuild`, hasta la entrega). En los tres modos la etapa corre de principio a fin, sin pausas ni «CONTINUAR»
 entre sus fases.

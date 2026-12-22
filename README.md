@@ -128,7 +128,7 @@ powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/com
 
 Eso es todo. El instalador no pide permisos de administrador: instala el comando `encorelab` (con pipx si lo tienes
 y, si no, con uv, que no necesita que instales Python) y corre `encorelab setup`, que deja `/encorelab`,
-`/encoreauto` y `/encorenew` disponibles en **todos tus proyectos**.
+`/encoreauto` y `/encoreidea` disponibles en **todos tus proyectos**.
 
 Si termina con «Abre una terminal nueva», ábrela antes de seguir. Pasa cuando la carpeta del comando aún no estaba en
 tu PATH o cuando el instalador tuvo que traer uv. En Linux sin `curl`, usa `wget -qO-` en lugar de `curl -fsSL`.
@@ -161,7 +161,7 @@ detalle de cada sistema, las opciones del instalador, cómo actualizar, cómo de
 `pipx install encorelab` solo deja el comando `encorelab` en tu terminal. Los asistentes buscan sus comandos en
 carpetas de *skills*, y un paquete de Python no puede escribir ahí al instalarse. Por eso hay dos pasos:
 
-- **`encorelab setup`, una vez por computador.** Deja `/encorelab`, `/encoreauto` y `/encorenew` en tu carpeta de
+- **`encorelab setup`, una vez por computador.** Deja `/encorelab`, `/encoreauto` y `/encoreidea` en tu carpeta de
   usuario, donde tu asistente los encuentra desde cualquier proyecto. El instalador de una línea ya lo corre por ti.
 - **`encorelab init`, una vez por proyecto.** Crea el estado del ciclo, instala los agentes de ese proyecto y, si usas
   Claude Code, registra el bloqueo que protege tu código. No hace falta correrlo a mano: esos tres comandos lo hacen
@@ -213,7 +213,7 @@ Para el segundo fiscal necesitas `codex` o `gemini` instalado y con sesión inic
 
 | Partes de | Quieres | Ruta | Empieza con |
 |---|---|---|---|
-| 💡 Una idea | Construir algo nuevo | `nuevo` | `/encorenew` |
+| 💡 Una idea | Construir algo nuevo | `nuevo` | `/encoreidea` |
 | 💡 Una idea | Mejorar un sistema que ya tienes (siempre en una copia aparte) | `mejora` | `/encorelab` |
 | 🏛️ Un sistema | Entenderlo: su esencia, propósito y specs | `forge` | `/encorelab` |
 | 🏛️ Un sistema | Evolucionarlo en su misma tecnología | `evoluciona` | `/encorelab` |
@@ -223,7 +223,7 @@ El asistente `encorelab init` pregunta desde dónde partes, y `encorelab resume`
 cada fase con su agente y el comando que la llama. Toda ruta que construye trabaja en una carpeta aparte; tu sistema
 original no se toca.
 
-`/encorelab`, `/encoreauto` y `/encorenew` están en cualquier carpeta desde que corres `encorelab setup`. Los comandos
+`/encorelab`, `/encoreauto` y `/encoreidea` están en cualquier carpeta desde que corres `encorelab setup`. Los comandos
 de cada acto (`/encoreforge`, `/encoreshift` y los demás) aparecen cuando el proyecto ya está preparado.
 
 ## 🎭 Cuatro actos y un encore
@@ -247,7 +247,7 @@ flowchart LR
 | Acto | Comando | Quién | Qué deja |
 |---|---|---|---|
 | 0 · Preflight | `/encorelab` | La Brújula | brief: objetivo, ola (BOI), métricas, ruta, marca, Fiscales |
-| Idea | `/encorenew` | El Inventor | esencia y specs de un producto nuevo (ruta `nuevo`) |
+| Idea | `/encoreidea` | El Inventor | esencia y specs de un producto nuevo (ruta `nuevo`) |
 | I · Forja | `/encoreforge` | El Sapo → El Viejo → El Sabueso + El Topógrafo (+ El Copuchento) → El Escribano → Los Fiscales | claims con evidencia, `esencia.md`, specs, preguntas |
 | Datos | `/encoredatos` | El Bodeguero | la base actual entendida (motor, esquema, reglas, diagnóstico) y, tras la arquitectura, la base nueva con su migración y vuelta atrás |
 | Ronda | `/encoresereno` | El Sereno | riesgos de seguridad del legado y cómo repararlos en la versión nueva |
@@ -330,7 +330,7 @@ Sí. Con un modelo, Los Fiscales trabajan en modo simple o contigo como segundo 
 
 <details><summary><b>¿Y si no tengo sistema, solo una idea?</b></summary>
 
-Ruta `nuevo` (`/encorenew`): El Inventor convierte la idea en esencia y specs, y el resto del ciclo construye con el
+Ruta `nuevo` (`/encoreidea`): El Inventor convierte la idea en esencia y specs, y el resto del ciclo construye con el
 mismo gobierno, seguridad incluida.
 </details>
 
@@ -422,7 +422,7 @@ encorelab/            kernel (CLI `encorelab`, solo biblioteca estándar)
   db.py               El Bodeguero: motores, esquema, revisión y mapeo de la base
   memory.py           bitácora compartida y `encorelab resume`
   parity/ render/     paridad legado ↔ nuevo · specs Markdown desde claims
-  skills/             96 agentes (core 31 · extended 63 · vendored 2)
+  skills/             96 agentes (core 30 · extended 64 · vendored 2)
 docs/                 manual en 4 pasos, manual de uso, guía de los agentes, instalación y presentación
 install.sh install.ps1  instaladores de una línea (macOS y Linux · Windows)
 examples/             demo sin LLM y prueba real Gilded Rose
@@ -440,7 +440,7 @@ Si EncoreLab te sirve, **dale una ⭐**: ayuda a que más equipos lo encuentren.
 ## 📜 Créditos y licencias
 
 - EncoreLab: MIT, André Santiago. Cítalo con [`CITATION.cff`](https://github.com/comunidad-tensorflow/encorelab/blob/main/CITATION.cff).
-- Origen: [Reversa](https://github.com/sandeco/reversa) (sandeco, MIT, arXiv:2605.18684); 63 agentes extendidos portados con contrato.
+- Origen: [Reversa](https://github.com/sandeco/reversa) (sandeco, MIT, arXiv:2605.18684); 64 agentes extendidos portados con contrato.
 - `skills/vendored/frontend/frontend-design`: skill de Anthropic, Apache-2.0, traducida al español.
 - `skills/vendored/frontend/impeccable`: de Paul Bakaus, Apache-2.0, con los textos traducidos al español.
 - ODD: Organic Driven Development de Gentleman Programming (gentle-shell).
