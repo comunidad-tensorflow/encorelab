@@ -168,14 +168,9 @@ def _phase_seconds(st: dict, phase: str) -> float | None:
     return None
 
 
-def _stage_command(stage) -> str | None:
-    from .hooks.check_policy import STAGES
-    return STAGES[stage][0] if stage in STAGES else None
-
-
 def record_phase(sm, prev: str, nxt: str, handoff: dict | None = None, forced: bool = False) -> dict:
     """Arma el registro de la fase que se acaba de cerrar, lo guarda y lo devuelve."""
-    from .hooks.check_policy import stage_of
+    from .hooks.check_policy import command_of, stage_of
     from .state.machine import PHASES, work_mode
     root, st = Path(sm.root), sm.state
     h = handoff if isinstance(handoff, dict) else {}
@@ -199,7 +194,7 @@ def record_phase(sm, prev: str, nxt: str, handoff: dict | None = None, forced: b
         "unresolved": _texts(h.get("unresolved")), "run": _texts(h.get("run")),
         "seconds": _phase_seconds(st, prev), "tokens": tokens or None,
         "next": {"phase": nxt, "stage": after, "agent": nspec.get("agent"), "alias": nspec.get("alias"),
-                 "command": _stage_command(after)},
+                 "command": command_of(nxt)},
     }
     cards = [c for c in load(root) if not (c.get("cycle") == card["cycle"] and c.get("phase") == prev)]
     cards.append(card)
@@ -538,7 +533,7 @@ def append_report(root, st: dict, title: str, text: str) -> Path:
 def on_advance(sm, prev: str, nxt: str, handoff: dict | None = None, forced: bool = False) -> list[str]:
     """Lo que ``encorelab state advance`` muestra al cerrar una fase: su tarjeta, la de la etapa si cerró y la del
     ciclo si concluyó, cada una seguida de lo que el agente tiene que hacer con ella. También las guarda."""
-    from .hooks.check_policy import stage_of
+    from .hooks.check_policy import command_of, stage_of
     from .state.machine import work_mode
     root, st = Path(sm.root), sm.state
     card = record_phase(sm, prev, nxt, handoff, forced)
@@ -556,7 +551,7 @@ def on_advance(sm, prev: str, nxt: str, handoff: dict | None = None, forced: boo
         out.append(text)
     out.append(SHOW if len(out) == 1 else SHOW.replace("la tarjeta", "las tarjetas").replace("es lo que", "son lo que"))
     if work_mode(st) == "piloto" and stage and after and stage != after:
-        out.append(PILOT_STAGE.format(stage=after, command=_stage_command(after)))
+        out.append(PILOT_STAGE.format(stage=after, command=command_of(nxt)))
     return out
 
 

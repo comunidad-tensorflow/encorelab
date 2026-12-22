@@ -306,6 +306,19 @@ class StateMachine:
         brief = _read_json(self.encore_dir / "brief.json") or {}
         return bool(brief.get("reuse_forge")) and brief.get("route", self.state.get("route")) in ("shift", "rebuild", "evoluciona")
 
+    def idea_lap(self) -> int:
+        """Número de vuelta de la idea: el ciclo, cuando es el segundo o posterior de la ruta ``nuevo``. Si no, 0.
+
+        En la primera vuelta la idea parte de cero. En las siguientes el producto ya existe en la carpeta de la
+        versión nueva: la Idea escribe solo lo que cambia, el Giro ajusta la arquitectura y la Obra modifica lo
+        construido. No hay Forja antes: lo construido ya está descrito en la esencia y en las specs."""
+        cyc = int(self.state.get("cycle", 1) or 1)
+        return cyc if cyc >= 2 and self.state.get("route") == "nuevo" else 0
+
+    def lap_file(self) -> str:
+        """Dónde deja la Idea lo que cambia en esta vuelta (relativo a la carpeta de salida)."""
+        return f"ideacion/vuelta-{int(self.state.get('cycle', 1) or 1):02d}.md"
+
     def set_next_folder(self, value) -> str:
         """Fija la carpeta de la nueva versión (``next_folder``) sin editar ``state.json`` a mano.
 
@@ -364,10 +377,19 @@ class StateMachine:
         """Verificaciones específicas de la fase que el kernel puede comprobar en disco."""
         reasons: list[str] = []
         if self.phase == "preflight":
-            from ..brief import validate_brief
+            from ..brief import target_conflict, validate_brief
             brief = _read_json(self.encore_dir / "brief.json")
             if brief is not None:
                 reasons += [f"brief: {e}" for e in validate_brief(brief)]
+                clash = target_conflict(self.root, brief)
+                if clash:
+                    reasons.append(f"brief: {clash}")
+        if self.phase == "ideacion" and self.idea_lap():
+            # otra vuelta de la idea: el producto ya existe, así que la fase tiene que decir qué cambia
+            lap = self.lap_file()
+            if not (self.output_dir / lap).exists():
+                reasons.append(f"vuelta {self.idea_lap()} de la idea: falta {self.state.get('output_folder')}/{lap} "
+                               "(qué se mantiene, qué cambia y qué es nuevo respecto de lo ya construido)")
         if spec.get("fiscales"):
             brief = _read_json(self.encore_dir / "brief.json") or {}
             mode = (brief.get("reviewers") or {}).get("mode", "single")

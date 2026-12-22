@@ -52,6 +52,26 @@ de `encorelab/SKILL.md`.
 4. Desde ahí, cada fase con su agente según la tabla. Al reanudar, la bitácora (`_encore_sdd/memoria/bitacora.md`) dice
    dónde quedó el último.
 
+## De la segunda vuelta en adelante
+
+Un producto que nació de una idea se mejora con otra vuelta de la idea: `/encoreloop evolve` abre el ciclo y La
+Brújula mantiene `route: nuevo`. No se parte de cero ni se forja antes: lo construido ya está descrito en `esencia.md`
+y en las specs, y `encorelab facts` da el inventario del producto (en un proyecto así, la carpeta del producto es el
+sistema). `encorelab resume` lo recuerda con «Vuelta N de la idea». Cambia esto:
+
+| Fase | En la vuelta N |
+|---|---|
+| preflight | brief en modo *encore*: la `idea` de esta vuelta (qué debe cambiar o agregarse) y la métrica que debe moverse. `target_path` sigue siendo la carpeta del producto |
+| ideacion | El Inventor escribe `_encore_sdd/ideacion/vuelta-NN.md` (qué se mantiene, qué cambia, qué es nuevo, qué se retira) y actualiza solo la parte de `esencia.md` y las specs de las unidades que cambian. Sin ese archivo la fase no cierra |
+| arquitectura | El Maestro ajusta la arquitectura y el plan a lo que cambia. Lo que no cambia se cita, no se reescribe |
+| diseno (si hay UI) | El Vitrinero parte del diseño y de los tokens que ya existen |
+| construccion | El Maestro Técnico modifica el producto que existe: tareas solo para lo que cambia, y las pruebas que ya pasaban siguen pasando |
+| control y entrega | igual que en la primera vuelta, sobre el producto completo |
+
+Para documentar lo construido sin cambiarlo, la ruta es `forge`. Las rutas que parten de un sistema (`mejora`,
+`evoluciona`, `rebuild`, `shift`) construyen una versión aparte del original: el kernel las rechaza si `target_path` es
+la carpeta donde vive el producto, y piden otra carpeta.
+
 ## En piloto automático
 
 Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no

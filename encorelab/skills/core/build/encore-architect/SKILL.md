@@ -38,7 +38,10 @@ reparto entre IA y personas; el código lo escribe El Maestro Técnico.
 - `_encore_sdd/seguridad/legado.md` (de El Sereno): sus **requisitos de seguridad** entran al plan como tareas, sin
   excepción.
 - Ruta `mejora`: el plan cubre solo el `scope` del brief y describe el cambio sobre la copia en `target_path`.
-- Ruta `nuevo`: no hay as-is; partes de `esencia.md` y las unidades de El Inventor.
+- Ruta `nuevo`: no hay as-is; partes de `esencia.md` y las unidades de El Inventor. De la segunda vuelta en adelante
+  (`encorelab resume` dice «Vuelta N de la idea») el producto ya existe: lee `ideacion/vuelta-NN.md` y la arquitectura
+  y el plan anteriores, y escribe solo lo que cambia. El plan lleva paquetes para lo que cambia o se agrega; lo demás
+  se cita como vigente.
 
 ## Proceso
 

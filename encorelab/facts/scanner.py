@@ -15,7 +15,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .. import ENCORE_DIR, __version__
+from .. import DEFAULT_NEXT, ENCORE_DIR, __version__
 from .deps import parse_manifest
 from .imports import extract_imports, resolve_to_module
 from .languages import (CODE_LANGS, CONFIG_LANGS, DB_PATTERNS, DOC_LANGS, ENTRY_PATTERNS, EXCLUDED_DIRS,
@@ -31,10 +31,14 @@ def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()[:16]
 
 
-def _walk(root: Path, extra_excludes: set[str]):
+def _walk(root: Path, extra_excludes: set[str], skip: str | None = None):
+    """Archivos del proyecto. ``extra_excludes`` son nombres de carpeta (a cualquier profundidad); ``skip`` es una
+    carpeta concreta, por su ruta relativa a la raíz (``apps/nueva``)."""
     excl = EXCLUDED_DIRS | extra_excludes
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(d for d in dirnames if d not in excl and not d.startswith(".git"))
+        here = Path(dirpath).relative_to(root)
+        dirnames[:] = sorted(d for d in dirnames if d not in excl and not d.startswith(".git")
+                             and (skip is None or (here / d).as_posix() != skip))
         for fn in sorted(filenames):
             p = Path(dirpath) / fn
             try:
@@ -151,6 +155,44 @@ def _organization_suggestion(files: list[dict], modules: dict) -> dict:
     return {"granularity": gran, "rationale": why, "signals": signals, "features": []}
 
 
+def _new_version_folder(root: Path) -> str | None:
+    """La carpeta donde EncoreLab construye la versión nueva (``next_folder`` del estado), si existe en disco."""
+    try:
+        st = json.loads((root / ENCORE_DIR / "state.json").read_bytes())
+    except (OSError, ValueError):
+        st = {}
+    folder = str((st if isinstance(st, dict) else {}).get("next_folder") or DEFAULT_NEXT).replace("\\", "/").strip("/")
+    return folder if folder and (root / folder).is_dir() else None
+
+
+def _installed(root: Path) -> set[str]:
+    """Lo que instaló EncoreLab (skills, CLAUDE.md/AGENTS.md, hook): no es parte del sistema analizado."""
+    try:
+        return set(json.loads((root / ENCORE_DIR / "manifest.json").read_text(encoding="utf-8")).get("files", {}))
+    except (OSError, ValueError, AttributeError, TypeError):
+        return set()
+
+
+def _code_outside(root: Path, extra: set[str], skip: str, installed: set[str]) -> bool:
+    """¿Hay código del sistema fuera de la carpeta de la versión nueva?"""
+    for p in _walk(root, extra, skip):
+        rel = p.relative_to(root).as_posix()
+        if rel not in installed and language_of(rel) in CODE_LANGS:
+            return True
+    return False
+
+
+def only_code_is_in(root: str | os.PathLike, folder: str) -> bool:
+    """¿Todo el código del proyecto está dentro de ``folder``? Es el caso de un producto que nació de una idea:
+    no hay un sistema aparte, lo construido es el sistema."""
+    root = Path(root).resolve()
+    folder = str(folder or "").replace("\\", "/").strip("/")
+    if not folder or not (root / folder).is_dir():
+        return False
+    has_code = any(language_of(p.relative_to(root).as_posix()) in CODE_LANGS for p in _walk(root / folder, set()))
+    return has_code and not _code_outside(root, set(), folder, _installed(root))
+
+
 def build_facts(root: str | os.PathLike, exclude: list[str] | None = None, read_imports: bool = True) -> dict:
     root = Path(root).resolve()
     extra = set(exclude or [])
@@ -160,14 +202,15 @@ def build_facts(root: str | os.PathLike, exclude: list[str] | None = None, read_
     lang_loc: Counter = Counter()
     code_files: list[str] = []
     texts: dict[str, str] = {}
-    # lo que instaló EncoreLab (skills, CLAUDE.md/AGENTS.md, hook) no es parte del sistema analizado
-    installed: set[str] = set()
-    try:
-        installed = set(json.loads((root / ENCORE_DIR / "manifest.json").read_text(encoding="utf-8")).get("files", {}))
-    except (OSError, ValueError):
-        pass
+    installed = _installed(root)
 
-    for p in _walk(root, extra):
+    # La versión nueva que EncoreLab construye no es parte del sistema que se analiza: contarla diluye la cobertura
+    # y mezcla sus módulos con los del original. Se deja fuera, salvo que sea el único código del proyecto: un
+    # proyecto que nació de una idea no tiene sistema anterior, y ahí lo construido es el sistema.
+    product = _new_version_folder(root)
+    skip = product if product and _code_outside(root, extra, product, installed) else None
+
+    for p in _walk(root, extra, skip):
         rel = p.relative_to(root).as_posix()
         if rel in installed:
             continue
@@ -253,6 +296,8 @@ def build_facts(root: str | os.PathLike, exclude: list[str] | None = None, read_
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "project_root": str(root),
         "git": _git_info(root),
+        # la carpeta de la versión nueva, si existe: `scanned` dice si entró en estos hechos (solo cuando es el sistema)
+        "new_version": {"folder": product, "scanned": skip is None} if product else None,
         "totals": {
             "files": len(files),
             "code_files": len(code_files),

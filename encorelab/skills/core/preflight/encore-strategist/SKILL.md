@@ -45,6 +45,11 @@ apuestas, rediseño desde cero cuando corresponde, y gobierno desde el día uno.
    con hechos se pregunta mejor (y en piloto automático se decide mejor).
 2. Modo *encore* (lo invoca `/encoreloop evolve`): el brief del ciclo anterior está en `.encorelab/cycles/NN/brief.json`;
    parte de él y pregunta solo lo que cambia (paso a paso; en piloto automático, ver *En piloto automático*).
+   Si el ciclo anterior fue `nuevo` (un producto que nació de una idea), el encore natural es otra vuelta de la idea:
+   `route: nuevo`, con la `idea` de esta vuelta (qué debe cambiar o agregarse) y el mismo `target_path`. Usa `forge` si
+   la persona solo quiere documentar lo construido. Las rutas que parten de un sistema (`mejora`, `evoluciona`,
+   `rebuild`, `shift`) construyen una versión aparte: `encorelab brief validate` las rechaza si `target_path` es la
+   carpeta donde vive el producto.
 
 ## Primero: cómo prefiere trabajar
 

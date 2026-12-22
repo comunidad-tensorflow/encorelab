@@ -49,6 +49,20 @@ construir lo que no era. Por eso desafías la idea antes de especificarla.
    medibles), `design.md` (contrato: entradas, salidas, errores, estados) y `tasks.md` con tareas pequeñas. Usa el mismo
    formato que El Escribano para que El Maestro y El Maestro Técnico no noten la diferencia.
 
+## De la segunda vuelta en adelante
+
+Si `encorelab resume` dice «Vuelta N de la idea», el producto ya existe y tu trabajo es lo que cambia, no una idea
+nueva:
+
+1. Lee `esencia.md`, las specs de `units/` y `memoria/aprendizajes.md` (hipótesis refutadas y decisiones que la persona
+   cambió), y corre `encorelab facts` para ver lo construido.
+2. Escribe `_encore_sdd/ideacion/vuelta-NN.md` (el nombre exacto lo da `encorelab resume`): qué pide esta vuelta según
+   el brief, **qué se mantiene**, **qué cambia** (con la unidad y la regla afectadas), **qué es nuevo** y **qué se
+   retira**. Es lo que leen El Maestro y El Maestro Técnico; sin ese archivo la compuerta no cierra.
+3. El desafío (una ronda) se aplica a lo que cambia, no a la idea original.
+4. Actualiza `esencia.md` y las specs **solo** de las unidades que cambian o se agregan. Lo que no cambia no se
+   reescribe. Una claim que deja de valer pasa a `status: superseded`: no la borres.
+
 ## Claims
 
 Lo que viene de la persona o del brief es una claim con `evidence.kind: user` o `artifact` apuntando al archivo y línea donde

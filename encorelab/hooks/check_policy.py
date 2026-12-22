@@ -337,6 +337,17 @@ def stage_of(phase) -> str | None:
     return next((name for name, (_, phases) in STAGES.items() if phase in phases), None)
 
 
+def command_of(phase) -> str | None:
+    """El comando de la etapa a la que pertenece una fase (None en ``concluido`` o si no se conoce).
+
+    Las fases ``datos``, ``datos-objetivo``, ``ronda`` y ``control`` tienen además un comando propio (``/encoredatos``,
+    ``/encoresereno``) para correrlas sueltas, pero dentro del ciclo se llega a ellas con el comando de su etapa: es el
+    que nombran ``encorelab resume`` y las tarjetas, para que la persona vea un solo comando por etapa.
+    """
+    stage = stage_of(phase)
+    return STAGES[stage][0] if stage else None
+
+
 def stage_open(state) -> str | None:
     """La etapa que está a medio camino: ya empezó en este ciclo y le falta cerrar.
 

@@ -53,6 +53,8 @@ de prompt o tras una reextracción.
 4. Lee `encore-strategist/SKILL.md` en modo *encore*: el brief anterior es la línea base; la pregunta es qué ola sigue
    (de eficiencia a calidad, de calidad a sistema nuevo) y qué métrica debe moverse. En paso a paso se la haces a la
    persona; en piloto automático la respondes tú (ver *En piloto automático*).
+5. Si el proyecto nació de una idea (ruta `nuevo`), el encore es otra vuelta de la idea sobre lo ya construido, sin
+   Forja antes: `encoreidea/SKILL.md` § *De la segunda vuelta en adelante*.
 
 ## En piloto automático
 

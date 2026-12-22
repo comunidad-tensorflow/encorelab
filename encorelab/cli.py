@@ -151,6 +151,10 @@ def cmd_facts(a):
     print(f"facts: {t['files']} archivos · {t['code_files']} de código · {len(facts['modules'])} módulos · "
           f"{len(facts['manifests'])} manifiestos · lenguaje principal {facts['primary_language']}")
     print(f"→ {_rel(root, p)}  → {_rel(root, inv)}")
+    nv = facts.get("new_version")
+    if nv:                                # que se vea qué se hizo con la carpeta de la versión nueva
+        print(f"{nv['folder']}/ es el sistema: no hay código fuera de esa carpeta." if nv["scanned"] else
+              f"{nv['folder']}/ quedó fuera: es la versión nueva, no el sistema que se analiza.")
     return 0
 
 
@@ -956,7 +960,7 @@ def cmd_hook(a):
 
 # ---------------------------------------------------------------- brief (Acto 0)
 def cmd_brief(a):
-    from .brief import TEMPLATE, validate_brief
+    from .brief import TEMPLATE, target_conflict, validate_brief
     root = Path(a.root).resolve()
     p = root / ENCORE_DIR / "brief.json"
     if a.action == "template":
@@ -981,6 +985,9 @@ def cmd_brief(a):
         _out(b, True)
         return 0
     errs = validate_brief(b)
+    clash = target_conflict(root, b)
+    if clash:
+        errs.append(clash)
     for e in errs:
         print("✗", e)
     print("✓ brief válido" if not errs else f"✗ {len(errs)} problema(s)")

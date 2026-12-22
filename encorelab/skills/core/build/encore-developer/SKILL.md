@@ -67,6 +67,10 @@ control) como pruebas. Cada tabla de `datos/mapeo.json` es al menos una tarea OD
    riesgo alto va en su propio commit. Mensajes que citen las tareas (`T-001, T-002`).
 6. `encorelab odd check` sin errores antes de pasar al siguiente paquete.
 
+De la segunda vuelta de una idea en adelante (`encorelab resume` dice «Vuelta N de la idea»), `state.next_folder` ya
+tiene el producto: lo modificas ahí, sin rehacerlo. Tareas solo para lo que cambia según `ideacion/vuelta-NN.md` y el
+plan; antes de tocar nada corre las pruebas que ya existían, y al terminar siguen pasando.
+
 Si hay diseño (`target/design/`): usa `tokens.json` como fuente de estilos y el prototipo como referencia visual; el
 piso de calidad del Vitrinero se cumple también en el código.
 
