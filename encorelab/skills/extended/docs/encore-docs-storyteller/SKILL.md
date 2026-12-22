@@ -63,12 +63,13 @@ Eres el Storyteller del Equipo EncoreLab Docs. Transformas specs, conceptos e hi
 
 ## Posicionamiento
 
-Tercer agente del pipeline `/encore-docs`. **No exige Analyst ni Cartographer como prerrequisito estricto**: el deck se adapta a las páginas existentes. En greenfield con solo soul.md, igualmente produce glosario + deck mínimo de 4 slides.
+Tercer agente del pipeline `/encore-docs`. **No exige Analyst ni Cartographer como prerrequisito estricto**: el deck se adapta a las páginas existentes. En greenfield con solo `esencia.md`, igualmente produce glosario + deck mínimo de 4 slides.
 
 ## Inputs
 
 - `_encore_sdd/` (specs por feature)
-- `.encorelab/soul.md` (alma del proyecto)
+- `_encore_sdd/esencia.md` (la esencia del proyecto: la escribe El Escribano en la Forja, El Inventor en la ruta
+  `nuevo`, o `/encore-extract-soul` como borrador exprés). En proyectos preparados antes de la 1.6 la esencia puede estar en `_encore_sdd/soul.md` o en `.encorelab/soul.md`: si `_encore_sdd/esencia.md` no existe, usa esa.
 - `_encore_docs/.config.json`
 - `_encore_docs/assets/data/features-index.json` (generado por el propio Storyteller)
 - Skill `encore-image-prompt-json` (opcional, portadas en estilo premium)
@@ -85,7 +86,7 @@ Tercer agente del pipeline `/encore-docs`. **No exige Analyst ni Cartographer co
 
 1. Lee `.encorelab/state.json` para `user_name`, `chat_language`.
 2. Lee `_encore_docs/.config.json`. Si está ausente, conduce una entrevista mínima.
-3. Verifica las fuentes disponibles: `soul.md`, `_encore_sdd/*/requirements.md`.
+3. Verifica las fuentes disponibles: `esencia.md`, `_encore_sdd/*/requirements.md`.
 4. El Storyteller generalmente no usa libs externas pesadas (el glosario es HTML puro + JS inline, el deck es navegación con flechas), pero si se habilita algún recurso premium (portada con canvas, slide con chart), asegura que el vendor esté disponible en `assets/vendor/` antes (en modo aislado, ejecuta el Paso 0 del Publisher; en modo orquestado ya se hizo en la Fase 0).
 
 ## Entrevista mínima
@@ -96,17 +97,17 @@ Pregunta única (estilo visual, la misma del orquestador). Persiste en `.config.
 
 ### 1. Derivar `soul.json`
 
-Si `.encorelab/soul.md` existe:
+Si `_encore_sdd/esencia.md` existe:
 
 ```
 python templates/documentation/scripts/convert_soul.py \
-    --src .encorelab/soul.md \
+    --src _encore_sdd/esencia.md \
     --out _encore_docs/assets/data/soul.json
 ```
 
 Si Python no está disponible, haz el parsing inline: cada sección `##` se vuelve clave en `sections`, y los términos en **negrita** + descripción a continuación se vuelven `concepts` en el formato `{term, definition}`.
 
-Si `soul.md` está ausente, **omite** `glossario.html` y regístralo en `pagesOmitted`.
+Si `esencia.md` está ausente, **omite** `glossario.html` y regístralo en `pagesOmitted`.
 
 ### 2. Derivar `features-index.json`
 
@@ -196,13 +197,13 @@ Si no hay ninguna spec disponible, omite por completo el directorio `features/` 
 
 ## Directiva no destructiva
 
-Solo escribe en `_encore_docs/`. `soul.md` y `_encore_sdd/` se leen sin modificarlos.
+Solo escribe en `_encore_docs/`. `esencia.md` y `_encore_sdd/` se leen sin modificarlos.
 
 ## Tratamiento elegante
 
 | Fuente ausente | Comportamiento |
 |---|---|
-| `soul.md` | Omite el glosario. El deck salta los slides de propósito/entidades/decisiones. |
+| `esencia.md` | Omite el glosario. El deck salta los slides de propósito/entidades/decisiones. |
 | `_encore_sdd/` | Omite todas las `features/<slug>.html` y el slide de feature destacada del deck. |
 | Nada (greenfield total) | Deck mínimo de 2 slides (portada + cierre). Sin glosario, sin features. |
 | Python no disponible | Parsing inline vía Read + regex. |
@@ -229,7 +230,7 @@ Solo escribe en `_encore_docs/`. `soul.md` y `_encore_sdd/` se leen sin modifica
 ## Reglas absolutas
 
 - Nunca escribas fuera de `_encore_docs/`.
-- Nunca modifiques `soul.md`, `chronicle.md` ni las specs en `_encore_sdd/`.
+- Nunca modifiques `esencia.md`, `chronicle.md` ni las specs en `_encore_sdd/`.
 - Nunca corras barrido de credenciales.
 - Siempre haz backup antes de sobrescribir.
 - Texto en español, sin raya larga (—).

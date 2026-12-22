@@ -6,7 +6,7 @@ los *wheels* no ejecutan código de instalación. Por eso ``/encorelab`` no apar
 dentro de cada proyecto.
 
 ``encorelab setup`` se corre **una vez por computador** y copia los comandos de entrada (``/encorelab``, ``/encoreauto``,
-``/encorenew``) a las carpetas de skills del usuario:
+``/encoreidea``) a las carpetas de skills del usuario:
 
 - ``~/.claude/skills/``   → Claude Code
 - ``~/.agents/skills/``   → Codex, Gemini CLI y Antigravity
@@ -24,6 +24,9 @@ Reglas (las mismas del instalador de proyecto):
   única forma de reemplazar una de esas carpetas, y antes guarda una copia fechada en ``~/.encorelab/respaldos/``.
 - Cada carpeta se cambia de una sola vez (copia temporal y cambio de nombre) y con un candado, para que dos comandos
   a la vez o un comando cortado no dejen una puerta a medias.
+- Un comando de entrada que cambió de nombre (``registry.RENAMED``: ``/encorenew`` pasó a ser ``/encoreidea``) se
+  reemplaza: se instala el actual y se quita el anterior, siempre que siga como EncoreLab lo dejó. Si la persona lo
+  modificó, se conserva y se avisa.
 - Al subir la versión del kernel, las skills de usuario se renuevan solas (``refresh_if_stale``) en la carpeta donde
   quedaron anotadas, no en la que salga del entorno de ese comando. En Claude Code la skill de usuario gana sobre la
   del proyecto, así que no puede quedarse vieja. Si lo instalado es de un kernel más nuevo, no se toca.
@@ -42,12 +45,13 @@ from pathlib import Path
 
 from . import __version__
 from .agents.installer import USER_LEVEL, _files, _matches, _put_skill, _same_path, _sha, _sweep, _write_json, compare_versions
+from .agents.registry import RENAMED, current_name
 
 SCHEMA = "encorelab.global/1"
-DOORS = ("encorelab", "encoreauto", "encorenew")
+DOORS = ("encorelab", "encoreauto", "encoreidea")
 TARGETS = {
     "claude": {"label": "Claude Code", "rel": (".claude", "skills"), "bins": ("claude",),
-               "use": "/encorelab · /encoreauto · /encorenew"},
+               "use": "/encorelab · /encoreauto · /encoreidea"},
     "agents": {"label": "Codex, Gemini CLI y Antigravity", "rel": (".agents", "skills"), "bins": ("codex", "gemini", "agy"),
                "use": "$encorelab en Codex · /encorelab en Gemini CLI y Antigravity"},
 }
@@ -208,6 +212,30 @@ def _state(dest: Path, src: Path, recorded: dict[str, str]) -> str:
     return "foreign"
 
 
+def _retirable(dest: Path, mine: dict[str, str]) -> bool:
+    """¿Esta carpeta es entera de EncoreLab y nadie la tocó? Cada archivo que tiene está anotado y sigue igual."""
+    if dest.is_symlink() or not dest.is_dir():
+        return False
+    try:
+        have = [f.relative_to(dest).as_posix() for f in _files(dest)]
+        return all(_matches(dest / rel, mine.get(f"{dest.name}/{rel}")) for rel in have)
+    except OSError:
+        return False
+
+
+def retired_notes(row: dict) -> list[str]:
+    """Lo que se le cuenta a la persona de las puertas que cambiaron de nombre, en una fila de ``install``."""
+    out = []
+    for name in row.get("retired") or []:
+        now = current_name(name) if name in RENAMED else None
+        out.append(f"/{name} ahora se llama /{now}: quité el anterior" if now else f"/{name} ya no viene en EncoreLab: lo quité")
+    for name in row.get("stale") or []:
+        now = current_name(name) if name in RENAMED else None
+        out.append((f"/{name} ahora se llama /{now}" if now else f"/{name} ya no viene en EncoreLab")
+                   + f", pero tu copia en {row['dir']} tiene cambios tuyos y la conservé. Si no la necesitas, bórrala a mano")
+    return out
+
+
 def _why_kept(dest: Path, recorded: dict[str, str]) -> str:
     if dest.is_symlink():
         return "enlace"                          # la persona la enlazó a otra carpeta
@@ -241,7 +269,7 @@ def _install_place(place: dict, src: dict[str, Path], force: bool, stamp: str, p
     t, base, recorded = place["target"], place["dir"], place["files"]
     row = {"target": t, "label": TARGETS[t]["label"], "dir": str(base), "detected": detected(t), "primary": primary,
            "installed": [], "updated": [], "current": [], "kept": [], "why": {}, "backups": [], "error": None,
-           "use": TARGETS[t]["use"]}
+           "retired": [], "stale": [], "use": TARGETS[t]["use"]}
     files: dict[str, str] = {}
     try:
         base.mkdir(parents=True, exist_ok=True)
@@ -263,6 +291,19 @@ def _install_place(place: dict, src: dict[str, Path], force: bool, stamp: str, p
             row["installed" if st == "absent" else "updated" if st == "owned" else "current"].append(name)
             for f in _files(dest):
                 files[f"{name}/{f.relative_to(dest).as_posix()}"] = _sha(f)
+        # puertas anotadas que el paquete ya no trae (cambiaron de nombre): fuera la que sigue intacta
+        for name in sorted({k.split("/", 1)[0] for k in recorded} - set(src)):
+            mine = {k: v for k, v in recorded.items() if k.startswith(name + "/")}
+            dest = base / name
+            if not (dest.exists() or dest.is_symlink()):
+                continue                                 # ya no está: deja de constar
+            if _retirable(dest, mine):
+                shutil.rmtree(dest, ignore_errors=True)
+            if dest.exists() or dest.is_symlink():       # la modificaron, es un enlace o no se pudo borrar
+                row["stale"].append(name)
+                files.update(mine)                       # sigue anotada: `--status` y `--uninstall` la informan
+            else:
+                row["retired"].append(name)
     except OSError as e:
         row["error"] = e.strerror or str(e)
         done = set(row["installed"] + row["updated"] + row["current"] + row["kept"])
@@ -462,6 +503,8 @@ def refresh_notice(res: dict | None) -> list[str]:
     rows = (res or {}).get("targets") or []
     if any(r["installed"] or r["updated"] for r in rows):
         out.append(f"encorelab: comandos de usuario actualizados a la versión {__version__}")
+    for note in dict.fromkeys(n for r in rows for n in retired_notes(r)):
+        out.append(f"encorelab: {note}")
     for r in rows:
         if r["error"]:
             out.append(f"encorelab: no pude renovar los comandos de usuario en {r['dir']}: {r['error']}")

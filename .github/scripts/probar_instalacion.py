@@ -69,7 +69,7 @@ def main():
     status = json.loads(run(["encorelab", "setup", "--status", "--json"]).stdout)
     assert status["installed"] and status["current"], status
     for base in (home / ".claude" / "skills", home / ".agents" / "skills"):
-        for door in ("encorelab", "encoreauto", "encorenew"):
+        for door in ("encorelab", "encoreauto", "encoreidea"):
             assert (base / door / "SKILL.md").is_file(), f"falta {base / door}"
 
     project = Path(tempfile.mkdtemp(prefix="proyecto con espacios ")).resolve()

@@ -1,5 +1,0 @@
-interface:
-  display_name: "EncoreLab Optimize"
-  short_description: "Optimización de rendimiento: reduce tiempo, memoria y recursos con medición …"
-policy:
-  allow_implicit_invocation: false

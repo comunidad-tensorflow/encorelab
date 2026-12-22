@@ -4,8 +4,8 @@
 
 sources:
   - id: soul
-    path: ".encorelab/soul.md"
-    producer: "encore-extract-soul"
+    path: "_encore_sdd/esencia.md"          # antes de la 1.6 se llamaba soul.md: si esencia.md no existe, vale ese
+    producer: "encore-writer (Forja), encore-inventor (ruta nuevo) o encore-extract-soul (borrador exprés)"
     consumed_by:
       - "Storyteller (glossario.html, deck.html)"
       - "Publisher (seed sha256, hero)"

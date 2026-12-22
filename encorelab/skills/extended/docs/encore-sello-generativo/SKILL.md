@@ -89,7 +89,7 @@ La skill es **liviana por diseño**: usa solo p5.js, genera un único canvas y e
 El seed puede venir de:
 
 - **Cadena directa**: el usuario o el agente pasa un hash sha256, el nombre del proyecto o cualquier cadena.
-- **Ruta de archivo**: el usuario señala `.encorelab/soul.md` y la skill calcula el `sha256` del contenido.
+- **Ruta de archivo**: el usuario señala `_encore_sdd/esencia.md` y la skill calcula el `sha256` del contenido.
 - **Respaldo (fallback)**: si no se entrega nada, usar el `sha256` del timestamp actual (sello "del momento", no reproducible).
 
 ```javascript

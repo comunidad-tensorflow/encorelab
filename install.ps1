@@ -5,7 +5,7 @@
 # Que hace, en orden:
 #   1. Instala el paquete `encorelab` como herramienta aislada, con pipx si lo tienes o con uv si no.
 #      Si no hay ninguno de los dos, instala uv en tu carpeta de usuario (uv trae su propio Python).
-#   2. Corre `encorelab setup`: deja /encorelab, /encoreauto y /encorenew disponibles en todos tus proyectos.
+#   2. Corre `encorelab setup`: deja /encorelab, /encoreauto y /encoreidea disponibles en todos tus proyectos.
 # No pide permisos de administrador ni escribe fuera de tu carpeta de usuario. Se puede correr las veces que
 # quieras: actualiza.
 #

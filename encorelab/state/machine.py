@@ -53,6 +53,9 @@ STATE_FILE = f"{ENCORE_DIR}/state.json"
 ROUTES = ("nuevo", "mejora", "forge", "evoluciona", "rebuild", "shift")
 SYSTEM_ROUTES = ("mejora", "forge", "evoluciona", "rebuild", "shift")      # parten de un sistema existente
 PARITY_ROUTES = ("shift", "evoluciona")                                    # paridad obligatoria en la entrega
+# La esencia del sistema es un solo documento, ``<output>/esencia.md``. ``/encore-extract-soul`` puede dejar un borrador
+# exprés antes de que la Forja termine: lo marca con esta línea, y la fase que escribe la esencia no cierra con ella.
+ESSENCE_DRAFT = "<!-- encorelab:esencia-express -->"
 
 # fase → agente principal, artefactos requeridos (relativos a output_folder), siguiente fase,
 # comando que la conduce y alias criollo del agente para los logs.
@@ -61,7 +64,7 @@ PHASES: dict[str, dict] = {
     "preflight":      {"agent": "encore-strategist", "requires": ["brief.md"], "requires_encore": ["brief.json"],
                        "next": "reconocimiento", "command": "/encorelab", "alias": "La Brújula", "verify": False},
     "ideacion":       {"agent": "encore-inventor", "requires": ["esencia.md", "units/"],
-                       "next": "arquitectura", "command": "/encorenew", "alias": "El Inventor"},
+                       "next": "arquitectura", "command": "/encoreidea", "alias": "El Inventor"},
     "reconocimiento": {"agent": "encore-scout", "requires": ["inventory.md"], "requires_encore": ["facts.json"],
                        "next": "excavacion", "command": "/encoreforge", "alias": "El Sapo", "verify": False},
     "excavacion":     {"agent": "encore-archaeologist", "requires": ["code-analysis.md", "claims/encore-archaeologist.jsonl"],
@@ -306,6 +309,19 @@ class StateMachine:
         brief = _read_json(self.encore_dir / "brief.json") or {}
         return bool(brief.get("reuse_forge")) and brief.get("route", self.state.get("route")) in ("shift", "rebuild", "evoluciona")
 
+    def idea_lap(self) -> int:
+        """Número de vuelta de la idea: el ciclo, cuando es el segundo o posterior de la ruta ``nuevo``. Si no, 0.
+
+        En la primera vuelta la idea parte de cero. En las siguientes el producto ya existe en la carpeta de la
+        versión nueva: la Idea escribe solo lo que cambia, el Giro ajusta la arquitectura y la Obra modifica lo
+        construido. No hay Forja antes: lo construido ya está descrito en la esencia y en las specs."""
+        cyc = int(self.state.get("cycle", 1) or 1)
+        return cyc if cyc >= 2 and self.state.get("route") == "nuevo" else 0
+
+    def lap_file(self) -> str:
+        """Dónde deja la Idea lo que cambia en esta vuelta (relativo a la carpeta de salida)."""
+        return f"ideacion/vuelta-{int(self.state.get('cycle', 1) or 1):02d}.md"
+
     def set_next_folder(self, value) -> str:
         """Fija la carpeta de la nueva versión (``next_folder``) sin editar ``state.json`` a mano.
 
@@ -364,10 +380,28 @@ class StateMachine:
         """Verificaciones específicas de la fase que el kernel puede comprobar en disco."""
         reasons: list[str] = []
         if self.phase == "preflight":
-            from ..brief import validate_brief
+            from ..brief import target_conflict, validate_brief
             brief = _read_json(self.encore_dir / "brief.json")
             if brief is not None:
                 reasons += [f"brief: {e}" for e in validate_brief(brief)]
+                clash = target_conflict(self.root, brief)
+                if clash:
+                    reasons.append(f"brief: {clash}")
+        if self.phase == "ideacion" and self.idea_lap():
+            # otra vuelta de la idea: el producto ya existe, así que la fase tiene que decir qué cambia
+            lap = self.lap_file()
+            if not (self.output_dir / lap).exists():
+                reasons.append(f"vuelta {self.idea_lap()} de la idea: falta {self.state.get('output_folder')}/{lap} "
+                               "(qué se mantiene, qué cambia y qué es nuevo respecto de lo ya construido)")
+        if "esencia.md" in spec.get("requires", []):
+            try:
+                draft = ESSENCE_DRAFT in (self.output_dir / "esencia.md").read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                draft = False                      # si falta, ya lo dice la lista de artefactos
+            if draft:
+                reasons.append(f"{self.state.get('output_folder')}/esencia.md sigue siendo el borrador exprés de "
+                               "/encore-extract-soul: complétalo con la claim de cada afirmación y quita la línea "
+                               f"`{ESSENCE_DRAFT}`")
         if spec.get("fiscales"):
             brief = _read_json(self.encore_dir / "brief.json") or {}
             mode = (brief.get("reviewers") or {}).get("mode", "single")

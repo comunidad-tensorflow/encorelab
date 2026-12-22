@@ -106,7 +106,7 @@ Usa el menú interactivo del engine (en Claude Code, `AskUserQuestion`). En engi
 3. **Dudas en los requisitos (`[DUDA]`):**
    1. **No detenerse** (por defecto): se salta el clarify. Cada `[DUDA]` se vuelve una premisa explícita en `roadmap.md`, por el camino que `encore-plan` ya prevé, y se registra en `<forward_folder>/<feature>/questions.md`.
    2. **Detenerse y preguntar**: el clarify corre normalmente y pausa la ejecución en cada duda.
-4. **Etapas opcionales:** ¿correr `/encore-audit` y `/encore-quality` antes del coding? Por defecto: no.
+4. **Etapas opcionales:** ¿correr `/encore-audit` y `/encore-requirements-quality` antes del coding? Por defecto: no.
 5. **Falla en una feature** (acción que falla, ruta fuera de `allowedPaths`, aborto de fase):
    1. **Detener la cola** (por defecto): las próximas features pueden depender de esta.
    2. **Saltar y seguir**: la feature queda bloqueada y la cola continúa con la siguiente.
@@ -135,7 +135,7 @@ Tras el INICIAR, guarda el checkpoint (sección "Checkpoint") y comienza.
 
 Para cada ítem de la cola, en orden:
 
-1. **Activar la feature.** Feature existente: si no es la activa en `.encorelab/active-requirements.json`, haz el cambio siguiendo la sección "Swap" del `SKILL.md` de `encore-resume` (la activa anterior va a `paused-features` si no está `done`). Si la carpeta existe pero no consta en `paused-features`, construye la entrada a partir de la carpeta y de la etapa física. Feature nueva: sigue al requirements, que crea la carpeta y el `active-requirements.json`.
+1. **Activar la feature.** Feature existente: si no es la activa en `.encorelab/active-requirements.json`, haz el cambio siguiendo la sección "Swap" del `SKILL.md` de `encore-forward-resume` (la activa anterior va a `paused-features` si no está `done`). Si la carpeta existe pero no consta en `paused-features`, construye la entrada a partir de la carpeta y de la etapa física. Feature nueva: sigue al requirements, que crea la carpeta y el `active-requirements.json`.
 2. **Detectar la etapa física** con la tabla de `encore-forward`.
 3. **Correr la fase** indicada por la matriz de enrutamiento de `encore-forward`, leyendo su `SKILL.md`.
 4. **Guardar el checkpoint** y volver al paso 2, hasta que la feature llegue al objetivo elegido en la entrevista.
@@ -143,7 +143,7 @@ Para cada ítem de la cola, en orden:
 
 Una feature existente nunca vuelve al requirements: retoma desde la etapa en que está.
 
-Con las etapas opcionales activadas, corre `encore-audit` y luego `encore-quality` justo después del to-do, antes de la primera ronda de coding de la feature. La matriz de `encore-forward` no enruta hacia ellas, así que la inserción es tuya.
+Con las etapas opcionales activadas, corre `encore-audit` y luego `encore-requirements-quality` justo después del to-do, antes de la primera ronda de coding de la feature. La matriz de `encore-forward` no enruta hacia ellas, así que la inserción es tuya.
 
 **Relee desde el disco antes de cada fase.** En una cola larga el contexto se compacta sin aviso y las instrucciones leídas antes se pierden. Antes de cada fase, relee `.encorelab/forward-autonomous.json` y el `SKILL.md` de la fase, aunque ya los hayas leído en esta sesión.
 
@@ -242,7 +242,7 @@ paso a paso pregunte solo lo decisivo (`encorelab/references/piloto-automatico.m
 decídalo, regístrelo y siga.
 
 - **Cola y valores por defecto:** hasta el sync; dudas, no detenerse (cada `[DUDA]` pasa a premisa 🟡 en `roadmap.md`);
-  falla en una feature, detener la cola; `encore-audit` y `encore-quality` activados cuando `doc_level` es `completo` o
+  falla en una feature, detener la cola; `encore-audit` y `encore-requirements-quality` activados cuando `doc_level` es `completo` o
   `detallado`, porque dejan mejor análisis. Si el brief apunta a otro valor, manda el brief. Una feature nueva sin
   descripción no se pide ni se inventa: sale de la cola y va al informe. Una sola decisión con la cola resuelta y
   estos valores. Impacto `medio`. El checkpoint necesita las `answers`: se guardan con la nota

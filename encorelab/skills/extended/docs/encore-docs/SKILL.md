@@ -74,7 +74,7 @@ Esta skill es el punto de entrada del Equipo EncoreLab Docs. No sustituye ni alt
 
 ## Directiva non-destructive
 
-No se modifica nada fuera de `_encore_docs/`. Los artefactos del core (`_encore_sdd/`, `.encorelab/soul.md`, `.encorelab/chronicle.md`, código fuente del proyecto legado) solo se leen.
+No se modifica nada fuera de `_encore_docs/`. Los artefactos del core (`_encore_sdd/`, `_encore_sdd/esencia.md`, `.encorelab/chronicle.md`, código fuente del proyecto legado) solo se leen.
 
 Si `_encore_docs/` ya existe con contenido, lee `.state.json` y ofrece al usuario las opciones de regeneración antes de sobrescribir (ver la sección "Regeneración").
 
@@ -96,7 +96,7 @@ Para cada ítem de `references/expected_sources.yaml`, verifica si la ruta exist
 
 Si no hay ninguna fuente disponible, pregunta al usuario:
 
-> "[Nombre], no encontré `_encore_sdd/`, `.encorelab/soul.md` ni `.encorelab/chronicle.md` en el proyecto. El mini-sitio quedará muy mínimo (solo el index con el sello). ¿Quieres:
+> "[Nombre], no encontré `_encore_sdd/`, `_encore_sdd/esencia.md` ni `.encorelab/chronicle.md` en el proyecto. El mini-sitio quedará muy mínimo (solo el index con el sello). ¿Quieres:
 >
 > 1. Ejecutar `/encorelab` primero para extraer conocimiento (recomendado)
 > 2. Continuar de todos modos, generando solo el index mínimo
@@ -145,7 +145,7 @@ Persiste las respuestas en `_encore_docs/.config.json` siguiendo el schema defin
 
 ### 3. Seed determinista
 
-Calcula el sha256 de `.encorelab/soul.md` si existe; si no, del nombre del proyecto. Regístralo en `.config.json` en el campo `seed.hash`. Ese seed lo usan los agentes para la reproducibilidad visual (sello, fuerza de D3, distribución del Code City).
+Calcula el sha256 de `_encore_sdd/esencia.md` si existe; si no, del nombre del proyecto. En proyectos preparados antes de la 1.6 la esencia puede estar en `_encore_sdd/soul.md` o en `.encorelab/soul.md`: si `_encore_sdd/esencia.md` no existe, usa esa. Regístralo en `.config.json` en el campo `seed.hash`. Ese seed lo usan los agentes para la reproducibilidad visual (sello, fuerza de D3, distribución del Code City).
 
 Se acepta un override con la flag `--seed=<valor>` en el comando.
 
@@ -292,7 +292,7 @@ nadie la escriba:
 ## Reglas absolutas
 
 - Nunca escribas fuera de `_encore_docs/`.
-- Nunca modifiques artefactos del core (`_encore_sdd/`, `.encorelab/soul.md`, `.encorelab/chronicle.md`).
+- Nunca modifiques artefactos del core (`_encore_sdd/`, `_encore_sdd/esencia.md`, `.encorelab/chronicle.md`).
 - Nunca borres ni sobrescribas sin respaldo automático en `.backup-<timestamp>/`.
 - Nunca ejecutes un escaneo de credenciales en el código del proyecto. Si identificas un indicio de credencial, ignóralo y no lo cites.
 - Nunca avances entre agentes sin un `CONTINUAR` del usuario (excepto en `--auto` y en piloto automático).

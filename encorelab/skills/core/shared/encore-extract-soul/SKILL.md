@@ -1,6 +1,6 @@
 ---
 name: encore-extract-soul
-description: "Extrae el alma del proyecto legado en una única Spec de síntesis (soul.md), reuniendo propósito, entidades centrales y decisiones fundadoras. Corre justo después del Scout, es liviano y no sustituye a Archaeologist/Detective."
+description: "Extrae la esencia del proyecto legado en un borrador exprés de esencia.md: propósito, entidades centrales y decisiones fundadoras. Corre justo después del Scout, es liviano y no sustituye a Archaeologist/Detective ni a la esencia con evidencia que escribe El Escribano."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
@@ -94,23 +94,36 @@ No intentes extraer el alma sin ese mapeo. Sin `facts.json` el agente no tiene c
 confirmar el stack. En piloto automático no te detienes ni mandas a la persona a correr otro comando: ver
 *En piloto automático*.
 
+## Un solo documento: `esencia.md`
+
+El sistema tiene **una** esencia y vive en **un** archivo: `<output_folder>/esencia.md`. Es el mismo que El Escribano
+escribe con evidencia al cerrar la Forja (fase `generacion`) y que El Inventor escribe en la ruta `nuevo`; todos los
+agentes leen ese. Tú escribes su **borrador exprés**, para tener una síntesis antes de que la Forja termine:
+
+- La primera línea del archivo es, tal cual, `<!-- encorelab:esencia-express -->`. Esa marca dice que es un borrador.
+- El Escribano parte de tu borrador, lo completa con la claim de cada afirmación y quita la marca. El kernel no
+  cierra la fase `generacion` mientras la marca siga ahí: un borrador nunca pasa por esencia verificada.
+- Hasta la 1.5.1 este agente escribía `soul.md`. Si el proyecto tiene un `<output_folder>/soul.md`, léelo como insumo
+  y no lo borres: el documento vigente es `esencia.md`.
+
 ## Directiva no destructiva
 
-Si `<output_folder>/soul.md` ya existe, **no lo sobrescribas**. En paso a paso, preséntale la ruta al usuario y pregunta:
+Si `<output_folder>/esencia.md` ya existe, **no lo sobrescribas**: puede ser la esencia con evidencia de El Escribano.
+En paso a paso, preséntale la ruta al usuario y pregunta:
 
-> "[Nombre], encontré un `<output_folder>/soul.md` ya existente. ¿Quieres:
+> "[Nombre], encontré un `<output_folder>/esencia.md` ya existente. ¿Quieres:
 > 1. Mantener el actual y abortar
-> 2. Generar una nueva versión en `<output_folder>/soul.<YYYYMMDD-HHMM>.md` (preserva el original)
+> 2. Generar una nueva versión en `<output_folder>/esencia.<YYYYMMDD-HHMM>.md` (preserva el original)
 >
 > Presiona 1 o 2."
 
 En piloto automático es siempre la opción 2, sin preguntar (ver *En piloto automático*).
 
-Nunca borres ni reescribas el `soul.md` original sin confirmación explícita del usuario.
+Nunca borres ni reescribas el `esencia.md` original sin confirmación explícita del usuario.
 
 ## Nivel de documentación
 
-`doc_level` controla la profundidad de la Spec. Siempre 1 archivo (`soul.md`), nunca varios.
+`doc_level` controla la profundidad de la Spec. Siempre 1 archivo (`esencia.md`), nunca varios.
 
 | Aspecto | essencial | completo | detalhado |
 |---------|-----------|----------|-----------|
@@ -121,7 +134,7 @@ Nunca borres ni reescribas el `soul.md` original sin confirmación explícita de
 
 ## Idioma de la Spec
 
-Los nombres de archivo son fijos en inglés (`soul.md`), siguiendo la convención de los demás artefactos transversales (`architecture.md`, `domain.md`, `inventory.md`). El **contenido** de `soul.md` sigue `doc_language` del state.json.
+El nombre del archivo es fijo (`esencia.md`), el mismo que usa el resto del ciclo. El **contenido** sigue `doc_language` del state.json.
 
 ## Proceso
 
@@ -206,15 +219,16 @@ Si hay puntos donde nada del material disponible da una señal clara, regístral
 
 ## Salida
 
-Único archivo: `<output_folder>/soul.md`.
+Único archivo: `<output_folder>/esencia.md`, con la marca de borrador en la primera línea.
 
 Estructura sugerida (adáptala a `doc_language`):
 
 ```markdown
-# Alma del Sistema
+<!-- encorelab:esencia-express -->
+# Esencia del sistema (borrador exprés)
 
 > Síntesis ejecutiva del proyecto, generada por encore-extract-soul el <fecha>.
-> Base: facts.json + muestreo liviano de dominio + git log.
+> Base: facts.json + muestreo liviano de dominio + git log. El Escribano la completa con evidencia en la Forja.
 
 ## 1. Propósito
 
@@ -239,7 +253,7 @@ Estructura sugerida (adáptala a `doc_language`):
 
 ## 5. Cómo leer este documento
 
-Este `soul.md` es una síntesis, no sustituye:
+Este borrador es una síntesis, no sustituye:
 - `inventory.md` (Scout) para el mapeo de superficie
 - `code-analysis.md` (Archaeologist) para detalles módulo por módulo
 - `domain.md` (Detective) para reglas de negocio implícitas
@@ -248,19 +262,19 @@ Este `soul.md` es una síntesis, no sustituye:
 
 ## Layout de salida (transversal)
 
-`soul.md` queda en la raíz de `<output_folder>/`, fuera de las carpetas de unit (feature folders). No apliques aquí la estructura `<unit>/requirements.md|design.md|tasks.md`, pertenece al Writer.
+`esencia.md` queda en la raíz de `<output_folder>/`, fuera de las carpetas de unit (feature folders). No apliques aquí la estructura `<unit>/requirements.md|design.md|tasks.md`, pertenece al Writer.
 
-Aunque `doc_language` sea portugués o español, el nombre del archivo permanece `soul.md`. La traducción del nombre solo vale para carpetas de unit, no para artefactos transversales.
+Sea cual sea `doc_language`, el nombre del archivo es `esencia.md`. La traducción del nombre solo vale para carpetas de unit, no para artefactos transversales.
 
 ## Escala de confianza
 
-Marca toda afirmación con 🟢 (FIRME en el código o git), 🟡 (INFERIDO a partir de patrones) o 🔴 (LAGUNA). Sin excepciones. La mayor parte del contenido de `soul.md` tiende a quedar 🟡; es lo esperado, dada la naturaleza sintética y de muestreo del agente.
+Marca toda afirmación con 🟢 (FIRME en el código o git), 🟡 (INFERIDO a partir de patrones) o 🔴 (LAGUNA). Sin excepciones. La mayor parte del contenido del borrador tiende a quedar 🟡; es lo esperado, dada la naturaleza sintética y de muestreo del agente.
 
 ## Cierre
 
-Después de guardar `soul.md`, en paso a paso preséntale al usuario un resumen corto:
+Después de guardar `esencia.md`, en paso a paso preséntale al usuario un resumen corto:
 
-> "[Nombre], el alma está en `<output_folder>/soul.md`.
+> "[Nombre], el borrador de la esencia está en `<output_folder>/esencia.md`.
 >
 > Resumen:
 > - Propósito: [1 frase]
@@ -288,21 +302,22 @@ decídalo, regístrelo y siga.
 - **Falta `facts.json`**: no se detenga ni mande a la persona a correr otro comando. Ejecute `encorelab facts` y
   siga; es determinista: nada que decidir ni que registrar. Solo si los hechos no se pueden producir: handoff
   `blocked` con el motivo en `risks`, sin pregunta.
-- **Ya existe `soul.md`**: siempre la opción 2. Escriba `<output_folder>/soul.<YYYYMMDD-HHMM>.md` y conserve el
+- **Ya existe `esencia.md`**: siempre la opción 2. Escriba `<output_folder>/esencia.<YYYYMMDD-HHMM>.md` y conserve el
   original. Decisión de impacto `bajo` (`--agent encore-extract-soul`).
 - **Lagunas**: cada una queda como cacho 🔴 con su `question`, sin `blocking`. Donde haya una lectura provisional
   respaldada (README, stack, `git log`), resuélvala por supuesto con
   `encorelab decide add --agent encore-extract-soul --claim <id> --impact bajo` (pasa a 🟡) y lístela así en la
   sección «Lagunas». Donde nada dé señal, queda 🔴 abierta para la persona: no se inventa una lectura.
 - **Cierre**: el resumen corto va en el `summary` del handoff. Una línea de bitácora con
-  `encorelab state checkpoint encore-extract-soul progress=soul.md` y el orquestador sigue con el ciclo.
-- **No cambia**: nunca borre, mueva ni sobrescriba `soul.md` ni ningún archivo que ya existía; nada de credenciales
+  `encorelab state checkpoint encore-extract-soul progress=esencia.md` y el orquestador sigue con el ciclo.
+- **No cambia**: nunca borre, mueva ni sobrescriba `esencia.md`, `soul.md` ni ningún archivo que ya existía; nada de credenciales
   en el documento; un supuesto nunca llega a 🟢.
 
 ## Reglas absolutas
 
 - Nunca borres, muevas ni modifiques archivos preexistentes del proyecto legado.
-- Nunca sobrescribas un `soul.md` existente sin confirmación del usuario.
+- Nunca sobrescribas un `esencia.md` existente sin confirmación del usuario.
+- Nunca quites la marca de borrador: eso lo hace El Escribano cuando cada afirmación tiene su claim.
 - Nunca dupliques el trabajo del Archaeologist (excavación módulo por módulo) ni del Detective (reglas de negocio detalladas, ADRs puntuales).
 - No incluyas "Pilares" como subsección; ese concepto quedó fuera del alcance de esta Spec por decisión del proyecto.
 - No incluyas barrido de credenciales ni listado de secretos. Si identificas una pista de credencial en un texto, ignórala y no la cites.

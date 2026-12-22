@@ -160,10 +160,16 @@ Cuando `pre-spec.md` exista, muestra:
 1. Ruta absoluta de cada artefacto de la sesión.
 2. La opción recomendada en `decision.md`, en una línea.
 3. Los `[DUDA]` aún abiertos en `pre-spec.md`, si los hay.
-4. El destino sugerido, según el contexto:
-   - **greenfield:** `/encore-new`, que consumirá `decision.md` en vez de rehacer el brainstorm
-   - **legado:** `/encore-requirements`, que abrirá la feature ya con el problema enmarcado
-   - **migración:** `/encore-migrate`, usando `decision.md` como brief
+4. El destino sugerido, según el contexto. El primero de cada caso es el ciclo de EncoreLab, con sus compuertas; el
+   segundo, el equipo a pedido para cuando no se quiere abrir un ciclo:
+   - **greenfield:** `/encoreidea` (ruta `nuevo`): La Brújula y El Inventor leen `decision.md` y `pre-spec.md` de esta
+     sesión como la idea ya enmarcada, en vez de rehacer el brainstorm. Solo si la persona quiere un PRD sin ciclo:
+     `/encore-greenfield`.
+   - **legado:** `/encorelab` con la ruta `mejora`, que estudia solo el área que toca la idea y construye en una copia
+     aparte. Para una función suelta sin abrir un ciclo: `/encore-requirements`, que abrirá la feature ya con el
+     problema enmarcado.
+   - **migración:** dentro del ciclo, `/encore-migrate` profundiza en el Giro usando `decision.md` como brief.
+   `encorelab rutas` muestra el camino completo de cada ruta.
 
 Marca `current-stage: "done"` en `active-ideation.json` y termina con:
 

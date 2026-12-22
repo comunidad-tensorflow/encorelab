@@ -133,7 +133,8 @@ def test_the_interview_offers_the_same_behavior_route_only_when_it_is_yours(proj
     rc, seen, _ = interview(root, "--force")
     assert rc == 0 and seen["Elige el camino"] == "shift" and _setup(root)["route"] == "shift"
     assert interview(root, "--force", pick={"Elige": "forge"})[0] == 0 and _setup(root)["route"] == "forge"
-    assert interview(root, "--force")[2]["Elige el camino"] == ["nuevo", "mejora", "forge", "evoluciona", "rebuild"]
+    # 1.6: la lista termina con «No sé: recomiéndame una ruta», que es la otra forma de llegar a shift
+    assert interview(root, "--force")[2]["Elige el camino"] == ["nuevo", "mejora", "forge", "evoluciona", "rebuild", "recomienda"]
 
 
 # ------------------------------------------------------------------ lo anotado para el ciclo siguiente (instalacion2)

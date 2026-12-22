@@ -68,8 +68,12 @@ fase sin él. Extrae lo que el sistema **es**, no cómo está hecho:
 - **Decisiones fundadoras** (por qué es así) y **lo que no hace**.
 - **Lo que se debe conservar** en cualquier versión nueva y **lo que se puede mejorar**.
 
-Cada afirmación cita su claim; lo que no tiene claim no va. Si existe `encore-extract-soul` en los agentes compartidos,
-puedes seguir su método, pero el documento se escribe en `doc_language`.
+Cada afirmación cita su claim; lo que no tiene claim no va. El documento se escribe en `doc_language`.
+
+**Si `esencia.md` ya existe y su primera línea es `<!-- encorelab:esencia-express -->`**, es el borrador exprés que dejó
+`/encore-extract-soul`: úsalo como punto de partida, complétalo con las secciones de arriba y la claim de cada
+afirmación, corrige lo que la evidencia desmienta y **quita esa línea**. El kernel no cierra la fase mientras la marca
+siga ahí. Un `soul.md` de antes de la 1.6 es solo un insumo más: la esencia vigente es `esencia.md`.
 
 ## Claims propias
 

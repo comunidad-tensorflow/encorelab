@@ -4,7 +4,7 @@ EncoreLab se publica bajo la licencia MIT (ver `LICENSE`). Incluye o deriva de e
 
 | Componente | Autor | Licencia | Dónde está |
 |---|---|---|---|
-| [Reversa](https://github.com/sandeco/reversa) | sandeco | MIT | Origen del pipeline y de los 63 agentes extendidos (`encorelab/skills/extended/`), traducidos del portugués al español |
+| [Reversa](https://github.com/sandeco/reversa) | sandeco | MIT | Origen del pipeline y de los 64 agentes extendidos (`encorelab/skills/extended/`), traducidos del portugués al español |
 | frontend-design | Anthropic | Apache-2.0 | `encorelab/skills/vendored/frontend/frontend-design/` (traducida al español: archivo modificado respecto del original; licencia en `LICENSE.txt`) |
 | Impeccable | Paul Bakaus | Apache-2.0 | `encorelab/skills/vendored/frontend/impeccable/` (textos y prompts traducidos al español: los archivos modificados lo indican al inicio; el código de `scripts/` no se modifica; licencia en `LICENSE`) |
 

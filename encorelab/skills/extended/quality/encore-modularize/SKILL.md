@@ -83,7 +83,7 @@ Mover código rompe referencias con facilidad. Exige pruebas que cubran el compo
 
 ## Preservación de comportamiento y fronteras del alma
 
-Consulta `<output_folder>/soul.md` y las specs confirmadas. **Regla dura**: no rompas un módulo que el alma define como cohesivo, ni fusiones módulos que el alma separa por propósito. La modularización sigue el dominio, no la estética.
+Consulta `<output_folder>/esencia.md` (en proyectos preparados antes de la 1.6 puede llamarse `soul.md`: si `esencia.md` no existe, usa ese) y las specs confirmadas. **Regla dura**: no rompas un módulo que el alma define como cohesivo, ni fusiones módulos que el alma separa por propósito. La modularización sigue el dominio, no la estética.
 
 ## Flujo
 

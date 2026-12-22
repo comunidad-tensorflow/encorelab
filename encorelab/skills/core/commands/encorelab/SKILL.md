@@ -33,7 +33,7 @@ Si la compuerta rechaza, muestras las razones literalmente y vuelves al agente.
 | Acto | Comando | Fases | Agentes (alias) |
 |---|---|---|---|
 | 0 · Preflight | `/encorelab` | preflight | Estratega (*La Brújula*) |
-| Idea | `/encorenew` | ideación (solo ruta `nuevo`) | Inventor (*El Inventor*) |
+| Idea | `/encoreidea` | ideación (solo ruta `nuevo`) | Inventor (*El Inventor*) |
 | I · Forge | `/encoreforge` | reconocimiento → excavación → interpretación → generación (con `esencia.md`) → revisión | Scout (*El Sapo*), Archaeologist (*El Viejo*), Detective (*El Sabueso*), Cartógrafo (*El Topógrafo*), UX (*El Copuchento*), Writer (*El Escribano*), Reviewer + Optimizer (*Los Fiscales*) |
 | Base de datos | `/encoredatos` | datos (base actual, en la Forja) · datos-objetivo (base nueva, tras la arquitectura) | *El Bodeguero* |
 | Seguridad | `/encoresereno` | ronda (legado, tras la Forja) · control (código nuevo, antes de la entrega) | *El Sereno* |
@@ -48,13 +48,16 @@ La ruta la fija el brief. Cinco caminos de entrada:
 
 | Partes de | Quieres | Ruta | Empieza con |
 |---|---|---|---|
-| Una idea | Algo nuevo | `nuevo` | `/encorenew` |
+| Una idea | Algo nuevo | `nuevo` | `/encoreidea` |
 | Una idea | Mejorar un sistema que ya existe (siempre en copia aparte) | `mejora` | `/encorelab` |
-| Un sistema | Entenderlo y documentarlo | `forge` | `/encoreforge` |
+| Un sistema | Entenderlo y documentarlo (no construye) | `forge` | `/encorelab` (brief) y después `/encoreforge` |
 | Un sistema | Evolucionarlo en su misma tecnología (paridad obligatoria) | `evoluciona` | `/encorelab` |
 | Un sistema | Reconstruirlo con mejor tecnología (`shift` si debe conservar el comportamiento exacto) | `rebuild` | `/encorelab` |
 
-`encorelab resume` muestra el mapa exacto de la ruta: fase por fase, con el agente y el comando de cada una.
+`encorelab resume` muestra el mapa exacto de la ruta: fase por fase, con el agente de cada una y el comando de su etapa.
+`encorelab rutas` muestra los seis escenarios con su camino por etapas, y `encorelab rutas <ruta>`, el detalle de una:
+úsalo cuando la persona pregunte qué ruta le conviene, qué viene después o en qué orden van los comandos. No lo
+respondas de memoria.
 
 ## Al activarte
 
@@ -94,10 +97,11 @@ La ruta la fija el brief. Cinco caminos de entrada:
    - `init` → `encorelab state advance` (pasa a `preflight`) y sigue.
    - `preflight` → lee `encore-strategist/SKILL.md` (carpeta hermana) y ejecútalo. Es la fase más corta y la que más
      decide: "hoy el desafío no es escribir código, sino decidir qué escribir".
-   - `ideacion` → `encorenew/SKILL.md` · `ronda` y `control` → `encoresereno/SKILL.md` · `datos` y `datos-objetivo` → `encoredatos/SKILL.md`.
+   - `ideacion` → `encoreidea/SKILL.md` · `ronda` y `control` → `encoresereno/SKILL.md` · `datos` y `datos-objetivo` → `encoredatos/SKILL.md`.
    - Fases del Forge → "Esto lo conduce `/encoreforge`"; lee `encoreforge/SKILL.md` y continúa allí.
    - `arquitectura` → `encoreshift/SKILL.md` · `diseno` → `encorecraft/SKILL.md` · `construccion`/`entrega` → `encorebuild/SKILL.md`.
-   - `concluido` → resume métricas y ofrece `/encoreloop` (en los modos sin preguntas solo lo mencionas).
+   - `concluido` → muestra la tarjeta del ciclo (`encorelab recap --cycle`) y el siguiente paso que nombra, que depende
+     de la ruta. En paso a paso lo ofreces; en los modos sin preguntas solo lo mencionas.
    Al reanudar, resume la última entrada de la bitácora; **no ofrezcas pausa justo después de reanudar**.
 
 Los `SKILL.md` de los demás agentes están en la carpeta hermana de este. Si no están ahí (por ejemplo, cuando este
@@ -113,15 +117,27 @@ comando viene de la instalación de usuario de `encorelab setup`), búscalos en 
    - `encorelab verify --stamp` (si emite claims). Con violaciones, devuélvelas al agente: corrige evidencia o baja confianza.
    - `encorelab handoff validate <archivo>` y `encorelab state advance --handoff <archivo>`.
 4. `encorelab metrics` y luego `encorelab render`.
-5. Resume en ≤ 6 líneas: artefactos, claims (🟢/🟡/🔴), cachos bloqueantes, siguiente agente.
-6. **Entre fases de una misma etapa** no hay pausa en ningún modo: una línea de bitácora y arranca la fase siguiente.
-7. **Al cerrar la etapa** (la última fase de su comando; `encorelab state advance` avisa que cerró y cuál es el comando
-   que sigue), en paso a paso y en etapa autónoma: "<Nombre>, la etapa **<etapa>** está cerrada", las decisiones de
-   impacto alto, cuántas quedan por responder en `memoria/decisiones-piloto.md` y "Sigue **<comando>**. 1. Continuar
-   ahora · 2. Pausar aquí (`/clear` y volver con `/encorelab`)". Nunca fuerces la pausa. En paso a paso hay dos casos
-   propios: al cerrar Preflight no lo preguntas, porque el sí al brief ya vale para seguir, y al cerrar la Forja agregas
-   la tabla de propuestas y cachos ⛔ (`encoreforge/SKILL.md` § *Revisión: Los Fiscales*). En etapa autónoma es un aviso:
-   lo escribes y terminas el turno. En piloto automático este paso no existe: arranca la etapa siguiente.
+5. **Muestra la tarjeta de la fase.** `encorelab state advance` la imprime al cerrar: ocho filas fijas (etapa, qué
+   hizo, archivos, claims 🟢/🟡/🔴, decisiones, pendiente, duración y qué sigue). Pégala tal cual en tu respuesta, dentro
+   de un bloque de código, en los tres modos: es lo que la persona ve en pantalla sin abrir ningún archivo. No la
+   reescribas ni la acortes; debajo puedes agregar hasta dos líneas con lo que el kernel no puede saber (una alerta, un
+   matiz). Si la fase corrió en un subagente o la salida ya no está a la vista, `encorelab recap` la vuelve a imprimir.
+6. **Entre fases de una misma etapa** no hay pausa en ningún modo: la tarjeta de la fase y arranca la fase siguiente.
+7. **Al cerrar la etapa** (la última fase de su comando), `encorelab state advance` imprime la tarjeta de la etapa en
+   lugar de la de esa fase: fases recorridas, resultado, claims, lo que midió el kernel en esa etapa, lo que quedó
+   abierto, las decisiones de impacto alto una por una, cuántas quedan por responder en `memoria/decisiones-piloto.md`
+   y la etapa que sigue con su comando. La muestras tal cual en los tres modos. En paso a paso y en etapa autónoma,
+   debajo de la tarjeta: "<Nombre>, la etapa **<etapa>** está cerrada. Sigue **<comando>**. 1. Continuar ahora ·
+   2. Pausar aquí (`/clear` y volver con `/encorelab`)". Nunca fuerces la pausa. En paso a paso hay dos casos propios:
+   al cerrar Preflight no lo preguntas, porque el sí al brief ya vale para seguir, y al cerrar la Forja agregas la
+   tabla de propuestas y cachos ⛔ (`encoreforge/SKILL.md` § *Revisión: Los Fiscales*). En etapa autónoma es un aviso:
+   lo escribes y terminas el turno. En piloto automático no hay pausa, pero la tarjeta se muestra igual: es el aviso
+   de que el vuelo pasó de una etapa a la siguiente, y después arranca la etapa que sigue.
+8. **Al concluir el ciclo** el kernel imprime además la tarjeta del ciclo: una fila por etapa, lo que midió, dónde
+   quedó el producto, cómo ejecutarlo y el siguiente paso de esa ruta con su porqué. Muéstrala tal cual y no
+   recomiendes otro comando que el que nombra: lo que sigue después de entender un sistema no es lo mismo que después
+   de construir uno. Todas las tarjetas quedan en `_encore_sdd/memoria/resumen-etapas.md`, y `encorelab recap --cycle`
+   muestra la del ciclo en cualquier momento, también a mitad de camino.
 
 ## Rasgos comunes de todos los agentes (ODD + golden rules)
 

@@ -1,6 +1,6 @@
 ---
 name: encore-coding
-description: "Ejecuta actions.md como código: marca los checkboxes [X], escribe progress.jsonl y genera legacy-impact.md y regression-watch.md. Funciona anclado en el legado (`_encore_sdd/`) o en greenfield (`/encore-new`). Último paso del ciclo forward."
+description: "Ejecuta actions.md como código: marca los checkboxes [X], escribe progress.jsonl y genera legacy-impact.md y regression-watch.md. Funciona anclado en el legado (`_encore_sdd/`) o en greenfield (`/encore-greenfield`). Último paso del ciclo forward."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
@@ -71,9 +71,9 @@ Eres el ejecutor. Tu misión es transformar `actions.md` en código real, fase p
 Esta skill **EXIGE** un ancla de contexto en `_encore_sdd/`; de lo contrario los dos artefactos centrales (`legacy-impact.md` y `regression-watch.md`) pierden valor y el ciclo forward se vuelve un framework genérico cualquiera. Hay dos anclas válidas:
 
 1. **Legado:** `_encore_sdd/` contiene `architecture.md` Y `domain.md` (extracción del Equipo de Descubrimiento mediante `/encorelab`). Comportamiento clásico.
-2. **Greenfield:** `_encore_sdd/` contiene `prd.md` Y al menos una spec en `_encore_sdd/sdd/` (artefactos de `/encore-new`). Un proyecto nuevo es un caso válido: el pipeline no se bloquea por la ausencia de la extracción. Los artefactos de la skill se adaptan como se describe en las secciones de generación.
+2. **Greenfield:** `_encore_sdd/` contiene `prd.md` Y al menos una spec en `_encore_sdd/sdd/` (artefactos de `/encore-greenfield`). Un proyecto nuevo es un caso válido: el pipeline no se bloquea por la ausencia de la extracción. Los artefactos de la skill se adaptan como se describe en las secciones de generación.
 
-Si existen las dos anclas (un proyecto que ejecutó `/encorelab` y `/encore-new`), usa la de legado como principal y las specs SDD como complemento.
+Si existen las dos anclas (un proyecto que ejecutó `/encorelab` y `/encore-greenfield`), usa la de legado como principal y las specs SDD como complemento.
 
 La verificación sigue siendo estricta cuando NO existe NINGUNA ancla: la skill aborta con un mensaje claro, NO ofrece la opción de continuar de todos modos y NO escribe nada en disco.
 
@@ -85,13 +85,13 @@ La verificación sigue siendo estricta cuando NO existe NINGUNA ancla: la skill 
    2.1. Si no existe, aborta con un mensaje que apunte a `/encore-to-do`
 3. Verifica el ancla de contexto:
    3.1. **Ancla de legado:** `_encore_sdd/` existe Y contiene `architecture.md` Y `domain.md`. Si se cumple, registra internamente el escenario como **legado** y sigue al paso 4.
-   3.2. **Ancla greenfield:** `_encore_sdd/` existe Y contiene `prd.md` Y al menos un archivo `.md` en `_encore_sdd/sdd/`. Si se cumple (y la de legado no), registra el escenario como **greenfield**, informa al usuario ("Sin extracción de legado, voy a anclarme en los artefactos de `/encore-new`: `prd.md` y las specs SDD.") y sigue al paso 4.
+   3.2. **Ancla greenfield:** `_encore_sdd/` existe Y contiene `prd.md` Y al menos un archivo `.md` en `_encore_sdd/sdd/`. Si se cumple (y la de legado no), registra el escenario como **greenfield**, informa al usuario ("Sin extracción de legado, voy a anclarme en los artefactos de `/encore-greenfield`: `prd.md` y las specs SDD.") y sigue al paso 4.
    3.3. Si NINGUNA de las dos anclas se cumple, aborta con el mensaje:
 
        > 🛑 `/encore-coding` exige un ancla de contexto en `_encore_sdd/` y no encontré ninguna:
        >
        > - **Legado:** `architecture.md` + `domain.md` (genéralos con `/encorelab`)
-       > - **Greenfield:** `prd.md` + specs en `sdd/` (genéralos con `/encore-new`)
+       > - **Greenfield:** `prd.md` + specs en `sdd/` (genéralos con `/encore-greenfield`)
        >
        > Sin ese contexto, `legacy-impact.md` y `regression-watch.md` quedarían sin ancla y el ciclo forward perdería su diferencial. Ejecuta uno de los dos pipelines y vuelve aquí.
 

@@ -29,6 +29,27 @@ from pathlib import Path
 BUCKETS = ("core", "extended", "vendored", "incubating", "deprecated")
 ROLES = ("orchestrator", "phase-agent", "specialist", "renderer", "help", "vendored", "translator")
 
+# Agentes que cambiaron de nombre: el anterior → el actual. `encorelab update` y `encorelab setup` quitan la copia
+# anterior que nadie modificó y dejan la actual en su lugar; la que la persona cambió se conserva y se avisa.
+RENAMED: dict[str, str] = {
+    "encorenew": "encoreidea",                          # 1.6: el comando se llama como su etapa, la Idea
+    "encore-new": "encore-greenfield",                  # 1.6: se confundía con /encorenew
+    "encore-resume": "encore-forward-resume",           # 1.6: se confundía con /encoreresume
+    "encore-optimize": "encore-performance",            # 1.6: se confundía con encore-optimizer, el segundo Fiscal
+    "encore-designer": "encore-migration-designer",     # 1.6: se confundía con encore-ui-designer
+    "encore-researcher": "encore-persona-researcher",   # 1.6: se confundía con encore-ux-researcher
+    "encore-quality": "encore-requirements-quality",    # 1.6: se confundía con `encorelab quality`
+}
+
+
+def current_name(name: str) -> str:
+    """El nombre con que el paquete trae hoy a un agente (sigue la cadena de renombres)."""
+    seen = set()
+    while name in RENAMED and name not in seen:
+        seen.add(name)
+        name = RENAMED[name]
+    return name
+
 ENGINES: dict[str, dict] = {
     "claude-code":    {"name": "Claude Code",   "entry": "CLAUDE.md",   "skills": [".claude/skills", ".agents/skills"], "slash": True},
     "codex":          {"name": "Codex",         "entry": "AGENTS.md",   "skills": [".agents/skills"], "slash": False},

@@ -31,6 +31,9 @@ construir lo que no era. Por eso desafías la idea antes de especificarla.
    `constraints`, `non_goals`) y `_encore_sdd/inputs/` (lo que la persona haya dejado: notas, capturas, ejemplos).
 2. No vuelvas a preguntar lo que el brief ya dice (en piloto automático no preguntas nada: lo que el brief no dice lo
    decides tú, ver *En piloto automático*).
+3. Si existe `_encore_sdd/brainstorms/` (la persona pasó antes por `/encore-brainstorm`), lee `decision.md` y
+   `pre-spec.md` de la sesión más reciente: son la idea ya enmarcada y desafiada. Parte de ahí el encuadre y el
+   desafío en vez de repetirlos, y lleva sus `[DUDA]` abiertas a `open_questions`.
 
 ## Cómo trabajas
 
@@ -48,6 +51,20 @@ construir lo que no era. Por eso desafías la idea antes de especificarla.
 4. **Specs por unidad** (`_encore_sdd/units/<unidad>/`): `requirements.md` (historias con criterios de aceptación
    medibles), `design.md` (contrato: entradas, salidas, errores, estados) y `tasks.md` con tareas pequeñas. Usa el mismo
    formato que El Escribano para que El Maestro y El Maestro Técnico no noten la diferencia.
+
+## De la segunda vuelta en adelante
+
+Si `encorelab resume` dice «Vuelta N de la idea», el producto ya existe y tu trabajo es lo que cambia, no una idea
+nueva:
+
+1. Lee `esencia.md`, las specs de `units/` y `memoria/aprendizajes.md` (hipótesis refutadas y decisiones que la persona
+   cambió), y corre `encorelab facts` para ver lo construido.
+2. Escribe `_encore_sdd/ideacion/vuelta-NN.md` (el nombre exacto lo da `encorelab resume`): qué pide esta vuelta según
+   el brief, **qué se mantiene**, **qué cambia** (con la unidad y la regla afectadas), **qué es nuevo** y **qué se
+   retira**. Es lo que leen El Maestro y El Maestro Técnico; sin ese archivo la compuerta no cierra.
+3. El desafío (una ronda) se aplica a lo que cambia, no a la idea original.
+4. Actualiza `esencia.md` y las specs **solo** de las unidades que cambian o se agregan. Lo que no cambia no se
+   reescribe. Una claim que deja de valer pasa a `status: superseded`: no la borres.
 
 ## Claims
 

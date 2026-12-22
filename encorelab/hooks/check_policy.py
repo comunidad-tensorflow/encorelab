@@ -80,8 +80,9 @@ ASK_DENIED_STAGE = ("EncoreLab está en etapa autónoma: durante la etapa no se 
 ASK_DENIED_BORDER = ("EncoreLab está en etapa autónoma y la etapa {closed} acaba de cerrar: no hace falta preguntar si se sigue. "
                      "Si la persona escribió {command}, o si la etapa ya estaba cerrada al empezar este turno y pidió seguir "
                      "(/encorelab, «continuar»), corre {stage} completa sin preguntar: ante cada duda decide y regístralo con "
-                     "`encorelab decide add`. Si no, termina aquí: resume lo hecho y di que la siguiente es {stage}, con "
-                     "{command}. El modo solo lo cambia la persona: no lo cambies tú.")
+                     "`encorelab decide add`. Si no, termina aquí: muestra la tarjeta de la etapa que cerró (`encorelab "
+                     "recap`) y di que la siguiente es {stage}, con {command}. El modo solo lo cambia la persona: no lo "
+                     "cambies tú.")
 STOP_REASON = ("Piloto automático: el ciclo sigue en «{phase}». Si ibas a preguntar o a esperar a la persona, decide tú, "
                "regístralo con encorelab decide add y continúa. Si la persona te pidió otra cosa en este turno o ya "
                "dejaste el aterrizaje anotado, termina.")
@@ -93,7 +94,7 @@ LANDED = ("blocked", "partial")                # handoff con el que un vuelo ate
 # Las etapas del ciclo: lo que la persona lanza con un comando y corre de principio a fin. Cada una agrupa sus fases.
 STAGES = {
     "Preflight": ("/encorelab", ("init", "preflight")),
-    "Idea": ("/encorenew", ("ideacion",)),
+    "Idea": ("/encoreidea", ("ideacion",)),
     "Forja": ("/encoreforge", ("reconocimiento", "excavacion", "interpretacion", "datos", "generacion", "revision", "ronda")),
     "Giro": ("/encoreshift", ("arquitectura", "datos-objetivo")),
     "Oficio": ("/encorecraft", ("diseno",)),
@@ -334,6 +335,17 @@ def decides_alone(state) -> bool:
 def stage_of(phase) -> str | None:
     """Nombre de la etapa a la que pertenece una fase (None en ``concluido`` o si no se conoce)."""
     return next((name for name, (_, phases) in STAGES.items() if phase in phases), None)
+
+
+def command_of(phase) -> str | None:
+    """El comando de la etapa a la que pertenece una fase (None en ``concluido`` o si no se conoce).
+
+    Las fases ``datos``, ``datos-objetivo``, ``ronda`` y ``control`` tienen además un comando propio (``/encoredatos``,
+    ``/encoresereno``) para correrlas sueltas, pero dentro del ciclo se llega a ellas con el comando de su etapa: es el
+    que nombran ``encorelab resume`` y las tarjetas, para que la persona vea un solo comando por etapa.
+    """
+    stage = stage_of(phase)
+    return STAGES[stage][0] if stage else None
 
 
 def stage_open(state) -> str | None:

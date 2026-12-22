@@ -93,7 +93,7 @@ decide», en piloto se aplica esta regla (cada uno trae su sección *En piloto a
 Repite hasta que la fase sea `concluido` o hasta la fase indicada en el argumento (`/encoreauto hasta arquitectura`):
 
 1. `encorelab resume` → fase, agente y comando que corresponde, con la bitácora de lo anterior.
-2. Lee el `SKILL.md` del comando del acto (`encorenew` en `ideacion`, `encoreforge`, `encoresereno` en `ronda` y
+2. Lee el `SKILL.md` del comando del acto (`encoreidea` en `ideacion`, `encoreforge`, `encoresereno` en `ronda` y
    `control`, `encoredatos` en `datos` y `datos-objetivo`, `encoreshift`, `encorecraft`, `encorebuild`) y ejecuta la
    fase con su agente. **Toda** decisión o insumo que el acto pediría lo resuelves con la regla: ruta, nivel de
    documentación, granularidad de specs, esquema de la base, capturas, stack, estrategia de migración, dirección
@@ -101,7 +101,10 @@ Repite hasta que la fase sea `concluido` o hasta la fase indicada en el argument
 3. `encorelab verify --stamp` (si hubo claims), `encorelab handoff validate`, `encorelab state advance --handoff …`.
 4. Si la compuerta rechaza: corrige lo que dice el kernel, con una estrategia distinta en cada intento (bajar la
    confianza de una claim, rehacer el artefacto, completar la evidencia). Máximo 2 intentos por fase; después, aterriza.
-5. Una línea de bitácora por fase: "✓ <fase> · <agente> · claims 🟢 x 🟡 y 🔴 z · decisiones n · <n> min".
+5. Muestra la tarjeta que imprime `encorelab state advance`, tal cual y en un bloque de código: la de la fase a mitad de
+   una etapa, la de la etapa cuando cierra su última fase. No la reemplaces por una línea tuya. El paso de una etapa a
+   otra tiene que verse en pantalla: la tarjeta de la etapa dice cuál cerró y cuál empieza, y tú sigues sin detenerte.
+   Si la fase corrió en un subagente, `encorelab recap` vuelve a imprimir la última tarjeta.
 6. Cuida el contexto: si tu engine tiene subagentes, corre cada fase en uno (de a uno, nunca en paralelo): lee el
    `SKILL.md` del acto, hace la fase y devuelve el handoff. Escribir `/encoreauto` cuenta como pedido explícito para
    esto. Si aun así el contexto se llena: handoff `partial`, `encorelab state checkpoint` y una sola línea:
@@ -153,14 +156,20 @@ Si el tope afecta solo a una parte, no aterrizas: esa parte queda preparada y an
 Resumen final en una pantalla. Es un informe, no una pregunta:
 
 - Alertas primero (secretos encontrados, revisión degradada, partes que quedaron preparadas sin ejecutar).
-- Qué se hizo por acto, con las métricas (`encorelab metrics`), la paridad y la calidad antes/después.
+- **La tarjeta del ciclo**, tal cual la imprime el último `encorelab state advance` (o `encorelab recap --cycle`): una
+  fila por etapa con sus fases, su duración y sus decisiones; las claims, la paridad, la seguridad, las hipótesis y la
+  calidad que midió el kernel; dónde quedó el producto y cómo se ejecuta. Si aterrizaste antes de concluir,
+  `encorelab recap --cycle` muestra lo recorrido hasta ahí.
 - **Lo que decidiste por la persona**: cuántas decisiones, las de impacto `alto` una por una, y dónde está el detalle
   (`_encore_sdd/memoria/decisiones-piloto.md`, `encorelab decide list`). Cómo las responde: escribe en «Tu respuesta» de
   cada una y vuelve a `/encorelab`, o usa `encorelab decide review <id> --ok` o `--change "lo que corresponde"`. Lo que
   cambie se aplica en el siguiente encore.
 - Hipótesis que solo una persona puede cerrar (`encorelab hypothesis list`) y propuestas rechazadas.
 - Costo del ciclo: `encorelab usage --claude` (tiempo y tokens por fase).
-- Siguiente paso sugerido: `/encoreloop evolve`, después de responder las decisiones. No abras un ciclo nuevo por tu cuenta.
+- Siguiente paso: el que nombra la tarjeta del ciclo, con su porqué. Depende de la ruta: después de la ruta `forge`
+  es el ciclo que construye; después de una idea, otra vuelta de la idea; en las demás, el siguiente encore. No
+  recomiendes `/encoreforge` al final de un ciclo: o ya se forjó, o no había nada que forjar. No abras un ciclo nuevo
+  por tu cuenta.
 
 ## Regla absoluta
 

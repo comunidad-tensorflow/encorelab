@@ -1,5 +1,0 @@
-interface:
-  display_name: "EncoreLab Researcher"
-  short_description: "Agente Researcher del equipo Code New Project Agents"
-policy:
-  allow_implicit_invocation: false

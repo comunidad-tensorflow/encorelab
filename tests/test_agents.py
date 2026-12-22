@@ -41,7 +41,7 @@ def test_ported_agents_carry_contract_and_renames():
 def test_install_is_non_destructive_and_uninstall_keeps_user_changes(legacy):
     (legacy / "CLAUDE.md").write_text("# Mis reglas\n", encoding="utf-8")
     res = install(legacy, AGENTS, ["claude-code", "codex"], buckets=("core",), project="shop")
-    assert res["agents"] == 31
+    assert res["agents"] == 30
     assert (legacy / ".claude/skills/encorelab/SKILL.md").exists()
     assert (legacy / ".agents/skills/encore-scout/agents/openai.yaml").exists()
     claude_md = (legacy / "CLAUDE.md").read_text(encoding="utf-8")

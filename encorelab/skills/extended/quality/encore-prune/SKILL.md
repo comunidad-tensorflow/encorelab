@@ -92,7 +92,7 @@ Para lenguajes con fuerte entrada dinámica (reflexión, metaprogramación), ele
 
 ## Contraste con el alma (candado duro)
 
-Antes de marcar cualquier cosa como muerta, contrástala con `<output_folder>/soul.md` y las specs confirmadas. **El código que implementa una regla de negocio confirmada nunca está muerto**, aunque parezca sin uso: puede ser un camino temporalmente desactivado. En ese caso, es un huérfano sospechoso y el informe señala la regla a la que sirve.
+Antes de marcar cualquier cosa como muerta, contrástala con `<output_folder>/esencia.md` (en proyectos preparados antes de la 1.6 puede llamarse `soul.md`: si `esencia.md` no existe, usa ese) y las specs confirmadas. **El código que implementa una regla de negocio confirmada nunca está muerto**, aunque parezca sin uso: puede ser un camino temporalmente desactivado. En ese caso, es un huérfano sospechoso y el informe señala la regla a la que sirve.
 
 ## Flujo
 

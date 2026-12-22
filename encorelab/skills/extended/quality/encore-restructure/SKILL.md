@@ -85,7 +85,7 @@ Sigue el `control_mode` del README (`gated` por defecto): la lectura, el anális
 
 ## Preservación del comportamiento
 
-Consulta `<output_folder>/soul.md` y las specs confirmadas del contexto. Ninguna regla de negocio confirmada puede quedar herida. La refactorización cambia el CÓMO, nunca el QUÉ.
+Consulta `<output_folder>/esencia.md` (en proyectos preparados antes de la 1.6 puede llamarse `soul.md`: si `esencia.md` no existe, usa ese) y las specs confirmadas del contexto. Ninguna regla de negocio confirmada puede quedar herida. La refactorización cambia el CÓMO, nunca el QUÉ.
 
 ## Flujo
 

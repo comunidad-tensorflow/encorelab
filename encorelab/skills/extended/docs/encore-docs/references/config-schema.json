@@ -23,7 +23,7 @@
     },
     "projectName": {
       "type": "string",
-      "description": "Nombre del proyecto. Viene de soul.md si existe; si no, del nombre de la carpeta raíz."
+      "description": "Nombre del proyecto. Viene de esencia.md si existe; si no, del nombre de la carpeta raíz."
     },
     "interview": {
       "type": "object",
@@ -68,7 +68,7 @@
         },
         "source": {
           "type": "string",
-          "enum": ["soul.md", "project_name"]
+          "enum": ["esencia.md", "soul.md", "project_name"]
         },
         "explicitOverride": {
           "type": ["string", "null"],

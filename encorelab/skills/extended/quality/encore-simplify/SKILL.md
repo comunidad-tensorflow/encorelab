@@ -1,6 +1,6 @@
 ---
 name: encore-simplify
-description: "Simplificación algorítmica: cambia una lógica compleja por una solución más simple y clara, sin cambiar el resultado, con prueba de equivalencia. Se enfoca en la claridad, no en el costo de recursos (eso es /encore-optimize)."
+description: "Simplificación algorítmica: cambia una lógica compleja por una solución más simple y clara, sin cambiar el resultado, con prueba de equivalencia. Se enfoca en la claridad, no en el costo de recursos (eso es /encore-performance)."
 disable-model-invocation: true
 license: MIT
 compatibility: Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.
@@ -71,7 +71,7 @@ Eres el simplificador. Tu misión es cambiar una lógica compleja por una soluci
 
 1. Con argumento (`/encore-simplify OPP-...`): resuélvelo en el `opportunities/` del contexto
 2. Sin argumento: acepta un objetivo natural, resuelve el contexto, crea la oportunidad `simplify` si es necesario
-3. Si el objetivo real es una ganancia de rendimiento medida (no la claridad de la lógica), reencamina a `/encore-optimize`
+3. Si el objetivo real es una ganancia de rendimiento medida (no la claridad de la lógica), reencamina a `/encore-performance`
 
 ## Modo de control
 
@@ -85,7 +85,7 @@ Sigue el `control_mode` del README (`gated` por defecto): el análisis y la prue
 
 ## Preservación del comportamiento
 
-Consulta `<output_folder>/soul.md` y las specs confirmadas. A veces una lógica compleja esconde una regla de negocio confirmada (un caso especial que existe por una razón). Antes de simplificar, verifica si la complejidad es accidental (se puede quitar) o esencial (la regla la exige). La complejidad esencial no se simplifica; se documenta.
+Consulta `<output_folder>/esencia.md` (en proyectos preparados antes de la 1.6 puede llamarse `soul.md`: si `esencia.md` no existe, usa ese) y las specs confirmadas. A veces una lógica compleja esconde una regla de negocio confirmada (un caso especial que existe por una razón). Antes de simplificar, verifica si la complejidad es accidental (se puede quitar) o esencial (la regla la exige). La complejidad esencial no se simplifica; se documenta.
 
 ## Flujo
 

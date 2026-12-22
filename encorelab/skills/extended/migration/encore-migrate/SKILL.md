@@ -152,7 +152,7 @@ Al pasar al siguiente agente, **reescribe el objeto completo**, no asignes un st
 Para cada agente, haz lo siguiente:
 
 1. Anuncia al usuario: `"Iniciando el **<Agente>**, <responsabilidad corta>."`.
-2. Activa la skill del agente (`encore-paradigm-advisor`, `encore-curator`, `encore-migration-strategist`, `encore-designer`, `encore-screen-translator`, `encore-inspector`). Si el engine no soporta la activación directa por nombre, indica leer `.agents/skills/<id>/SKILL.md` en el contexto actual.
+2. Activa la skill del agente (`encore-paradigm-advisor`, `encore-curator`, `encore-migration-strategist`, `encore-migration-designer`, `encore-screen-translator`, `encore-inspector`). Si el engine no soporta la activación directa por nombre, indica leer `.agents/skills/<id>/SKILL.md` en el contexto actual.
 3. Espera la conclusión **o** un checkpoint intra-agente (ver paso 5b). Si es una conclusión, valida los artefactos previstos.
 4. Actualiza `.state.json`: mover el agente de `pendingAgents` → `completedAgents`, actualizar `lastCheckpoint`, registrar los artefactos con hash SHA-256.
 5. **Pausa humana** (ver paso 6) antes de continuar, según la tabla de abajo.

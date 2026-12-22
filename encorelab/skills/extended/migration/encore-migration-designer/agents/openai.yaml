@@ -1,0 +1,5 @@
+interface:
+  display_name: "EncoreLab Migration Designer"
+  short_description: "Cuarto agente del Time de Migración, en dos fases"
+policy:
+  allow_implicit_invocation: false

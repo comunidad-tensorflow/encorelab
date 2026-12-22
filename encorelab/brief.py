@@ -138,6 +138,26 @@ def normalize_target_path(value) -> tuple[str, str | None]:
     return "/".join(parts), None
 
 
+APART_ROUTES = ("mejora", "evoluciona", "rebuild", "shift")     # construyen una versión nueva aparte del sistema original
+
+
+def target_conflict(root, b: dict) -> str | None:
+    """Una ruta que parte de un sistema construye la versión nueva en una carpeta aparte. Si todo el código del
+    proyecto ya está en esa carpeta (un producto que nació de una idea), el original y la versión nueva serían lo mismo."""
+    if not isinstance(b, dict) or b.get("route") not in APART_ROUTES:
+        return None
+    folder, err = normalize_target_path(b.get("target_path"))
+    if err or not folder:
+        return None
+    from .facts.scanner import only_code_is_in
+    if not only_code_is_in(root, folder):
+        return None
+    return (f"ruta {b['route']}: construye una versión nueva aparte del sistema original, pero el único código de este "
+            f"proyecto está en {folder}/, que es donde se escribiría. Para seguir mejorando un producto que nació de una "
+            "idea usa `route: nuevo` (otra vuelta de la idea sobre lo construido); para rehacerlo aparte, cambia "
+            "`target_path` a otra carpeta")
+
+
 def validate_brief(b: dict) -> list[str]:
     errs: list[str] = []
     if not isinstance(b, dict):

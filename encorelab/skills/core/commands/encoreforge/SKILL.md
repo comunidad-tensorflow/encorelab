@@ -132,8 +132,9 @@ lo demás lo decides, lo registras y sigues.
   `encore-visor`): impacto según `encore-dba`, `encore-ux-researcher` o `encore-visor` § *En piloto automático*.
 - **Pausas, CONTINUAR y cierre**: `encorelab state checkpoint encore-archaeologist modules_pending=<a,b,c> progress=…`
   y encadenas con la unidad o la fase siguiente; si tu engine tiene subagentes, puedes correr cada unidad densa en
-  uno, de a uno y nunca en paralelo. Al cerrar mencionas el siguiente paso (`/encoreloop` o `/encoreshift`) sin
-  esperar respuesta: en piloto automático lo empiezas; en etapa autónoma ahí termina tu turno.
+  uno, de a uno y nunca en paralelo. Al cerrar muestras la tarjeta de la Forja y mencionas el siguiente paso
+  (`/encoreshift`, o el que nombra la tarjeta del ciclo si la ruta es `forge`) sin esperar respuesta: en piloto
+  automático lo empiezas; en etapa autónoma ahí termina tu turno.
 - **Cachos 🔴**: quedan en `questions.md` y cada uno se resuelve con `encorelab decide add --claim <id>`, los ⛔
   primero (impacto `alto`, más un test o escenario de paridad que delataría el error). Los registra el agente de la
   fase; el impacto de los demás, según su sección *En piloto automático*.
@@ -153,9 +154,12 @@ fiscales y tasa de alucinación, cachos bloqueantes. Recuerda: el índice resume
 precisión; la precisión se mide cuando el usuario responde (`encorelab claims answer`).
 Después de Los Fiscales viene la **ronda de El Sereno** (fase `ronda`): lee `encore-sereno/SKILL.md` y ejecútalo
 (`encorelab security`, análisis, `seguridad/legado.md`). Solo alerta: el legado no se toca.
-Si la ruta es `forge`, el ciclo concluye tras la ronda (ofrece `/encoreloop`; en los modos sin preguntas solo lo
-mencionas como siguiente paso). En las demás: "Sigue **/encoreshift**". En paso a paso, este mensaje lleva la tabla de propuestas y
-cachos ⛔ (§ *Revisión: Los Fiscales*).
+Al cerrar la ronda, `encorelab state advance` imprime la tarjeta de la Forja: muéstrala tal cual
+(`encorelab/SKILL.md` § *Bucle por fase*, paso 7). Si la ruta es `forge`, el ciclo concluye ahí y el kernel imprime
+también la tarjeta del ciclo, con el siguiente paso de esta ruta: `/encoreloop evolve` abre el ciclo que construye a
+partir de la documentación, y si la persona solo quería documentar, el trabajo termina aquí. En paso a paso lo
+ofreces; en los modos sin preguntas solo lo mencionas. En las demás rutas: "Sigue **/encoreshift**". En paso a paso,
+este mensaje lleva la tabla de propuestas y cachos ⛔ (§ *Revisión: Los Fiscales*).
 En la ruta `mejora`, todo el Acto I se limita al `scope` del brief (`encorelab slice <módulo>` por cada área).
 
 ## Reextracciones

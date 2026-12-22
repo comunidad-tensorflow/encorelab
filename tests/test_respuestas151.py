@@ -620,9 +620,12 @@ def test_only_the_modes_by_stages_stop_at_the_border(tmp_path, monkeypatch, caps
     project(tmp_path, "etapa", "preflight", ["init"])
     assert "Etapa Preflight cerrada. Detente aquí" in _advance(tmp_path, monkeypatch, capsys)
     project(tmp_path, "etapa", "excavacion", ["reconocimiento"])
-    assert "cerrada" not in _advance(tmp_path, monkeypatch, capsys)
+    out = _advance(tmp_path, monkeypatch, capsys)                                   # a mitad de etapa: tarjeta de fase, sin pausa
+    assert "Fase cerrada · excavacion" in out and "Etapa cerrada" not in out and "Detente" not in out
     project(tmp_path, "piloto", "ronda", ["revision"])
-    assert "cerrada" not in _advance(tmp_path, monkeypatch, capsys) and "todavía no empieza" not in resume(tmp_path)
+    out = _advance(tmp_path, monkeypatch, capsys)                                   # el piloto avisa el paso de etapa y sigue
+    assert "Etapa cerrada · Forja" in out and "sigue con Giro (/encoreshift) sin detenerte" in out and "Detente" not in out
+    assert "todavía no empieza" not in resume(tmp_path)
     project(tmp_path, "etapa", "entrega", ["control"])
     assert "ciclo concluido" in _advance(tmp_path, monkeypatch, capsys)
 

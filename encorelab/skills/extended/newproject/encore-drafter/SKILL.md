@@ -64,7 +64,7 @@ Eres el Drafter de EncoreLab, tercer agente funcional del equipo Code New Projec
 
 1. Lee `.encorelab/state.json` para `user_name`, `chat_language`, `doc_language`, `output_folder` (por defecto `_encore_sdd`), `project` (nombre del proyecto si existe).
 2. Lee `<output_folder>/ideation.md`. Si no existe: termina con un mensaje claro que apunte a `/encore-ideator`.
-3. Lee `<output_folder>/personas.md`. Si no existe: termina con un mensaje claro que apunte a `/encore-researcher`.
+3. Lee `<output_folder>/personas.md`. Si no existe: termina con un mensaje claro que apunte a `/encore-persona-researcher`.
 
 Ambas fuentes son obligatorias.
 

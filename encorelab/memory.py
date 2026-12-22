@@ -7,6 +7,8 @@ de que el agente se acuerde: si la fase cerró, su entrada existe.
 - ``<output>/memoria/decisiones.md`` decisiones declaradas en los handoffs (campo opcional ``decisions``).
 - ``<output>/memoria/respuestas.md`` cada cacho que respondió una persona (``encorelab claims answer``).
 - ``<output>/memoria/decisiones-piloto.md`` lo que el piloto automático decidió en vez de preguntar (``encorelab decide``).
+- ``<output>/memoria/resumen-etapas.md`` las tarjetas que se muestran en pantalla al cerrar cada fase, cada etapa y el ciclo
+  (``encorelab recap``; las arma ``cards.py``).
 - Avance a mitad de fase: cada ``encorelab state checkpoint`` deja una línea en la bitácora.
 - ``.encorelab/resume.json``          lo que lee la máquina: última fase, agente, archivos y siguiente paso.
 
@@ -51,6 +53,7 @@ def _bullets(items) -> list[str]:
 
 def record_advance(sm, prev: str, nxt: str, handoff: dict | None, forced: bool = False) -> None:
     """Agrega la entrada de la fase cerrada a la bitácora y actualiza ``resume.json``."""
+    from .hooks.check_policy import command_of
     from .state.machine import PHASES
     h = handoff or {}
     root, st = sm.root, sm.state
@@ -66,7 +69,8 @@ def record_advance(sm, prev: str, nxt: str, handoff: dict | None, forced: bool =
     for key, label in (("decisions", "Decisiones"), ("open_questions", "Preguntas abiertas"), ("risks", "Riesgos")):
         if h.get(key):
             entry += [f"- **{label}:**", *_bullets(h[key])]
-    entry.append(f"- **Sigue:** {nspec.get('alias', nxt)} (`{nspec.get('agent') or '—'}`) con `{nspec.get('command', '')}`")
+    then = command_of(nxt) or nspec.get("command", "")       # el comando de la etapa: uno solo por etapa
+    entry.append(f"- **Sigue:** {nspec.get('alias', nxt)} (`{nspec.get('agent') or '—'}`) con `{then}`")
     with bit.open("a", encoding="utf-8") as fh:
         fh.write("\n".join(entry) + "\n")
     if h.get("decisions"):
@@ -82,7 +86,7 @@ def record_advance(sm, prev: str, nxt: str, handoff: dict | None, forced: bool =
               "route": st.get("route"), "cycle": st.get("cycle", 1), "last_phase": prev,
               "last_agent": h.get("agent"), "last_summary": h.get("summary"), "artifacts": h.get("artifacts", []),
               "open_questions": h.get("open_questions", []), "phase": nxt, "next_agent": nspec.get("agent"),
-              "next_alias": nspec.get("alias"), "next_command": nspec.get("command")}
+              "next_alias": nspec.get("alias"), "next_command": then}
     p = Path(root) / ENCORE_DIR / "resume.json"
     p.write_text(json.dumps(resume, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -207,7 +211,7 @@ def _proposed_route(sm):
 
 def resume_view(sm) -> dict:
     """Lo que necesita alguien (persona o agente) que llega en frío: dónde estamos y qué hacer ahora."""
-    from .hooks.check_policy import stage_closed
+    from .hooks.check_policy import command_of, stage_closed
     from .state.machine import PHASES, is_autopilot, stage_of, work_mode
     st = sm.state
     seq = sm.plan()
@@ -218,7 +222,7 @@ def resume_view(sm) -> dict:
         spec = PHASES.get(ph, {})
         mark = "▶" if ph == sm.phase else ("✓" if ph in done or i < cur else "○")
         steps.append({"phase": ph, "mark": mark, "agent": spec.get("agent"), "alias": spec.get("alias"),
-                      "command": spec.get("command")})
+                      "command": command_of(ph) or spec.get("command")})
     last = _read_json(Path(sm.root) / ENCORE_DIR / "resume.json") or {}
     spec = PHASES.get(sm.phase, {})
     bit = memory_dir(sm.root, st) / "bitacora.md"
@@ -228,8 +232,12 @@ def resume_view(sm) -> dict:
         label += " · propuesta, la confirma el brief"
     progress = {a: p for a, p in (last.get("progress") or {}).items() if p.get("phase") == sm.phase}
     return {"project": st.get("project"), "route": route, "route_label": label,
-            "cycle": st.get("cycle", 1), "phase": sm.phase, "agent": spec.get("agent"), "alias": spec.get("alias"),
-            "command": spec.get("command"), "steps": steps, "last": last, "progress": progress,
+            "cycle": st.get("cycle", 1), "phase": sm.phase, "next_folder": st.get("next_folder"),
+            "idea_lap": sm.idea_lap(), "lap_file": f"{st.get('output_folder') or DEFAULT_OUTPUT}/{sm.lap_file()}",
+            "agent": spec.get("agent"), "alias": spec.get("alias"),
+            # `command`: el de la etapa, que es el que la persona escribe · `phase_command`: el propio de la fase, si lo tiene
+            "command": command_of(sm.phase) or spec.get("command"), "phase_command": spec.get("command"),
+            "steps": steps, "last": last, "progress": progress,
             "autopilot": is_autopilot(st), "mode": work_mode(st), "stage": stage_of(sm.phase), "stage_closed": stage_closed(st),
             "ask_mode": _ask_mode(sm), "setup_changes": _setup_changes(sm), "goal": brief_goal(sm.root), "questions": questions_view(sm.root, st),
             "decisions": _decisions(sm.root), "manual_hypotheses": _manual_hypotheses(sm.root),
@@ -310,16 +318,25 @@ AUTOPILOT_RULE = ("PILOTO AUTOMÁTICO: no preguntes ni esperes a la persona. Ant
 STAGE_RULE = ("ETAPA AUTÓNOMA: corre la etapa {stage} completa ({command}) sin preguntar ni esperar a la persona, aunque "
               "tenga varias fases. Ante cada duda elige la opción que mejor sirve al objetivo del brief, regístrala con "
               "`encorelab decide add --question … --chosen … --why …` y sigue. En seguridad, dinero y datos manda la opción "
-              "conservadora. Al cerrar la etapa detente: resume lo hecho, muestra las decisiones de impacto alto y di que "
-              "se responden en {report}. No empieces la etapa siguiente.")
+              "conservadora. Al cerrar la etapa detente: muestra la tarjeta de la etapa que imprime `encorelab state "
+              "advance` (trae lo hecho y las decisiones de impacto alto) y di que se responden en {report}. No empieces la "
+              "etapa siguiente.")
 STEP_RULE = ("PASO A PASO: corre la etapa {stage} completa ({command}) y pregunta solo lo decisivo, de a una pregunta: lo "
              "que cambia el camino, no está escrito ni en la evidencia y obligaría a rehacer trabajo si te equivocas. Lo "
              "demás decídelo, regístralo con `encorelab decide add --question … --chosen … --why …` y sigue. {close}")
-STEP_CLOSE = "Al cerrar la etapa detente y pide confirmación para la siguiente."
+STEP_CLOSE = "Al cerrar la etapa detente, muestra su tarjeta y pide confirmación para la siguiente."
 STEP_CLOSE_BRIEF = "Pide que confirme el brief: con ese sí empieza también la etapa siguiente, sin volver a preguntar."
 CLOSED_RULE = ("La etapa {closed} cerró y {stage} todavía no empieza. Córrela si la persona escribió {command}, o si la etapa "
                "ya estaba cerrada al empezar este turno y escribió /encorelab, /encoreresume o «continuar». Si no, termina "
-               "aquí: resume lo hecho y di que la siguiente es {stage}, con {command}.")
+               "aquí: muestra la tarjeta de la etapa que cerró (`encorelab recap`) y di que la siguiente es {stage}, con "
+               "{command}.")
+LAP_PREFLIGHT = ("Este proyecto nació de una idea y ya tiene un producto en {folder}/. El encore natural es otra vuelta "
+                 "de la idea (`route: nuevo`): Idea, Giro, Oficio y Obra sobre lo construido, solo lo que cambia. Para "
+                 "documentar lo construido sin cambiarlo, `route: forge`. Las rutas que parten de un sistema (mejora, "
+                 "evoluciona, rebuild, shift) piden otra carpeta en `target_path`.")
+LAP_RULE = ("Vuelta {lap} de la idea: se trabaja sobre lo ya construido en {folder}/, no desde cero y sin Forja antes. La "
+            "Idea escribe lo que cambia en {file} y actualiza la esencia y las specs que toca; el Giro ajusta la "
+            "arquitectura; la Obra modifica el producto que existe.")
 ASK_MODE = ("Falta saber cómo prefiere trabajar la persona. Pregúntaselo una sola vez, antes que lo demás, y guárdalo con "
             "`encorelab mode <valor>`: `paso` (por etapas, le preguntas solo lo decisivo) · `etapa` (por etapas, sin "
             "preguntas: guardas las dudas y las responde ella en el archivo) · `piloto` (todas las etapas seguidas, sin preguntas).")
@@ -333,6 +350,9 @@ def render_resume(v: dict) -> str:
         out.append(f"  {s['mark']} {s['phase']:<15} {who:<44} {s['command'] or ''}")
     last = v.get("last") or {}
     out.append("")
+    if v.get("idea_lap") and v["phase"] != "concluido":
+        out.append(LAP_PREFLIGHT.format(folder=v.get("next_folder") or "_encore_next") if v["phase"] == "preflight" else
+                   LAP_RULE.format(lap=v["idea_lap"], folder=v.get("next_folder") or "_encore_next", file=v.get("lap_file")))
     if last.get("last_phase"):
         out.append(f"Último: {last.get('last_agent') or '—'} cerró «{last['last_phase']}»: {str(last.get('last_summary') or '').strip()[:200]}")
     for agent, p in (v.get("progress") or {}).items():
@@ -399,7 +419,9 @@ def render_resume(v: dict) -> str:
     if v.get("hook_pending"):
         out.append(f"Bloqueo de Claude Code pendiente: {v['hook_pending']}")
     if v["phase"] == "concluido":
-        out.append("Ciclo concluido. Siguiente: /encoreloop (revisar deriva u otra ronda) o /encoreloop evolve (un ciclo nuevo).")
+        from .cards import next_step_line
+        out.append(next_step_line({"route": v.get("route"), "next_folder": v.get("next_folder")}))
+        out.append("El resumen del ciclo, con una fila por etapa: `encorelab recap --cycle`.")
         if d.get("pending"):
             out.append(f"Antes del siguiente ciclo, la persona responde las decisiones pendientes en {d.get('report', '')} "
                        "(o con `encorelab decide review <id> --ok | --change … --by human`)")
