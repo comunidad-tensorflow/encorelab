@@ -490,6 +490,16 @@ def test_the_newest_answer_wins_over_what_questions_md_said(tmp_path, mode):
     assert "respondió en questions.md" not in resume(tmp_path) and "10 millones" not in questions(tmp_path)
 
 
+def test_a_second_correction_keeps_the_first_one_on_record(tmp_path):
+    project(tmp_path)
+    add(tmp_path, "¿Cuál es el tope diario?", "5 millones")
+    answer(tmp_path, "D-001", "8 millones, lo dijo tesorería")
+    dc.review(tmp_path, "D-001", "change", "10 millones")
+    d = dc.review(tmp_path, "D-001", "change", "20 millones")
+    assert d["review"]["value"] == "20 millones" and [r["value"] for r in d["earlier_reviews"]] == ["10 millones"]
+    assert "8 millones, lo dijo tesorería" in d["earlier_reviews"][0]["note"]
+
+
 def test_two_different_answers_are_not_chosen_by_the_agent(tmp_path, capsys):
     _assumed(tmp_path, said="10 millones")
     answer(tmp_path, "D-001", "20 millones")

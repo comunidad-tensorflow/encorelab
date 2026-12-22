@@ -724,6 +724,8 @@ def _apply_review(d: dict, result: str, value: str, note: str, by: str, st: dict
     if result == "ok" and _plain(d.get("built_with") or d["chosen"]) != _plain(d["chosen"]):
         result, value = "change", d["chosen"]
     d["status"] = "confirmada" if result == "ok" else "cambiada"
+    if d.get("review"):                                 # la respuesta anterior no se borra: queda en el registro
+        d.setdefault("earlier_reviews", []).append(d["review"])
     d["review"] = {"at": _now(), "by": by, "value": value if result == "change" else d["chosen"], "note": note}
     for key in ("applied_cycle", "applied_at", "applied_note"):          # si ya la había cambiado, se aplica lo nuevo
         d.pop(key, None)
