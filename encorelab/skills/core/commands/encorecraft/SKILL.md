@@ -75,8 +75,8 @@ lo demás lo decides, lo registras y sigues.
   capturas; con branding `new` El Vitrinero esboza dos direcciones en el plan y construye solo la que gana, y con
   `keep` o `evolve` vale la única dirección. Las dos decisiones las registra El Vitrinero, una sola vez, con el
   impacto que indica su sección; tú no las repites.
-- **Cierre**: en piloto automático no esperas a que la persona escriba `/encorebuild`: una línea de bitácora y sigue la
-  construcción. En etapa autónoma te detienes aquí, con la ruta del prototipo para que lo mire antes de construir.
+- **Cierre**: en piloto automático no esperas a que la persona escriba `/encorebuild`: muestras la tarjeta del Oficio
+  que imprime `encorelab state advance` y sigue la construcción. En etapa autónoma te detienes aquí, con la ruta del prototipo para que lo mire antes de construir.
 
 ## Cierre
 

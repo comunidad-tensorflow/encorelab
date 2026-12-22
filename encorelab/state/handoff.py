@@ -15,6 +15,7 @@ Formato JSON (``<output>/handoffs/<NNN>-<agente>.json``). Campos mínimos:
   "open_questions": ["..."],
   "risks": ["..."],
   "unresolved": ["..."],
+  "run": ["cd _encore_next", "npm install", "npm start"],   # opcional, en la entrega: cómo se ejecuta el producto
   "next": {"agent": "encore-archaeologist", "reason": "..."}
 }
 
@@ -91,6 +92,9 @@ def validate_handoff(root: str | os.PathLike, h: dict) -> list[str]:
             errs.append("completed con 'unresolved' no vacío: use status partial")
     if h["status"] == "blocked" and not (h.get("open_questions") or h.get("risks")):
         errs.append("blocked sin open_questions ni risks")
+    run = h.get("run")
+    if run is not None and not (isinstance(run, str) or (isinstance(run, list) and all(isinstance(x, str) for x in run))):
+        errs.append("run debe ser un texto o una lista de textos: los comandos para ejecutar el producto")
     nxt = h.get("next") or {}
     if not isinstance(nxt, dict) or not nxt.get("agent"):
         errs.append("next.agent es obligatorio (o 'human' / 'none')")

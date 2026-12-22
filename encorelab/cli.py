@@ -547,11 +547,24 @@ def cmd_state(a):
         if isinstance(u, dict):
             telemetry.record(root, {"kind": "handoff", "phase": phase_before, "agent": h.get("agent"), **{k: u.get(k) for k in ("model", "tokens_in", "tokens_out", "seconds")}})
         print(f"✓ fase → {nxt} (agente: {sm.status()['agent']})")
+        if phase_before != "init":
+            _show_cards(sm, phase_before, nxt, h)
         closing = _stage_closing(sm, phase_before)
         if closing:
             print(closing)
         return 0
     return 2
+
+
+def _show_cards(sm: StateMachine, before: str, nxt: str, handoff) -> None:
+    """Las tarjetas de la fase que cerró (y de la etapa y el ciclo, si cerraron): en pantalla y en ``resumen-etapas.md``."""
+    from . import cards
+    forced = next((bool(e.get("forced")) for e in reversed(sm.state.get("events") or []) if e.get("type") == "advance"), False)
+    try:
+        for block in cards.on_advance(sm, before, nxt, handoff if isinstance(handoff, dict) else None, forced=forced):
+            print(block)
+    except Exception as e:               # la fase ya avanzó: una tarjeta que no se puede armar no deshace el avance
+        print(f"! la fase avanzó, pero no pude armar su tarjeta ({type(e).__name__}: {e})", file=sys.stderr)
 
 
 def _stage_closing(sm: StateMachine, before: str) -> str | None:
@@ -561,12 +574,13 @@ def _stage_closing(sm: StateMachine, before: str) -> str | None:
     if mode == "piloto" or not closed or closed == after:
         return None
     if not after:
-        return f"Etapa {closed} cerrada y ciclo concluido. Detente: resume lo hecho y di qué decisiones quedan por revisar."
+        return (f"Etapa {closed} cerrada y ciclo concluido. Detente: muestra las tarjetas y di qué decisiones quedan por "
+                "revisar. El siguiente paso es el que nombra la tarjeta del ciclo.")
     if mode == "paso" and closed == "Preflight":         # confirmar el brief ya es pedir que siga
         return (f"Etapa Preflight cerrada. El sí de la persona al brief vale para seguir: corre {after} "
                 f"({STAGES[after][0]}) sin volver a preguntárselo.")
     ask = "pide confirmación para seguir con" if mode == "paso" else "di que la siguiente es"
-    return (f"Etapa {closed} cerrada. Detente aquí, resume lo hecho y {ask} {after} ({STAGES[after][0]}). "
+    return (f"Etapa {closed} cerrada. Detente aquí, muestra la tarjeta de la etapa y {ask} {after} ({STAGES[after][0]}). "
             f"No empieces la etapa siguiente en este turno, salvo que la persona ya haya escrito {STAGES[after][0]} en él: "
             "eso es pedirla.")
 
@@ -1637,6 +1651,33 @@ def cmd_resume(a):
     return 0
 
 
+def cmd_recap(a):
+    from . import cards
+    from .hooks.check_policy import STAGES
+    root = Path(a.root).resolve()
+    if not (root / ENCORE_DIR / "state.json").exists():
+        if a.json:
+            _out({"initialized": False}, True)
+            return 0
+        print("Este proyecto aún no tiene EncoreLab. Empieza con: encorelab init --yes "
+              "(agrega --autopilot para el piloto automático)")
+        return 0
+    sm = _state(root)
+    stage = None
+    if a.stage:
+        stage = next((n for n in STAGES if n.lower() == a.stage.lower()), None)
+        if stage is None:
+            print(f"✗ no existe la etapa '{a.stage}'. Las etapas son: {', '.join(STAGES)}", file=sys.stderr)
+            return 2
+    if a.json:
+        cyc = int(sm.state.get("cycle") or 1)
+        _out({"cycle": cyc, "phase": sm.phase, "cards": [c for c in cards.load(root) if c.get("cycle") == cyc],
+              "next_step": cards.next_step(sm.state) if sm.phase == "concluido" else None}, True)
+        return 0
+    print(cards.recap(sm, "cycle" if a.cycle else "stage" if a.stage is not None else "last", stage))
+    return 0
+
+
 def cmd_export(a):
     from .export import export_claude_ai, export_plugin
     dest = Path(a.dest).resolve()
@@ -1798,6 +1839,15 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--by", default=None); s.add_argument("--json", action="store_true")
 
     s = sub.add_parser("resume", help="Dónde quedó el trabajo y qué comando correr ahora"); s.set_defaults(fn=cmd_resume)
+    s.add_argument("--json", action="store_true")
+
+    s = sub.add_parser("recap", help="Vuelve a mostrar las tarjetas de resumen: la última fase, una etapa o el ciclo",
+                       description="Las tarjetas que `encorelab state advance` muestra al cerrar cada fase, cada etapa y el "
+                                   "ciclo. Sin opciones, la última. Quedan también en <output>/memoria/resumen-etapas.md.")
+    s.set_defaults(fn=cmd_recap)
+    s.add_argument("--stage", nargs="?", const="", default=None, metavar="ETAPA",
+                   help="la tarjeta de una etapa (sin nombre, la última que tuvo fases): Preflight, Idea, Forja, Giro, Oficio u Obra")
+    s.add_argument("--cycle", action="store_true", help="el ciclo completo: una fila por etapa, también a mitad de camino")
     s.add_argument("--json", action="store_true")
 
     s = sub.add_parser("mode", help="Ver o cambiar cómo trabajas: paso a paso, etapa autónoma o piloto automático",

@@ -32,15 +32,17 @@ solo ella conoce, si sin él el resultado no sirve.
   sola vez, en una tabla (`encoreforge/SKILL.md` § *Revisión: Los Fiscales*).
 - **Lo que puede esperar no se pregunta**: decides con el criterio de abajo, lo registras con `encorelab decide add` y
   sigues. Los insumos que faltan (capturas, esquema, documentos) entran aquí, salvo que sin ellos no haya etapa.
-- **Al cerrar la etapa** muestras un resumen, las decisiones de impacto alto y dónde se responden las demás, y pides
-  confirmación para la siguiente. Al cerrar Preflight no la pides: el sí al brief ya vale para seguir.
+- **Al cerrar la etapa** muestras la tarjeta de la etapa que imprime `encorelab state advance` (trae el resultado, las
+  decisiones de impacto alto y dónde se responden las demás) y pides confirmación para la siguiente. Al cerrar
+  Preflight no la pides: el sí al brief ya vale para seguir.
 
 ## Etapa autónoma
 
 Vale todo lo que este documento y los `SKILL.md` dicen del piloto automático, con dos diferencias:
 
-- **La etapa termina en su último cierre de fase.** Ahí te detienes: resumen, decisiones de impacto alto, el archivo donde
-  se responden (`<output_folder>/memoria/decisiones-piloto.md`) y el comando de la etapa siguiente. No la empiezas.
+- **La etapa termina en su último cierre de fase.** Ahí te detienes y muestras la tarjeta de la etapa que imprime
+  `encorelab state advance`: resultado, decisiones de impacto alto, el archivo donde se responden
+  (`<output_folder>/memoria/decisiones-piloto.md`) y el comando de la etapa siguiente. No la empiezas.
 - **Lo que la persona cambie se aplica en este mismo ciclo**, al empezar la etapa siguiente (sección que sigue).
 
 ## Cuando la persona responde

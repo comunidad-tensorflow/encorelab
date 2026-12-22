@@ -80,8 +80,9 @@ ASK_DENIED_STAGE = ("EncoreLab está en etapa autónoma: durante la etapa no se 
 ASK_DENIED_BORDER = ("EncoreLab está en etapa autónoma y la etapa {closed} acaba de cerrar: no hace falta preguntar si se sigue. "
                      "Si la persona escribió {command}, o si la etapa ya estaba cerrada al empezar este turno y pidió seguir "
                      "(/encorelab, «continuar»), corre {stage} completa sin preguntar: ante cada duda decide y regístralo con "
-                     "`encorelab decide add`. Si no, termina aquí: resume lo hecho y di que la siguiente es {stage}, con "
-                     "{command}. El modo solo lo cambia la persona: no lo cambies tú.")
+                     "`encorelab decide add`. Si no, termina aquí: muestra la tarjeta de la etapa que cerró (`encorelab "
+                     "recap`) y di que la siguiente es {stage}, con {command}. El modo solo lo cambia la persona: no lo "
+                     "cambies tú.")
 STOP_REASON = ("Piloto automático: el ciclo sigue en «{phase}». Si ibas a preguntar o a esperar a la persona, decide tú, "
                "regístralo con encorelab decide add y continúa. Si la persona te pidió otra cosa en este turno o ya "
                "dejaste el aterrizaje anotado, termina.")

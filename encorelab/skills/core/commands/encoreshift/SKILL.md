@@ -74,8 +74,8 @@ lo demás lo decides, lo registras y sigues.
 - **Estrategia de migración**: la de menor riesgo que cumple el objetivo. Strangler Fig o Parallel Run si el negocio
   no tolera detenciones (`decision.criteria`) o el sistema es grande; Big Bang solo en sistemas pequeños con paridad
   completa. Las demás van en `--option`. Impacto `alto`.
-- **Cierre**: en piloto automático no esperas a que la persona escriba el comando siguiente: una línea de bitácora y
-  sigue la fase que toca. En etapa autónoma el Giro termina con `datos-objetivo` (o con `arquitectura` si no hay base).
+- **Cierre**: en piloto automático no esperas a que la persona escriba el comando siguiente: muestras la tarjeta que
+  imprime `encorelab state advance` y sigue la fase que toca. En etapa autónoma el Giro termina con `datos-objetivo` (o con `arquitectura` si no hay base).
 - No cambia: la carpeta de la nueva versión es `_encore_next/` o un `target_path` que ya esté permitido. Otra ruta
   la autoriza solo la persona en `.encorelab/config.json`: no la pides ni editas ese archivo. La estrategia se elige
   y se documenta, pero cortar tráfico, apagar el legado y migrar datos reales no se ejecutan.

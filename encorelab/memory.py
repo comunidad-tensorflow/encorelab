@@ -7,6 +7,8 @@ de que el agente se acuerde: si la fase cerró, su entrada existe.
 - ``<output>/memoria/decisiones.md`` decisiones declaradas en los handoffs (campo opcional ``decisions``).
 - ``<output>/memoria/respuestas.md`` cada cacho que respondió una persona (``encorelab claims answer``).
 - ``<output>/memoria/decisiones-piloto.md`` lo que el piloto automático decidió en vez de preguntar (``encorelab decide``).
+- ``<output>/memoria/resumen-etapas.md`` las tarjetas que se muestran en pantalla al cerrar cada fase, cada etapa y el ciclo
+  (``encorelab recap``; las arma ``cards.py``).
 - Avance a mitad de fase: cada ``encorelab state checkpoint`` deja una línea en la bitácora.
 - ``.encorelab/resume.json``          lo que lee la máquina: última fase, agente, archivos y siguiente paso.
 
@@ -228,7 +230,8 @@ def resume_view(sm) -> dict:
         label += " · propuesta, la confirma el brief"
     progress = {a: p for a, p in (last.get("progress") or {}).items() if p.get("phase") == sm.phase}
     return {"project": st.get("project"), "route": route, "route_label": label,
-            "cycle": st.get("cycle", 1), "phase": sm.phase, "agent": spec.get("agent"), "alias": spec.get("alias"),
+            "cycle": st.get("cycle", 1), "phase": sm.phase, "next_folder": st.get("next_folder"),
+            "agent": spec.get("agent"), "alias": spec.get("alias"),
             "command": spec.get("command"), "steps": steps, "last": last, "progress": progress,
             "autopilot": is_autopilot(st), "mode": work_mode(st), "stage": stage_of(sm.phase), "stage_closed": stage_closed(st),
             "ask_mode": _ask_mode(sm), "setup_changes": _setup_changes(sm), "goal": brief_goal(sm.root), "questions": questions_view(sm.root, st),
@@ -310,16 +313,18 @@ AUTOPILOT_RULE = ("PILOTO AUTOMÁTICO: no preguntes ni esperes a la persona. Ant
 STAGE_RULE = ("ETAPA AUTÓNOMA: corre la etapa {stage} completa ({command}) sin preguntar ni esperar a la persona, aunque "
               "tenga varias fases. Ante cada duda elige la opción que mejor sirve al objetivo del brief, regístrala con "
               "`encorelab decide add --question … --chosen … --why …` y sigue. En seguridad, dinero y datos manda la opción "
-              "conservadora. Al cerrar la etapa detente: resume lo hecho, muestra las decisiones de impacto alto y di que "
-              "se responden en {report}. No empieces la etapa siguiente.")
+              "conservadora. Al cerrar la etapa detente: muestra la tarjeta de la etapa que imprime `encorelab state "
+              "advance` (trae lo hecho y las decisiones de impacto alto) y di que se responden en {report}. No empieces la "
+              "etapa siguiente.")
 STEP_RULE = ("PASO A PASO: corre la etapa {stage} completa ({command}) y pregunta solo lo decisivo, de a una pregunta: lo "
              "que cambia el camino, no está escrito ni en la evidencia y obligaría a rehacer trabajo si te equivocas. Lo "
              "demás decídelo, regístralo con `encorelab decide add --question … --chosen … --why …` y sigue. {close}")
-STEP_CLOSE = "Al cerrar la etapa detente y pide confirmación para la siguiente."
+STEP_CLOSE = "Al cerrar la etapa detente, muestra su tarjeta y pide confirmación para la siguiente."
 STEP_CLOSE_BRIEF = "Pide que confirme el brief: con ese sí empieza también la etapa siguiente, sin volver a preguntar."
 CLOSED_RULE = ("La etapa {closed} cerró y {stage} todavía no empieza. Córrela si la persona escribió {command}, o si la etapa "
                "ya estaba cerrada al empezar este turno y escribió /encorelab, /encoreresume o «continuar». Si no, termina "
-               "aquí: resume lo hecho y di que la siguiente es {stage}, con {command}.")
+               "aquí: muestra la tarjeta de la etapa que cerró (`encorelab recap`) y di que la siguiente es {stage}, con "
+               "{command}.")
 ASK_MODE = ("Falta saber cómo prefiere trabajar la persona. Pregúntaselo una sola vez, antes que lo demás, y guárdalo con "
             "`encorelab mode <valor>`: `paso` (por etapas, le preguntas solo lo decisivo) · `etapa` (por etapas, sin "
             "preguntas: guardas las dudas y las responde ella en el archivo) · `piloto` (todas las etapas seguidas, sin preguntas).")
@@ -399,7 +404,9 @@ def render_resume(v: dict) -> str:
     if v.get("hook_pending"):
         out.append(f"Bloqueo de Claude Code pendiente: {v['hook_pending']}")
     if v["phase"] == "concluido":
-        out.append("Ciclo concluido. Siguiente: /encoreloop (revisar deriva u otra ronda) o /encoreloop evolve (un ciclo nuevo).")
+        from .cards import next_step_line
+        out.append(next_step_line({"route": v.get("route"), "next_folder": v.get("next_folder")}))
+        out.append("El resumen del ciclo, con una fila por etapa: `encorelab recap --cycle`.")
         if d.get("pending"):
             out.append(f"Antes del siguiente ciclo, la persona responde las decisiones pendientes en {d.get('report', '')} "
                        "(o con `encorelab decide review <id> --ok | --change … --by human`)")

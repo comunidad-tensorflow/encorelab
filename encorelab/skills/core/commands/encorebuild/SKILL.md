@@ -95,6 +95,12 @@ lo demás lo decides, lo registras y sigues.
 
 ## Cierre
 
-`encorelab state advance --handoff <handoff del reviewer>` → `concluido`. Presenta: qué se construyó, evidencia de
-pruebas, paridad, métricas de calidad antes/después, deuda que queda y la recomendación para el siguiente
-**encore** (`/encoreloop evolve`).
+El handoff de la entrega lleva el campo `run`: los comandos para ejecutar el producto desde la raíz del proyecto, ya
+probados (`"run": ["cd _encore_next", "npm install", "npm start"]`). Si no se ejecuta (una librería, un lote), una
+línea que diga cómo se usa. El kernel lo muestra en la tarjeta del ciclo; sin ese campo la tarjeta dice que falta.
+
+`encorelab state advance --handoff <handoff del reviewer>` → `concluido`. El kernel imprime la tarjeta de la Obra y la
+del ciclo: muéstralas tal cual (`encorelab/SKILL.md` § *Bucle por fase*, pasos 7 y 8). Traen qué se construyó, la
+paridad, la seguridad, las hipótesis, la calidad antes/después, dónde quedó el producto y cómo ejecutarlo. Debajo
+agrega lo que el kernel no mide: la evidencia de pruebas y la deuda que queda. El siguiente paso es el que nombra la
+tarjeta del ciclo (`/encoreloop evolve`, con el porqué de esta ruta): no recomiendes otro.
