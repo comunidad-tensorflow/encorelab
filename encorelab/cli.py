@@ -1685,6 +1685,34 @@ def cmd_recap(a):
     return 0
 
 
+def cmd_rutas(a):
+    """Las rutas recomendadas. Funciona en cualquier carpeta; dentro de un proyecto marca la ruta que lleva."""
+    from . import routes
+    root = Path(a.root).resolve()
+    state = ui = database = current = None
+    if (root / ENCORE_DIR / "state.json").exists():
+        sm = _state(root)
+        state, current, ui, database = sm.state, sm.state.get("route"), sm.state.get("ui"), sm.has_database()
+    route = (a.route or "").lower() or None
+    if route and route not in routes.SCENARIOS:
+        print(f"✗ no existe la ruta '{a.route}'. Las rutas son: {', '.join(routes.ORDER)}", file=sys.stderr)
+        return 2
+    if a.json:
+        mine = lambda r: (ui, database, state) if r == current else (None, None, None)   # noqa: E731
+        if route:
+            _out(routes.as_data(route, *mine(route)), True)
+        else:
+            _out({"current": current, "routes": [routes.as_data(r, *mine(r)) for r in routes.ORDER],
+                  "after": [{"need": n, "do": d} for n, d in routes.AFTER]}, True)
+        return 0
+    if route:
+        own = route == current
+        print(routes.render_route(route, ui if own else None, database if own else None, state if own else None))
+        return 0
+    print(routes.render_index(current, ui, database))
+    return 0
+
+
 def cmd_export(a):
     from .export import export_claude_ai, export_plugin
     dest = Path(a.dest).resolve()
@@ -1855,6 +1883,14 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--stage", nargs="?", const="", default=None, metavar="ETAPA",
                    help="la tarjeta de una etapa (sin nombre, la última que tuvo fases): Preflight, Idea, Forja, Giro, Oficio u Obra")
     s.add_argument("--cycle", action="store_true", help="el ciclo completo: una fila por etapa, también a mitad de camino")
+    s.add_argument("--json", action="store_true")
+
+    s = sub.add_parser("rutas", aliases=["routes"], help="Las rutas recomendadas: qué etapas y comandos según lo que quieres lograr",
+                       description="Sin argumento, los seis escenarios con su camino por etapas y lo que se puede hacer "
+                                   "después del ciclo. Con una ruta, su detalle: etapas, comandos, fases, quién trabaja, el "
+                                   "modo que conviene y lo que sigue. Dentro de un proyecto marca la ruta que lleva.")
+    s.set_defaults(fn=cmd_rutas)
+    s.add_argument("route", nargs="?", metavar="RUTA", help="nuevo, mejora, forge, evoluciona, rebuild o shift")
     s.add_argument("--json", action="store_true")
 
     s = sub.add_parser("mode", help="Ver o cambiar cómo trabajas: paso a paso, etapa autónoma o piloto automático",

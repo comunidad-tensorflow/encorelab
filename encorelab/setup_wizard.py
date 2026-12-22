@@ -32,6 +32,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import DEFAULT_FORWARD, DEFAULT_OUTPUT, ENCORE_DIR, __version__
+from . import routes as route_plan
 
 AMBER, DIM, BOLD, GREEN, RED, RESET = "\033[38;5;42m", "\033[2m", "\033[1m", "\033[32m", "\033[31m", "\033[0m"
 
@@ -60,8 +61,10 @@ ROUTES = {
     "evoluciona": "Un sistema → evolucionarlo en su misma tecnología",
     "rebuild": "Un sistema → reconstruirlo con mejor tecnología",
 }
-# `shift` no es una de las cinco opciones: entra con `--route shift` o por el brief. Se ofrece solo a quien ya va por ahí.
+# `shift` no es una de las cinco opciones: entra con `--route shift`, por el brief o por la recomendación («No sé»,
+# cuando la persona dice que la versión nueva debe hacer exactamente lo mismo). Se ofrece en la lista a quien ya va por ahí.
 ROUTE_TEXT = {**ROUTES, "shift": "Un sistema → reconstruirlo con el mismo comportamiento exacto"}
+ASK_ME = "recomienda"                  # la opción «No sé»: tres preguntas cerradas y el kernel propone la ruta
 MODES = {
     "paso": "Por etapas, preguntándome solo lo decisivo (más lento)",
     "etapa": "Por etapas, sin preguntas: guarda las dudas y las respondo juntas al final de cada etapa",
@@ -394,6 +397,37 @@ def run_wizard(root: Path, args) -> int:
         return 130
 
 
+def _known(brief: dict) -> tuple:
+    """Lo que el brief ya dice de la interfaz y de la base de datos (``None``: todavía no se sabe)."""
+    return tuple(brief.get(k) if isinstance(brief.get(k), bool) else None for k in ("ui", "database"))
+
+
+def _choose_route(ui: "UI", root: Path, routes: dict, current: str) -> str:
+    """El paso 2 de la entrevista: elegir la ruta, o pedir una recomendación con tres preguntas cerradas."""
+    while True:
+        keys = list(routes)
+        options = [(k, f"{k:<11} {v}") for k, v in routes.items()] + [(ASK_ME, "No sé: recomiéndame una ruta")]
+        picked = ui.choose("Elige el camino", options, default=keys.index(current) + 1 if current in keys else 1)
+        if picked != ASK_ME:
+            return picked
+        ui.out()
+        has_system = ui.yes("¿Ya existe un sistema (con código) del que partir?", _has_code(root))
+        want, same = None, False
+        if has_system:
+            want = ui.choose("¿Qué quieres tener al final?", list(route_plan.WANTS), default=4)
+            if want == "otro":
+                same = ui.yes("¿La versión nueva tiene que hacer exactamente lo mismo que el sistema actual?", False)
+        route, why = route_plan.recommend(has_system, want, same)
+        ui.out()
+        ui.out("   Te recomiendo " + ui.c(AMBER, route) + f": {route_plan.SCENARIOS[route]['title']}.")
+        ui.out(ui.c(DIM, f"   Por qué: {why}."))
+        ui.out(ui.c(DIM, f"   Modo que conviene: {route_plan.SCENARIOS[route]['mode']}."))
+        if ui.yes("¿Vamos por esta ruta?", True):
+            return route
+        routes, current = ({**routes, route: ROUTE_TEXT[route]} if route not in routes else routes), route
+        ui.out()
+
+
 def _run_wizard(root: Path, args, writing: list) -> int:
     from .agents.installer import MANIFEST, compare_versions, install, location_problem, manifest_status, newer_message, update
     from .agents.registry import ENGINES
@@ -509,9 +543,9 @@ def _run_wizard(root: Path, args, writing: list) -> int:
 
         ui.step(2, total, "¿Desde dónde partes?")
         routes = ROUTE_TEXT if "shift" in (a["route"], brief0.get("route")) else ROUTES
-        keys = list(routes)
-        a["route"] = ui.choose("Elige el camino", [(k, f"{k:<11} {v}") for k, v in routes.items()],
-                               default=keys.index(a["route"]) + 1 if a["route"] in keys else 1)
+        a["route"] = _choose_route(ui, root, routes, a["route"])
+        ui.out(ui.c(DIM, "   Etapas: " + route_plan.path_line(a["route"], *_known(brief0))
+                    + f"   (detalle: encorelab rutas {a['route']})"))
         if a["route"] in ("nuevo", "mejora"):
             a["idea"] = ui.ask("Describe la idea en una o dos frases", a["idea"], required=True)
         if a["route"] == "mejora":
@@ -558,7 +592,8 @@ def _run_wizard(root: Path, args, writing: list) -> int:
 
         ui.out()
         ui.out(ui.c(AMBER, " ┌─ RESUMEN " + "─" * 64 + "┐"))
-        for k, v in (("Proyecto", a["project"]), ("Camino", ROUTE_TEXT.get(a["route"], a["route"])), ("Empresa", " · ".join(x for x in (a["company"], a["industry"], a["country"]) if x) or "sin datos"),
+        for k, v in (("Proyecto", a["project"]), ("Camino", ROUTE_TEXT.get(a["route"], a["route"])),
+                     ("Etapas", route_plan.path_line(a["route"], *_known(brief0))), ("Empresa", " · ".join(x for x in (a["company"], a["industry"], a["country"]) if x) or "sin datos"),
                      ("Primario", MODELS[a["primary"]]["label"]),
                      ("Secundario", MODELS[a["secondary"]]["label"] if a["secondary"] != "none" else "ninguno"),
                      ("Nivel", a["level"]), ("Modo", MODE_SHORT[a["mode"]])):
@@ -708,7 +743,11 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         ui.out(ui.c(RED, "   ! ") + ui.c(BOLD, res["hook"]["text"]))
         ui.out("     Mientras tanto, en Claude Code nada impide escribir fuera de las carpetas de EncoreLab.")
     ui.out()
-    start = "/encoreauto" if a["mode"] == "piloto" else ("/encoreidea" if a["route"] == "nuevo" else "/encorelab")
+    if phase0 in ("init", "preflight"):         # la ruta completa, antes del primer comando: qué etapas vienen y con qué
+        for line in route_plan.plan_lines(a["route"], *_known(brief0), mode=a["mode"]):
+            ui.out("   " + line)
+        ui.out()
+    start = route_plan.start_command(a["route"], a["mode"])
     # primero el asistente principal, con el comando para abrirlo; después, cómo se escribe en el otro
     how = {"claude-code": ("Claude Code", "claude", start), "codex": ("Codex", "codex", "$" + start.lstrip("/")),
            "gemini-cli": ("Gemini CLI", "gemini", start)}
