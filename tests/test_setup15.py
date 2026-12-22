@@ -672,7 +672,7 @@ def test_a_project_from_a_newer_kernel_is_not_downgraded(tmp_path, home, capsys)
     capsys.readouterr()
     assert run_cli(root, "update") == 1
     out = capsys.readouterr().out
-    assert "9.9.9" in out and "pipx upgrade encorelab" in out and "--downgrade" in out
+    assert "9.9.9" in out and "encorelab upgrade" in out and "--downgrade" in out
     assert _read(newer) == OLD_SKILL and _manifest(root)["version"] == "9.9.9"
     assert run_cli(root, "agents", "install", "--engine", "codex") == 1      # ni se mezclan agentes de un kernel viejo
     assert not (root / ".agents" / "skills" / "encore-n8n").exists()

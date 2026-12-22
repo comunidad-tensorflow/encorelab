@@ -39,23 +39,30 @@ de `encorelab/SKILL.md`.
 1. `encorelab resume`. Si no existe `.encorelab/`, pide `encorelab init` (y elegir «Una idea → construir algo nuevo»)
    o ejecuta `encorelab init --yes --project <nombre> --primary <claude|codex|gemini, el engine en el que estás>
    --route nuevo --idea "<la idea>"`. Si la idea ya vino en el mensaje, ejecuta esa variante sin pedir el asistente
-   (agrega `--autopilot` si la persona pidió piloto automático). `--primary` va siempre: sin él, el proyecto queda
+   (agrega `--autopilot` si la persona pidió piloto automático, o `--mode etapa` si pidió avanzar por etapas y sin
+   preguntas). `--primary` va siempre: sin él, el proyecto queda
    preparado para el primer asistente instalado, que puede no ser el que estás usando.
    Lee lo que responde `init`: si dice que el bloqueo de Claude Code **no** quedó activo, díselo a la persona con la
    entrada que el mensaje da para pegar (ese archivo es suyo, no lo edites tú); si se niega porque la carpeta es la de
    usuario o está dentro de otro proyecto ya preparado, pídele abrir el asistente en la carpeta del proyecto y termina.
 2. Si `state.autopilot` es `true`, lee `encoreauto/SKILL.md` y sigue en piloto automático desde aquí: no mandas a la
    persona a hacer el brief ni hay entrevista (ver *En piloto automático*).
-3. En paso a paso, si la fase es `preflight`, lee `encore-strategist/SKILL.md` y haz el brief con `route: nuevo`.
+3. Si no, y la fase es `preflight`, lee `encore-strategist/SKILL.md` y haz el brief con `route: nuevo`. Empieza por
+   preguntar cómo prefiere trabajar la persona si `encorelab resume` dice que falta saberlo.
 4. Desde ahí, cada fase con su agente según la tabla. Al reanudar, la bitácora (`_encore_sdd/memoria/bitacora.md`) dice
    dónde quedó el último.
 
 ## En piloto automático
 
-Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
-confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
-`encorelab decide add --agent encorenew` y sigues. El vuelo lo conduce `encoreauto/SKILL.md`, con la secuencia de
-la tabla.
+Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
+pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
+registras con `encorelab decide add --agent encorenew` y sigues. En piloto automático el vuelo lo conduce
+`encoreauto/SKILL.md`, con la secuencia de la tabla. En etapa autónoma corres tú solo la etapa en curso, con el agente
+de la tabla, y al cerrarla nombras el comando que sigue (lo dice `encorelab state advance`).
+
+Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa y no empiezas
+la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*);
+lo demás lo decides, lo registras y sigues.
 
 - **El brief**: La Brújula lo completa con el setup, `_encore_sdd/inputs/contexto.md` y la idea, sin ronda de
   preguntas ni confirmación. Cada campo que habría preguntado es una decisión; la ruta y el objetivo, con impacto
@@ -64,4 +71,5 @@ la tabla.
   mejor sirve a la idea y a las métricas del brief y lo registra, con `--claim <id>` si hay cacho. Impacto `medio`;
   `alto` si cambia el alcance.
 - **Sin ninguna idea escrita** (ni en el setup, ni en el contexto, ni en el mensaje): no hay qué construir y no la
-  inventas. Lo dices en una línea («escribe `/encoreauto <tu idea en una frase>`») y terminas.
+  inventas. Lo dices en una línea y terminas: en piloto automático, «escribe `/encoreauto <tu idea en una frase>`»; en
+  etapa autónoma, «escribe `/encorenew <tu idea en una frase>`».

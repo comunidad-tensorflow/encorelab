@@ -65,9 +65,13 @@ que cambian el comportamiento. Lo que depende de valores no versionados es 🔴.
 
 ## En piloto automático
 
-Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
-confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
-`encorelab decide add --agent encore-detective` y sigues.
+Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
+pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
+registras con `encorelab decide add --agent encore-detective` y sigues.
+
+Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa y no empiezas
+la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*);
+lo demás lo decides, lo registras y sigues.
 
 - **Dos lugares contradicen la misma regla:** registras las tres claims igual y decides tú cuál rige, por evidencia y
   en este orden: el camino alcanzable desde los puntos de entrada, el que ejercitan los tests, el commit más reciente

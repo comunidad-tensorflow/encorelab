@@ -66,12 +66,16 @@ Presupuesto: 10 a 40 claims. Lo que ya dijo otro agente se cita por `id`, no se 
 
 ## En piloto automático
 
-Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
-confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
-`encorelab decide add --agent encore-cartographer` y sigues.
+Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
+pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
+registras con `encorelab decide add --agent encore-cartographer` y sigues.
+
+Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa y no empiezas
+la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*);
+lo demás lo decides, lo registras y sigues.
 
 - **Despliegue o configuración no versionada:** registras el 🔴 con su `question`, sin `blocking`, y lo resuelves
-  enseguida con `encorelab decide add --agent encore-cartographer --claim <id> --agent encore-cartographer` (sin `--agent` quedaría a nombre del
+  enseguida con `encorelab decide add --agent encore-cartographer --claim <id>` (sin `--agent` quedaría a nombre del
   Detective, el agente de la fase). El supuesto es lo que muestra la infraestructura versionada: Dockerfile, compose,
   IaC, CI, `.env.example`. Si no muestra nada, solo lo que sostienen `entry_points`, `manifests` y `database_hints`,
   sin añadir piezas. Impacto `medio`; `alto` si cambia el estilo arquitectónico o toca seguridad o datos.

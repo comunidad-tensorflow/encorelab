@@ -72,24 +72,32 @@ La ruta la fija el brief. Cinco caminos de entrada:
      Cuéntalo en una línea y sigue con el preflight, donde La Brújula afina lo demás.
    - Lee lo que responde `init`. Si dice que el bloqueo de Claude Code **no** quedó activo (pasa cuando el proyecto
      ya tenía `.claude/settings.json`), díselo a la persona con la entrada que el mensaje da para pegar: mientras
-     falte, en Claude Code nada impide escribir fuera de las carpetas de EncoreLab ni preguntar en piloto automático.
-     Ese archivo es de la persona: no lo edites tú. `encorelab doctor` lo vuelve a mostrar cuando haga falta.
+     falte, en Claude Code nada impide escribir fuera de las carpetas de EncoreLab ni preguntar en los modos sin
+     preguntas. Ese archivo es de la persona: no lo edites tú. `encorelab doctor` lo vuelve a mostrar cuando haga falta.
    - Si `init` se niega porque la carpeta es la de usuario, la raíz del disco o está dentro de otro proyecto ya
      preparado, no busques otra forma de prepararla: dile a la persona que abra el asistente en la carpeta de su
      proyecto (el mensaje dice cuál, si la hay) y termina.
    - Si `resume` avisa que los agentes del proyecto son de otra versión que el kernel: `encorelab update`. Si
      `update` responde que el proyecto es de una versión más nueva que el kernel, no lo bajes de versión: dile a la
-     persona que actualice el kernel (`pipx upgrade encorelab` o `uv tool upgrade encorelab`) y termina.
+     persona que actualice el kernel con `encorelab upgrade` (si su versión aún no tiene ese comando,
+     `pipx upgrade encorelab` o `uv tool upgrade encorelab`) y termina.
+   - Si `resume` avisa que la persona respondió decisiones en el archivo: `encorelab decide review --from-file --by human`.
+     Son respuestas suyas; tú solo las aplicas. Lo que cambió y toca en este ciclo se corrige antes de seguir y se marca
+     con `encorelab decide applied D-00N --note "qué se corrigió"`: sin esa marca, la entrega no cierra.
+   - Si avisa que respondió en `questions.md`, aplícalo antes de suponer nada:
+     `encorelab claims answer <id> --confidence confirmed|inferred --by human --note "<su texto literal>"`.
    - Si `state.autopilot` es `true`, lee `encoreauto/SKILL.md` y sigue en piloto automático.
+   - Si `resume` dice que falta saber cómo prefiere trabajar la persona, pregúntaselo antes que nada (es la primera
+     pregunta de La Brújula) y guárdalo con `encorelab mode paso|etapa|piloto`.
 2. Conversa en `chat_language`; los artefactos van en `doc_language`.
 3. Según `phase`:
    - `init` → `encorelab state advance` (pasa a `preflight`) y sigue.
-   - `preflight` → lee `encore-strategist/SKILL.md` (carpeta hermana) y ejecútalo; la primera pregunta es el camino.
-   - `ideacion` → `encorenew/SKILL.md` · `ronda` y `control` → `encoresereno/SKILL.md` · `datos` y `datos-objetivo` → `encoredatos/SKILL.md`. Es la fase más corta y la que más
+   - `preflight` → lee `encore-strategist/SKILL.md` (carpeta hermana) y ejecútalo. Es la fase más corta y la que más
      decide: "hoy el desafío no es escribir código, sino decidir qué escribir".
+   - `ideacion` → `encorenew/SKILL.md` · `ronda` y `control` → `encoresereno/SKILL.md` · `datos` y `datos-objetivo` → `encoredatos/SKILL.md`.
    - Fases del Forge → "Esto lo conduce `/encoreforge`"; lee `encoreforge/SKILL.md` y continúa allí.
    - `arquitectura` → `encoreshift/SKILL.md` · `diseno` → `encorecraft/SKILL.md` · `construccion`/`entrega` → `encorebuild/SKILL.md`.
-   - `concluido` → resume métricas y ofrece `/encoreloop` (en piloto automático solo lo mencionas como siguiente paso).
+   - `concluido` → resume métricas y ofrece `/encoreloop` (en los modos sin preguntas solo lo mencionas).
    Al reanudar, resume la última entrada de la bitácora; **no ofrezcas pausa justo después de reanudar**.
 
 Los `SKILL.md` de los demás agentes están en la carpeta hermana de este. Si no están ahí (por ejemplo, cuando este
@@ -106,9 +114,14 @@ comando viene de la instalación de usuario de `encorelab setup`), búscalos en 
    - `encorelab handoff validate <archivo>` y `encorelab state advance --handoff <archivo>`.
 4. `encorelab metrics` y luego `encorelab render`.
 5. Resume en ≤ 6 líneas: artefactos, claims (🟢/🟡/🔴), cachos bloqueantes, siguiente agente.
-6. **Checkpoint humano** (solo en paso a paso): "<Nombre>, **<agente>** terminó y la fase está cerrada. Sigue
-   **<siguiente>**. 1. Continuar ahora · 2. Pausar aquí (`/clear` y volver con `/encorelab`)". Nunca fuerces la pausa.
-   En piloto automático este paso no existe: una línea de bitácora y arranca la fase siguiente.
+6. **Entre fases de una misma etapa** no hay pausa en ningún modo: una línea de bitácora y arranca la fase siguiente.
+7. **Al cerrar la etapa** (la última fase de su comando; `encorelab state advance` avisa que cerró y cuál es el comando
+   que sigue), en paso a paso y en etapa autónoma: "<Nombre>, la etapa **<etapa>** está cerrada", las decisiones de
+   impacto alto, cuántas quedan por responder en `memoria/decisiones-piloto.md` y "Sigue **<comando>**. 1. Continuar
+   ahora · 2. Pausar aquí (`/clear` y volver con `/encorelab`)". Nunca fuerces la pausa. En paso a paso hay dos casos
+   propios: al cerrar Preflight no lo preguntas, porque el sí al brief ya vale para seguir, y al cerrar la Forja agregas
+   la tabla de propuestas y cachos ⛔ (`encoreforge/SKILL.md` § *Revisión: Los Fiscales*). En etapa autónoma es un aviso:
+   lo escribes y terminas el turno. En piloto automático este paso no existe: arranca la etapa siguiente.
 
 ## Rasgos comunes de todos los agentes (ODD + golden rules)
 
@@ -118,16 +131,19 @@ Los agentes de EncoreLab trabajan como un buen equipo humano, no como una máqui
 - **Comprobaciones proporcionadas**: lo pequeño y entendido se verifica rápido; lo que no se podría retomar con el
   pedido + `git diff` se rastrea en un documento (ODD).
 - **Un solo desafío de supuesto** para premisas de alto impacto no probadas (seguridad, dinero, datos); los fallos
-  deterministas se corrigen, no se debaten. En piloto automático el desafío lo resuelve el agente: busca la evidencia
-  y, si no la hay, toma la opción conservadora y la registra con impacto `alto`.
+  deterministas se corrigen, no se debaten. En los modos sin preguntas el desafío lo resuelve el agente: busca la
+  evidencia y, si no la hay, toma la opción conservadora y la registra con impacto `alto`.
 - **Nada se marca hecho sin prueba observada** (comando y resultado). "No hagas merge de lo que no entiendes."
-- **Paso a paso: una pregunta a la vez** cuando de verdad falta información; si no, se asume lo razonable y se declara.
-- **Piloto automático: ninguna pregunta.** Tampoco pedidos de insumos, pausas ni confirmaciones (sección siguiente).
+- **Paso a paso: solo preguntas decisivas**, una a la vez: lo que cambia el camino, no está escrito en ninguna parte y
+  obligaría a rehacer trabajo. Lo que puede esperar se decide, se registra y se sigue.
+- **Etapa autónoma y piloto automático: ninguna pregunta.** Tampoco pedidos de insumos, pausas ni confirmaciones
+  (sección siguiente).
 
-## Piloto automático: decidir sin preguntar
+## Decidir sin preguntar: piloto automático y etapa autónoma
 
-Cuando `state.autopilot` es `true` (lo recuerda `encorelab resume`; se entra con `encorelab mode piloto` y salir lo
-decide solo la persona, con `encorelab mode paso --by human`: un agente nunca lo corre por ella),
+La persona elige cómo trabajar en la entrevista inicial (`encorelab mode` lo muestra; volver a un modo que pregunta lo
+decide solo ella, con `encorelab mode paso --by human`: un agente nunca lo corre por ella). Cuando `state.autopilot` es
+`true` (piloto automático) o `state.answer_mode` es `file` (etapa autónoma: lo mismo, hasta el cierre de la etapa),
 **ningún agente le pregunta nada a la persona**, aunque su `SKILL.md` diga «pregunta», «pide», «espera» o «el usuario
 decide». Cada agente:
 
@@ -136,14 +152,15 @@ decide». Cada agente:
 2. lo registra con `encorelab decide add --agent <su-nombre> --question "…" --option "…" --chosen "…" --why "…"
    --impact alto|medio|bajo` (`--claim <id>` si resuelve un cacho 🔴, que pasa a 🟡 por supuesto, nunca a 🟢), una
    sola vez: si la decisión ya figura en `encorelab decide list`, la cita por su `D-00N`;
-3. sigue. La persona revisa al final en `memoria/decisiones-piloto.md` (`encorelab decide review <id> --ok | --change "…"`).
+3. sigue. La persona responde cuando quiera en `memoria/decisiones-piloto.md`, en «Tu respuesta» (o con
+   `encorelab decide review <id> --ok | --change "…"`), y `encorelab decide review --from-file --by human` lo aplica.
 
 Lo que nadie decide por ella no se pregunta ni se ejecuta: escribir fuera de las carpetas de EncoreLab (salvo en las
 rutas que ella liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas), borrar o
 reemplazar lo que ya existía, tocar bases o datos reales, mandar material a un servicio o harness externo, correr
 hooks con efecto fuera del proyecto, aceptar riesgos (`security accept`, `db accept`), `--force`, y todo lo
 irreversible. Queda preparado y anotado, y el trabajo sigue con lo demás.
-El detalle, caso por caso, está en `references/piloto-automatico.md`: léelo al entrar en piloto automático.
+El detalle, caso por caso y modo por modo, está en `references/piloto-automatico.md`: léelo al empezar.
 
 ## Paralelismo, autonomía y contexto
 
@@ -151,10 +168,9 @@ Fases en secuencia es lo normal. Varios agentes en paralelo o subagentes requier
 `/encoreauto` cuenta como ese pedido para correr cada fase en un subagente, de a uno, y así cuidar el contexto.
 Modo desatendido: `/encoreauto` corre el ciclo completo sin ronda de brief ni preguntas: decide, registra cada
 decisión y solo aterriza ante un tope que nadie puede decidir por la persona.
-`/encoreforge autonomo` hace lo mismo solo para el Acto I.
-Si el contexto se agota: handoff `partial` con `unresolved`, `encorelab state checkpoint <agente> ...`, y
-"<Nombre>, pauso aquí. Todo está en `.encorelab/`. Escribe `/encorelab` en una sesión nueva para continuar."
-(en piloto automático: `/clear` y `/encoreauto`).
+Para una sola etapa sin preguntas: `encorelab mode etapa`, o `/encoreforge autonomo` en la Forja.
+Si el contexto se agota: handoff `partial` con `unresolved`, `encorelab state checkpoint <agente> ...` y una línea, la
+misma en los tres modos: «Contexto lleno: escribe `/clear` y luego `/encorelab` para seguir».
 
 ## Regla absoluta
 

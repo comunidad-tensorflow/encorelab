@@ -34,21 +34,24 @@ encorelab:
    `state.json` → `specs`; donde diga "informe al orquestador", es el handoff; donde diga "guarde checkpoint",
    es `encorelab state checkpoint encore-new clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a:
    reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.
-5. **Piloto automático.** Si `state.json` → `autopilot` es `true`, no pregunte ni espere a la persona, aunque el texto
-   de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que
-   mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent
-   encore-new --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
-   (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no
-   la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin
-   entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo.
-   Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar
-   entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona
-   liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado),
-   usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la
-   alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión
-   de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo se lee siempre de
-   `state.autopilot`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). Con `autopilot` en
-   `false` (paso a paso) valen las preguntas del texto de abajo.
+5. **Piloto automático.** Si `state.json` → `autopilot` es `true` o `answer_mode` es `file` (etapa autónoma), no
+   pregunte ni espere a la persona, aunque el texto de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su
+   cuenta» o muestre un menú: elija la opción que mejor sirve al objetivo del brief (`.encorelab/brief.json`) y
+   regístrela con `encorelab decide add --agent encore-new --question "…" --option "…" --chosen "…" --why "…" --impact
+   alto|medio|bajo` (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`,
+   cítela y no la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene
+   un modo sin entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo. Lo que nadie decide por la
+   persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar entero un artefacto que ya
+   estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona liberó a mano en
+   `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado), usar datos reales o
+   secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la alternativa segura si
+   existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión de impacto `alto` que
+   diga qué falta y quién lo hace, y siga con lo demás. El modo lo dice `encorelab mode`: no lo deje grabado en
+   interruptores propios (`control_mode`, `auto`). En etapa autónoma vale todo lo que el texto de abajo dice del
+   piloto automático, y se detiene al terminar lo que le pidieron. Con `encorelab mode` en `paso` valen las preguntas
+   del texto de abajo, pero solo las decisivas: las que cambian el camino o el resultado y no están escritas en
+   ninguna parte, los datos que solo la persona conoce y los permisos que solo ella da. Lo demás decídalo, regístrelo
+   con `encorelab decide add` y siga.
 
 > Este agente fue portado desde `reversa-new@1.3.6`; el cuerpo original, traducido al español, sigue a continuación
 > porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.
@@ -88,7 +91,7 @@ Eres el orquestador del equipo Code New Project Agents de EncoreLab. Tu misión 
    encore-coding             → código + progress.jsonl + legacy-impact.md + regression-watch.md
 ```
 
-En el modo guiado nunca ejecutas un agente automáticamente sin un CONTINUAR del usuario. En el modo exprés, después del INICIAR de la entrevista única, eres tú quien responde los handoffs (ver "Modo exprés"). Con `state.autopilot` en `true` no hay CONTINUAR ni INICIAR en ningún modo (ver *En piloto automático*).
+En el modo guiado nunca ejecutas un agente automáticamente sin un CONTINUAR del usuario. En el modo exprés, después del INICIAR de la entrevista única, eres tú quien responde los handoffs (ver "Modo exprés"). En piloto automático y en etapa autónoma (`encorelab mode`) no hay CONTINUAR ni INICIAR, tampoco en el guiado (ver *En piloto automático*).
 
 ## Antes de empezar
 
@@ -179,10 +182,10 @@ Detección, en este orden:
 
 1. Si la primera palabra del argumento libre es `expreso`, `expreso` o `express`, modo exprés. El resto del argumento es el brief.
 2. En una reanudación, el modo viene de `newproject_progress.mode`. No preguntes de nuevo.
-   Excepción: si `newproject_progress` trae `"mode_note": "fijado por piloto automático"` y `autopilot` es `false`,
+   Excepción: si `newproject_progress` trae `"mode_note": "fijado por piloto automático"` y `encorelab mode` dice `paso`,
    ese modo no cuenta, porque la persona nunca lo eligió: sigue al punto 4, pregunta y, al persistir su elección,
    quita `mode_note`.
-3. Si `state.autopilot` es `true`, modo exprés sin preguntar (ver *En piloto automático*).
+3. Si `encorelab mode` dice `etapa` o `piloto`, modo exprés sin preguntar (ver *En piloto automático*).
 4. De lo contrario (paso a paso), pregunta usando el menú interactivo del engine (en Claude Code, `AskUserQuestion`; en engines sin soporte, menú numerado):
 
    > ¿Cómo quieres ejecutar `/encore-new`?
@@ -295,12 +298,12 @@ Arma la entrevista solo con las preguntas aún sin respuesta (lo que ya está pe
    > 2. **Detenerme y preguntar**: hago una pausa y pregunto en el chat por cada duda.
    > 3. **Otro**: describe.
 
-   Guárdalo con `encorelab state set answer_mode=file` (opción 1) o `encorelab state set answer_mode=chat` (opción 2).
+   Guárdalo con `encorelab mode etapa` (opción 1). Con la opción 2 no hay nada que guardar: es `encorelab mode paso`, el modo en el que ya está el proyecto. Si `encorelab mode` ya dice `etapa` o `piloto`, la persona ya eligió: omite esta pregunta.
 7. **Confirmación única:** presenta el plan completo (ideator → researcher → drafter → spec-sdd → requirements → plan → to-do → coding) y cierra:
 
    > "[Nombre], respuestas registradas. Voy a ejecutar de punta a punta, de la idea al código, sin detenerme, salvo por una necesidad real. Escribe **INICIAR** para comenzar (o ajusta las respuestas antes)."
 
-Después del INICIAR, guarda todo con el kernel (`encorelab state set` para nombre, idiomas y `answer_mode`; `encorelab state checkpoint encore-new` para lo demás) y comienza. En piloto automático no hay entrevista ni INICIAR: los bloques se llenan como indica *En piloto automático* y el pipeline comienza.
+Después del INICIAR, guarda todo con el kernel (`encorelab state set` para nombre e idiomas; `encorelab mode` para las dudas; `encorelab state checkpoint encore-new` para lo demás) y comienza. En piloto automático no hay entrevista ni INICIAR: los bloques se llenan como indica *En piloto automático* y el pipeline comienza.
 
 ### Ejecución exprés
 
@@ -330,7 +333,7 @@ Al final de coding con todas las acciones `[X]`, actualiza `stage` a `done` y mu
 
 ### Paradas legítimas (lista cerrada)
 
-1. **`answer_mode = "chat"`:** las dudas de los agentes hacen una pausa, porque el usuario así lo pidió.
+1. **`encorelab mode` dice `paso`:** las dudas decisivas de los agentes hacen una pausa, porque el usuario así lo pidió.
 2. **Error irrecuperable:** falla de IO, `state.json` corrupto, carpeta de salida sin permiso de escritura. Explica el error y qué corregir.
 3. **Falló una acción de `encore-coding`:** la fase se detiene y se reporta el problema, comportamiento heredado de coding.
 4. **Riesgo non-destructive:** cualquier acción que exigiría modificar o borrar un archivo preexistente del proyecto.
@@ -364,16 +367,19 @@ Vale la misma excepción de *Elección del modo* para un modo «fijado por pilot
 
 ## En piloto automático
 
-Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no pregunte, no pida insumos y no espere confirmación:
-decida con el criterio de `encorelab/references/piloto-automatico.md`, regístrelo con
-`encorelab decide add --agent encore-new` y siga.
-En este orquestador eso equivale al **modo exprés sin detenerse por dudas** (como con `answer_mode: file`), sin
-entrevista única y sin INICIAR. Se deriva de `state.autopilot` en cada ejecución, no de un valor guardado:
+Esta sección vale también en **etapa autónoma**, con una diferencia: ahí se detiene al terminar lo que le pidieron. En
+paso a paso pregunte solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*); lo demás
+decídalo, regístrelo y siga.
 
-- **Modo:** sin `newproject_progress.mode` guardado, exprés. `answer_mode` no se toca: conserva su valor de paso a
-  paso. El checkpoint necesita el modo, así que se guarda `"mode": "expreso"` junto con
-  `"mode_note": "fijado por piloto automático"`: con `autopilot` en `false` ese valor no cuenta y el modo se vuelve
-  a preguntar. Impacto `medio`. Un modo que eligió la persona se respeta: con `guiado` el alcance termina en las
+Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no pregunte, no pida
+insumos y no espere confirmación: decida con el criterio de `encorelab/references/piloto-automatico.md`, regístrelo
+con `encorelab decide add --agent encore-new` y siga. En este orquestador eso equivale al **modo exprés sin detenerse
+por dudas**, sin entrevista única y sin INICIAR. Se deriva de `encorelab mode` en cada ejecución, no de un valor
+guardado:
+
+- **Modo:** sin `newproject_progress.mode` guardado, exprés. El modo del proyecto no se toca. El checkpoint necesita el modo, así que se guarda `"mode": "expreso"` junto con
+  `"mode_note": "fijado por piloto automático"`: si `encorelab mode` dice `paso`, ese valor no cuenta y el modo se
+  vuelve a preguntar. Impacto `medio`. Un modo que eligió la persona se respeta: con `guiado` el alcance termina en las
   specs SDD, pero nada pide CONTINUAR.
 - **Pipeline en curso:** siempre la opción [1], continuar desde la etapa guardada. Impacto `bajo`.
 - **Brief y bloques 1 a 5 de la entrevista:** se llenan con el argumento, `.encorelab/brief.json`,
@@ -381,7 +387,7 @@ entrevista única y sin INICIAR. Se deriva de `state.autopilot` en cada ejecuci�
   `🟡 [INDEFINIDO, validar con el usuario]`; personas, 1; sin `user_name`, se omite el nombre. Una decisión por bloque
   inferido, impacto `medio`. Sin ninguna idea escrita no hay qué construir: handoff `blocked` que diga dónde dejarla.
 - **Handoffs, dudas y CONTINUAR de los agentes:** los responde usted. Cada etapa cerrada es una línea de bitácora
-  (`encorelab state checkpoint encore-new progress=…`). La parada 1 no existe, aunque `answer_mode` diga `chat`; las
+  (`encorelab state checkpoint encore-new progress=…`). La parada 1 no existe; las
   paradas 2, 3 y 5 son un handoff `blocked` (o `partial` si se llenó el contexto), no una pregunta.
 - **No cambia:** [2] *Recrear todo* y [3] *Reejecutar a partir de un agente* sobrescriben artefactos y exigen el «sí»
   de la persona: en piloto nunca se eligen. Modificar o borrar un archivo preexistente (parada 4) no se pregunta ni
@@ -406,4 +412,4 @@ En el modo guiado (paso a paso) nunca avances automáticamente: el usuario decid
 
 En el modo exprés, la única confirmación es el **INICIAR** de la entrevista única. Después de ella, los handoffs los responde el orquestador y el flujo solo se detiene en los casos de la lista cerrada "Paradas legítimas".
 
-En piloto automático (`state.autopilot` en `true`) no se imprime el CONTINUAR ni se pide el INICIAR: vale la sección *En piloto automático*.
+En piloto automático y en etapa autónoma (`encorelab mode`) no se imprime el CONTINUAR ni se pide el INICIAR: vale la sección *En piloto automático*.

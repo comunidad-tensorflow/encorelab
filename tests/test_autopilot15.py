@@ -136,7 +136,7 @@ def test_cli_decide_add_list_review(tmp_path, capsys):
     assert run_cli(tmp_path, "decide", "add", "--question", "¿Qué motor conviene?", "--chosen", "PostgreSQL") == 2
     assert run_cli(tmp_path, "decide", "add", "--question", "¿Qué motor conviene?", "--option", "MySQL", "--chosen", "PostgreSQL",
                    "--why", "integridad y costo, según el objetivo", "--impact", "alto") == 0
-    assert "sigue sin preguntar" in capsys.readouterr().out
+    assert "sigue sin esperar respuesta" in capsys.readouterr().out
     assert run_cli(tmp_path, "decide") == 0
     assert "D-001" in capsys.readouterr().out
     assert run_cli(tmp_path, "decide", "list", "--json") == 0
@@ -212,7 +212,8 @@ def test_changed_decision_is_shown_during_the_cycle_that_applies_it(tmp_path, ca
     out = render_resume(resume_view(StateMachine(tmp_path)))
     assert "1 cambiada(s) por aplicar" in out and "Aplica en este ciclo lo que la persona cambió: D-001" in out
     assert "por aplicar en el ciclo 2" in _read(tmp_path / "_encore_sdd" / "memoria" / "decisiones-piloto.md")
-    # cuando ese ciclo concluye ya no está por aplicar, y el encore siguiente la deja en el archivo
+    # cuando el agente deja constancia ya no está por aplicar, y el encore siguiente la deja en el archivo
+    assert run_cli(tmp_path, "decide", "applied", "D-001", "--note", "borrado físico y tabla de auditoría") == 0
     sm = StateMachine(tmp_path)
     sm.state["phase"] = "concluido"
     sm.save()
@@ -246,7 +247,7 @@ def test_ids_are_never_reused_and_past_cycles_stay_in_the_report(tmp_path):
     # ni borrando el registro vivo y su respaldo se vuelve a D-001
     (tmp_path / dc.FILE).unlink()
     (tmp_path / dc.BACKUP).unlink()
-    assert dc.add(tmp_path, "¿Y después de borrarlo todo?", "seguir numerando", "los ids viejos ya están en la bitácora")["id"] == "D-003"
+    assert dc.add(tmp_path, "¿Y después de borrarlo todo?", "seguir numerando", "los ids viejos ya están en la bitácora")["id"] == "D-004"
 
 
 # ------------------------------------------------------------------ el registro no se pierde
@@ -308,7 +309,7 @@ def test_truncated_log_is_never_overwritten(tmp_path, capsys):
     assert "decisions.json.bak" in capsys.readouterr().err
     assert run_cli(tmp_path, "decide", "list") == 1                        # no se muestra como «sin decisiones»
     assert "dañado" in capsys.readouterr().err
-    assert dc.summary(tmp_path)["damaged"] and "⚠ Decisiones del piloto" in render_resume(resume_view(StateMachine(tmp_path)))
+    assert dc.summary(tmp_path)["damaged"] and "⚠ Decisiones:" in render_resume(resume_view(StateMachine(tmp_path)))
     p.write_bytes((tmp_path / dc.BACKUP).read_bytes())                     # lo que el mensaje dice que hagas
     assert dc.add(tmp_path, "¿Otra duda?", "la opción A", "rinde más para el objetivo del ciclo")["id"] == "D-003"
     # borrado con respaldo: tampoco se empieza de cero en silencio
@@ -852,7 +853,7 @@ def test_resume_says_what_to_update_and_when_the_block_is_pending(tmp_path, monk
     version.write_text("99.0.0\n", encoding="utf-8")                        # proyecto de un kernel más nuevo
     v = resume_view(StateMachine(root))
     out = render_resume(v)
-    assert v["kernel_older"] is True and "actualiza el kernel" in out and "uv tool upgrade encorelab" in out
+    assert v["kernel_older"] is True and "actualiza el kernel" in out and "encorelab upgrade" in out
     assert "No corras `encorelab update`" in out and "para ponerlos al día" not in out
     version.write_text(__version__ + "\n", encoding="utf-8")
     sp = root / CLAUDE_SETTINGS                                              # la persona tocó settings.json y falta el fin de turno
@@ -883,7 +884,7 @@ def test_a_decision_changed_in_this_cycle_waits_for_the_next_encore(tmp_path):
     s = dc.summary(tmp_path)
     assert s["to_apply"] == ["D-001"] and s["to_apply_now"] == []            # todavía no se abre el encore que la aplica
     out = render_resume(resume_view(StateMachine(tmp_path)))
-    assert "Lo que la persona cambió en D-001 se aplica en el siguiente encore (/encoreloop)" in out
+    assert "Lo que la persona cambió en D-001 se aplica en el siguiente encore (/encoreloop evolve)" in out
     assert "Aplica en este ciclo" not in out                                 # lo mismo que dice `decide review`
     sm = StateMachine(tmp_path)
     sm.state["phase"] = "concluido"

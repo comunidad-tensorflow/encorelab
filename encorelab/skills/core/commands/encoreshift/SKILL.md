@@ -26,13 +26,13 @@ con **El Maestro** (`encore-architect`). Sigues el *Bucle por fase* y los *Rasgo
 1. `encorelab state show` → `phase: arquitectura`. Si el Forge no terminó, vuelve a `/encoreforge`: El Maestro diseña
    sobre una base **validada**, nunca sobre claims sin auditar (decisión de diseño de EncoreLab: el Arquitecto va
    después de Los Fiscales).
-2. Cachos bloqueantes: `encorelab claims list --confidence gap` con ⛔. Si una afecta a una unidad que el plan va a
-   reconstruir, pregunta al usuario antes de seguir (paso a paso; en piloto automático, ver *En piloto automático*)
-   o deja esa unidad fuera del plan con motivo.
-3. Propuestas de Los Fiscales: `.encorelab/review/proposals.json`. Solo entran las `accepted`. Si hay `proposed` sin
-   decidir, preséntalas en bloque (paso a paso; en piloto automático las decides tú) y registra cada decisión con
-   `encorelab review decide P-00N accept|reject` (en piloto automático, siempre con `--by piloto --note "por qué"`:
-   sin `--by` el kernel la rechaza o la deja a nombre de la persona).
+2. Cachos bloqueantes: `encorelab claims list --confidence gap` con ⛔. Si uno quedó sin respuesta al cierre de la
+   Forja y afecta a una unidad que el plan va a reconstruir, pregunta al usuario antes de seguir (paso a paso; en piloto
+   automático, ver *En piloto automático*) o deja esa unidad fuera del plan con motivo.
+3. Propuestas de Los Fiscales: `.encorelab/review/proposals.json`. Solo entran las `accepted`. Si quedó alguna
+   `proposed` sin decidir al cierre de la Forja, preséntalas en bloque (paso a paso; en piloto automático las decides
+   tú) y registra cada decisión con `encorelab review decide P-00N accept|reject` (en piloto automático, siempre con
+   `--by piloto --note "por qué"`: sin `--by` el kernel la rechaza o la deja a nombre de la persona).
 
 ## Ejecución
 
@@ -51,9 +51,13 @@ trabajo por unidad con IDs de claims, en el orden en que EncoreBuild los constru
 
 ## En piloto automático
 
-Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
-confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
-`encorelab decide add --agent encoreshift` y sigues.
+Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
+pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
+registras con `encorelab decide add --agent encoreshift` y sigues.
+
+Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa y no empiezas
+la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*);
+lo demás lo decides, lo registras y sigues.
 
 - **Cacho ⛔ en una unidad que el plan reconstruye**: la unidad sigue en el plan con el supuesto mejor respaldado
   (`encorelab decide add --claim <id> --impact alto`) y un test o escenario de paridad que fije lo que el legado hace.
@@ -70,7 +74,8 @@ confirmación: decides con el criterio de `encorelab/references/piloto-automatic
 - **Estrategia de migración**: la de menor riesgo que cumple el objetivo. Strangler Fig o Parallel Run si el negocio
   no tolera detenciones (`decision.criteria`) o el sistema es grande; Big Bang solo en sistemas pequeños con paridad
   completa. Las demás van en `--option`. Impacto `alto`.
-- **Cierre**: no esperas a que la persona escriba el comando siguiente: una línea de bitácora y sigue la fase que toca.
+- **Cierre**: en piloto automático no esperas a que la persona escriba el comando siguiente: una línea de bitácora y
+  sigue la fase que toca. En etapa autónoma el Giro termina con `datos-objetivo` (o con `arquitectura` si no hay base).
 - No cambia: la carpeta de la nueva versión es `_encore_next/` o un `target_path` que ya esté permitido. Otra ruta
   la autoriza solo la persona en `.encorelab/config.json`: no la pides ni editas ese archivo. La estrategia se elige
   y se documenta, pero cortar tráfico, apagar el legado y migrar datos reales no se ejecutan.

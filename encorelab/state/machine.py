@@ -44,9 +44,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .. import DEFAULT_FORWARD, DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR, __version__
-# Una sola definición de «piloto automático encendido» y de «ciclo en curso» para todo el kernel. Vive en el hook
+# Una sola definición del modo de trabajo, de «ciclo en curso» y de las etapas para todo el kernel. Vive en el hook
 # porque ese archivo también se copia suelto a `.encorelab/hooks/` y tiene que decidir lo mismo sin el paquete a mano.
-from ..hooks.check_policy import cycle_running, is_autopilot
+from ..hooks.check_policy import cycle_running, decides_alone, is_autopilot, stage_of, work_mode
 from .handoff import validate_handoff
 
 STATE_FILE = f"{ENCORE_DIR}/state.json"
@@ -99,6 +99,10 @@ ORDER = list(PHASES)
 PROFILE_FIELDS: dict[str, tuple | None] = {"project": None, "user_name": None, "chat_language": None,
                                            "doc_language": None, "answer_mode": ("chat", "file")}
 NO_FORCE = "en piloto automático no se fuerza una compuerta: corrige lo que rechaza o aterriza con un handoff `blocked`"
+NO_FORCE_STAGE = ("en etapa autónoma un agente no fuerza una compuerta: corrige lo que rechaza o detente con un handoff "
+                  "`blocked`. Forzarla es solo de la persona, desde su terminal")
+# Cómo se nombra cada modo en los mensajes a mitad de frase.
+MODE_NAME = {"paso": "en paso a paso", "etapa": "en etapa autónoma", "piloto": "en piloto automático"}
 # Variables que ponen los asistentes en los comandos que ejecutan: ahí quien teclea es un agente, no una persona,
 # aunque el proceso tenga una terminal de verdad.
 ASSISTANT_ENV = ("CLAUDECODE", "GEMINI_CLI")
@@ -133,6 +137,10 @@ def route_sequence(route: str | None) -> list[str]:
     if route == "forge":
         return ["init", "preflight", *FORGE_PHASES, "ronda", "concluido"]
     return ["init", "preflight", *FORGE_PHASES, "ronda", *BUILD_PHASES]
+
+
+class DamagedState(ValueError):
+    """``state.json`` existe pero no se puede leer. El CLI lo explica en una línea en vez de mostrar el fallo."""
 
 
 class GateError(Exception):
@@ -172,7 +180,13 @@ class StateMachine:
     # ------------------------------------------------------------------ io
     def _load(self) -> dict:
         if self.path.exists():
-            st = json.loads(self.path.read_bytes())
+            try:
+                st = json.loads(self.path.read_bytes())
+                if not isinstance(st, dict):
+                    raise ValueError("no es un objeto JSON")
+            except ValueError as e:              # incluye un archivo cortado o con otra codificación
+                raise DamagedState(f"{STATE_FILE} no se puede leer ({e}). Corre `encorelab init --force`: lo aparta con "
+                                   "fecha y empieza un estado nuevo, sin tocar tus documentos ni la memoria.") from e
             st.setdefault("route", None)
             st.setdefault("ui", None)
             st.setdefault("cycle", 1)
@@ -200,7 +214,7 @@ class StateMachine:
             "chat_language": chat_language,
             "doc_language": doc_language,
             "doc_level": doc_level,            # esencial | completo | detallado
-            "answer_mode": "chat",
+            "answer_mode": "chat",             # chat: pregunta lo decisivo · file: guarda las dudas (etapa autónoma)
             "output_folder": output_folder,
             "forward_folder": forward_folder,
             "next_folder": DEFAULT_NEXT,
@@ -220,6 +234,12 @@ class StateMachine:
         for d in ("handoffs", "claims"):  # donde los agentes escriben desde la primera fase
             (self.output_dir / d).mkdir(parents=True, exist_ok=True)
         self.path.write_text(json.dumps(self.state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    def set_mode(self, mode: str) -> None:
+        """Cambia el modo de trabajo (``paso``, ``etapa`` o ``piloto``). Quién puede hacerlo lo decide el CLI."""
+        self.state["autopilot"] = mode == "piloto"
+        if mode != "piloto":                   # el piloto no pregunta nunca: conserva la preferencia por etapas
+            self.state["answer_mode"] = "file" if mode == "etapa" else "chat"
 
     def event(self, type_: str, **data) -> None:
         self.state.setdefault("events", []).append({"at": _now(), "type": type_, **data})
@@ -321,6 +341,9 @@ class StateMachine:
             if options and value not in options:
                 raise ValueError(f"`{key}` debe ser uno de: {', '.join(options)}")
             clean[key] = value
+        if clean.get("answer_mode") == "chat" and work_mode(self.state) == "etapa" and not person_at_terminal():
+            raise ValueError("el proyecto está en etapa autónoma y el modo solo lo cambia la persona. Si lo pide ella: "
+                             "`encorelab mode paso --by human`")
         if not clean:
             raise ValueError("uso: encorelab state set campo=valor (campos: " + ", ".join(PROFILE_FIELDS) + ")")
         self.state.update(clean)
@@ -331,7 +354,8 @@ class StateMachine:
         cp = self.state.setdefault("checkpoints", {}).setdefault(agent, {})
         cp.update(data)
         cp["updated_at"] = _now()
-        self.event("checkpoint", agent=agent)
+        spec = PHASES.get(self.phase, {})        # `own`: lo anotó el agente de la fase, o sea que la fase ya empezó
+        self.event("checkpoint", agent=agent, own=agent in {spec.get("agent"), *spec.get("also", [])})
         from ..memory import record_checkpoint
         record_checkpoint(self, agent, dict(data))
 
@@ -392,7 +416,11 @@ class StateMachine:
             reasons += db_gate(self.root, spec["db"])
         if self.phase in ("arquitectura", "entrega"):
             from ..hypothesis import gate_reasons as hyp_gate
-            reasons += hyp_gate(self.root, self.phase, route, autopilot=is_autopilot(self.state))
+            reasons += hyp_gate(self.root, self.phase, route, autopilot=decides_alone(self.state),
+                                mode=MODE_NAME[work_mode(self.state)])
+        if self.next_phase() == "concluido":     # lo que la persona cambió no se da por aplicado sin que alguien lo diga
+            from ..decisions import gate_reasons as decision_gate
+            reasons += decision_gate(self.root)
         return reasons
 
     def gate_report(self, handoff: dict | None, verification: dict | None) -> list[str]:
@@ -429,6 +457,8 @@ class StateMachine:
         reasons = self.gate_report(handoff, verification)
         if force and is_autopilot(self.state) and cycle_running(self.state):
             raise GateError([NO_FORCE, *reasons])       # forzar una compuerta es solo de la persona, en paso a paso
+        if force and work_mode(self.state) == "etapa" and cycle_running(self.state) and not person_at_terminal():
+            raise GateError([NO_FORCE_STAGE, *reasons])
         if reasons and not force:
             raise GateError(reasons)
         prev = self.phase
@@ -457,6 +487,10 @@ class StateMachine:
             self.state["ui"] = brief["ui"]
         if isinstance(brief.get("database"), bool):
             self.state["database"] = brief["database"]
+        setup_path = self.encore_dir / "setup.json"      # lo que `init --force` dejó para este brief ya entró
+        setup = _read_json(setup_path)
+        if isinstance(setup, dict) and setup.pop("pending_changes", None) is not None:
+            setup_path.write_text(json.dumps(setup, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         if brief.get("target_path"):
             self.state["next_folder"] = _portable_folder(brief["target_path"], self.state.get("next_folder") or DEFAULT_NEXT)
 
@@ -502,6 +536,8 @@ class StateMachine:
             "ui": self.state.get("ui"),
             "cycle": self.state.get("cycle", 1),
             "autopilot": is_autopilot(self.state),
+            "mode": work_mode(self.state),
+            "stage": stage_of(self.phase),
             "next_folder": self.state.get("next_folder"),
             "completed": self.state.get("completed", []),
             "next_phase": self.next_phase(),

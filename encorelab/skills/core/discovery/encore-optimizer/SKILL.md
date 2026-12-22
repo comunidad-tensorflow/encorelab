@@ -43,16 +43,22 @@ una restricción y lo cosmético. Máximo 7 propuestas. Cada una cita las claims
 
 ## Decisión del usuario
 
-En paso a paso: presenta las propuestas en una tabla (ID, ola, esfuerzo, problema → propuesta, riesgo,
-IA/humano/híbrido) y pide una decisión por cada una. Registra con `encorelab review decide P-00N accept|reject`. No
-aceptes nada por el usuario (en piloto automático decides tú: ver *En piloto automático*).
+En paso a paso, las propuestas que cambian lo que se construirá las decide el usuario, y no en esta fase: déjalas en
+`proposed` y anota tu recomendación para cada una en `open_questions` del handoff. Se presentan una sola vez, junto con los
+cachos ⛔, al cierre de la Forja (`encoreforge/SKILL.md` § *Revisión: Los Fiscales*), con ID, ola, esfuerzo, problema,
+propuesta, riesgo y quién la hace (IA, humano o híbrido). Las menores, y todas en los modos sin preguntas, las decides tú
+con `encorelab review decide P-00N accept|reject --by piloto --note "por qué"` (ver *En piloto automático*).
 `encorelab review reconcile` regenera `fiscales-report.md` con las decisiones.
 
 ## En piloto automático
 
-Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
-confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
-`encorelab decide add --agent encore-optimizer` y sigues.
+Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
+pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
+registras con `encorelab decide add --agent encore-optimizer` y sigues.
+
+Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa y no empiezas
+la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*);
+lo demás lo decides, lo registras y sigues.
 
 - **Decisión por propuesta:** la tabla no se presenta para pedir un sí: queda en `fiscales-report.md`. Decides una por
   una, las que sigan en `proposed`, con `encorelab review decide P-00N accept|reject --by piloto --note "por qué"`.

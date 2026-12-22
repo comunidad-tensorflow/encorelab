@@ -75,8 +75,8 @@ Compuertas por fase, paridad con el legado, calidad antes/después y, en Claude 
 <tr>
 <td valign="top">
 
-### ✈️ Piloto automático
-`/encoreauto` corre el ciclo completo sin preguntarte: decide lo que mejor sirve al objetivo y deja cada decisión escrita para tu revisión.
+### ✈️ Autónomo, a tu manera
+Tú eliges: por etapas con preguntas decisivas, por etapas sin preguntas, o todo en piloto automático. Cada decisión queda escrita y la respondes en un archivo.
 
 </td>
 <td valign="top">
@@ -88,7 +88,7 @@ Revisa la seguridad del legado (alerta sin tocarlo) y no deja entregar código n
 <td valign="top">
 
 ### 🧠 Memoria compartida
-Cada agente deja su bitácora en disco. Haces `/clear` y `/encoreresume` te dice dónde quedó el último y qué sigue.
+Cada agente deja su bitácora en disco. Haces `/clear`, escribes `/encorelab` y sigue donde quedó el último. `/encoreresume` hace lo mismo y antes te muestra el mapa. Para solo mirar, `encorelab resume` en la terminal.
 
 </td>
 </tr>
@@ -135,13 +135,12 @@ tu PATH o cuando el instalador tuvo que traer uv. En Linux sin `curl`, usa `wget
 
 ### 3. Abre tu asistente
 
-Entra a la carpeta de tu proyecto, abre tu asistente (`claude`, `codex` o `gemini`) y escribe **`/encorelab`** (paso a
-paso) o **`/encoreauto`** (piloto automático). En Codex se escriben con `$`: `$encorelab`. La primera vez en cada
+Entra a la carpeta de tu proyecto, abre tu asistente (`claude`, `codex` o `gemini`) y escribe **`/encorelab`** (por
+etapas) o **`/encoreauto`** (piloto automático). En Codex se escriben con `$`: `$encorelab`. La primera vez en cada
 proyecto, EncoreLab lo prepara solo y no toca tu código.
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/comunidad-tensorflow/encorelab/main/docs/assets/terminal.png" alt="Asistente encorelab init en la terminal" width="760">
-</p>
+¿Primera vez? El manual [EncoreLab en 4 pasos](https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/EN-4-PASOS.md) muestra
+la secuencia completa: qué se hace una sola vez, qué se hace en cada carpeta y qué es opcional.
 
 ### Paso a paso, a mano
 
@@ -166,7 +165,8 @@ carpetas de *skills*, y un paquete de Python no puede escribir ahí al instalars
   usuario, donde tu asistente los encuentra desde cualquier proyecto. El instalador de una línea ya lo corre por ti.
 - **`encorelab init`, una vez por proyecto.** Crea el estado del ciclo, instala los agentes de ese proyecto y, si usas
   Claude Code, registra el bloqueo que protege tu código. No hace falta correrlo a mano: esos tres comandos lo hacen
-  solos la primera vez. Córrelo tú si quieres responder el asistente de siete pasos (empresa, modelos, nivel y modo).
+  solos la primera vez. Córrelo tú si quieres responder el asistente de siete pasos (empresa, modelos, nivel y cómo prefieres
+  trabajar).
 
 Son dos porque lo primero es tuyo y sirve para todo, y lo segundo es de cada proyecto: su estado, sus compuertas y
 sus carpetas protegidas viven con él, para que tu equipo los comparta.
@@ -175,8 +175,8 @@ El bloqueo existe solo en Claude Code. En Codex y Gemini CLI la misma regla va e
 sin un bloqueo que la haga cumplir. Y si tu proyecto ya tenía `.claude/settings.json`, EncoreLab no lo modifica: te
 muestra la entrada para pegar y `encorelab doctor` lo marca como pendiente.
 
-`encorelab doctor` revisa la instalación completa y `encorelab update` pone al día un proyecto después de actualizar.
-¿Vienes de la 1.4? Después de actualizar, corre `encorelab setup` una vez. El instalador de una línea ya lo hace.
+`encorelab doctor` revisa la instalación completa. `encorelab upgrade` busca e instala una versión nueva del programa, y
+`encorelab update` pone al día cada proyecto después de actualizar. ¿Vienes de la 1.4? Después de actualizar, corre `encorelab setup` una vez. El instalador de una línea ya lo hace.
 
 ### Probado en
 
@@ -256,7 +256,10 @@ flowchart LR
 | IV · Obra | `/encorebuild` | El Maestro Técnico → El Sereno → Los Fiscales | código nuevo con ODD verificado, control de seguridad y acta de entrega |
 | Encore | `/encoreloop` | El Director | deriva, otra ronda de Fiscales o un ciclo nuevo |
 | Piloto automático | `/encoreauto` | El Director | todo lo anterior de una vez y sin preguntas: decide, lo anota y sigue |
-| Retomar | `/encoreresume` | El Director | tras `/clear`: dónde quedó el último agente y qué comando sigue |
+| Retomar | `/encoreresume` | El Director | tras `/clear`: muestra dónde quedó el último agente y sigue desde ahí |
+
+La [guía de los 96 agentes](https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/AGENTES.md) explica qué hace
+cada uno, cuáles trabajan solos en estas etapas y cuáles llamas tú a pedido.
 
 Los agentes escriben su memoria en `_encore_sdd/memoria/`: `bitacora.md` (qué hizo cada uno, su avance a mitad de
 fase, sus decisiones, lo que quedó abierto y quién sigue), `decisiones.md` y `respuestas.md` (cada cacho que
@@ -353,12 +356,28 @@ y el plugin exportado lo necesita. Mira la
 [guía de instalación](https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/INSTALACION.md).
 </details>
 
+<details><summary><b>¿Cómo sé si hay una versión nueva?</b></summary>
+
+Corre `encorelab upgrade --check` en la terminal. `encorelab upgrade`, sin nada más, la instala. Después corre
+`encorelab update` en cada proyecto que ya usa EncoreLab. El comando existe desde la 1.5.1: si tienes una versión
+anterior, vuelve a correr el instalador de una línea.
+</details>
+
+<details><summary><b>¿Puede avanzar solo, pero etapa por etapa?</b></summary>
+
+Sí. `encorelab init` te pregunta cómo prefieres trabajar y hay tres respuestas: por etapas y preguntándote solo lo
+decisivo, por etapas sin preguntas, o en piloto automático. En las tres, las dudas que pueden esperar quedan en
+`_encore_sdd/memoria/decisiones-piloto.md`: respondes ahí mismo, en «Tu respuesta», y vuelves a `/encorelab`. Lo
+cambias cuando quieras con `encorelab mode paso`, `encorelab mode etapa` o `encorelab mode piloto`. Para salir del piloto
+automático con un ciclo en curso, a `paso` o a `etapa`, agrega `--by human`.
+</details>
+
 <details><summary><b>¿Qué hace exactamente el piloto automático?</b></summary>
 
 Corre el ciclo completo sin hacerte preguntas. Cuando falta un dato, primero lo busca; si no está, elige la opción
 que mejor sirve al objetivo del ciclo, la anota con su motivo y sigue. Todo queda en
-`_encore_sdd/memoria/decisiones-piloto.md` y lo revisas con `encorelab decide list`. Nunca decide por ti lo
-irreversible: no toca tu sistema, tus datos reales ni acepta riesgos de seguridad.
+`_encore_sdd/memoria/decisiones-piloto.md`, donde lo respondes al final. Nunca decide por ti lo irreversible: no toca
+tu sistema, tus datos reales ni acepta riesgos de seguridad.
 
 Si quieres que te pregunte en un proyecto que ya está en piloto, corre `encorelab mode paso --by human` y sigue con
 `/encorelab`. Escribir `/encorelab` no cambia el modo por sí solo. En un proyecto nuevo, entra directo con
@@ -391,7 +410,8 @@ Sí. Esa es la idea: lo que se construye barato se puede rehacer, siempre que ha
 encorelab/            kernel (CLI `encorelab`, solo biblioteca estándar)
   setup_wizard.py     asistente `encorelab init`
   global_setup.py     `encorelab setup`: comandos disponibles en todos tus proyectos
-  decisions.py        piloto automático: registro de cada decisión tomada sin preguntar
+  upgrade.py          `encorelab upgrade`: busca e instala una versión nueva
+  decisions.py        cada decisión tomada sin preguntar y las respuestas de la persona
   state/ brief.py     máquina de estados con compuertas y rutas · brief del preflight
   claims/ facts/      claims con evidencia, verificación y métricas · hechos deterministas
   review.py           Los Fiscales (Claude, Codex, Gemini o humano)
@@ -403,7 +423,7 @@ encorelab/            kernel (CLI `encorelab`, solo biblioteca estándar)
   memory.py           bitácora compartida y `encorelab resume`
   parity/ render/     paridad legado ↔ nuevo · specs Markdown desde claims
   skills/             96 agentes (core 31 · extended 63 · vendored 2)
-docs/                 manual, guía de instalación y presentación
+docs/                 manual en 4 pasos, manual de uso, guía de los agentes, instalación y presentación
 install.sh install.ps1  instaladores de una línea (macOS y Linux · Windows)
 examples/             demo sin LLM y prueba real Gilded Rose
 tests/                pruebas del kernel (pytest)
@@ -421,8 +441,8 @@ Si EncoreLab te sirve, **dale una ⭐**: ayuda a que más equipos lo encuentren.
 
 - EncoreLab: MIT, André Santiago. Cítalo con [`CITATION.cff`](https://github.com/comunidad-tensorflow/encorelab/blob/main/CITATION.cff).
 - Origen: [Reversa](https://github.com/sandeco/reversa) (sandeco, MIT, arXiv:2605.18684); 63 agentes extendidos portados con contrato.
-- `skills/vendored/frontend/frontend-design`: skill de Anthropic, Apache-2.0, sin modificar.
-- `skills/vendored/frontend/impeccable`: Apache-2.0, sin modificar.
+- `skills/vendored/frontend/frontend-design`: skill de Anthropic, Apache-2.0, traducida al español.
+- `skills/vendored/frontend/impeccable`: de Paul Bakaus, Apache-2.0, con los textos traducidos al español.
 - ODD: Organic Driven Development de Gentleman Programming (gentle-shell).
 - Marco estratégico: Board of Innovation (Three Waves, AI Strategy Framework, Playbook AI-first).
 - Kata Gilded Rose: Emily Bache, MIT.

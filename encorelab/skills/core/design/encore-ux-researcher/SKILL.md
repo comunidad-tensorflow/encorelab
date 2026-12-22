@@ -70,9 +70,13 @@ No hay handoff propio en este modo: el Vitrinero lo incluye en sus `artifacts`.
 
 ## En piloto automático
 
-Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
-confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
-`encorelab decide add --agent encore-ux-researcher` y sigues.
+Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
+pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
+registras con `encorelab decide add --agent encore-ux-researcher` y sigues.
+
+Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa y no empiezas
+la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*);
+lo demás lo decides, lo registras y sigues.
 
 - **Lo que solo un usuario real puede decir** (frecuencia, frustración, workaround): registras el cacho 🔴 con su
   `question`, sin `blocking`, y enseguida lo resuelves por supuesto con
@@ -85,4 +89,4 @@ confirmación: decides con el criterio de `encorelab/references/piloto-automatic
 - **Modo diseño**: no hay nada que consultar. Los recorridos objetivo que descansan en uno de esos supuestos lo dicen
   en el ux-brief, con el `D-…` de la decisión, para que El Vitrinero no los tome como un hecho.
 - **No cambia**: 🟢 es solo lo que se ve en plantilla o componente. Un supuesto sobre el usuario real nunca llega a
-  🟢 y nunca respondes por la persona (`encorelab claims answer --by human`).
+  🟢 y nunca respondes por la persona (`encorelab claims answer --by human` con algo que ella no respondió).

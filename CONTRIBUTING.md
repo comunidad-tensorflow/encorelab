@@ -26,7 +26,7 @@ El kernel usa solo la biblioteca estándar de Python (≥ 3.9). No agregues depe
 
 Cada agente es una carpeta en `encorelab/skills/<bucket>/<equipo>/<nombre>/` con `SKILL.md` y `agents/openai.yaml`.
 `encorelab agents doctor` revisa que el frontmatter y las invariantes estén bien. Los agentes de `vendored/` se
-copian sin modificar y conservan su licencia.
+copian con sus textos traducidos al español y conservan su licencia (ver `THIRD_PARTY_NOTICES.md`).
 
 ## Idioma
 

@@ -68,9 +68,13 @@ BD (procedimientos), configuración por entorno no versionada, dependencias que 
 
 ## En piloto automático
 
-Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
-confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
-`encorelab decide add --agent encore-scout` y sigues.
+Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
+pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
+registras con `encorelab decide add --agent encore-scout` y sigues.
+
+Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa y no empiezas
+la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*);
+lo demás lo decides, lo registras y sigues.
 
 - **Falta `facts.json`:** ejecutas tú `encorelab facts`. Es determinista: nada que decidir ni que registrar.
 - **Cachos 🔴 con `question`:** los registras igual y enseguida los resuelves con `encorelab decide add --agent encore-scout --claim <id>`
@@ -95,5 +99,5 @@ confirmación: decides con el criterio de `encorelab/references/piloto-automatic
    `open_questions` = las 🔴; `next.agent` = `encore-archaeologist` con la lista de unidades en `reason`.
 3. `encorelab handoff validate <archivo>`.
 
-No preguntes nivel de documentación ni organización de specs: en paso a paso eso lo hace el orquestador con tu
-handoff; en piloto automático no lo pregunta nadie (ver *En piloto automático*).
+No preguntes nivel de documentación ni organización de specs: pueden esperar. Se deciden con tu handoff y quedan
+registradas (ver *En piloto automático*).

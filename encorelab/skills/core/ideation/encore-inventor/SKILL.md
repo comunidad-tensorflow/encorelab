@@ -57,9 +57,13 @@ lo confirme. Lo que falta para construir con fidelidad es 🔴 cacho, con `block
 
 ## En piloto automático
 
-Si `state.autopilot` es `true` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas
-confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con
-`encorelab decide add --agent encore-inventor` y sigues.
+Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
+pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo
+registras con `encorelab decide add --agent encore-inventor` y sigues.
+
+Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa y no empiezas
+la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*);
+lo demás lo decides, lo registras y sigues.
 
 - **El desafío invalida la idea**: no te detienes. Acotas la idea a la variante que sobrevive (el alcance que sigue
   sirviendo al `objective` y a las `success_metrics` del brief) y, si ninguna variante sobrevive, pivotas a la
@@ -74,7 +78,8 @@ confirmación: decides con el criterio de `encorelab/references/piloto-automatic
   aceptación medible que delataría el error.
 - **Insumos** (notas, capturas, ejemplos): trabajas con el brief y con lo que haya en `_encore_sdd/inputs/`. Una
   decisión de impacto bajo con lo que faltó, lo que asumiste y dónde puede dejarlo la persona.
-- No cambia: un supuesto tuyo nunca llega a 🟢 y no hablas por la persona (nunca `encorelab claims answer --by human`).
+- No cambia: un supuesto tuyo nunca llega a 🟢 y no hablas por la persona (nunca `encorelab claims answer
+  --by human` con algo que ella no respondió).
   El brief no lo editas: la idea acotada o el pivote viven en tus artefactos y en la decisión registrada.
 
 ## Cierre

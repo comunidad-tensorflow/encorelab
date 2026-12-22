@@ -78,8 +78,8 @@ Cuerpo, secciones fijas (el juez solo acepta salidas con este formato):
 5. Quórum para continuar automáticamente: `max(2, ceil(2N/3))` solvers válidos en la ronda. Sin
    quórum: menú al usuario (continuar con menos, repetir los fallidos, cancelar, Otro), con costo
    adicional explícito.
-6. `visibility: restricted` prohíbe externos en el debate. El piloto automático (`state.autopilot` en `true`)
-   también: solo agentes locales, sin probe y sin copiar material para un externo.
+6. `visibility: restricted` prohíbe externos en el debate. El piloto automático y la etapa autónoma
+   (`encorelab mode`) también: solo agentes locales, sin probe y sin copiar material para un externo.
 
 ## Juez (ruptura de simetría, anti reward-hacking)
 

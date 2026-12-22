@@ -367,7 +367,7 @@ def problems(st: dict | None = None) -> tuple[list[str], list[str]]:
         return bad, warn
     if st.get("newer"):
         bad.append(f"los comandos de usuario son de la versión {st['version']} y este kernel es la {__version__}: "
-                   "actualiza el kernel (`pipx upgrade encorelab`) en vez de bajarlos de versión")
+                   "actualiza el kernel con `encorelab upgrade` en vez de bajarlos de versión")
     elif not st.get("current"):
         bad.append(f"los comandos de usuario son de la versión {st['version']} y el kernel es la {__version__}: "
                    "corre `encorelab setup`")

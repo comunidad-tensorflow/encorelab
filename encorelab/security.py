@@ -23,7 +23,7 @@ from pathlib import Path
 
 from . import DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR
 from .claims.verify import split_lines
-from .state.machine import is_autopilot
+from .state.machine import decides_alone
 
 SEVERITIES = ("critica", "alta", "media", "baja")
 BLOCKING = ("critica", "alta")
@@ -232,9 +232,9 @@ def gate_reasons(root: str | os.PathLike, scope: str) -> list[str]:
     open_b = [f for f in rep.get("findings", []) if f.get("severity") in BLOCKING and f.get("id") not in acc]
     if open_b:
         ids = ", ".join(f["id"] for f in open_b[:5]) + (" …" if len(open_b) > 5 else "")
-        # en piloto automático no se sugiere aceptar: esa salida es solo de la persona
+        # sin preguntas (piloto o etapa) no se sugiere aceptar: esa salida es solo de la persona
         way = ("Aceptar un riesgo es solo de la persona: si no se puede corregir, aterriza con un handoff `blocked`"
-               if is_autopilot(_state(root)) else
+               if decides_alone(_state(root)) else
                "O que una persona acepte el riesgo con `encorelab security accept <id> --note …`")
         return [f"El Sereno: {len(open_b)} hallazgo(s) crítico(s) o alto(s) sin corregir en el código nuevo ({ids}). "
                 f"Corrige y vuelve a correr `{cmd}`. {way}"]

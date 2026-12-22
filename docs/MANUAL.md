@@ -1,7 +1,8 @@
 # Manual de uso · EncoreLab
 
-Guía práctica para correr EncoreLab sobre un sistema real con Claude Code (y Codex como segundo fiscal). Para el
-porqué del framework, lee el [Método Encore](METODO-ENCORE.md).
+Guía práctica para correr EncoreLab sobre un sistema real con Claude Code (y Codex como segundo fiscal). Si es tu
+primera vez, parte por [EncoreLab en 4 pasos](EN-4-PASOS.md). Qué hace cada agente está en la
+[guía de los 96 agentes](AGENTES.md), y el porqué del framework, en el [Método Encore](METODO-ENCORE.md).
 
 ## 0. Antes de empezar (10 minutos)
 
@@ -32,12 +33,13 @@ una vez por computador). Si instalas a mano con `pipx install encorelab` o `uv t
 
 El asistente pregunta en siete pasos: proyecto, **desde dónde partes** (los cinco caminos de abajo, más la idea si
 partes de una), empresa (rubro, país, objetivo), modelo primario, modelo secundario opcional, nivel (`ligero` ·
-`completo` · `detallado`) y modo (paso a paso o piloto automático). Luego crea
+`completo` · `detallado`) y [cómo prefieres trabajar](#cómo-prefieres-trabajar). Luego crea
 `.encorelab/` (estado, config, manifiesto y `setup.json`), copia 31 agentes a las carpetas de skills de tus asistentes
 (`.claude/skills/`, `.agents/skills/`), añade un bloque a `CLAUDE.md`, `AGENTS.md` o `GEMINI.md` según tus asistentes
 (sin borrar lo tuyo) y deja `_encore_sdd/inputs/contexto.md` para el primer agente. Para todos los agentes (96),
 responde que sí a los extendidos. Sin preguntas (scripts, CI):
-`encorelab init --yes --project mi-sistema --primary claude --secondary codex --level completo --route rebuild`.
+`encorelab init --yes --project mi-sistema --primary claude --secondary codex --level completo --route rebuild`
+(agrega `--mode etapa` o `--mode piloto` para que no te pregunte).
 
 Si Claude Code es uno de tus asistentes, `init` registra además el hook que bloquea escrituras fuera de las carpetas
 de EncoreLab (`.claude/settings.json`). Si ese archivo ya existía, EncoreLab no lo modifica: `init` te muestra la
@@ -45,8 +47,13 @@ entrada para pegar y `encorelab doctor` marca el bloqueo como pendiente. En Code
 va escrita en `AGENTS.md` o `GEMINI.md`.
 
 `encorelab init` se niega en tu carpeta de usuario y dentro de otro proyecto que ya tiene EncoreLab (para un proyecto
-aparte dentro de otro: `--nested`). En un proyecto ya preparado te manda a `encorelab update`; `encorelab init --force`
-reinstala los agentes y conserva el ciclo.
+aparte dentro de otro: `--nested`). En un proyecto ya preparado te manda a `encorelab update`.
+
+**Cambiar lo que respondiste:** `encorelab init --force` reinstala los agentes, conserva el ciclo y te propone lo que ya
+habías respondido. El nivel y la forma de trabajar cambian de inmediato. El camino, la idea, el objetivo y los modelos los
+fija el brief: si ya está cerrado, lo nuevo queda anotado y La Brújula lo toma en el ciclo siguiente
+(`/encoreloop evolve`). Salir del piloto automático con un ciclo en curso se hace aparte, con
+`encorelab mode paso --by human` o `encorelab mode etapa --by human`.
 
 **Cinco caminos de entrada** (la ruta del brief):
 
@@ -72,37 +79,75 @@ lo mismo y te muestra el mapa antes de seguir.
 **Confianza de cada dato:** 🟢 **Firme** (el kernel comprobó la evidencia) · 🟡 **Al ojímetro** (deducido) ·
 🔴 **Cacho** (falta información; lo responde una persona).
 
-**Piloto automático:** escribe `/encoreauto` en vez de `/encorelab`. El ciclo corre solo y **no te hace preguntas**.
-Cuando falta un dato, el agente lo busca en lo que ya está escrito y en la evidencia; si no está, elige la opción que
-mejor sirve al objetivo y a las métricas del brief (en seguridad, dinero y datos, la conservadora), la registra con
-`encorelab decide add` (qué se preguntaba, qué opciones había, cuál eligió y por qué) y sigue. Todo queda en
-`_encore_sdd/memoria/decisiones-piloto.md`.
+### Cómo prefieres trabajar
 
-- **Revisar lo decidido.** `encorelab decide list` las muestra. Confirmas con `encorelab decide review D-001 --ok`
+Es la última pregunta de `encorelab init`. Si el proyecto se preparó solo, te la hace La Brújula al empezar.
+
+| | Paso a paso (`paso`) | Etapa autónoma (`etapa`) | Piloto automático (`piloto`) |
+|---|---|---|---|
+| **Avanza** | Una etapa y se detiene | Una etapa y se detiene | Todas las etapas seguidas |
+| **Te pregunta** | Solo lo decisivo | Nada | Nada |
+| **Se elige con** | `encorelab mode paso` | `encorelab mode etapa` | `/encoreauto` o `encorelab mode piloto` |
+
+Una **etapa** es lo que corre un comando: Preflight, Idea, Forja (con datos y ronda), Giro (con la base nueva), Oficio y
+Obra (con control y entrega). Por etapas, al cerrar la última fase de una, `encorelab state advance` dice que la etapa
+cerró y con qué comando se corre la siguiente, y `encorelab resume` lo recuerda. La siguiente parte cuando tú lo pides.
+
+Una duda es **decisiva** si cumple las tres: cambia lo que se va a construir, no está escrita ni en la evidencia, y
+equivocarse obliga a rehacer. También se te pregunta lo que solo tú sabes y los permisos que solo tú das.
+
+Todo lo demás se decide en los tres modos. El agente busca el dato en lo que ya está escrito y en la evidencia; si no
+está, elige la opción que mejor sirve al objetivo y a las métricas del brief (en seguridad, dinero y datos, la
+conservadora), la registra con `encorelab decide add` (qué se preguntaba, qué opciones había, cuál eligió y por qué) y
+sigue. Todo queda en `_encore_sdd/memoria/decisiones-piloto.md`.
+
+- **Responder en el archivo.** Abre `decisiones-piloto.md` y escribe en «Tu respuesta» de cada decisión: `ok` la
+  confirma y cualquier otro texto es lo que corresponde, con las líneas, listas y títulos que necesites. Vacía, o con
+  «no sé» o «pendiente», sigue pendiente. Guarda y escribe `/encorelab` en tu asistente, o corre
+  `encorelab decide review --from-file --by human`. Una respuesta que no se entiende, como un «no» a secas donde falta
+  decir qué corresponde, no se aplica: queda en el archivo y te lo dice. Ese archivo lo respondes solo tú: en Claude
+  Code, el hook no deja que un agente escriba en él.
+- **O por comando.** `encorelab decide list` las muestra. Confirmas con `encorelab decide review D-001 --ok`
   (varias a la vez: `encorelab decide review D-001 D-002 --ok`; todas las que faltan:
   `encorelab decide review --ok --pending`) y corriges con `encorelab decide review D-001 --change "lo que corresponde"`.
-  Lo que corriges no rehace el ciclo: se aplica en el siguiente encore (`/encoreloop`) y queda «por aplicar» durante
-  todo ese ciclo. Lo ves con `encorelab decide list --to-apply`, y `encorelab resume` se lo recuerda al agente.
-- **Quién firma.** Con el piloto encendido y el ciclo en marcha, los comandos que son solo tuyos exigen decir quién
-  firma: `decide review`, `claims answer`, `hypothesis close`, `review decide`, `security accept` y `db accept`.
-  Agrega `--by human`, por ejemplo `encorelab decide review D-001 --ok --by human`. Sin `--by`, el kernel responde «en
-  piloto automático indica quién firma» y no hace nada. Paso a paso no hace falta.
-- **Lo que el piloto nunca decide por ti:** escribir fuera de las carpetas de EncoreLab, tocar datos o bases reales,
+  Al confirmar todas de una vez, el kernel deja fuera las que ya tienen en el archivo una respuesta tuya distinta de un
+  «ok», y te avisa cuáles son.
+- **Los cachos, en `questions.md`.** También puedes responderlos ahí. `encorelab resume` avisa si hay respuestas sin
+  aplicar, y ningún agente puede resolver por supuesto un cacho que ya respondiste. Con un «no sé» el cacho sigue
+  abierto y sí se puede suponer. Si respondes ahí algo que ya se había supuesto, esa decisión queda cambiada y lo que
+  dependía de ella se corrige igual que lo demás. Si escribes algo distinto en cada archivo, no se aplica ninguna de las
+  dos y el agente te pide dejar una sola.
+- **Cuándo se aplica lo que corriges.** Por etapas, en el mismo ciclo y antes de seguir con la etapa siguiente. Cuando
+  termina de corregirlo, el agente lo marca con `encorelab decide applied D-001 --note "qué se corrigió"`. Mientras
+  falte esa marca en algo que toca aplicar en este ciclo, la compuerta de `entrega` no deja cerrarlo. En piloto
+  automático no se rehace el ciclo: se aplica en el siguiente encore. `/encoreloop evolve` toma primero lo que
+  escribiste en el archivo, y lo cambiado que no tenga la marca pasa al ciclo nuevo. Lo que falta lo ves con
+  `encorelab decide list --to-apply`, y `encorelab resume` se lo recuerda al agente.
+- **Quién firma.** Hay comandos que son solo tuyos: `decide review`, `claims answer`, `hypothesis close`,
+  `review decide`, `security accept` y `db accept`. En los modos sin preguntas exigen decir quién firma: agrega
+  `--by human`, por ejemplo `encorelab decide review D-001 --ok --by human`. Sin `--by`, el kernel responde «indica quién
+  firma» y no hace nada. Si escribes tú en la terminal, hace falta solo en piloto automático con el ciclo en marcha. Paso
+  a paso no hace falta, salvo en `decide review` cuando lo corre un asistente: ahí se exige en los tres modos.
+- **Lo que ningún modo decide por ti:** escribir fuera de las carpetas de EncoreLab, tocar datos o bases reales,
   aceptar un riesgo de seguridad o de base de datos, forzar una compuerta (`encorelab state advance --force` se
-  rechaza con el piloto en marcha), cambiar el modo, ni nada irreversible. Eso queda preparado y anotado para que lo
+  rechaza en los modos sin preguntas), cambiar el modo, ni nada irreversible. Eso queda preparado y anotado para que lo
   resuelvas tú.
 - **Aterrizaje.** Solo aterriza si el ciclo no puede avanzar (una compuerta rechaza dos veces o la paridad falla), y
   lo hace con un informe, no con una pregunta.
-- **Cambiar de modo.** `encorelab mode` dice en cuál estás. `encorelab mode piloto` lo enciende. Volver a paso a
-  paso lo decides tú: `encorelab mode paso --by human` (un agente no puede apagar el piloto por ti). Escribir `/encorelab` en un proyecto que está en
-  piloto no cambia el modo.
-- **El bloqueo, solo en Claude Code.** Mientras el piloto está activo, el hook bloquea la herramienta de preguntas.
-  Y si el agente intenta terminar el turno a medio ciclo sin haber aterrizado, le pide una vez que siga. En Codex y
-  Gemini CLI no hay bloqueo: la regla la sostienen las instrucciones que leen los agentes.
+- **Cambiar de modo.** `encorelab mode` dice en cuál estás. `encorelab mode etapa` y `encorelab mode piloto` cambian a
+  uno sin preguntas. Volver a paso a paso lo decides tú: `encorelab mode paso --by human` (un agente no puede hacerlo por
+  ti). Para salir del piloto automático con un ciclo en curso, a `paso` o a `etapa`, agrega `--by human`. Escribir
+  `/encorelab` en un proyecto que está en piloto no cambia el modo.
+- **El bloqueo, solo en Claude Code.** En los modos sin preguntas, el hook bloquea la herramienta de preguntas. Además,
+  si el agente intenta terminar el turno a medio ciclo (piloto) o a media etapa (etapa autónoma), le pide una vez que
+  siga. En etapa autónoma ese aviso actúa solo cuando la etapa ya empezó: cuando cerró una de sus fases o el agente de la
+  fase anotó un avance con `encorelab state checkpoint`. En Codex y Gemini CLI no hay bloqueo: la regla la sostienen las
+  instrucciones que leen los agentes.
 
 ## 1. Acto 0 · `/encorelab` (brief)
 
-Abre `claude` en la carpeta y escribe `/encorelab`. La Brújula hace **dos rondas cortas** de preguntas:
+Abre `claude` en la carpeta y escribe `/encorelab`. En paso a paso, La Brújula pregunta **solo lo decisivo** que no se
+puede deducir; lo demás te lo propone y lo confirmas de una vez. Sin preguntas, completa todo esto sola y lo deja anotado:
 
 1. Objetivo del ciclo, ola (1 eficiencia · 2 mejor calidad · 3 sistema nuevo) y 2-3 métricas de éxito.
 2. Re-ingeniería o crear desde cero (cuatro criterios), camino (`nuevo` · `mejora` · `forge` · `evoluciona` ·
@@ -116,15 +161,15 @@ Resultado: `.encorelab/brief.json` validado por el kernel y `_encore_sdd/brief.m
 
 ## 2. Acto I · `/encoreforge` (entender con evidencia)
 
-Corre solo, fase por fase, y para cuando te necesita:
+Corre sola, fase por fase, hasta cerrar la etapa. En paso a paso se detiene solo si aparece algo decisivo:
 
-| Fase | Agente | Te pregunta |
+| Fase | Agente | Qué puede preguntarte en paso a paso |
 |---|---|---|
-| Reconocimiento | El Sapo (Scout) | nivel de documentación y cómo organizar las specs |
-| Excavación | El Viejo (Archaeologist) | nada; si el sistema es grande, ofrece pausar (`/clear` y `/encorelab` retoma) |
+| Reconocimiento | El Sapo (Scout) | cómo organizar las specs, solo si dos opciones quedan parejas |
+| Excavación | El Viejo (Archaeologist) | nada |
 | Interpretación | El Sabueso + El Topógrafo (+ El Copuchento si hay UI) | nada |
 | Generación | El Escribano | nada |
-| Revisión | Los Fiscales | responder los cachos 🔴 y aceptar o rechazar las propuestas del optimizador |
+| Revisión | Los Fiscales | los cachos 🔴 que bloquean y las propuestas del optimizador que cambian lo que se construirá, todo junto al cerrar la Forja |
 
 Cada fase cierra con `encorelab state advance`, que **rechaza** la transición si falta un artefacto, el handoff es
 inválido o hay claims 🟢 sin evidencia real. Si ves "transición rechazada", lee las razones: son la lista de tareas.
@@ -162,7 +207,7 @@ entrada estándar. Para pasarle el prompt a mano a otro modelo, guárdalo en un 
 
 ## 3. Acto II · `/encoreshift` (decidir la versión nueva)
 
-El Maestro solo trabaja sobre lo auditado. Te pide tres decisiones: **stack** (recomienda uno y dos alternativas),
+El Maestro solo trabaja sobre lo auditado. En paso a paso te pide tres decisiones: **stack** (recomienda uno y dos alternativas),
 **estrategia de migración** (Strangler Fig, Big Bang, Parallel Run, Branch by Abstraction) y **carpeta** de la nueva
 versión (por defecto `_encore_next/`). Produce `target/architecture.md`, `stack.md`, `migration.md`, `adrs/`,
 `ownership.md` (IA, humano o híbrido) y `plan.md`, que es el contrato con EncoreBuild.
@@ -182,7 +227,7 @@ los dos lados.
 
 El Copuchento escribe el `ux-brief.md` (tareas, recorridos antes y después, qué hace la IA y qué la persona) y
 El Vitrinero aplica el método frontend-design de Anthropic: plan de diseño, tokens, prototipo navegable en
-`target/design/prototype/index.html` y autocrítica con capturas. Tú eliges la dirección antes de construir.
+`target/design/prototype/index.html` y autocrítica con capturas. En paso a paso, tú eliges la dirección antes de construir.
 
 ## 4a. El Bodeguero · `/encoredatos` (base de datos)
 
@@ -265,7 +310,7 @@ como «Quedan para la persona» y tú las cierras después con
 |---|---|
 | `check` | El legado cambió: `encorelab verify` muestra qué claims se desplazaron o rompieron |
 | `fiscales` | Otra ronda de revisión dual sin abrir un ciclo |
-| `evolve` | Nuevo ciclo: archiva el actual en `.encorelab/cycles/NN/` y abre el preflight. Con `reuse_forge: true` en el brief salta directo a arquitectura si las claims siguen verificadas |
+| `evolve` | Nuevo ciclo: aplica lo que respondiste en el archivo de decisiones, archiva el actual en `.encorelab/cycles/NN/` y abre el preflight. Con `reuse_forge: true` en el brief salta directo a arquitectura si las claims siguen verificadas |
 
 ## 7. Comandos de terminal (sin agente)
 
@@ -273,9 +318,12 @@ como «Quedan para la persona» y tú las cierras después con
 |---|---|
 | `encorelab setup` · `setup --status` · `setup --force` · `setup --uninstall` | una vez por computador: deja `/encorelab`, `/encoreauto` y `/encorenew` disponibles en todos tus proyectos. `--force` reemplaza también lo que modificaste y guarda antes una copia |
 | `encorelab doctor` | revisa la instalación: sistema, Python, asistentes encontrados, comandos de usuario y proyecto. Marca con ✗ lo que hay que arreglar y termina con código 1 si hay alguno |
-| `encorelab update` · `update --claude-hook` · `update --no-claude-hook` · `update --downgrade` | pone al día los agentes, el bloqueo y las reglas de un proyecto después de actualizar el paquete; no toca el ciclo. Mira [Actualizar](INSTALACION.md#actualizar) |
-| `encorelab mode` · `mode piloto` · `mode paso --by human` | ver o cambiar el modo. Salir del piloto automático exige `--by human` |
-| `encorelab decide list` · `decide list --to-apply` · `decide review <id> --ok` · `decide review --ok --pending` · `decide review <id> --change "…"` | piloto automático: ver, confirmar (una, varias o todas las que faltan) o corregir lo que decidió sin preguntar |
+| `encorelab upgrade` · `upgrade --check` | busca una versión nueva del programa y la instala · solo revisa si hay |
+| `encorelab update` · `update --claude-hook` · `update --no-claude-hook` · `update --downgrade` | pone al día los agentes, el bloqueo y las reglas de un proyecto después de actualizar el paquete, y agrega «Tu respuesta» a un `decisiones-piloto.md` anterior; no toca el ciclo. Mira [Actualizar](INSTALACION.md#actualizar) |
+| `encorelab mode` · `mode etapa` · `mode piloto` · `mode paso --by human` | ver o cambiar [cómo prefieres trabajar](#cómo-prefieres-trabajar). Volver a `paso`, o salir del piloto automático con un ciclo en curso, se pide con `--by human` |
+| `encorelab decide review --from-file --by human` | aplica lo que escribiste en «Tu respuesta» de `decisiones-piloto.md` |
+| `encorelab decide list` · `decide list --to-apply` · `decide review <id> --ok` · `decide review --ok --pending` · `decide review <id> --change "…"` | ver, confirmar (una, varias o todas las que faltan) o corregir lo que se decidió sin preguntar |
+| `encorelab decide applied <id> --note "…"` | lo corre el agente cuando ya aplicó un cambio que pediste. Acepta varias decisiones a la vez |
 | `encorelab resume` | dónde quedó el trabajo: mapa de la ruta, último agente, preguntas abiertas y comando para seguir |
 | `encorelab state show` · `state set-next <carpeta>` · `state set campo=valor` | fase, ruta, plan y qué falta para cerrar · carpeta de la versión nueva (la del brief o `_encore_next`) · datos del proyecto: `project`, `user_name`, `chat_language`, `doc_language`, `answer_mode` |
 | `encorelab db [--target]` · `db accept <id> --note "…"` | El Bodeguero: motores, esquema y problemas de la base actual o de la nueva · aceptar un problema |
@@ -289,10 +337,12 @@ como «Quedan para la persona» y tú las cierras después con
 | `encorelab hypothesis [list\|add\|check\|close]` | Método Encore: apuestas con métrica que el kernel mide · una persona cierra las manuales |
 | `encorelab loop status` | ciclos y métricas por ciclo |
 | `encorelab export plugin` · `export claude-ai` | empaquetar para Claude Code o claude.ai/API. En Windows el plugin necesita Git para Windows (Git Bash); sin él, usa el bloqueo por proyecto de `encorelab init` |
+| `encorelab agents install` · `install --only <equipo o agente>` · `install --engine <asistente>` | agregar al proyecto los agentes que faltan, en los asistentes que ya usa · solo algunos · en otro asistente |
 | `encorelab agents status` · `uninstall` · `show <agente>` | manifiesto · quitar EncoreLab del proyecto (conserva lo que tú editaste y tus carpetas `_encore_*`; borra `.encorelab/`) · leer las instrucciones de un agente |
 
-Con el piloto automático en marcha, los comandos que firman por ti piden `--by human`: `decide review`,
-`claims answer`, `hypothesis close`, `review decide`, `security accept` y `db accept`.
+En los modos sin preguntas, los comandos que firman por ti piden `--by human`: `decide review`,
+`claims answer`, `hypothesis close`, `review decide`, `security accept` y `db accept`. Desde un asistente,
+`decide review` lo pide también en paso a paso. El detalle está en [Cómo prefieres trabajar](#cómo-prefieres-trabajar).
 
 ## 8. Permitir escribir fuera de las carpetas de EncoreLab
 
@@ -324,10 +374,13 @@ no bloquea nada.
 | En Windows, el fiscal falla con «el prompt no puede ir como argumento» | Tu `review_engines` usa `"{prompt}"` con un `.cmd` o `.bat`. Quita `"{prompt}"` de la lista: el prompt va por la entrada estándar |
 | El hook bloquea una escritura | Es lo esperado fuera de `_encore_*`; autoriza la ruta en `config.json` si corresponde |
 | `/encorelab` no aparece en el asistente | Falta `encorelab setup` (una vez por computador). Mira [INSTALACION.md](INSTALACION.md#problemas-frecuentes) |
+| ¿Hay una versión nueva? | `encorelab upgrade --check`. Para instalarla, `encorelab upgrade` |
 | El proyecto sigue con agentes de la versión anterior | `encorelab update` en la carpeta del proyecto |
-| «en piloto automático indica quién firma» | El piloto está en marcha y ese comando es solo tuyo: repítelo con `--by human` |
-| `encorelab mode paso` responde que el modo solo lo cambia la persona | `encorelab mode paso --by human` |
-| El piloto automático decidió algo que no compartes | `encorelab decide review <id> --change "lo que corresponde"`; se aplica en el siguiente encore (`/encoreloop`) |
+| El kernel responde «… indica quién firma» | Ese comando es solo tuyo: repítelo con `--by human` |
+| Escribiste tus respuestas y no se aplicaron | Guarda el archivo y corre `encorelab decide review --from-file --by human`: dice cuáles aplicó y cuáles no entendió |
+| Al cerrar la entrega: «la persona cambió D-001 y no hay constancia de que se aplicó» | `encorelab decide list --to-apply` las muestra. Pídele al agente que las corrija y las marque con `encorelab decide applied <id> --note "qué se corrigió"` |
+| `encorelab mode paso` o `encorelab mode etapa` responde que el modo solo lo cambia la persona | Repite el comando con `--by human` |
+| EncoreLab decidió algo que no compartes | Escríbelo en «Tu respuesta» de esa decisión, o `encorelab decide review <id> --change "lo que corresponde"`. En piloto automático se aplica en el siguiente encore (`/encoreloop evolve`); por etapas, antes de la etapa siguiente |
 | La paridad sale en rojo aunque todos los escenarios pasan | Un lado no se pudo ejecutar (falta `node`, `java` u otro programa). La última línea dice cuál: instálalo y repite |
 | La entrega dice que la última paridad «corrió solo en» un lado | Era una corrida con `--side`, o `parity.json` define un solo lado. Corre `encorelab parity` sin `--side`; si falta un lado, agrégalo antes en `sides` |
 | «decisions.json está dañado y no lo sobrescribo» | Copia `.encorelab/decisions.json.bak` sobre `.encorelab/decisions.json` |

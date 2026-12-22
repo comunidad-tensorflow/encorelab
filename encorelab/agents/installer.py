@@ -119,7 +119,7 @@ def compare_versions(a, b) -> int | None:
 def newer_message(installed) -> str:
     """Lo instalado es de un kernel más nuevo que este: no se baja de versión sin que la persona lo pida."""
     return (f"Este proyecto es de la versión {installed} de EncoreLab y tu kernel es la {__version__}. Actualiza el "
-            "kernel (`pipx upgrade encorelab`, o el instalador de una línea) en vez de bajar el proyecto de versión. "
+            "kernel con `encorelab upgrade` en vez de bajar el proyecto de versión. "
             f"Si de verdad quieres dejarlo en la {__version__}: `encorelab update --downgrade`.")
 
 
@@ -595,7 +595,7 @@ fase cerrada.
 y existe `{ENCORE_DIR}/state.json`: corre `encorelab resume`, lee las últimas entradas de
 `{output_folder}/memoria/bitacora.md` y sigue con el comando que indica (`Ahora: …`), desde el avance registrado,
 sin repetir lo hecho ni volver a preguntar lo que ya está en `memoria/respuestas.md`. En piloto automático
-(`state.autopilot`) sigue sin pausas ni preguntas; paso a paso, al cerrar la fase pide confirmación.
+(`state.autopilot`) sigue sin pausas ni preguntas; por etapas, corre la etapa en curso y se detiene al cerrarla.
 
 Los actos también se pueden llamar directo:
 
@@ -623,24 +623,32 @@ escribe únicamente en {folders}. Antes de escribir fuera de esas carpetas lee
 `{ENCORE_DIR}/config.json` → `allowLegacyEdits` / `allowedPaths`; ausente o inválido
 equivale a `false`. Ese archivo lo edita solo la persona.
 
-## Piloto automático: decidir sin preguntar
+## Cuándo preguntar y cuándo decidir
 
-`encorelab mode` dice en qué modo está el proyecto; el modo lo cambia solo la persona (`encorelab mode piloto`,
-o `encorelab mode paso --by human`).
-Con piloto automático (`state.autopilot: true`) **ningún agente le pregunta a la persona, le pide insumos ni espera
+`encorelab mode` dice cómo eligió trabajar la persona; volver a un modo que pregunta lo decide solo ella
+(`encorelab mode paso --by human`).
+
+- **Paso a paso** (`paso`): por etapas. Los agentes preguntan solo lo decisivo, de a una pregunta: lo que cambia el
+  camino, no está escrito ni en la evidencia y obligaría a rehacer trabajo. Lo que puede esperar lo deciden, lo
+  registran y siguen.
+- **Etapa autónoma** (`etapa`): por etapas y sin preguntas. Cada etapa corre sola y se detiene al cerrar.
+- **Piloto automático** (`piloto`): todas las etapas seguidas, sin preguntas.
+
+En los dos últimos (`state.autopilot: true` o `state.answer_mode: file`) **ningún agente le pregunta a la persona, le pide insumos ni espera
 una confirmación**, ni con una herramienta de preguntas (`AskUserQuestion`, `ask_user`, `request_user_input`) ni
 escribiendo la pregunta al final de su respuesta,
 aunque su `SKILL.md` diga lo contrario: elige la opción que mejor sirve al objetivo del brief, la registra con
 `encorelab decide add --agent <agente> --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
-(`--claim <id>` si resuelve un cacho) y sigue. La persona revisa después en
-`{output_folder}/memoria/decisiones-piloto.md` y confirma o cambia cada una con
-`encorelab decide review <id> --ok | --change "…"`; esa revisión es solo suya. Lo que nadie decide por ella no se
+(`--claim <id>` si resuelve un cacho) y sigue. La persona responde después en
+`{output_folder}/memoria/decisiones-piloto.md`, en «Tu respuesta» de cada una, y `encorelab decide review --from-file --by human`
+lo aplica (o `encorelab decide review <id> --ok | --change "…" --by human`); esa revisión es solo suya y ese archivo no lo
+escribe ningún agente. El agente que corrige lo que ella cambió lo anota con `encorelab decide applied <id> --note "…"`: sin
+eso el ciclo no concluye. Lo que nadie decide por ella no se
 pregunta ni se ejecuta, queda preparado y anotado: escribir fuera de las carpetas de EncoreLab (salvo en las rutas
 que ella liberó en `{ENCORE_DIR}/config.json`, y ahí solo lo que quedó verde en las pruebas), borrar lo que ya
 existía, tocar bases o datos reales, enviar material fuera del proyecto, aceptar riesgos, `--force`, cambiar el modo
 y todo lo irreversible. El detalle está en `references/piloto-automatico.md`, dentro de la carpeta de
 la skill `encorelab` (`encorelab agents show encorelab --path` dice dónde está su `SKILL.md`).
-Paso a paso (`autopilot: false`): los agentes preguntan lo que necesitan, una pregunta a la vez.
 
 ## Contrato de los agentes
 
@@ -980,6 +988,9 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
         "only": None if not onlys or any(o is None for o in onlys) else sorted({x for o in onlys for x in o}),
         "selections": recorded,
         "claude_hook": wanted,
+        # ¿lo descartó la persona? En una instalación nueva, `claude_hook: false` solo dice que no se pidió
+        "claude_hook_refused": (claude_hook is False and old is not None)
+                               or (claude_hook is None and bool((old or {}).get("claude_hook_refused"))),
         "hook": {"state": hook["state"], "missing": hook["missing"]},
         "kept": kept if refresh else list((old or {}).get("kept") or []),
         "files": {**old_files, **manifest},
@@ -1055,7 +1066,7 @@ def update(project_root: str | Path, agents_root: str | Path, downgrade: bool = 
                   claude_hook=hook, refresh=True, selections=sels, also=also)
     if claude_hook is False and res["hook"]["state"] != "no_aplica":
         extra.append("Quedó anotado que no quieres el bloqueo, pero sus entradas siguen en `.claude/settings.json` y "
-                     "EncoreLab no las borra: quita ahí las que empiezan con `encorelab hook`, o el archivo si no tiene "
+                     "EncoreLab no las borra: quita ahí las que dicen `encorelab hook` o `check_policy.py`, o el archivo si no tiene "
                      "nada más")
     res["notes"] = res.get("notes", []) + extra
     return {"installed": True, "from": before, "to": __version__, **res}
@@ -1108,7 +1119,7 @@ def project_checkup(project_root: str | Path, on_path: bool = True) -> dict:
         v = m.get("version")
         if compare_versions(v, __version__) == 1:
             bad.append(f"los agentes de este proyecto son de la versión {v} y tu kernel es la {__version__}: actualiza "
-                       "el kernel (`pipx upgrade encorelab`, o el instalador de una línea)")
+                       "el kernel con `encorelab upgrade`")
         elif v != __version__:
             bad.append(f"los agentes de este proyecto son de la versión {v} y el kernel es la {__version__}: corre "
                        "`encorelab update`")

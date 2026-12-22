@@ -238,12 +238,13 @@ Esto es "dispara y olvida". No muestres al usuario la salida JSON del helper; so
 
 <!-- Agregado de EncoreLab 1.5: la nota «Piloto automático» de abajo no viene del original. -->
 
-> **Nota de EncoreLab: piloto automático.** Con `.encorelab/state.json` → `autopilot` en `true` esta sección no
-> pregunta ni espera, aunque el informe enumere 3 o más Problemas prioritarios: la dirección prioritaria, el tono y
-> el alcance se eligen por el objetivo del brief (`.encorelab/brief.json`), se registran con
-> `encorelab decide add --agent impeccable …` y la respuesta cierra con la línea literal
-> `Preguntas omitidas: piloto automático`, que cumple la compuerta de la pregunta final. El resumen de acciones se
-> presenta con esas elecciones, sin esperar respuestas. Con `autopilot` en `false` vale el texto de abajo.
+> **Nota de EncoreLab: piloto automático.** Con `.encorelab/state.json` → `autopilot` en `true`, o `answer_mode` en
+> `file` (etapa autónoma), esta sección no pregunta ni espera, aunque el informe enumere 3 o más Problemas prioritarios:
+> la dirección prioritaria, el tono y el alcance se eligen por el objetivo del brief (`.encorelab/brief.json`), se
+> registran con `encorelab decide add --agent impeccable …` y la respuesta cierra con la línea literal
+> `Preguntas omitidas: piloto automático`, que cumple la compuerta de la pregunta final. El resumen de acciones se presenta con
+> esas elecciones, sin esperar respuestas. En paso a paso (`encorelab mode`), o fuera de un proyecto de EncoreLab, vale
+> el texto de abajo.
 
 **Después de presentar los hallazgos**, usa preguntas dirigidas según lo que realmente se encontró. Pregunta con la herramienta AskUserQuestion y espera la respuesta antes de continuar. Estas respuestas darán forma al plan de acción.
 

@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 import unicodedata
 from collections import Counter
+from datetime import datetime
 from pathlib import Path
 
 from ..brief import name_digest, safe_path
@@ -204,12 +206,92 @@ def render_confidence_report(output_dir: Path, metrics: dict, verification: dict
     return p
 
 
+_ANSWER = "- **Respuesta:**"
+
+
+# solo abren sección los encabezados que escribe el kernel: otro título dentro de una respuesta es texto de la persona
+_QUESTION_HEAD = re.compile(r"^## (C-\S+)(?: ⛔ bloqueante)?\s*$")
+# el mismo encabezado con una marca de la persona («## ✅ C-pagos-001», «… (respondida)»): ver ``decisions.find_head``
+_MARKED_QUESTION = re.compile(r"^#{1,6}\s.*?\b(C-[\w.\-]+-\d{3,})\b")
+_QUESTION_FIELDS = re.compile(r"^- \*\*(?:Unidad|Respuesta):\*\*")
+_LOOSE = "# Respuestas sin aplicar"
+
+
+def written_answers(path: Path) -> dict[str, str]:
+    """Lo que la persona ya escribió en ``questions.md``, por claim y tal cual: regenerar el archivo no se lo borra."""
+    from ..decisions import find_head, read_text
+    out: dict[str, list[str]] = {}
+    cid, open_ = None, False
+    lines = (read_text(path) or "").splitlines()
+    for i, line in enumerate(lines):
+        head = find_head(lines, i, _QUESTION_HEAD, _MARKED_QUESTION, _QUESTION_FIELDS)
+        if head or line.strip() == _LOOSE:
+            cid, open_ = head, False
+        elif cid and not open_ and line.startswith(_ANSWER):
+            out[cid], open_ = [line[len(_ANSWER):].strip()], True
+        elif open_:
+            out[cid].append(line.rstrip())
+    joined = {k: "\n".join(v).rstrip() for k, v in out.items()}
+    return {k: v for k, v in joined.items() if v.strip()}
+
+
+def _is_applied(c: Claim, text: str) -> bool:
+    """¿Esta respuesta, con estas palabras, ya quedó anotada en la claim? Que la claim esté validada no basta: la persona
+    pudo corregir lo que había escrito, o responder después de que se confirmara otra cosa. Un cacho que se reabrió está
+    sin responder, diga lo que diga su historial."""
+    from ..decisions import SEEN
+    if c.confidence == "gap":
+        return False
+    flat = lambda s: " ".join(str(s or "").split())
+    noted = [e.note for e in c.evidence if e.kind == "user"]
+    noted += [e.note[len(SEEN):] for e in c.evidence if str(e.note or "").startswith(SEEN)]
+    noted += [re.sub(r"^respuesta de la persona a D-\d+: ", "", flat(h.get("reason")))
+              for h in c.history if h.get("by") == "human" and h.get("to") != "gap"]
+    return flat(text) in map(flat, noted)
+
+
+def _answered_later(c: Claim, path: Path) -> bool:
+    """¿La persona respondió la claim después de la última vez que se guardó el archivo? Entonces manda esa respuesta.
+
+    Hace falta con lo que validó la 1.5.0, que no dejaba en la claim el texto del archivo. Una respuesta a una decisión no
+    cuenta: puede preguntar otra cosa sobre la misma claim."""
+    if c.confidence == "gap" or c.status != "validated":
+        return False
+    last = max((str(h.get("at")) for h in c.history if h.get("by") == "human" and h.get("to") != "gap"
+                and not str(h.get("reason")).startswith("respuesta de la persona a D-")), default="")
+    try:
+        return datetime.fromisoformat(last).timestamp() >= path.stat().st_mtime
+    except (ValueError, OSError):
+        return False
+
+
+def unapplied_answers(output_dir: Path, claims: list[Claim], doubts: bool = False) -> dict[str, str]:
+    """Respuestas escritas en ``questions.md`` que nadie aplicó. ``doubts``: en su lugar, las que no dicen qué hacer
+    («no sé», una pregunta de vuelta) de claims que la persona todavía no valida."""
+    from ..decisions import is_doubt
+    known = {c.id: c for c in claims}
+    out, p = {}, Path(output_dir) / "questions.md"
+    for cid, text in written_answers(p).items():
+        c = known.get(cid)
+        if c is None or is_doubt(text) != doubts or _answered_later(c, p):
+            continue
+        if not (c.status == "validated" and c.confidence != "gap" if doubts else _is_applied(c, text)):
+            out[cid] = text
+    return out
+
+
 def render_questions(output_dir: Path, claims: list[Claim]) -> Path:
+    from ..decisions import unreadable
     gaps = [c for c in claims if c.confidence == "gap"]
+    p = output_dir / "questions.md"
+    if unreadable(p):
+        print(f"! no pude leer {p}: no lo reescribí, para no borrar lo que hayas respondido ahí", file=sys.stderr)
+        return p
+    written = written_answers(p)
     lines = ["# Preguntas para validación humana", "",
              "> Una por cacho 🔴. Responda en el campo **Respuesta**; luego `encorelab claims answer <id> --confidence firme|ojimetro --note \"...\"`.",
-             "> En piloto automático nadie espera estas respuestas: cada cacho se resuelve por supuesto y queda anotado en "
-             "`memoria/decisiones-piloto.md` (`encorelab decide list`). Responda solo lo que quiera corregir.", ""]
+             "> En piloto automático y en etapa autónoma nadie espera estas respuestas: cada cacho se resuelve por supuesto "
+             "y queda anotado en `memoria/decisiones-piloto.md`, donde se puede responder. Si escribes aquí, tu respuesta manda.", ""]
     if not gaps:
         lines.append("_Sin cachos registrados._")
     for c in sorted(gaps, key=lambda x: (not x.blocking, x.unit, x.id)):
@@ -218,8 +300,18 @@ def render_questions(output_dir: Path, claims: list[Claim]) -> Path:
                   f"- **Afirmación:** {c.statement}",
                   f"- **Pregunta:** {c.question or '—'}",
                   f"- **Evidencia parcial:** {_evref(c)}",
-                  "- **Respuesta:** ", ""]
-    p = output_dir / "questions.md"
+                  f"{_ANSWER} {written.get(c.id, '')}",
+                  ""]
+    # un cacho que se resolvió por supuesto ya no es pregunta, pero lo que la persona escribió sigue valiendo
+    asked, known = {c.id for c in gaps}, {c.id for c in claims}
+    waiting = {**unapplied_answers(output_dir, claims), **unapplied_answers(output_dir, claims, doubts=True)}
+    loose = {k: v for k, v in written.items() if k not in asked and (k in waiting or k not in known)}
+    if loose:
+        lines += [_LOOSE, "", "Las escribió la persona y no se han aplicado. Se aplican con `encorelab claims answer <id> "
+                  "--confidence firme|ojimetro --note \"…\" --by human`. Un «no sé», un «pendiente» o una pregunta de vuelta no "
+                  "se aplican: valen como sin responder.", ""]
+        for cid in sorted(loose):
+            lines += [f"## {cid}", "", f"{_ANSWER} {loose[cid]}", ""]
     p.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return p
 
