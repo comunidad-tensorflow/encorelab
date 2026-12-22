@@ -13,6 +13,7 @@ import re
 import sys
 import unicodedata
 from collections import Counter
+from datetime import datetime
 from pathlib import Path
 
 from ..brief import name_digest, safe_path
@@ -236,12 +237,32 @@ def written_answers(path: Path) -> dict[str, str]:
 
 def _is_applied(c: Claim, text: str) -> bool:
     """¿Esta respuesta, con estas palabras, ya quedó anotada en la claim? Que la claim esté validada no basta: la persona
-    pudo corregir lo que había escrito, o responder después de que se confirmara otra cosa."""
+    pudo corregir lo que había escrito, o responder después de que se confirmara otra cosa. Un cacho que se reabrió está
+    sin responder, diga lo que diga su historial."""
+    from ..decisions import SEEN
+    if c.confidence == "gap":
+        return False
     flat = lambda s: " ".join(str(s or "").split())
     noted = [e.note for e in c.evidence if e.kind == "user"]
+    noted += [e.note[len(SEEN):] for e in c.evidence if str(e.note or "").startswith(SEEN)]
     noted += [re.sub(r"^respuesta de la persona a D-\d+: ", "", flat(h.get("reason")))
               for h in c.history if h.get("by") == "human" and h.get("to") != "gap"]
     return flat(text) in map(flat, noted)
+
+
+def _answered_later(c: Claim, path: Path) -> bool:
+    """¿La persona respondió la claim después de la última vez que se guardó el archivo? Entonces manda esa respuesta.
+
+    Hace falta con lo que validó la 1.5.0, que no dejaba en la claim el texto del archivo. Una respuesta a una decisión no
+    cuenta: puede preguntar otra cosa sobre la misma claim."""
+    if c.confidence == "gap" or c.status != "validated":
+        return False
+    last = max((str(h.get("at")) for h in c.history if h.get("by") == "human" and h.get("to") != "gap"
+                and not str(h.get("reason")).startswith("respuesta de la persona a D-")), default="")
+    try:
+        return datetime.fromisoformat(last).timestamp() >= path.stat().st_mtime
+    except (ValueError, OSError):
+        return False
 
 
 def unapplied_answers(output_dir: Path, claims: list[Claim], doubts: bool = False) -> dict[str, str]:
@@ -249,10 +270,10 @@ def unapplied_answers(output_dir: Path, claims: list[Claim], doubts: bool = Fals
     («no sé», una pregunta de vuelta) de claims que la persona todavía no valida."""
     from ..decisions import is_doubt
     known = {c.id: c for c in claims}
-    out = {}
-    for cid, text in written_answers(Path(output_dir) / "questions.md").items():
+    out, p = {}, Path(output_dir) / "questions.md"
+    for cid, text in written_answers(p).items():
         c = known.get(cid)
-        if c is None or is_doubt(text) != doubts:
+        if c is None or is_doubt(text) != doubts or _answered_later(c, p):
             continue
         if not (c.status == "validated" and c.confidence != "gap" if doubts else _is_applied(c, text)):
             out[cid] = text

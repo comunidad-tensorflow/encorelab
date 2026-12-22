@@ -153,7 +153,8 @@ def questions_view(root: Path, st: dict) -> dict:
     try:
         from .render.markdown import unapplied_answers
         written = sorted(unapplied_answers(out_dir, claims))
-        doubts = sorted(unapplied_answers(out_dir, claims, doubts=True))
+        still = {q["id"] for q in pending}                  # lo que ya se supuso no se vuelve a suponer
+        doubts = sorted(i for i in unapplied_answers(out_dir, claims, doubts=True) if i in still)
     except Exception:
         written = doubts = []
     pending.sort(key=lambda q: (not q["blocking"], q["id"]))
@@ -299,7 +300,7 @@ def _decisions(root) -> dict:
         d["report"] = report_path(Path(root)).relative_to(root).as_posix()
         return d
     except Exception as e:                              # un archivo dañado no debe impedir retomar, pero se avisa
-        return {"total": 0, "pending": [], "confirmed": 0, "to_apply": [], "to_apply_now": [], "answers": [], "unclear": [],
+        return {"total": 0, "pending": [], "confirmed": 0, "to_apply": [], "to_apply_now": [], "answers": [], "unclear": [], "clash": {},
                 "damaged": f"no pude leer las decisiones ({type(e).__name__}: {e})"}
 
 
@@ -345,8 +346,13 @@ def render_resume(v: dict) -> str:
         for x in q["answered"][:3]:
             what = "resuelto por supuesto" if x.get("assumed") else "respondido"
             out.append(f"  ✓ {x['id']} {what}: {str(x['answer'] or '')[:110]}")
-    if q.get("written"):
-        out.append(f"La persona respondió en questions.md {len(q['written'])} cacho(s) ({', '.join(q['written'][:8])}): aplica "
+    clash = (v.get("decisions") or {}).get("clash") or {}
+    written = [i for i in q.get("written") or [] if i not in clash.values()]
+    if clash:
+        out.append("La persona respondió algo distinto en cada archivo (" + ", ".join(f"{d} y {c}" for d, c in sorted(clash.items()))
+                   + "): no apliques ninguna ni elijas por ella. Al cerrar, dile que deje una sola respuesta.")
+    if written:
+        out.append(f"La persona respondió en questions.md {len(written)} cacho(s) ({', '.join(written[:8])}): aplica "
                    "sus respuestas antes de suponer nada, con `encorelab claims answer <id> --confidence firme|ojimetro "
                    "--note \"…\" --by human`.")
     if q.get("doubts"):

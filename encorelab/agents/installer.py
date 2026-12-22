@@ -988,6 +988,9 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
         "only": None if not onlys or any(o is None for o in onlys) else sorted({x for o in onlys for x in o}),
         "selections": recorded,
         "claude_hook": wanted,
+        # ¿lo descartó la persona? En una instalación nueva, `claude_hook: false` solo dice que no se pidió
+        "claude_hook_refused": (claude_hook is False and old is not None)
+                               or (claude_hook is None and bool((old or {}).get("claude_hook_refused"))),
         "hook": {"state": hook["state"], "missing": hook["missing"]},
         "kept": kept if refresh else list((old or {}).get("kept") or []),
         "files": {**old_files, **manifest},
@@ -1063,7 +1066,7 @@ def update(project_root: str | Path, agents_root: str | Path, downgrade: bool = 
                   claude_hook=hook, refresh=True, selections=sels, also=also)
     if claude_hook is False and res["hook"]["state"] != "no_aplica":
         extra.append("Quedó anotado que no quieres el bloqueo, pero sus entradas siguen en `.claude/settings.json` y "
-                     "EncoreLab no las borra: quita ahí las que empiezan con `encorelab hook`, o el archivo si no tiene "
+                     "EncoreLab no las borra: quita ahí las que dicen `encorelab hook` o `check_policy.py`, o el archivo si no tiene "
                      "nada más")
     res["notes"] = res.get("notes", []) + extra
     return {"installed": True, "from": before, "to": __version__, **res}

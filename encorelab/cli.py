@@ -209,49 +209,7 @@ def cmd_claims(a):
         a.by = _who(root, a, "no es una respuesta: usa `encorelab decide add --claim <id>` y queda anotada para revisión.")
         if a.by is None:
             return 2
-        changed = 0
-        from .decisions import is_doubt
-        from .render.markdown import written_answers
-        # lo que la persona dejó en questions.md para este cacho, con sus palabras: la nota suele ser un resumen
-        said = " ".join(written_answers(_output_dir(root) / "questions.md").get(a.id, "").split())
-        said = said if a.by == "human" and a.confidence != "gap" and said and not is_doubt(said) else ""
-        a.note = a.note or said
-        for agent_file in store.files():
-            agent = agent_file.stem
-            cs = store.load(agent)
-            for c in cs:
-                if c.id == a.id:
-                    if c.confidence == "gap" and a.by != "human" and a.confidence != "gap":
-                        # un agente no cierra un cacho con una respuesta: lo resuelve por supuesto y queda la decisión
-                        print(f"✗ {c.id} es un cacho: lo responde la persona (`--by human`) o lo resuelve el piloto con "
-                              f"`encorelab decide add --claim {c.id}`, que deja la decisión anotada para revisión.",
-                              file=sys.stderr)
-                        return 2
-                    c.reclassify(a.confidence, a.note or "respuesta humana", by=a.by)
-                    if a.by == "human" and a.confidence != "gap":
-                        c.status = "validated"
-                    if a.note:  # solo la respuesta de una persona cuenta como evidencia de usuario
-                        c.evidence.append(Evidence(path="questions.md", kind="user" if a.by == "human" else "external", note=a.note))
-                    if said and said != " ".join((a.note or "").split()):     # así se sabe que esa respuesta ya se aplicó
-                        c.evidence.append(Evidence(path="questions.md", kind="user", note=said))
-                    if a.by == "human":
-                        from .memory import record_answer
-                        record_answer(root, _state(root).state, c.id, c.question or c.statement,
-                                      a.note or "respuesta humana", a.confidence, a.by)
-                    changed += 1
-            if changed:
-                store.save(agent, cs)
-                break
-        print("reclasificada" if changed else f"no encontrada: {a.id}")
-        if changed and a.by == "human" and a.confidence != "gap":
-            from . import decisions as dc
-            try:
-                for d in dc.answered_claim(root, a.id, a.note):
-                    print(f"✓ {d['id']} {dc.LABEL[d['status']]}" + (f": {d['review']['value'][:90]}{_when(d)}"
-                                                                    if d["status"] == "cambiada" else ""))
-            except (ValueError, OSError) as e:           # la respuesta ya quedó en la claim: no se pierde por esto
-                print(f"! no pude poner al día la decisión ligada a {a.id}: {e}", file=sys.stderr)
-        return 0 if changed else 1
+        return _answer_claim(root, store, a.id, a.confidence, a.note, a.by)
     if a.action == "lint":
         errs = []
         for c in store.load_all():
@@ -287,6 +245,61 @@ def _who(root: Path, a, agent_way: str, own_work: bool = False) -> str | None:
               f"Si decide el agente, {agent_way}", file=sys.stderr)
         return None
     return "human"
+
+
+def _refresh_questions(root: Path, store: ClaimStore) -> None:
+    """Pone al día ``questions.md`` si ya existe: lo que se aplicó sale y lo que falta aplicar se conserva."""
+    from .render.markdown import render_questions
+    out = _output_dir(root)
+    if (out / "questions.md").exists():
+        try:
+            render_questions(out, store.load_all())
+        except (ValueError, OSError) as e:
+            print(f"! no pude poner al día questions.md: {e}", file=sys.stderr)
+
+
+def _answer_claim(root: Path, store: ClaimStore, cid: str, confidence: str, note: str, by: str) -> int:
+    """``encorelab claims answer``: la respuesta queda en la claim, en ``respuestas.md`` y en el supuesto que la cerraba."""
+    from . import decisions as dc
+    from .memory import record_answer
+    from .render.markdown import written_answers
+    answered = by == "human" and confidence != "gap"
+    if not answered:                       # al reabrir, lo que ya se aplicó sale antes: no es la respuesta a lo que se pregunta ahora
+        _refresh_questions(root, store)
+    # lo que la persona dejó en questions.md para este cacho, con sus palabras: la nota suele ser un resumen o una corrección
+    said = " ".join(written_answers(_output_dir(root) / "questions.md").get(cid, "").split())
+    said = said if answered and said and not dc.is_doubt(said) else ""
+    note = note or said
+    agent, cs, c = next(((f.stem, cs, c) for f in store.files() for cs in [store.load(f.stem)] for c in cs if c.id == cid),
+                        (None, [], None))
+    if c is None:
+        print(f"no encontrada: {cid}")
+        return 1
+    if c.confidence == "gap" and by != "human" and confidence != "gap":
+        # un agente no cierra un cacho con una respuesta: lo resuelve por supuesto y queda la decisión
+        print(f"✗ {cid} es un cacho: lo responde la persona (`--by human`) o lo resuelve el piloto con "
+              f"`encorelab decide add --claim {cid}`, que deja la decisión anotada para revisión.", file=sys.stderr)
+        return 2
+    c.reclassify(confidence, note or "respuesta humana", by=by)
+    if answered:
+        c.status = "validated"
+    if note:                               # solo la respuesta de una persona cuenta como evidencia de usuario
+        c.evidence.append(Evidence(path="questions.md", kind="user" if by == "human" else "external", note=note))
+    if said and said != " ".join(note.split()):                    # así se sabe que lo escrito ahí ya se tuvo en cuenta
+        c.evidence.append(Evidence(path="questions.md", kind="external", note=dc.SEEN + said))
+    if by == "human":
+        record_answer(root, _state(root).state, c.id, c.question or c.statement, note or "respuesta humana", confidence, by)
+    store.save(agent, cs)
+    print("reclasificada")
+    if answered:
+        try:
+            for d in dc.answered_claim(root, cid, note):
+                print(f"✓ {d['id']} {dc.LABEL[d['status']]}"
+                      + (f": {d['review']['value'][:90]}{_when(d)}" if d["status"] == "cambiada" else ""))
+        except (ValueError, OSError) as e:                         # la respuesta ya quedó en la claim: no se pierde por esto
+            print(f"! no pude poner al día la decisión ligada a {cid}: {e}", file=sys.stderr)
+    _refresh_questions(root, store)
+    return 0
 
 
 def cmd_verify(a):
@@ -1195,12 +1208,20 @@ def cmd_loop(a):
 
 
 def _apply_written(root: Path) -> None:
-    """Antes de abrir el encore se aplica lo que la persona escribió en el archivo: si no, entraría un ciclo tarde."""
+    """Antes de abrir el encore se aplica lo que la persona escribió en los archivos: si no, entraría un ciclo tarde."""
     from . import decisions as dc
+    from .render.markdown import unapplied_answers
     try:
         if dc.file_answers(root):
             _print_review(dc.review_file(root, "human"))
-    except ValueError as e:                              # un registro dañado ya lo explica `new_cycle`
+        out = _output_dir(root)
+        claims = ClaimStore(out).load_all()
+        said, clash = unapplied_answers(out, claims), dc.summary(root)["clash"].values()
+        for c in claims:                                 # los cachos que se supusieron y ella respondió después
+            if c.id in said and c.id not in clash and c.confidence != "gap":
+                print(f"{c.id} en questions.md: {' '.join(said[c.id].split())[:90]}")
+                _answer_claim(root, ClaimStore(out), c.id, c.confidence, "", "human")
+    except (ValueError, OSError) as e:                   # un registro dañado ya lo explica `new_cycle`
         print(f"! {e}", file=sys.stderr)
 
 
@@ -1542,8 +1563,9 @@ def cmd_decide(a):
                 done = dc.confirm(root, ids, a.note, who)
             for d in done:
                 print(f"✓ {d['id']} {dc.LABEL[d['status']]}"
+                      + (f": {d['review']['value'][:90]}" if d["status"] == "cambiada" and not a.change else "")
                       + (_when(d) if d["status"] == "cambiada" else "")
-                      + (f": {d['chosen'][:90]}" if len(done) > 1 or bulk else ""))
+                      + (f": {d['chosen'][:90]}" if (len(done) > 1 or bulk) and d["status"] != "cambiada" else ""))
             return 0
     except ValueError as e:
         print(f"✗ {e}", file=sys.stderr)

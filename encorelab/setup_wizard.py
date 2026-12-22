@@ -470,10 +470,10 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         "secondary": getattr(args, "secondary", None) or offered("secondary") or "none",
         "level": getattr(args, "level", None) or level0 or "completo",
         "mode": getattr(args, "mode", None) or ("piloto" if getattr(args, "autopilot", False) else None) or mode0 or "paso",
-        # Quien ya dijo que no al bloqueo no lo recibe por repetir la instalación. Sin setup.json nunca se le preguntó:
-        # ese `false` lo anota `agents install` cuando no se le pide el bloqueo
-        "hook": not getattr(args, "no_hook", False) and not (
-            manifest.get("claude_hook") is False and (root / ENCORE_DIR / "setup.json").exists()),
+        # Quien ya dijo que no al bloqueo no lo recibe por repetir la instalación. Sin setup.json ni un rechazo anotado
+        # nunca se le preguntó: ese `false` lo deja `agents install` cuando no se le pide el bloqueo
+        "hook": not getattr(args, "no_hook", False) and not (manifest.get("claude_hook") is False and (
+            manifest.get("claude_hook_refused") or (root / ENCORE_DIR / "setup.json").exists())),
         "extended": bool(getattr(args, "extended", False)),
         "route": getattr(args, "route", None) or offered("route") or ("nuevo" if not _has_code(root) else "rebuild"),
         "idea": getattr(args, "idea", "") or offered("idea") or "",
@@ -664,9 +664,10 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         ui.out()
         print(f"✗ no pude escribir en {e.filename or root}: sin permiso. Revisa de quién es esa carpeta y repite.", file=sys.stderr)
         return 1
-    hook_pending = res["hook"]["state"] == "pendiente"
+    hook_text = res["hook"]["text"] if res["hook"]["state"] == "pendiente" else None
+    hook_pending = bool(hook_text) and hook is not False          # a quien no lo quiere no le falta
     for n in res.get("notes", []):
-        if not (hook_pending and n == res["hook"]["text"]):         # eso va más abajo, y no en letra chica
+        if n != hook_text:         # eso va más abajo, y no en letra chica
             ui.out(ui.c(DIM, f"   • {n}"))
 
     ui.out()

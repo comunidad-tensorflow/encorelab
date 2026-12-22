@@ -612,3 +612,26 @@ def test_a_context_that_differs_is_not_called_yours(project, capsys):
     assert run_cli(root, *FORCE, "--company", "ACME2") == 0
     out = capsys.readouterr().out
     assert "no coincide con lo que respondiste antes" in out and "texto tuyo" not in out
+
+
+def test_a_block_refused_with_update_is_not_brought_back(tmp_path):
+    """Sin setup.json el rechazo solo consta en el manifiesto."""
+    assert run_cli(tmp_path, "init", "--bare") == 0
+    assert run_cli(tmp_path, "agents", "install", "--engine", "claude-code", "--claude-hook") == 0
+    sp = tmp_path / ".claude" / "settings.json"
+    sp.unlink()
+    assert run_cli(tmp_path, "update", "--no-claude-hook") == 0 and run_cli(tmp_path, "update") == 0
+    assert run_cli(tmp_path, *FORCE) == 0 and not sp.exists()
+    assert run_cli(tmp_path, "update", "--claude-hook") == 0 and run_cli(tmp_path, *FORCE) == 0 and sp.is_file()
+
+
+def test_refusing_an_old_block_does_not_ask_to_repair_it(project, capsys):
+    root = project()
+    sp = root / ".claude" / "settings.json"
+    sp.write_text(json.dumps({"hooks": {"PreToolUse": [{"matcher": "Write|Edit", "hooks": [
+        {"type": "command", "command": 'python3 "$CLAUDE_PROJECT_DIR/.encorelab/hooks/check_policy.py"'}]}]}}), encoding="utf-8")
+    capsys.readouterr()
+    assert run_cli(root, *FORCE, "--no-hook") == 0
+    out = " ".join(capsys.readouterr().out.split())
+    assert "sus entradas siguen en" in out and "`check_policy.py`" in out
+    assert "le falta una parte" not in out and "nada impide escribir" not in out

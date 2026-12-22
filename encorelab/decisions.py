@@ -262,6 +262,8 @@ _ANSWER_RE = re.compile(r"^\s*(?:[-*+]\s+)?[*_]*\s*tu respuesta\s*[*_]*\s*:\s*[*
 # Vocabulario cerrado para reconocer un «ok», un «no» o un «no sé». Lo que no calza completo es lo que corresponde.
 OK = {"ok", "okay", "okey", "oki", "confirmo", "confirmado", "confirmada", "correcto", "correcta", "acuerdo", "conforme",
       "bien", "vale", "dale", "perfecto", "perfecta", "apruebo", "aprobado", "aprobada", "adelante", "exacto", "sigamos"}
+# …que además son datos corrientes: si la pregunta o una opción que no se eligió los nombra, no confirman
+DATA = {"exacto", "conforme", "confirmado", "confirmada", "aprobado", "aprobada"}
 YES = {"si", "sí", "s", "yes"}
 NO = {"no", "n"}
 REJECT = {"mal", "incorrecto", "incorrecta", "rechazo", "rechazada", "rechazado"}
@@ -423,6 +425,9 @@ def _kind(answer: str, d: dict) -> str:
         return "unclear"
     if not core <= OK | YES | NO | REJECT:       # trae contenido propio: es lo que corresponde
         return "unclear" if len(plain) < 2 and not plain.isdigit() else "change"
+    rest = [d.get("question"), *(o for o in d.get("options") or [] if _plain(o) != _plain(d.get("chosen")))]
+    if core & DATA & {w for text in rest for w in _words(_plain(text))}:      # «¿exacto o con tolerancia?» · «exacto»: es el dato
+        return "unclear"
     ok, yes, no = core & OK, core & YES, core & NO
     if core & REJECT or (no and (ok or yes)):                # la rechaza, pero no dice qué corresponde
         return "unclear"
@@ -462,13 +467,14 @@ def review_file(root: Path, by: str = "human") -> dict:
             elif kind == "unclear":
                 out["skipped"].append((did, f"no sé si «{answer[:120]}» confirma «{_flat(d.get('chosen'))[:80]}» o lo cambia: "
                                             "escribe `ok` para confirmarla, o lo que corresponde"))
-            elif kind == "ok" and did in other:
-                out["skipped"].append((did, _other_answer(d, other[did])))
+            elif did in other and _plain(other[did]) != _plain(answer):
+                out["skipped"].append((did, f"la persona respondió dos cosas distintas: «{answer[:120]}» aquí y «{other[did][:120]}» "
+                                            f"a {d['claim']} en questions.md. No elijas por ella: que deje una sola"))
             else:
-                _apply_review(d, kind, answer if kind == "change" else "", "", by, _state(root))
+                result = _apply_review(d, kind, answer if kind == "change" else "", "", by, _state(root))
                 d["review"]["via"] = "archivo"
-                done.append((d, kind))
-                out["confirmed" if kind == "ok" else "changed"].append(d)
+                done.append((d, result))
+                out["confirmed" if result == "ok" else "changed"].append(d)
         if done:
             _save(root, items, [d["id"] for d, _ in done])
         elif any(d.get("status") == "pendiente" for d in items) and not _has_field(root):
@@ -538,9 +544,14 @@ def summary(root: Path) -> dict:
 
 def _answers_view(root: Path, items: list[dict], bad: str | None) -> dict:
     known = {d.get("id"): d for d in items}
-    written = {} if bad else {k: _kind(v, known[k]) for k, v in file_answers(root).items() if k in known}
-    return {"answers": sorted(k for k, kind in written.items() if kind != "unclear"),
-            "unclear": sorted(k for k, kind in written.items() if kind == "unclear")}
+    said = {} if bad else {k: v for k, v in file_answers(root).items() if k in known}
+    written = {k: _kind(v, known[k]) for k, v in said.items()}
+    other = _said_in_questions(root, [known[k] for k, kind in written.items() if kind != "unclear"])
+    clash = {k: known[k]["claim"] for k, v in other.items() if _plain(v) != _plain(said[k])}
+    return {"answers": sorted(k for k, kind in written.items() if kind != "unclear" and k not in clash),
+            "unclear": sorted(k for k, kind in written.items() if kind == "unclear"),
+            # respondió algo distinto en cada archivo: {decisión: claim}
+            "clash": clash}
 
 
 def gate_reasons(root: Path) -> list[str]:
@@ -613,8 +624,24 @@ def _refuse_answered_claim(root: Path, claim: str) -> None:
                          f"respuesta: `encorelab claims answer {claim} --confidence firme|ojimetro --note \"…\" --by human`")
 
 
+SEEN = "en questions.md decía: "         # así queda en la claim lo que la persona tenía escrito ahí cuando se aplicó su respuesta
+
+
+def _assumed(c, d: dict) -> bool:
+    """¿Fue esta decisión la que resolvió el cacho por supuesto? Otra puede citar la misma claim y preguntar algo distinto."""
+    return any(f"({d.get('id')})" in str(h.get("reason")) for h in c.history if h.get("by") == "piloto")
+
+
+def _fits(c, d: dict, said: str) -> bool:
+    """¿La respuesta a la claim responde también la decisión? Un «sí» o un «no» a secas, solo si las dos hacen la misma
+    pregunta: ante la pregunta contraria diría lo opuesto de lo que quiso decir la persona."""
+    bare = set(_words(_plain(said))) - FILLER <= OK | YES | NO | REJECT
+    ask = lambda q: _plain(q).strip("¿? ")
+    return not bare or ask(c.question or c.statement) == ask(d.get("question"))
+
+
 def _said_in_questions(root: Path, items: list[dict]) -> dict[str, str]:
-    """``{D-001: respuesta}``: decisiones cuya claim tiene en ``questions.md`` otra respuesta de la persona, sin aplicar."""
+    """``{D-001: respuesta}``: supuestos cuyo cacho tiene en ``questions.md`` otra respuesta de la persona, sin aplicar."""
     linked = [d for d in items if d.get("claim")]
     if not linked:
         return {}
@@ -622,10 +649,13 @@ def _said_in_questions(root: Path, items: list[dict]) -> dict[str, str]:
     from .render.markdown import unapplied_answers
     out = _output(root)
     try:
-        said = unapplied_answers(out, ClaimStore(out).load_all())
+        claims = ClaimStore(out).load_all()
+        said = {k: _flat(v) for k, v in unapplied_answers(out, claims).items()}
     except Exception:                                    # claims mal formadas: lo dice `encorelab claims lint`, no esto
         return {}
-    return {d["id"]: _flat(said[d["claim"]]) for d in linked if d["claim"] in said and _kind(said[d["claim"]], d) != "ok"}
+    known = {c.id: c for c in claims}
+    return {d["id"]: said[c.id] for d in linked if (c := known.get(d["claim"])) and c.id in said and _assumed(c, d)
+            and (_kind(said[c.id], d) != "ok" or not _fits(c, d, said[c.id]))}
 
 
 def _other_answer(d: dict, said: str) -> str:
@@ -642,11 +672,13 @@ def answered_claim(root: Path, claim: str, text: str) -> list[dict]:
     root = Path(root)
     if not _flat(text) or not any(d.get("claim") == claim for d in load(root)):
         return []
+    from .claims.store import ClaimStore
+    c = next((x for x in ClaimStore(_output(root)).load_all() if x.id == claim), None)
     done: list[tuple[dict, str]] = []
     with _locked(root):
         items, st, written = _load_for_write(root), _state(root), file_answers(root)
         for d in items:
-            if d.get("claim") != claim:
+            if d.get("claim") != claim or c is None or not _assumed(c, d) or not _fits(c, d, text):
                 continue
             kind, now = _kind(text, d), (d.get("review") or {}).get("value")
             if kind == "unclear" or (d.get("status") == "confirmada" and kind == "ok") or \
@@ -654,14 +686,14 @@ def answered_claim(root: Path, claim: str, text: str) -> list[dict]:
                 continue
             said = written.get(d["id"], "")
             note = f"en este archivo decía «{said}»" if said and _plain(said) != _plain(text) else ""
-            _apply_review(d, kind, _flat(text) if kind == "change" else "", note, "human", st)
+            result = _apply_review(d, kind, _flat(text) if kind == "change" else "", note, "human", st)
             d["review"]["via"] = "questions.md"
-            done.append((d, kind))
+            done.append((d, result))
         if done:
             _save(root, items, [d["id"] for d, _ in done])
-    for d, kind in done:
+    for d, result in done:
         _log(root, f"decisión {d['id']} {LABEL[d['status']]} por la respuesta a {claim}"
-                   + (f": {_flat(text)[:120]}" if kind == "change" else ""))
+                   + (f": {_flat(text)[:120]}" if result == "change" else ""))
     return [d for d, _ in done]
 
 
@@ -686,7 +718,11 @@ def _assume_claim(root: Path, st: dict, claim_id: str, did: str, chosen: str) ->
 
 
 # ------------------------------------------------------------------ revisar (solo la persona)
-def _apply_review(d: dict, result: str, value: str, note: str, by: str, st: dict) -> None:
+def _apply_review(d: dict, result: str, value: str, note: str, by: str, st: dict) -> str:
+    """Anota la revisión y devuelve cómo quedó: volver a lo que EncoreLab había elegido, cuando ya se construyó con otro
+    valor, también es un cambio que alguien tiene que aplicar."""
+    if result == "ok" and _plain(d.get("built_with") or d["chosen"]) != _plain(d["chosen"]):
+        result, value = "change", d["chosen"]
     d["status"] = "confirmada" if result == "ok" else "cambiada"
     d["review"] = {"at": _now(), "by": by, "value": value if result == "change" else d["chosen"], "note": note}
     for key in ("applied_cycle", "applied_at", "applied_note"):          # si ya la había cambiado, se aplica lo nuevo
@@ -696,6 +732,7 @@ def _apply_review(d: dict, result: str, value: str, note: str, by: str, st: dict
         now = work_mode(st) != "piloto" and cycle_running(st)
         d["applied_cycle"] = int(st.get("cycle") or 1) if now else None
         d["applied_at"] = None
+    return result
 
 
 def _after_review(root: Path, d: dict, result: str) -> None:
@@ -728,7 +765,10 @@ def review(root: Path, did: str, result: str, value: str = "", note: str = "", b
             raise ValueError(_contradicts({did: written}))
         if written and _kind(written, found) != "ok" and _plain(written) != _plain(value):
             note = " · ".join(x for x in (note, f"en el archivo decía «{written}»") if x)      # manda el comando, sin borrarla
-        _apply_review(found, result, value, note, by, _state(root))
+        older = _said_in_questions(root, [found]).get(did, "") if result == "change" else ""
+        if older and _plain(older) != _plain(value):
+            note = " · ".join(x for x in (note, f"en questions.md decía «{older}»") if x)
+        result = _apply_review(found, result, value, note, by, _state(root))
         _save(root, items, [did])
     _after_review(root, found, result)
     return found
@@ -776,13 +816,14 @@ def confirm(root: Path, ids: list[str], note: str = "", by: str = "human") -> li
             raise ValueError(_contradicts(against))
         for did, said in _said_in_questions(root, done).items():
             raise ValueError(f"no confirmé ninguna: {_other_answer(known[did], said)}")
+        results = []
         for d in done:
             said = written.get(d["id"], "")
             extra = f"en el archivo decía «{said}»" if said and _kind(said, d) != "ok" else ""
-            _apply_review(d, "ok", "", " · ".join(x for x in (note, extra) if x), by, _state(root))
+            results.append(_apply_review(d, "ok", "", " · ".join(x for x in (note, extra) if x), by, _state(root)))
         _save(root, items, ids)
-    for d in done:
-        _after_review(root, d, "ok")
+    for d, result in zip(done, results):
+        _after_review(root, d, result)
     return done
 
 
@@ -807,7 +848,7 @@ def mark_applied(root: Path, ids: list[str], note: str, by: str = "piloto") -> l
                 raise ValueError(f"{did} se aplica en el siguiente encore ({NEXT_ENCORE}), no en este ciclo")
         done = [known[i] for i in ids]
         for d in done:
-            d.update(applied_at=_now(), applied_note=note, applied_by=by)
+            d.update(applied_at=_now(), applied_note=note, applied_by=by, built_with=d["review"]["value"])
         _save(root, items)
     for d in done:
         _log(root, f"decisión {d['id']} aplicada ({by}): {note[:160]}")
@@ -815,9 +856,12 @@ def mark_applied(root: Path, ids: list[str], note: str, by: str = "piloto") -> l
 
 
 def _answer_claim(root: Path, st: dict, d: dict, result: str) -> None:
+    from .claims.model import Evidence
     from .claims.store import ClaimStore
     from .memory import record_answer
+    from .render.markdown import written_answers
     store = ClaimStore(root / (st.get("output_folder") or DEFAULT_OUTPUT))
+    said = _flat(written_answers(_output(root) / "questions.md").get(d["claim"], ""))
     answer = d["review"]["value"] + (f" ({d['review']['note']})" if d["review"]["note"] else "")
     for f in store.files():
         cs = store.load(f.stem)
@@ -828,6 +872,8 @@ def _answer_claim(root: Path, st: dict, d: dict, result: str) -> None:
                 keep = result == "ok" and c.confidence == "confirmed"
                 c.reclassify(c.confidence if keep else "inferred", f"respuesta de la persona a {d['id']}: {answer}", by="human")
                 c.status = "validated"
+                if said and not is_doubt(said) and _assumed(c, d):      # `resume` no manda a poner encima lo que decía antes
+                    c.evidence.append(Evidence(path="questions.md", kind="external", note=SEEN + said))
                 store.save(f.stem, cs)
                 record_answer(root, st, c.id, c.question or d["question"], answer, c.confidence, "human")
                 return

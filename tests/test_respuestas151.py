@@ -383,6 +383,7 @@ def test_a_doubt_in_questions_md_does_not_close_the_gap(tmp_path, text):
     assert add(tmp_path, "¿Cuál es el tope diario?", "sin tope", claim="C-pagos-001")["claim"] == "C-pagos-001"
     after = questions(tmp_path)                                                    # el supuesto no se lo borra
     assert text in after and "valen como sin responder" in after
+    assert "no dicen qué hacer" not in resume(tmp_path)                             # ya se supuso: no se pide suponerlo otra vez
     assert cli(tmp_path, "claims", "answer", "C-pagos-001", "--confidence", "firme", "--note", "5 millones", "--by", "human") == 0
     assert text not in questions(tmp_path) and "no dicen qué hacer" not in resume(tmp_path)
 
@@ -429,10 +430,13 @@ def test_a_late_correction_and_a_reopened_gap_are_announced(tmp_path):
     gap(tmp_path)
     questions(tmp_path)
     write_question(tmp_path, "5 millones, lo fija tesorería")
-    ans = ("claims", "answer", "C-pagos-001", "--by", "human", "--confidence")
-    assert cli(tmp_path, *ans, "firme", "--note", "5 millones") == 0 and "en questions.md" not in resume(tmp_path)
     p = tmp_path / "_encore_sdd" / "questions.md"
-    p.write_text(p.read_text(encoding="utf-8").replace("5 millones, lo fija tesorería", "8 millones, me equivoqué"), encoding="utf-8")
+    ans, open_in_editor = ("claims", "answer", "C-pagos-001", "--by", "human", "--confidence"), p.read_text(encoding="utf-8")
+    assert cli(tmp_path, *ans, "firme", "--note", "5 millones") == 0 and "en questions.md" not in resume(tmp_path)
+    assert "tesorería" not in p.read_text(encoding="utf-8")                          # lo aplicado sale del archivo en el acto
+    p.write_text(open_in_editor, encoding="utf-8")
+    assert "en questions.md" not in resume(tmp_path)                                # guardar lo mismo no lo vuelve a pedir
+    p.write_text(open_in_editor.replace("5 millones, lo fija tesorería", "8 millones, me equivoqué"), encoding="utf-8")
     assert "La persona respondió en questions.md 1" in resume(tmp_path) and "8 millones, me equivoqué" in questions(tmp_path)
     assert cli(tmp_path, *ans, "firme") == 0                                        # sin nota, vale lo que escribió
     assert "me equivoqué" not in questions(tmp_path)
@@ -460,6 +464,118 @@ def test_answering_an_assumed_gap_reviews_its_decision(tmp_path, capsys, mode):
         dc.mark_applied(tmp_path, ["D-001"], "corregí el tope en la spec de pagos")
         assert cli(tmp_path, "claims", "answer", "C-pagos-001", "--confidence", "firme", "--note", "5 millones", "--by", "human") == 0
         assert dc.load(tmp_path)[0]["applied_at"]                                    # repetir lo mismo no la reabre
+
+
+def test_the_same_answer_to_a_reopened_gap_is_a_new_answer(tmp_path):
+    project(tmp_path)
+    gap(tmp_path)
+    questions(tmp_path)
+    write_question(tmp_path, "sí")
+    ans = ("claims", "answer", "C-pagos-001", "--confidence")
+    assert cli(tmp_path, *ans, "firme", "--by", "human") == 0
+    assert cli(tmp_path, *ans, "cacho", "--by", "encoreloop", "--note", "cambió el código") == 0
+    assert "respondió en questions.md" not in resume(tmp_path)                       # la de antes no contesta la de ahora
+    write_question(tmp_path, "sí")
+    assert "La persona respondió en questions.md 1" in resume(tmp_path)
+    with pytest.raises(ValueError, match="«sí»"):
+        add(tmp_path, "¿Sigue vigente el tope?", "No, se elimina", claim="C-pagos-001")
+
+
+@pytest.mark.parametrize("mode", ["etapa", "piloto"])
+def test_the_newest_answer_wins_over_what_questions_md_said(tmp_path, mode):
+    _assumed(tmp_path, mode, "10 millones")
+    assert cli(tmp_path, "decide", "review", "D-001", "--change", "20 millones", "--by", "human") == 0
+    d = dc.load(tmp_path)[0]
+    assert d["review"]["value"] == "20 millones" and "en questions.md decía «10 millones»" in d["review"]["note"]
+    assert "respondió en questions.md" not in resume(tmp_path) and "10 millones" not in questions(tmp_path)
+
+
+def test_two_different_answers_are_not_chosen_by_the_agent(tmp_path, capsys):
+    _assumed(tmp_path, said="10 millones")
+    answer(tmp_path, "D-001", "20 millones")
+    out = resume(tmp_path)
+    assert "algo distinto en cada archivo (D-001 y C-pagos-001)" in out
+    assert "aplícalas con" not in out and "aplica sus respuestas" not in out
+    rep = dc.review_file(tmp_path)
+    assert "dos cosas distintas" in dict(rep["skipped"])["D-001"] and dc.load(tmp_path)[0]["status"] == "pendiente"
+    assert dc.file_answers(tmp_path) == {"D-001": "20 millones"} and "10 millones" in questions(tmp_path)
+    p = tmp_path / "_encore_sdd" / "questions.md"
+    p.write_text(p.read_text(encoding="utf-8").replace("10 millones", "20 millones"), encoding="utf-8")
+    assert [d["id"] for d in dc.review_file(tmp_path)["changed"]] == ["D-001"] and "respondió" not in resume(tmp_path).split("Cachos:")[0]
+
+
+def test_an_answer_reaches_only_the_decision_that_assumed_the_gap(tmp_path):
+    _assumed(tmp_path, said="")
+    add(tmp_path, "¿Qué hacemos cuando un pago supera el tope?", "rechazarlo", claim="C-pagos-001")
+    write_question(tmp_path, "10 millones")
+    dc.review(tmp_path, "D-002", "change", "dejarlo en espera")
+    assert "La persona respondió en questions.md 1" in resume(tmp_path)              # responder la otra no tapa esta
+    assert cli(tmp_path, "claims", "answer", "C-pagos-001", "--confidence", "firme", "--by", "human") == 0
+    assert [d["review"]["value"] for d in dc.load(tmp_path)] == ["10 millones", "dejarlo en espera"]
+
+
+def test_a_bare_no_does_not_answer_the_opposite_question(tmp_path):
+    project(tmp_path)
+    c = Claim(id="C-pagos-001", unit="pagos", kind="business_rule", statement="Nadie sabe si la tabla auditoria se usa",
+              confidence="gap", source_agent="encore-detective", question="¿Se puede borrar la tabla auditoria?")
+    ClaimStore(tmp_path / "_encore_sdd").append("encore-detective", c)
+    questions(tmp_path)
+    add(tmp_path, "¿Conservamos la tabla auditoria al migrar?", "Sí, se conserva completa", claim="C-pagos-001")
+    write_question(tmp_path, "no")
+    assert cli(tmp_path, "claims", "answer", "C-pagos-001", "--confidence", "firme", "--by", "human") == 0
+    assert dc.load(tmp_path)[0]["status"] == "pendiente"
+    assert ClaimStore(tmp_path / "_encore_sdd").load_all()[0].status == "validated"
+
+
+def test_going_back_after_the_change_was_built_is_also_a_change(tmp_path):
+    project(tmp_path)
+    add(tmp_path, "¿Cuál es el tope diario?", "5 millones")
+    dc.review(tmp_path, "D-001", "change", "10 millones")
+    assert dc.review(tmp_path, "D-001", "ok")["status"] == "confirmada"              # nadie alcanzó a construirlo
+    dc.review(tmp_path, "D-001", "change", "10 millones")
+    dc.mark_applied(tmp_path, ["D-001"], "spec y migración con 10 millones")
+    for _ in range(2):                                                               # decirlo dos veces no lo da por hecho
+        d = dc.review(tmp_path, "D-001", "ok")
+        assert (d["status"], d["review"]["value"]) == ("cambiada", "5 millones") and dc.gate_reasons(tmp_path)
+    dc.mark_applied(tmp_path, ["D-001"], "spec y migración de vuelta en 5 millones")
+    assert dc.review(tmp_path, "D-001", "ok")["status"] == "confirmada" and not dc.gate_reasons(tmp_path)
+
+
+def test_a_new_cycle_takes_what_was_answered_in_questions_md(tmp_path, monkeypatch, capsys):
+    _assumed(tmp_path, "piloto")
+    sm = StateMachine(tmp_path)
+    sm.state["phase"] = "concluido"
+    sm.save()
+    assert cli(tmp_path, "loop", "new") == 0
+    d = dc.load(tmp_path)[0]
+    assert (d["status"], d["review"]["value"], d["applied_cycle"]) == ("cambiada", "5 millones, lo fija tesorería", 2)
+    assert "Aplica en este ciclo lo que la persona cambió: D-001" in resume(tmp_path) and dc.gate_reasons(tmp_path)
+
+
+def test_what_150_validated_is_not_asked_again(tmp_path):
+    """La 1.5.0 no dejaba en la claim el texto del archivo: una corrección posterior no se pisa con él."""
+    import os
+    project(tmp_path)
+    gap(tmp_path)
+    questions(tmp_path)
+    write_question(tmp_path, "10 millones, lo fija tesorería")
+    store = ClaimStore(tmp_path / "_encore_sdd")
+    cs = store.load("encore-detective")
+    cs[0].reclassify("confirmed", "20 millones, se corrigió en el chat", by="human")
+    cs[0].status = "validated"
+    store.save("encore-detective", cs)
+    p = tmp_path / "_encore_sdd" / "questions.md"
+    os.utime(p, (p.stat().st_atime, p.stat().st_mtime - 60))
+    assert "respondió en questions.md" not in resume(tmp_path)
+    write_question(tmp_path, "")
+    os.utime(p, (p.stat().st_atime, p.stat().st_mtime + 60))                         # la volvió a guardar después
+    assert "La persona respondió en questions.md 1" in resume(tmp_path)
+
+
+def test_a_word_that_names_an_option_is_not_an_ok():
+    d = {"question": "¿El calce de los pagos debe ser exacto o con tolerancia?", "options": ["Calce exacto", "Con tolerancia"],
+         "chosen": "Con tolerancia"}
+    assert dc._kind("exacto", d) == "unclear" and dc._kind("ok", d) == "ok" and dc._kind("calce exacto", d) == "change"
 
 
 # ------------------------------------------------------------------ el límite entre etapas

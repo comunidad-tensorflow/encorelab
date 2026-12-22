@@ -115,7 +115,8 @@ sigue. Todo queda en `_encore_sdd/memoria/decisiones-piloto.md`.
 - **Los cachos, en `questions.md`.** También puedes responderlos ahí. `encorelab resume` avisa si hay respuestas sin
   aplicar, y ningún agente puede resolver por supuesto un cacho que ya respondiste. Con un «no sé» el cacho sigue
   abierto y sí se puede suponer. Si respondes ahí algo que ya se había supuesto, esa decisión queda cambiada y lo que
-  dependía de ella se corrige igual que lo demás.
+  dependía de ella se corrige igual que lo demás. Si escribes algo distinto en cada archivo, no se aplica ninguna de las
+  dos y el agente te pide dejar una sola.
 - **Cuándo se aplica lo que corriges.** Por etapas, en el mismo ciclo y antes de seguir con la etapa siguiente. Cuando
   termina de corregirlo, el agente lo marca con `encorelab decide applied D-001 --note "qué se corrigió"`. Mientras
   falte esa marca en algo que toca aplicar en este ciclo, la compuerta de `entrega` no deja cerrarlo. En piloto
