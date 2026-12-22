@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub>La presentación muestra el flujo de instalación de la 1.4. Para instalar hoy, la referencia vigente es la
+  <sub>La presentación está al día con la versión 1.6. Para instalar, la referencia completa es la
   <a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/INSTALACION.md">guía de instalación</a>.</sub>
 </p>
 
