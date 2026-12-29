@@ -8,6 +8,7 @@ Lo mismo se ve en la terminal, sin abrir un asistente y en cualquier carpeta:
 ```bash
 encorelab rutas             # los seis escenarios y lo que se puede hacer después del ciclo
 encorelab rutas rebuild     # una ruta en detalle: etapas, comandos, fases, quién trabaja, modo y lo que sigue
+encorelab rutas medida      # la séptima ruta, a la medida: qué puede armar y sus límites
 ```
 
 Dentro de un proyecto, `encorelab rutas` marca la ruta que lleva y quita lo que el brief ya descartó.
@@ -32,6 +33,10 @@ Tres preguntas alcanzan. `encorelab init` las hace si en «¿Desde dónde partes
 
 La Brújula confirma la ruta en el brief, contra lo que el kernel midió del repositorio, y te muestra el camino por
 etapas antes de empezar. Al terminar la entrevista, `encorelab init` muestra ese mismo camino con sus comandos.
+
+**¿Ninguna calza, o quieres algo puntual?** No hace falta elegir una de las seis. La
+[ruta a la medida](#la-ruta-a-la-medida) arma el camino para lo que necesitas: se empieza en tu asistente con
+`/encorelab medida`.
 
 ## Los seis escenarios
 
@@ -107,6 +112,201 @@ que hace el original es la referencia y la paridad es obligatoria. Las dos se pu
 
 Si la migración cambia de paradigma o tiene muchas pantallas, `/encore-migrate` (equipo a pedido) profundiza dentro del
 Giro en el destino de cada regla.
+
+## La ruta a la medida
+
+Es la séptima ruta y no es un escenario fijo: EncoreLab la arma para lo que necesitas. Sirve cuando quieres algo
+puntual, como saber si tu sistema es seguro, arreglar un error o entender una parte. También cuando no sabes cuál de
+las seis tomar ni qué agentes usar.
+
+**Cómo se empieza.** Abre tu asistente en la carpeta del proyecto y escribe `/encorelab` con lo que necesitas, o
+`/encorelab medida`. En Codex se escribe `$encorelab medida`. Si la carpeta no está preparada, EncoreLab la prepara
+solo y no toca tu código. Para trabajar con un sistema, sus archivos tienen que estar en esa carpeta. Si no están,
+EncoreLab te pide copiarlos y, mientras tanto, te ofrece ordenar la idea de lo que quieres lograr.
+
+**Qué pasa después**
+
+1. **Preguntas.** Hasta 10, simples y de a una. Algunas tienen una segunda parte corta, como «¿Cuál?». Lo que ya
+   dijiste no se vuelve a preguntar: en el ejemplo de más abajo quedan a lo más cuatro.
+2. **«Esto entendí».** Ves en tres líneas lo que EncoreLab entendió y corriges lo que no calce.
+3. **La propuesta.** Una ruta corta, de 1 a 3 etapas, con una tabla: quién hace cada etapa, por qué está, qué recibe
+   y qué entrega.
+4. **Tú decides.** La aceptas, pides otra o la dejas. Nada se ejecuta antes de que aceptes.
+5. **Se recorre.** Antes de cada etapa EncoreLab prepara, sin IA, lo que el agente necesita: el inventario del
+   sistema y los escaneos. Al cerrar cada etapa ves un resumen con lo que se hizo y los archivos que dejó.
+6. **El cierre.** Ves el resumen de la ruta y te pregunta si se cumplió lo que querías.
+
+### Un ejemplo: «tengo código fuente y solo quiero revisar la seguridad»
+
+Escribes `/encorelab tengo código fuente y solo quiero revisar la seguridad`. EncoreLab te ofrece armar una ruta a tu
+medida y, si aceptas, pregunta solo lo que falta. Con ese pedido quedan a lo más cuatro preguntas cortas. Si tu
+asistente ve que ya respondiste alguna al pedir (por ejemplo, que el sistema está en esta carpeta), se la salta:
+
+```text
+Encontré un sistema en esta carpeta. ¿Trabajamos con eso?
+¿Lo vemos completo o solo una parte?
+¿Cómo vas a saber que quedó bien? Te propongo: «saber qué riesgos graves hay y cómo se arreglan»
+¿Cómo prefieres que te lo explique?
+```
+
+Si respondes que sí, que completo, que ese criterio te sirve y que lo quieres en simple, ves esto:
+
+> Esto entendí:
+>
+> 1. Quieres: «tengo código fuente y solo quiero revisar la seguridad».
+> 2. Tienes un sistema en esta carpeta y necesitas revisar si es seguro. Recibes un informe.
+> 3. Cómo vas a saber que quedó bien: «saber qué riesgos graves hay y cómo se arreglan».
+>
+> Esto lo deduje de lo que dijiste, sin preguntártelo: qué necesitas.
+>
+> ¿Está bien así, o cambio algo?
+
+La línea «Esto lo deduje…» nombra todo lo que no hubo que preguntarte. Si tu asistente se saltó más preguntas, esa
+lista es más larga. Cuando dices que está bien, llega la propuesta:
+
+> Te propongo esta ruta:
+>
+> Una etapa: El Sereno revisa qué riesgos de seguridad tiene el sistema. Al final recibes un informe con los riesgos, qué tan graves son y cómo se arreglan.
+>
+> Objetivo: «tengo código fuente y solo quiero revisar la seguridad».
+>
+> Alcance: todo el sistema.
+>
+> | Etapa | Quién la hace | Por qué está | Qué recibe | Qué entrega |
+> |---|---|---|---|---|
+> | 1 | El Sereno | revisa qué riesgos de seguridad tiene el sistema | tu sistema y el escaneo de seguridad que corre EncoreLab | un informe con los riesgos, qué tan graves son y cómo se arreglan |
+>
+> Antes de empezar, EncoreLab prepara sin IA: los hechos del sistema (inventario), el escaneo de seguridad.
+>
+> ¿La aceptas, quieres que la cambie, o la dejamos?
+
+Si la aceptas, El Sereno hace su ronda y deja el informe en `_encore_sdd/seguridad/legado.md`. Es una sola etapa. La
+base de datos se revisa solo si la pides: en ese caso la ruta tiene dos etapas, El Bodeguero y después El Sereno.
+
+### Lo que puede armar hoy
+
+| Necesitas | Lo arma con | Corrida real |
+|---|---|---|
+| Revisar si es seguro | El Sereno | sin corrida real |
+| Revisar la base de datos | El Bodeguero (si hay una base de datos) | sin corrida real |
+| Entender qué hace | El Sapo y la esencia del sistema | sin corrida real |
+| Entender una parte | El Sapo, El Viejo y El Sabueso, solo en esa parte | sin corrida real |
+| Ordenar el código por dentro | el inventario de calidad, y un especialista si pides los cambios | sin corrida real |
+| Que funcione más rápido | el inventario de calidad y el especialista en velocidad | sin corrida real |
+| Arreglar algo que falla | el registro de la falla, y su arreglo si pides los cambios | sin corrida real |
+| Saber qué tan probado está (solo diagnóstico) | El Sapo, y una inspección a fondo si es una parte | sin corrida real |
+| Ordenar la idea | el equipo de ideas | sin corrida real |
+| Dejar escrito qué debe hacer | el equipo de proyecto nuevo | sin corrida real |
+
+«Sin corrida real» quiere decir que esa ruta pasó las pruebas automáticas de EncoreLab, pero todavía no se recorrió
+entera con agentes de IA de verdad. Puede necesitar ajustes. Si una etapa no logra cerrar, la ruta se detiene y te
+dice por qué.
+
+Hay trabajos que la ruta a la medida no arma, porque una de las seis rutas los hace mejor. En esos casos la
+entrevista termina con una recomendación:
+
+| Necesitas | Te recomienda |
+|---|---|
+| Dejarlo documentado | `forge` |
+| Agregarle algo nuevo | `mejora` |
+| Construirlo | `nuevo` |
+| Renovarlo o pasarlo a otra tecnología | `evoluciona`, `rebuild` o `shift` |
+
+Si lo que pides no calza con nada de lo anterior, responde «para esto todavía no tengo una ruta» y no inventa una.
+
+### Aceptar, pedir otra o dejarla
+
+- **Aceptar.** Dilo con tus palabras: «la acepto», «dale». Queda anotado que la aceptaste tú. EncoreLab instala los
+  agentes que falten y empieza la primera etapa.
+- **Pedir otra.** Cuenta qué no te sirve. Te hace unas pocas preguntas más, de a una (por ejemplo «¿Qué más quieres
+  que revise?»), y propone una ruta distinta. Si con tus respuestas la ruta sale igual, te lo dice y te pregunta qué
+  cambiar. Puedes pedir otra las veces que quieras. La propuesta que rechazaste queda guardada con tu motivo y no se
+  vuelve a proponer igual.
+- **Dejarla.** Dilo en cualquier momento, también a mitad de camino. Lo que ya se hizo se conserva y el proyecto queda
+  libre para el ciclo normal.
+
+Tu asistente no puede aceptar, pedir otra ni dejar la ruta por su cuenta: son decisiones tuyas.
+
+### Dos formas de recorrerla
+
+Si la ruta tiene más de una etapa, la última pregunta es cómo recorrerla.
+
+| Forma | Qué pasa |
+|---|---|
+| **Por etapas** (recomendada) | Al cerrar cada etapa ves su resumen. Sigue cuando escribes «continuar» |
+| **Todas las etapas seguidas** | No te pregunta nada en el camino: al cerrar cada etapa ves su resumen y sigue sola. Lo que los agentes deciden solos queda anotado y lo revisas al final |
+
+Puedes cambiar de forma a mitad de ruta: pídeselo a tu asistente, o en la terminal corre
+`encorelab medida mode por-etapas --by human` o `encorelab medida mode seguidas --by human` (`--by human` deja anotado
+que lo pediste tú). La forma de recorrer la ruta no cambia el modo de tu proyecto: al terminar, tu proyecto sigue en
+el modo que tenía.
+
+En «Dejar escrito qué debe hacer», la etapa tiene varias partes y te pide «continuar» entre una y otra, dentro de la
+misma etapa.
+
+Si una etapa no puede terminar, la ruta se detiene en las dos formas y te dice qué falta. Tú decides si se resuelve y
+sigue, o si la dejas.
+
+### Retomar
+
+Escribe `/encorelab` o «continuar» en tu asistente, ese día u otro. Retoma donde quedó: en la pregunta que faltaba,
+en la propuesta sin responder o en la etapa en curso. En la terminal, `encorelab resume` y `encorelab medida`
+muestran en qué va.
+
+### Qué queda guardado y dónde
+
+| Qué | Dónde |
+|---|---|
+| Lo que entrega cada etapa | En las carpetas de EncoreLab. El informe de seguridad, por ejemplo, queda en `_encore_sdd/seguridad/legado.md`. El resumen de cada etapa nombra sus archivos |
+| La ruta, para leer | `_encore_sdd/ruta-a-la-medida.md`: lo que entendió, las propuestas, las etapas, los riesgos y lo que quedó abierto en cada una, y una bitácora de lo que fue pasando. Es la de la última ruta: se reemplaza cuando la siguiente llega a su primera propuesta |
+| La ruta, como la guarda EncoreLab | `.encorelab/assisted-route.json`: tus respuestas, cada propuesta (también las que rechazaste, con tu motivo), las etapas y sus resúmenes. Solo lo escribe EncoreLab |
+| Lo que dijiste en la entrevista, para los agentes | Un bloque «Ruta a la medida» al final de `_encore_sdd/inputs/contexto.md` |
+| Lo que los agentes decidieron sin preguntarte | `_encore_sdd/memoria/decisiones-piloto.md`. Ahí mismo respondes |
+| Las rutas anteriores | `.encorelab/assisted/`, numeradas. Se archivan cuando empiezas otra |
+
+### Límites de esta versión
+
+- **Los cambios quedan preparados, no aplicados.** Si pides cambios en tu código, recibes el plan y los cambios
+  propuestos en archivos aparte, dentro de las carpetas de EncoreLab, y el resumen final dice en qué archivo quedó
+  cada cambio preparado. EncoreLab no tiene un comando para aplicarlos después: los revisa y los aplica quien
+  mantiene el sistema. Si prefieres que los aplique un agente, tienes que permitirlo tú, a mano y antes de que
+  empiece la etapa que hace los cambios: abre `.encorelab/config.json` y cambia `"allowLegacyEdits": false` por
+  `"allowLegacyEdits": true`. EncoreLab lee ese permiso al empezar esa etapa y otra vez al cerrarla. Si ya estaba
+  dado cuando se arma la propuesta, la propuesta avisa que los cambios que pasen sus pruebas se aplican. Cómo
+  limitar el permiso a algunas carpetas está en la
+  [sección 8 del manual](MANUAL.md#8-permitir-escribir-fuera-de-las-carpetas-de-encorelab). Un agente no debe darse
+  ese permiso. En Claude Code, además, el bloqueo de EncoreLab se lo impide.
+- **«Ordenar el código por dentro» con cambios prepara un solo cambio:** el primero de la lista que arma el
+  inventario. La propuesta lo dice antes de que aceptes.
+- **«Qué tan probado está» es solo diagnóstico.** Ningún agente escribe pruebas.
+- **«Que funcione más rápido» declara la mejora.** Solo la mide si el proyecto se puede ejecutar.
+- **Se arma antes de empezar un ciclo, o cuando el ciclo concluye.** Con un ciclo a medio camino no está disponible.
+- **Una ruta a la vez.** Para armar otra, termina la que llevas o déjala. Al empezar la nueva, la anterior se
+  archiva.
+- **Una ruta a medio armar no frena el ciclo.** Si la dejas sin aceptar y empiezas el ciclo, se archiva sola cuando
+  el ciclo cierra su primera fase, el brief, o de inmediato si el proyecto va sin preguntas. Una ruta aceptada sí lo
+  frena: el ciclo no se abre hasta que termine o la dejes.
+- **No viene en el paquete para claude.ai.** Ahí responde que no está disponible y recomienda una de las seis.
+- **La firma es una anotación.** EncoreLab exige que aceptar, pedir otra y dejar la ruta vengan de ti, pero dentro de
+  un asistente no puede comprobar quién escribió: lo anota el agente y queda registrado.
+
+### Detalles para quien administra el proyecto
+
+- **«Aplicado» es una comprobación gruesa.** Cuando un agente dice que aplicó cambios, EncoreLab revisa que algún
+  archivo del proyecto cambió desde que empezó la etapa. No distingue tu código de un archivo temporal, como
+  `.DS_Store` o un registro que se escribe al correr pruebas. Tampoco cuenta los cambios dentro de carpetas como
+  `vendor/`, `build/`, `dist/`, `env/` o `coverage/`. Revisa tú lo que cambió: pídele a tu asistente la lista de
+  archivos que cambiaron, o usa `git status` si usas git.
+- **Las horas son las de tu computador.** El estado, la copia para leer y `contexto.md` muestran la hora local. El
+  archivo `.encorelab/assisted-route.json` las guarda en hora universal (UTC).
+- **Proyectos grandes.** En una carpeta de 20.000 archivos, guardar la primera respuesta tardó entre 3 y 4 segundos,
+  y empezar una etapa con inventario y escaneo, otro tanto. Los demás pasos tardan menos de un segundo.
+- **Si un paso responde que otro comando está escribiendo.** Espera unos segundos y repite. Si un comando anterior
+  se cortó, el aviso puede durar hasta 5 minutos y después se libera solo. No hay que borrar nada.
+- **La carpeta de salida va dentro del proyecto.** `encorelab init --output` acepta hoy una carpeta de fuera, como
+  `../otra`, y entonces todo se escribe fuera del proyecto, también `ruta-a-la-medida.md`. Usa un nombre simple.
+- **Después de terminar.** `encorelab recap` sigue mostrando una línea con las etapas hechas de la última ruta hasta
+  que empieces otra. El archivo de una ruta que dejaste también se queda en su lugar, marcado como dejada.
 
 ## Lo que ves en pantalla
 

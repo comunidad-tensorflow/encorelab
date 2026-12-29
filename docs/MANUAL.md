@@ -73,7 +73,8 @@ está preparado. `encorelab resume` muestra tu secuencia exacta con el agente de
 **Rutas recomendadas.** `encorelab rutas` muestra los seis escenarios con su camino por etapas, y
 `encorelab rutas <ruta>`, el detalle de una: comandos, quién trabaja, el modo que conviene y lo que sigue. La página
 [Rutas recomendadas](RUTAS.md) lo explica con ejemplos: de una idea a un prototipo, de un legado a una versión
-modernizada en uno o dos ciclos, y qué hacer después de cada ciclo.
+modernizada en uno o dos ciclos, y qué hacer después de cada ciclo. Para algo puntual, o si no sabes cuál tomar, hay
+una séptima: la [ruta a la medida](#6a-ruta-a-la-medida--encorelab-medida), que se empieza con `/encorelab medida`.
 
 **Memoria y `/clear`:** cada cambio de fase deja una entrada en `_encore_sdd/memoria/bitacora.md` (qué hizo el agente,
 sus decisiones, preguntas y riesgos abiertos, quién sigue y con qué comando) y en `decisiones.md`. Todo agente la lee
@@ -341,6 +342,32 @@ El Inventor escribe qué cambia en `ideacion/vuelta-NN.md` y actualiza solo las 
 Idea sin ese documento. Si prefieres tratar lo construido como un sistema, la ruta `forge` lo documenta, y las que
 construyen (`rebuild`, `shift`, `evoluciona`, `mejora`) piden otra carpeta en `target_path`.
 
+## 6a. Ruta a la medida · `/encorelab medida`
+
+Para algo puntual, o cuando no sabes qué ruta tomar. No recorre el ciclo: EncoreLab te hace hasta 10 preguntas
+simples, te propone una ruta corta (de 1 a 3 etapas) con los agentes justos y la recorre contigo. Ejemplo: escribes
+`/encorelab tengo código fuente y solo quiero revisar la seguridad` y la ruta es una sola etapa, la ronda de El
+Sereno, con el inventario y el escaneo preparados antes y sin IA.
+
+| Momento | Qué ves | Qué haces |
+|---|---|---|
+| Entrevista | Preguntas de a una y, al final, «Esto entendí» en tres líneas | Respondes y corriges lo que no calce |
+| Propuesta | La ruta con su tabla: etapa, quién la hace, por qué está, qué recibe y qué entrega | La aceptas, pides otra o la dejas |
+| Cada etapa | El resumen de la etapa: qué hizo y qué archivos dejó | Por etapas, escribes «continuar». Con todas las etapas seguidas, nada |
+| Cierre | El resumen de la ruta y la pregunta de si se cumplió lo que querías | Respondes sí, en parte o no |
+
+- **Retomar:** `/encorelab` o «continuar». Sigue donde quedó, también a media entrevista.
+- **Dónde queda todo:** las entregas, en las carpetas de EncoreLab. La ruta para leer, en
+  `_encore_sdd/ruta-a-la-medida.md`.
+- **Cómo convive con el ciclo:** se arma antes de empezar un ciclo o cuando concluye. Con la ruta aceptada el ciclo no
+  se abre: termina la ruta o déjala con `encorelab medida leave --by human`.
+- **Los cambios en tu código quedan preparados y sin aplicar,** salvo que lo permitas tú antes de que empiece la
+  etapa que los hace, con `"allowLegacyEdits": true` en `.encorelab/config.json`
+  ([sección 8](#8-permitir-escribir-fuera-de-las-carpetas-de-encorelab)).
+
+Qué puede armar, cuáles rutas salen «sin corrida real», las dos formas de recorrerla y los límites de esta versión
+están en [Rutas recomendadas](RUTAS.md#la-ruta-a-la-medida).
+
 ## 7. Comandos de terminal (sin agente)
 
 | Comando | Qué hace |
@@ -354,7 +381,10 @@ construyen (`rebuild`, `shift`, `evoluciona`, `mejora`) piden otra carpeta en `t
 | `encorelab decide list` · `decide list --to-apply` · `decide review <id> --ok` · `decide review --ok --pending` · `decide review <id> --change "…"` | ver, confirmar (una, varias o todas las que faltan) o corregir lo que se decidió sin preguntar |
 | `encorelab decide applied <id> --note "…"` | lo corre el agente cuando ya aplicó un cambio que pediste. Acepta varias decisiones a la vez |
 | `encorelab resume` | dónde quedó el trabajo: mapa de la ruta, último agente, preguntas abiertas y comando para seguir |
-| `encorelab rutas` · `rutas <ruta>` | las [rutas recomendadas](RUTAS.md): los seis escenarios · una ruta en detalle. Funciona en cualquier carpeta |
+| `encorelab rutas` · `rutas <ruta>` · `rutas medida` | las [rutas recomendadas](RUTAS.md): los seis escenarios · una ruta en detalle · qué arma la ruta a la medida. Funciona en cualquier carpeta |
+| `encorelab medida` · `medida next` | la [ruta a la medida](RUTAS.md#la-ruta-a-la-medida): en qué va · el paso que toca, que es lo que sigue tu asistente |
+| `encorelab medida mode por-etapas --by human` · `medida mode seguidas --by human` | cambiar cómo se recorre una ruta a la medida ya aceptada |
+| `encorelab medida leave --by human` | dejar la ruta a la medida. Lo hecho se conserva y el proyecto queda libre para el ciclo |
 | `encorelab recap` · `recap --stage [etapa]` · `recap --cycle` | vuelve a mostrar las tarjetas de resumen: la última · la de una etapa · el ciclo, con una fila por etapa |
 | `encorelab state show` · `state set-next <carpeta>` · `state set campo=valor` | fase, ruta, plan y qué falta para cerrar · carpeta de la versión nueva (la del brief o `_encore_next`) · datos del proyecto: `project`, `user_name`, `chat_language`, `doc_language`, `answer_mode` |
 | `encorelab db [--target]` · `db accept <id> --note "…"` | El Bodeguero: motores, esquema y problemas de la base actual o de la nueva · aceptar un problema |
@@ -374,6 +404,8 @@ construyen (`rebuild`, `shift`, `evoluciona`, `mejora`) piden otra carpeta en `t
 En los modos sin preguntas, los comandos que firman por ti piden `--by human`: `decide review`,
 `claims answer`, `hypothesis close`, `review decide`, `security accept` y `db accept`. Desde un asistente,
 `decide review` lo pide también en paso a paso. El detalle está en [Cómo prefieres trabajar](#cómo-prefieres-trabajar).
+En la ruta a la medida, aceptar, pedir otra propuesta, dejarla, cambiar cómo se recorre y decir al final si quedó bien
+también son solo tuyos: desde un asistente van siempre con `--by human`.
 
 ## 8. Permitir escribir fuera de las carpetas de EncoreLab
 
@@ -383,11 +415,11 @@ Solo tú editas `.encorelab/config.json`:
 {"version": 1, "allowLegacyEdits": true, "allowedPaths": ["src/nuevo-modulo/**"]}
 ```
 
-En Claude Code, el hook hace cumplir esa política y además impide que un agente escriba a mano los registros del
-kernel: `config.json`, `state.json`, `decisions.json`, `hypotheses.json`, `security-accepted.json` y
-`db-accepted.json`, todos en `.encorelab/`. Cada uno cambia con su comando (`encorelab state …`, `decide`,
-`hypothesis`, `security accept`, `db accept`), y el motivo del bloqueo dice cuál. `.encorelab/brief.json` sí se puede
-escribir.
+En Claude Code, el hook hace cumplir esa política y además impide que un agente escriba a mano los registros de
+EncoreLab: `config.json`, `state.json`, `decisions.json`, `hypotheses.json`, `security-accepted.json`,
+`db-accepted.json` y, desde la 1.7, `assisted-route.json` (la ruta a la medida), todos en `.encorelab/`. Cada uno
+cambia con su comando (`encorelab state …`, `decide`, `hypothesis`, `security accept`, `db accept`, `medida`), y el
+motivo del bloqueo dice cuál. `.encorelab/brief.json` sí se puede escribir.
 
 El hook compara las rutas como las compara el disco: en macOS y Windows no distingue mayúsculas de minúsculas, y en
 Windows entiende también las rutas al estilo Git Bash (`/c/Users/…`) y los patrones escritos con `\`. No revisa los
@@ -416,3 +448,9 @@ no bloquea nada.
 | La entrega dice que la última paridad «corrió solo en» un lado | Era una corrida con `--side`, o `parity.json` define un solo lado. Corre `encorelab parity` sin `--side`; si falta un lado, agrégalo antes en `sides` |
 | «decisions.json está dañado y no lo sobrescribo» | Copia `.encorelab/decisions.json.bak` sobre `.encorelab/decisions.json` |
 | Contexto del modelo degradado en sistemas grandes | `/clear` y `/encorelab`: el estado y las claims están en disco |
+| «La etapa N (…) quedó detenida» o «no pudo empezar» | Una etapa de la ruta a la medida no pudo terminar o empezar, y el mensaje dice por qué. Resuélvelo y escribe «continuar», o deja la ruta con `encorelab medida leave --by human` |
+| «otro comando de la ruta a la medida está escribiendo» | Espera unos segundos y repite. Si un comando se cortó, el aviso puede durar hasta 5 minutos y se libera solo |
+| «el archivo de la ruta a la medida está dañado» | `encorelab medida leave --by human` lo guarda aparte y libera el proyecto |
+| `encorelab state advance` responde que el proyecto lleva una ruta a la medida aceptada | El ciclo no se abre con esa ruta en pie. Termínala, o déjala con `encorelab medida leave --by human` |
+| Pides una ruta a la medida y responde «el ciclo de este proyecto ya empezó» | Se arma antes de empezar un ciclo o cuando concluye. Dentro de un ciclo, la seguridad y la base de datos se corren sueltas con `/encoresereno` y `/encoredatos` |
+| `encorelab mode` responde que manda la ruta a la medida | Es lo esperado mientras dure. Para cambiar cómo se recorre: `encorelab medida mode por-etapas --by human` o `encorelab medida mode seguidas --by human` |

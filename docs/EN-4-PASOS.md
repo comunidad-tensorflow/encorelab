@@ -143,6 +143,9 @@ final y, si lo reconstruyes, si debe hacer exactamente lo mismo) y te propone un
 ruta completa**: las etapas que vienen y el comando de cada una. En cualquier momento, `encorelab rutas` muestra los
 seis escenarios, y la página de [rutas recomendadas](RUTAS.md) los explica con ejemplos.
 
+Si quieres algo puntual, o ninguna te calza, no hace falta elegir aquí. Deja el camino propuesto y, en el paso 4,
+escribe `/encorelab medida`: EncoreLab te arma una [ruta a tu medida](RUTAS.md#la-ruta-a-la-medida).
+
 Antes de presionar Enter mira dos valores propuestos: el país viene como Chile y, si tienes un segundo asistente
 instalado, viene elegido como modelo secundario. Al final te pregunta también por el bloqueo que protege tu código en
 Claude Code y por los 64 agentes extendidos. Ahí puedes dejar lo propuesto. Qué hace cada agente está en la
@@ -207,6 +210,7 @@ Ahí escribes uno de estos comandos:
 | Piloto automático | `/encoreauto` | `$encoreauto` |
 | Por etapas | `/encorelab` | `$encorelab` |
 | Por etapas, desde una idea nueva | `/encoreidea` | `$encoreidea` |
+| Algo puntual, o no sabes por dónde empezar | `/encorelab medida` | `$encorelab medida` |
 
 `/encoreauto` deja la carpeta en piloto automático. Desde ahí `/encorelab` también avanza sin preguntarte, hasta que
 vuelvas a otra forma de trabajar. Lo mismo pasa si elegiste piloto automático en `encorelab init`.
@@ -241,6 +245,22 @@ escribiste la idea, o si queda un riesgo grave que no pudo corregir. Lo resuelve
 6. Al terminar la última etapa te muestra la tarjeta del ciclo, con el siguiente paso de tu ruta. Otro ciclo se abre
    con `/encoreloop evolve`.
 
+### Opción 3: algo puntual, una ruta a tu medida
+
+Sirve cuando no quieres rehacer el sistema, sino una sola cosa, o cuando no sabes por dónde empezar.
+
+1. Escribe `/encorelab` con lo que necesitas, o `/encorelab medida`. Ejemplo:
+   `/encorelab tengo código fuente y solo quiero revisar la seguridad`.
+2. Te hace hasta 10 preguntas simples, de a una. En ese ejemplo quedan a lo más cuatro, y son cortas.
+3. Te muestra lo que entendió y te propone una ruta corta, de 1 a 3 etapas. En el ejemplo es una sola: El Sereno
+   revisa la seguridad y te deja un informe.
+4. Tú la aceptas, pides otra o la dejas. Nada se ejecuta antes de que aceptes.
+5. Al cerrar cada etapa ves un resumen. Para seguir, escribes «continuar». Al final te pregunta si se cumplió lo que
+   querías.
+
+Si se interrumpe, `/encorelab` o «continuar» retoman donde quedó. Qué puede armar y sus límites están en
+[la ruta a la medida](RUTAS.md#la-ruta-a-la-medida).
+
 ## Después: cambiar de modo y retomar
 
 | Quieres | Qué haces |
@@ -253,6 +273,9 @@ escribiste la idea, o si queda un riesgo grave que no pudo corregir. Lo resuelve
 | Ver qué se hizo y qué sigue | `encorelab resume` en la terminal |
 | Volver a ver el resumen de una etapa o del ciclo | `encorelab recap` en la terminal (`--cycle` para el ciclo completo) |
 | Ver qué ruta conviene y en qué orden van los comandos | `encorelab rutas` en la terminal |
+| Ver en qué va tu ruta a la medida | `encorelab medida` en la terminal |
+| Cambiar cómo se recorre tu ruta a la medida | `encorelab medida mode por-etapas --by human` o `encorelab medida mode seguidas --by human` en la terminal, o pídeselo a tu asistente. `--by human` deja anotado que lo pediste tú |
+| Dejar tu ruta a la medida | `encorelab medida leave --by human` en la terminal, o pídeselo a tu asistente |
 | Cambiar lo que respondiste en el paso 3 | `encorelab init --force` en la terminal. La forma de trabajar, con las filas de arriba |
 
 Los comandos de terminal de esta tabla se corren dentro de la carpeta del proyecto.

@@ -1,5 +1,74 @@
 # Cambios
 
+## 1.7.0 · 2026-12-29
+
+- **Ruta a la medida, la séptima ruta.** Para algo puntual, o cuando no sabes qué ruta tomar ni qué agentes usar.
+  Escribes `/encorelab` con lo que necesitas, o `/encorelab medida`. EncoreLab te hace hasta 10 preguntas simples, de
+  a una, te muestra lo que entendió y te propone una ruta corta, de 1 a 3 etapas, con una tabla: quién hace cada
+  etapa, por qué está, qué recibe y qué entrega. Tú la aceptas, pides otra o la dejas.
+  - Ejemplo: «tengo código fuente y solo quiero revisar la seguridad» da una sola etapa, la ronda de El Sereno. El
+    inventario y el escaneo los prepara EncoreLab antes, sin IA. La base de datos entra solo si la pides.
+  - **Pedir otra** guarda la propuesta rechazada con tu motivo, hace unas pocas preguntas más y propone una
+    distinta. No hay límite de vueltas y una propuesta rechazada no se repite.
+  - **Dos formas de recorrerla:** por etapas, con resumen y «continuar» en cada una, o todas las etapas seguidas, sin
+    preguntas y con lo decidido anotado para que lo revises al final. No cambia el modo de tu proyecto.
+  - **Se retoma** en cualquier punto, también a media entrevista, con `/encorelab` o «continuar».
+  - **Queda guardada** en `.encorelab/assisted-route.json`, que solo escribe EncoreLab, con una copia para leer en
+    `_encore_sdd/ruta-a-la-medida.md`.
+  - **Las decisiones son tuyas.** Aceptar, pedir otra, dejar la ruta, elegir cómo se recorre y decir al final si quedó
+    bien: desde un asistente esos comandos se rechazan si no llevan `--by human`.
+  - **Cada etapa se comprueba al cerrar:** la entrega tiene que ser del agente esperado, ser nueva y traer sus
+    archivos. Si una etapa no puede terminar, la ruta se detiene y decides tú.
+- **Lo que puede armar en esta versión.** Ninguna ruta se recorrió todavía entera con agentes de IA: todas pasaron
+  las pruebas automáticas y salen marcadas «sin corrida real».
+
+  | Necesitas | Lo arma con | Corrida real |
+  |---|---|---|
+  | Revisar si es seguro | El Sereno | sin corrida real |
+  | Revisar la base de datos | El Bodeguero (si hay una base de datos) | sin corrida real |
+  | Entender qué hace | El Sapo y la esencia del sistema | sin corrida real |
+  | Entender una parte | El Sapo, El Viejo y El Sabueso, solo en esa parte | sin corrida real |
+  | Ordenar el código por dentro | el inventario de calidad, y un especialista si pides los cambios | sin corrida real |
+  | Que funcione más rápido | el inventario de calidad y el especialista en velocidad | sin corrida real |
+  | Arreglar algo que falla | el registro de la falla, y su arreglo si pides los cambios | sin corrida real |
+  | Saber qué tan probado está (solo diagnóstico) | El Sapo, y una inspección a fondo si es una parte | sin corrida real |
+  | Ordenar la idea | el equipo de ideas | sin corrida real |
+  | Dejar escrito qué debe hacer | el equipo de proyecto nuevo | sin corrida real |
+
+  Dejarlo documentado, agregarle algo nuevo, construirlo desde una idea y renovarlo o pasarlo a otra tecnología no
+  arman una ruta a la medida: la entrevista recomienda una de las seis (`forge`, `mejora`, `nuevo`, `evoluciona`,
+  `rebuild` o `shift`).
+- **Comandos nuevos.** `encorelab medida` muestra en qué va la ruta y `encorelab medida next`, el paso que toca. Lo
+  demás (`answer`, `propose`, `check`, `accept`, `redo`, `start`, `close`) lo corre tu asistente. `mode` y `leave`
+  también puedes correrlos tú en la terminal, con `--by human`. `encorelab rutas medida` explica la ruta en cualquier
+  carpeta y `encorelab rutas` la nombra al final.
+- **`encorelab init`.** Bajo «No sé: recomiéndame una ruta», dos líneas dicen qué hacer si lo tuyo es algo puntual.
+  Con una ruta a la medida aceptada, `encorelab init --force` la nombra al terminar en vez de mandarte a abrir el
+  ciclo. Con una a medio armar, avisa cómo seguirla.
+- **Convivencia con el ciclo.** La ruta se arma antes de empezar un ciclo o cuando concluye. Con una ruta aceptada,
+  `encorelab state advance` y `encorelab loop new` se rechazan hasta que termine o la dejes
+  (`encorelab medida leave --by human`). `encorelab resume` muestra la ruta en lugar del mapa del ciclo,
+  `encorelab mode` dice cómo se recorre y `encorelab state show` trae en `mode` su equivalente (`paso` o `etapa`)
+  mientras dure.
+- **Cambios que puedes notar si ya usabas EncoreLab:**
+  - `encorelab rutas <nombre>` con un nombre que no existe termina su mensaje con «· además: medida», y la ayuda de
+    ese argumento nombra `medida`.
+  - En Claude Code, el bloqueo protege un archivo más: `.encorelab/assisted-route.json`.
+  - Después de una ruta terminada, `encorelab recap` agrega una línea con sus etapas hasta que empieces otra.
+- **Seis agentes a pedido guardan su entrega con su nombre actual.** `encore-greenfield`, `encore-performance`,
+  `encore-persona-researcher`, `encore-migration-designer`, `encore-requirements-quality` y `encore-forward-resume`
+  todavía mandaban guardar el handoff con el nombre anterior a la 1.6.
+- **Límites conocidos de la ruta a la medida.** Los cambios en tu código quedan preparados y sin aplicar, salvo que
+  lo permitas tú, a mano y antes de que empiece la etapa que los hace, en `.encorelab/config.json`. Se lleva una
+  ruta a la vez. «Qué tan probado está» es solo diagnóstico. «Que funcione más rápido» declara la mejora y solo la
+  mide si el proyecto se puede ejecutar. No está en el paquete para claude.ai. Dentro de un asistente la firma es
+  una anotación: EncoreLab no puede comprobar quién escribió. La lista completa está en
+  [Rutas recomendadas](docs/RUTAS.md#límites-de-esta-versión). Lo que conviene saber sobre horas, proyectos grandes y
+  carpetas de salida está en la parte que sigue, «Detalles para quien administra el proyecto».
+- **Para actualizar:** `encorelab upgrade` y después `encorelab update` en cada proyecto. `encorelab resume` y
+  `encorelab doctor` avisan si falta. Si un equipo comparte el proyecto, conviene que todos pasen a la 1.7: una
+  versión anterior no conoce la ruta a la medida.
+
 ## 1.6.0 · 2026-12-22
 
 - **Tarjetas en pantalla.** Al cerrar cada fase, cada etapa y el ciclo, el kernel arma una tarjeta y el agente la

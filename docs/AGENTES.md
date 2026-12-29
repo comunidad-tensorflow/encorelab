@@ -10,7 +10,7 @@ según lo que quieres lograr, mira las [rutas recomendadas](RUTAS.md).
 |---|---:|---|
 | [En el flujo estándar](#en-el-flujo-estándar) | 28 | EncoreLab, en cada etapa. Tú solo escribes el comando de la etapa |
 | [De apoyo](#de-apoyo) | 3 | Tú, en cualquier momento del ciclo. `/encorecraft` también puede usar `impeccable` |
-| [A pedido](#a-pedido) | 65 | Tú, cuando los necesitas. Ninguna etapa los usa |
+| [A pedido](#a-pedido) | 65 | Tú, cuando los necesitas. Ninguna etapa del ciclo los usa. La [ruta a la medida](RUTAS.md#la-ruta-a-la-medida) usa algunos como etapa |
 
 ## Cómo llamarlos
 
@@ -62,12 +62,12 @@ Acordar el objetivo y el camino.
 
 #### encorelab · El Director
 
-Es la puerta de entrada y el orquestador: no analiza código, coordina a los demás agentes. Mira en qué fase está el ciclo con `encorelab resume` y, si el proyecto no está preparado, lo prepara él mismo con `encorelab init --yes`. Luego conduce el inicio con La Brújula y deriva cada fase al comando que corresponde. Nunca decide que una fase terminó: se lo pide al programa con `encorelab state advance` y, si lo rechaza, te muestra las razones y vuelve al agente.
+Es la puerta de entrada y el orquestador: no analiza código, coordina a los demás agentes. Mira en qué fase está el ciclo con `encorelab resume` y, si el proyecto no está preparado, lo prepara él mismo con `encorelab init --yes`. Luego conduce el inicio con La Brújula y deriva cada fase al comando que corresponde. Nunca decide que una fase terminó: se lo pide al programa con `encorelab state advance` y, si lo rechaza, te muestra las razones y vuelve al agente. Si pides algo puntual, o no sabes por dónde empezar, te ofrece una [ruta a la medida](RUTAS.md#la-ruta-a-la-medida): te hace unas preguntas simples, te propone una ruta corta y la recorre contigo, siguiendo paso a paso lo que dicta `encorelab medida next`.
 
 - **Fase:** init y preflight.
-- **Cuándo se usa:** Cuando quieres empezar o retomar el trabajo sobre un sistema y no sabes qué comando toca.
+- **Cuándo se usa:** Cuando quieres empezar o retomar el trabajo sobre un sistema y no sabes qué comando toca. También cuando quieres algo puntual o no sabes por dónde empezar: ahí te arma una ruta a la medida.
 - **Qué necesita:** El programa `encorelab` instalado en el computador. Si falta la carpeta `.encorelab/`, la crea él.
-- **Qué deja:** La carpeta `.encorelab/` preparada, si no existía, y la fase avanzada en `.encorelab/state.json`. Con La Brújula quedan `.encorelab/brief.json` y `_encore_sdd/brief.md`.
+- **Qué deja:** La carpeta `.encorelab/` preparada, si no existía, y la fase avanzada en `.encorelab/state.json`. Con La Brújula quedan `.encorelab/brief.json` y `_encore_sdd/brief.md`. En una ruta a la medida quedan `.encorelab/assisted-route.json` y la copia para leer, `_encore_sdd/ruta-a-la-medida.md`.
 - **Quién lo llama:** tú, con `/encorelab`.
 
 #### encore-strategist · La Brújula
@@ -374,7 +374,7 @@ No cierran ninguna etapa, pero ayudan dentro del ciclo.
 
 #### encoreresume
 
-Recupera el hilo cuando abres una conversación nueva. Corre `encorelab resume`, lee la bitácora y las respuestas que ya diste, y te muestra en pocas líneas qué se hizo, qué quedó pendiente y qué sigue. Si escribiste `/encoreresume`, «continuar» o «sigue», continúa de inmediato desde el último avance registrado, en los tres modos y sin repetir lo que ya está cerrado. Si solo preguntaste dónde quedó el trabajo, por etapas te lo muestra y espera a que escribas «continuar»; en piloto automático sigue igual.
+Recupera el hilo cuando abres una conversación nueva. Corre `encorelab resume`, lee la bitácora y las respuestas que ya diste, y te muestra en pocas líneas qué se hizo, qué quedó pendiente y qué sigue. Si escribiste `/encoreresume`, «continuar» o «sigue», continúa de inmediato desde el último avance registrado, en los tres modos y sin repetir lo que ya está cerrado. Si solo preguntaste dónde quedó el trabajo, por etapas te lo muestra y espera a que escribas «continuar»; en piloto automático sigue igual. Si el proyecto lleva una ruta a la medida, retoma esa ruta donde quedó: la pregunta que faltaba, la propuesta sin responder o la etapa en curso.
 
 - **Cuándo se usa:** Cuando vuelves después de `/clear` o de otro día, o cuando no recuerdas en qué quedó el trabajo.
 - **Qué necesita:** Un proyecto que ya tenga la carpeta `.encorelab/`.
@@ -383,7 +383,7 @@ Recupera el hilo cuando abres una conversación nueva. Corre `encorelab resume`,
 
 #### encore-agents-help
 
-Te muestra en el chat una guía fija que parte por lo que tú escribes: el comando de cada etapa del ciclo, quién trabaja en ella y qué deja. Sigue con la ruta que conviene según lo que tienes y lo que quieres (las mismas seis de `encorelab rutas`), lo que se puede hacer después del ciclo y las tres formas de trabajar. Después explica con analogías a cada especialista y cierra con los equipos a pedido y el momento en que conviene llamarlos. Presenta el texto tal cual y, si la carpeta ya es un proyecto, agrega la ruta que lleva y el comando que toca.
+Te muestra en el chat una guía fija que parte por lo que tú escribes: el comando de cada etapa del ciclo, quién trabaja en ella y qué deja. Sigue con la ruta que conviene según lo que tienes y lo que quieres (las mismas seis de `encorelab rutas`, más la ruta a la medida), lo que se puede hacer después del ciclo y las tres formas de trabajar. Después explica con analogías a cada especialista y cierra con los equipos a pedido y el momento en que conviene llamarlos. Presenta el texto tal cual y, si la carpeta ya es un proyecto, agrega la ruta que lleva y el comando que toca.
 
 - **Cuándo se usa:** Cuando no sabes qué agente o comando usar.
 - **Qué necesita:** Nada.
@@ -402,12 +402,13 @@ Es un director de diseño para interfaces, creado por Paul Bakaus, con 24 comand
 
 ## A pedido
 
-Estos 65 no forman parte del ciclo: no se llaman solos y el ciclo no los espera. Los equipos tienen una puerta de entrada,
-que es el agente que conviene llamar primero.
+Estos 65 no forman parte del ciclo: no se llaman solos y el ciclo no los espera. La excepción es la
+[ruta a la medida](RUTAS.md#la-ruta-a-la-medida): ahí El Director llama a algunos como etapa de tu ruta. Los equipos
+tienen una puerta de entrada, que es el agente que conviene llamar primero.
 
 | Equipo | Para qué | Agentes |
 |---|---|---|
-| [Resumen y reconstrucción](#resumen-y-reconstrucción) | Dos agentes sueltos que ninguna etapa llama | [`encore-extract-soul`](#encore-extract-soul), [`encore-reconstructor`](#encore-reconstructor) |
+| [Resumen y reconstrucción](#resumen-y-reconstrucción) | Dos agentes sueltos que ninguna etapa del ciclo llama | [`encore-extract-soul`](#encore-extract-soul), [`encore-reconstructor`](#encore-reconstructor) |
 | [Errores](#errores) | Para registrar, entender y corregir errores del sistema | [`encore-debugger`](#encore-debugger), [`encore-debugger-fix`](#encore-debugger-fix), [`encore-debugger-debate`](#encore-debugger-debate), [`encore-debugger-graph`](#encore-debugger-graph), [`encore-depth-inspection`](#encore-depth-inspection) |
 | [Calidad del código](#calidad-del-código) | Para mejorar código que ya funciona, sin cambiar lo que hace | [`encore-refactor`](#encore-refactor), [`encore-simplify`](#encore-simplify), [`encore-restructure`](#encore-restructure), [`encore-modularize`](#encore-modularize), [`encore-decouple`](#encore-decouple), [`encore-standardize`](#encore-standardize), [`encore-performance`](#encore-performance), [`encore-prune`](#encore-prune) |
 | [Funciones nuevas](#funciones-nuevas) | Para agregar o cambiar una función en un sistema que ya tienes, una a la vez | [`encore-forward`](#encore-forward), [`encore-forward-autonomous`](#encore-forward-autonomous), [`encore-requirements`](#encore-requirements), [`encore-clarify`](#encore-clarify), [`encore-requirements-quality`](#encore-requirements-quality), [`encore-plan`](#encore-plan), [`encore-to-do`](#encore-to-do), [`encore-audit`](#encore-audit), [`encore-coding`](#encore-coding), [`encore-sync`](#encore-sync), [`encore-add`](#encore-add), [`encore-code-express`](#encore-code-express), [`encore-principles`](#encore-principles), [`encore-forward-resume`](#encore-forward-resume) |
@@ -420,9 +421,10 @@ que es el agente que conviene llamar primero.
 
 ### Resumen y reconstrucción
 
-Dos agentes sueltos que ninguna etapa llama. `encore-extract-soul` se instala siempre; `encore-reconstructor` viene con
-los extendidos, en el equipo de migración. Dentro del ciclo, la esencia la escribe `encore-writer` y la versión nueva
-la construye `encore-developer` en `/encorebuild`.
+Dos agentes sueltos que ninguna etapa del ciclo llama. `encore-extract-soul` se instala siempre; `encore-reconstructor`
+viene con los extendidos, en el equipo de migración. Dentro del ciclo, la esencia la escribe `encore-writer` y la
+versión nueva la construye `encore-developer` en `/encorebuild`. En una ruta a la medida, `encore-extract-soul` puede
+ser una etapa.
 
 #### encore-extract-soul
 
