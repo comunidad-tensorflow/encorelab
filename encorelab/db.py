@@ -22,7 +22,7 @@ from pathlib import Path
 
 from . import DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR
 from .brief import normalize_target_path
-from .state.machine import MODE_NAME, decides_alone, work_mode
+from .state.machine import MODE_NAME, decides_alone, effective_mode, work_mode
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "env", "__pycache__", ".pytest_cache", "dist", "build",
              ".mypy_cache", ".tox", ".idea", ".vscode", "vendor", "coverage", ".next", ".nuxt", ".claude", ".agents",
@@ -508,7 +508,8 @@ def run(root: str | os.PathLike, scope: str = "legacy") -> dict:
     relational = any(v["family"] == "relacional" for v in eng["engines"].values())
     requests = []
     state = _read_json(root / ENCORE_DIR / "state.json")
-    autopilot = decides_alone(state)                     # sin preguntas: piloto automático o etapa autónoma
+    mode = effective_mode(root, state)                   # el modo que rige: el de la ruta a la medida, si manda una
+    autopilot = mode != "paso"                           # sin preguntas: piloto automático o etapa autónoma
     inputs = _rel(root, out / "inputs" / "db")           # la carpeta de entradas real: `<output>/inputs/db`
     if scope == "legacy":
         for name in eng["engines"]:
@@ -518,7 +519,7 @@ def run(root: str | os.PathLike, scope: str = "legacy") -> dict:
         # una base real, y sin ese encabezado un agente los ejecutaría o los pediría.
         if (relational or eng["orms"]) and not schema["tables"]:
             requests.insert(0, (
-                f"No encontré el esquema en archivos. {MODE_NAME[work_mode(state)][3:].capitalize()}: no se lo pidas a la persona ni ejecutes tú estos "
+                f"No encontré el esquema en archivos. {MODE_NAME[mode][3:].capitalize()}: no se lo pidas a la persona ni ejecutes tú estos "
                 "comandos (nunca te conectes a una base real); sigue con lo que muestra el código (modelos del ORM, "
                 "migraciones, consultas) y regístralo con `encorelab decide add`. Si la persona quiere afinarlo después, "
                 "le sirve un volcado SOLO de estructura (sin datos):" if autopilot else

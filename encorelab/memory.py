@@ -122,6 +122,15 @@ def record_checkpoint(sm, agent: str, data: dict) -> None:
     _update_resume(sm.root, progress=progress)
 
 
+def forget_progress(root: Path, agents) -> None:
+    """Quita de ``resume.json`` → ``progress`` el avance de esos agentes: su trabajo ya no está en curso. Lo usa la ruta
+    a la medida al terminar o al dejarse. Sin archivo, o sin avance de esos agentes, no escribe nada."""
+    progress = (_read_json(Path(root) / ENCORE_DIR / "resume.json") or {}).get("progress") or {}
+    kept = {a: p for a, p in progress.items() if a not in set(agents)}
+    if len(kept) != len(progress):
+        _update_resume(root, progress=kept)
+
+
 def record_answer(root: Path, st: dict, claim_id: str, question: str | None, note: str, confidence: str, by: str) -> None:
     """Respuesta de una persona a un cacho: queda en ``respuestas.md`` y en la bitácora."""
     mem = memory_dir(root, st)
@@ -211,9 +220,11 @@ def _proposed_route(sm):
 
 def resume_view(sm) -> dict:
     """Lo que necesita alguien (persona o agente) que llega en frío: dónde estamos y qué hacer ahora."""
+    from . import assisted
     from .hooks.check_policy import command_of, stage_closed
-    from .state.machine import PHASES, is_autopilot, stage_of, work_mode
+    from .state.machine import PHASES, effective_mode, stage_of
     st = sm.state
+    mode = effective_mode(Path(sm.root), st)            # el modo que rige: el de la ruta a la medida, si manda una
     seq = sm.plan()
     done = set(st.get("completed", []))
     steps = []
@@ -238,7 +249,8 @@ def resume_view(sm) -> dict:
             # `command`: el de la etapa, que es el que la persona escribe · `phase_command`: el propio de la fase, si lo tiene
             "command": command_of(sm.phase) or spec.get("command"), "phase_command": spec.get("command"),
             "steps": steps, "last": last, "progress": progress,
-            "autopilot": is_autopilot(st), "mode": work_mode(st), "stage": stage_of(sm.phase), "stage_closed": stage_closed(st),
+            "autopilot": mode == "piloto", "mode": mode, "stage": stage_of(sm.phase), "stage_closed": stage_closed(st),
+            "assisted": assisted.resume_info(sm.root, st),
             "ask_mode": _ask_mode(sm), "setup_changes": _setup_changes(sm), "goal": brief_goal(sm.root), "questions": questions_view(sm.root, st),
             "decisions": _decisions(sm.root), "manual_hypotheses": _manual_hypotheses(sm.root),
             "notes": list(getattr(sm, "notes", [])),
@@ -249,7 +261,9 @@ def resume_view(sm) -> dict:
 def _ask_mode(sm) -> bool:
     """¿Falta preguntarle a la persona cómo prefiere trabajar? Pasa cuando el proyecto se preparó solo (``init --yes``)
     y todavía no se cierra el brief: ``setup.json`` lo deja anotado con ``mode_chosen: false``."""
-    from .state.machine import work_mode
+    from .state.machine import route_governs, work_mode
+    if route_governs(Path(sm.root), sm.state) is not None:      # con una ruta a la medida abierta no se pide el modo
+        return False
     setup = _read_json(Path(sm.root) / ENCORE_DIR / "setup.json")
     return (sm.phase in ("init", "preflight") and work_mode(sm.state) == "paso"
             and isinstance(setup, dict) and setup.get("mode_chosen") is False)
@@ -342,7 +356,32 @@ ASK_MODE = ("Falta saber cómo prefiere trabajar la persona. Pregúntaselo una s
             "preguntas: guardas las dudas y las responde ella en el archivo) · `piloto` (todas las etapas seguidas, sin preguntas).")
 
 
+def _render_assisted(v: dict) -> str:
+    """``encorelab resume`` cuando manda una ruta a la medida: la ruta en lugar del mapa del ciclo."""
+    a = v["assisted"]
+    out = [f"Proyecto: {v['project'] or 'sin nombre'} · ciclo {v['cycle']}", f"Ruta: a la medida · {a['label']}", ""]
+    out.extend(a["lines"])
+    for note in v.get("notes") or []:
+        out.append(f"⚠ {note}")
+    if v.get("outdated") and v.get("kernel_older"):
+        from . import __version__
+        out.append(f"Este proyecto es de la versión {v['outdated']} de EncoreLab y tu kernel es la {__version__}: actualiza "
+                   "el kernel con `encorelab upgrade` antes de seguir. No corras `encorelab update`: bajaría el proyecto de versión.")
+    elif v.get("outdated"):
+        from . import __version__
+        out.append(f"Los agentes de este proyecto son de la versión {v['outdated']} y el kernel es {__version__}: "
+                   "corre `encorelab update` para ponerlos al día (no toca tu trabajo ni lo que hayas modificado).")
+    if v.get("hook_pending"):
+        out.append(f"Bloqueo de Claude Code pendiente: {v['hook_pending']}")
+    if v.get("bitacora"):
+        out.append(f"Bitácora completa: {v['bitacora']}")
+    return "\n".join(out)
+
+
 def render_resume(v: dict) -> str:
+    a = v.get("assisted")
+    if a and a.get("open"):
+        return _render_assisted(v)
     out = [f"Proyecto: {v['project'] or '—'} · ciclo {v['cycle']}",
            f"Ruta: {v['route'] or '—'} · {v['route_label']}", ""]
     for s in v["steps"]:
@@ -447,6 +486,8 @@ def render_resume(v: dict) -> str:
                        "aplícalo en este: " + " · ".join(f"{k}: {x[0] or 'sin dato'} → {x[1] or 'sin dato'}" for k, x in v["setup_changes"].items()))
         if v.get("mode") != "paso":
             out.append(goal_line(v.get("goal")))
+    if a and not a.get("open"):
+        out.extend(a["lines"])
     if v.get("bitacora"):
         out.append(f"Bitácora completa: {v['bitacora']}")
     return "\n".join(out)

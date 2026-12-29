@@ -22,6 +22,7 @@
   encorelab db          El Bodeguero: motores, esquema y problemas de la base (o --target, la nueva) · accept <id>
   encorelab resume      Dónde quedó el trabajo: mapa de la ruta, último agente y el comando para seguir
   encorelab mode        paso | etapa | piloto           (ver o cambiar cómo trabajas; volver a paso: --by human)
+  encorelab medida [acción]   ruta a la medida: entrevista, propuesta y etapas con los agentes justos
   encorelab decide      add | list | review | applied   (decisiones tomadas sin preguntar; --from-file aplica tus respuestas)
   encorelab hook        policy | stop                   (uso interno: lo llaman los hooks de Claude Code)
   encorelab setup       Una vez por computador: deja /encorelab disponible en todos tus proyectos (Claude Code, Codex, Gemini)
@@ -239,13 +240,14 @@ def _who(root: Path, a, agent_way: str, own_work: bool = False) -> str | None:
     """
     if getattr(a, "by", None):
         return a.by
-    from .state.machine import MODE_NAME, cycle_running, is_autopilot, person_at_terminal, work_mode
+    from .state.machine import MODE_NAME, cycle_running, effective_mode, person_at_terminal
     try:
         st = json.loads((root / ENCORE_DIR / "state.json").read_bytes())
     except (OSError, ValueError):
         st = None
-    if (is_autopilot(st) and cycle_running(st)) or ((own_work or work_mode(st) != "paso") and not person_at_terminal()):
-        print(f"✗ {MODE_NAME[work_mode(st)]} indica quién firma: `--by human` solo si lo pide o lo hace la persona. "
+    mode = effective_mode(root, st)                  # el modo que rige: el de la ruta a la medida, si manda una
+    if (mode == "piloto" and cycle_running(st)) or ((own_work or mode != "paso") and not person_at_terminal()):
+        print(f"✗ {MODE_NAME[mode]} indica quién firma: `--by human` solo si lo pide o lo hace la persona. "
               f"Si decide el agente, {agent_way}", file=sys.stderr)
         return None
     return "human"
@@ -1219,6 +1221,11 @@ def cmd_loop(a):
                 mm = json.loads(m.read_text(encoding="utf-8"))
                 print(f"  ciclo {d.name}: claims {mm.get('claims_total')} · índice {mm.get('confidence_index')}% · bloqueantes {mm.get('blocking_gaps')}")
         return 0
+    from .state.machine import ROUTE_BLOCK, ROUTE_BLOCKING, route_state
+    rs = route_state(root)
+    if rs is not None and rs["status"] in ROUTE_BLOCKING:   # antes de aplicar nada: un encore rechazado no deja nada escrito
+        print("✗", ROUTE_BLOCK)
+        return 1
     if sm.phase == "concluido":
         _apply_written(root)
     try:
@@ -1469,6 +1476,22 @@ def cmd_mode(a):
     sm = _state(root)
     for note in sm.notes:
         print(f"⚠ {note}", file=sys.stderr)
+    from .state.machine import ROUTE_BLOCKING, effective_mode, route_governs
+    r = route_governs(root, sm.state)
+    if r is not None and r["status"] in ROUTE_BLOCKING:        # manda la ruta: state.json y setup.json no se tocan
+        from .assisted import MODE_LABEL as ROUTE_LABEL
+        if a.value:
+            print("✗ mientras dure la ruta a la medida manda la ruta: el modo del proyecto no se cambia ahora. Para "
+                  "cambiar cómo se recorre la ruta: encorelab medida mode por-etapas | seguidas --by human", file=sys.stderr)
+            return 1
+        if a.json:
+            _out({"autopilot": False, "mode": effective_mode(root, sm.state), "route_mode": r["mode"],
+                  "project_mode": work_mode(sm.state)}, True)
+            return 0
+        print(f"Modo: manda la ruta a la medida. Cómo se recorre: {ROUTE_LABEL[r['mode']]}")
+        print(f"El modo del proyecto ({MODE_LABEL[work_mode(sm.state)].partition(':')[0]}) vuelve cuando la ruta termine "
+              "o se deje. Para cambiar cómo se recorre la ruta: encorelab medida mode por-etapas | seguidas --by human")
+        return 0
     if a.value:
         now, want = work_mode(sm.state), a.value
         by = getattr(a, "by", None)
@@ -1493,6 +1516,7 @@ def cmd_mode(a):
             sm.save()
             from .decisions import _log
             _log(root, f"modo cambiado a {MODE_LABEL[want].partition(':')[0]}")
+            sm._retire_draft()           # con el ciclo en curso y sin preguntas, un borrador de ruta a la medida se archiva
         sp = root / ENCORE_DIR / "setup.json"        # también si no cambió: la persona ya dijo cómo prefiere trabajar
         try:
             setup = json.loads(sp.read_bytes())
@@ -1670,6 +1694,16 @@ def cmd_recap(a):
               "(agrega --autopilot para el piloto automático)")
         return 0
     sm = _state(root)
+    # Las tarjetas de una ruta a la medida viven en su archivo (`stages[].card`), no en `cards.json`.
+    from .state.machine import route_governs, route_state
+    rs = route_state(root)
+    route = None
+    if rs is not None and rs["status"] in ("aceptada", "en-curso", "terminada") and rs["total"]:
+        from . import assisted
+        try:
+            route = assisted.load(root)
+        except assisted.DamagedRoute:
+            route = None
     stage = None
     if a.stage:
         stage = next((n for n in STAGES if n.lower() == a.stage.lower()), None)
@@ -1678,21 +1712,33 @@ def cmd_recap(a):
             return 2
     if a.json:
         cyc = int(sm.state.get("cycle") or 1)
-        _out({"cycle": cyc, "phase": sm.phase, "cards": [c for c in cards.load(root) if c.get("cycle") == cyc],
-              "next_step": cards.next_step(sm.state) if sm.phase == "concluido" else None}, True)
+        data = {"cycle": cyc, "phase": sm.phase, "cards": [c for c in cards.load(root) if c.get("cycle") == cyc],
+                "next_step": cards.next_step(sm.state) if sm.phase == "concluido" else None}
+        if route:
+            data["assisted"] = {"status": route["status"],
+                                "cards": [s["card"] for s in route["stages"] if s.get("status") == "hecha" and s.get("card")]}
+        _out(data, True)
+        return 0
+    if route and route_governs(root, sm.state) is not None:     # manda la ruta: el ciclo todavía no tiene tarjetas
+        print(assisted.render_cards(route))
         return 0
     print(cards.recap(sm, "cycle" if a.cycle else "stage" if a.stage is not None else "last", stage))
+    if route:
+        print(f"Ruta a la medida · etapas hechas: {rs['done']} de {rs['total']}. Sus tarjetas: encorelab medida status")
     return 0
 
 
 def cmd_rutas(a):
     """Las rutas recomendadas. Funciona en cualquier carpeta; dentro de un proyecto marca la ruta que lleva."""
     from . import routes
+    from .state.machine import route_governs, route_state
     root = Path(a.root).resolve()
     state = ui = database = current = None
+    governs = False                                    # ¿manda una ruta a la medida abierta, con el ciclo sin empezar?
     if (root / ENCORE_DIR / "state.json").exists():
         sm = _state(root)
         state, current, ui, database = sm.state, sm.state.get("route"), sm.state.get("ui"), sm.has_database()
+        governs = route_governs(root, state) is not None
         if sm.phase in ("init", "preflight"):          # el brief se está escribiendo: lo que ya dice vale antes de avanzar
             try:
                 brief = json.loads((root / ENCORE_DIR / "brief.json").read_text(encoding="utf-8"))
@@ -1701,30 +1747,155 @@ def cmd_rutas(a):
             if isinstance(brief, dict) and brief.get("route") in routes.SCENARIOS:
                 current = brief["route"]
                 ui = brief["ui"] if isinstance(brief.get("ui"), bool) else ui
-            elif current is None:                      # todavía no hay brief: lo que se respondió en `encorelab init`
+            elif current is None and not governs:      # todavía no hay brief: lo que se respondió en `encorelab init`
                 try:
                     chosen = json.loads((root / ENCORE_DIR / "setup.json").read_text(encoding="utf-8")).get("route")
                 except (OSError, ValueError, AttributeError):
                     chosen = None
                 current = chosen if chosen in routes.SCENARIOS else None
     route = (a.route or "").lower() or None
+    if route == routes.MEDIDA:                         # la séptima: no es un escenario fijo, se explica aparte
+        from . import assisted
+        if a.json:
+            _out(assisted.about_data(AGENTS_ROOT), True)
+        else:
+            print(assisted.render_about(bool(assisted.registry_names(AGENTS_ROOT))))
+        return 0
     if route and route not in routes.SCENARIOS:
-        print(f"✗ no existe la ruta '{a.route}'. Las rutas son: {', '.join(routes.ORDER)}", file=sys.stderr)
+        print(f"✗ no existe la ruta '{a.route}'. Las rutas son: {', '.join(routes.ORDER)} · además: medida", file=sys.stderr)
         return 2
     if a.json:
         mine = lambda r: (ui, database, state) if r == current else (None, None, None)   # noqa: E731
         if route:
             _out(routes.as_data(route, *mine(route)), True)
         else:
+            from . import assisted
+            rs = route_state(root)
             _out({"current": current, "routes": [routes.as_data(r, *mine(r)) for r in routes.ORDER],
-                  "after": [{"need": n, "do": d} for n, d in routes.AFTER]}, True)
+                  "after": [{"need": n, "do": d} for n, d in routes.AFTER],
+                  "medida": {"route": routes.MEDIDA, "title": routes.MEDIDA_TITLE, "command": "encorelab medida",
+                             "available": bool(assisted.registry_names(AGENTS_ROOT)),
+                             "status": rs["status"] if rs else None}}, True)
         return 0
     if route:
         own = route == current
         print(routes.render_route(route, ui if own else None, database if own else None, state if own else None))
         return 0
-    print(routes.render_index(current, ui, database))
+    from . import assisted
+    print(routes.render_index(current, ui, database, medida=bool(assisted.registry_names(AGENTS_ROOT))))
+    if governs:
+        print(f"  Este proyecto lleva una ruta a la medida ({route_state(root)['status']}): encorelab medida")
     return 0
+
+
+# Lo que `_who` le dice al agente cuando quiere firmar por la persona un acto de la ruta a la medida. Las claves son
+# las de `assisted.ACTO`.
+AGENT_WAY = {
+    "accept": "no aceptes por ella: muéstrale la propuesta y espera su respuesta.",
+    "redo": "no la rechaces por ella: pregúntale qué no le sirve.",
+    "leave": "no dejes la ruta por ella: si una etapa no puede seguir, ciérrala con un handoff blocked.",
+    "mode": "no lo cambies tú: decide, regístralo con encorelab decide add y sigue.",
+    "modo": "no elijas por ella: hazle la pregunta.",
+    "exito-final": "no respondas por ella: hazle la pregunta.",
+    "objetivo": "no abras una ruta a la medida por tu cuenta: sigue con lo que tenías encargado.",
+}
+
+
+def _medida_signature(root: Path, a) -> str | None:
+    """La firma de la persona en un acto de ``encorelab medida``. ``None`` si esa acción no la exige.
+
+    La exigen aceptar, rehacer y dejar la ruta, cambiar cómo se recorre (``mode`` con valor), las respuestas ``modo`` y
+    ``exito-final`` y, con el proyecto en etapa autónoma o piloto automático, el ``answer objetivo`` que abre una ruta.
+    Es la regla de ``encorelab decide review``: dentro de un asistente o sin terminal hace falta ``--by human``.
+    """
+    from . import assisted
+    from .state.machine import decides_alone, route_state
+    act = None
+    if a.action in ("accept", "redo", "leave"):
+        act = a.action
+    elif a.action == "mode" and a.args and a.args[0].strip():
+        act = "mode"
+    elif a.action == "answer" and a.args and a.args[0] in ("modo", "exito-final"):
+        act = a.args[0]
+    elif a.action == "answer" and a.args and a.args[0] == "objetivo":
+        rs = route_state(root)                      # abre una ruta si no hay ninguna abierta
+        if (rs is None or rs["status"] in ("terminada", "abandonada")) and decides_alone(_state(root).state):
+            act = "objetivo"
+    if act is None:
+        return None
+    who = _who(root, a, AGENT_WAY[act], own_work=True)
+    if who is None:                                 # `_who` ya lo explicó en stderr: el texto es para quien lee el JSON
+        raise assisted.Rejected("falta la firma: agrega --by human solo si lo pide o lo hace la persona. "
+                                f"Si decide el agente, {AGENT_WAY[act]}", 2, {"said": True})
+    if who != "human":
+        raise assisted.Rejected(assisted.M_SOLO_PERSONA.format(acto=assisted.ACTO[act]), 2)
+    return "human"
+
+
+def _medida_run(root: Path, a, action: str, signed: str | None, via: str) -> dict:
+    """Reparte la acción de ``encorelab medida`` a ``assisted``. Devuelve lo que la acción responde."""
+    from . import assisted
+
+    def listed(value):
+        return [x.strip() for x in value.split(",") if x.strip()] if value is not None else None
+
+    cat = a.agents_root
+    if action == "next":
+        return assisted.next_step(root, cat)
+    if action == "answer":
+        if not a.args:                              # ni la pregunta ni la respuesta
+            code, text = assisted.T[30]
+            raise assisted.Rejected(text.format(id="<id>"), code)
+        return assisted.do_answer(root, cat, a.args[0], " ".join(a.args[1:]), a.deduced, signed, via)
+    if action == "propose":
+        return assisted.do_propose(root, cat, listed(a.stages))
+    if action == "check":
+        return assisted.do_check(root, cat, listed(a.stages), a.handoff)
+    if action == "accept":
+        return assisted.do_accept(root, cat, signed, via)
+    if action == "redo":
+        return assisted.do_redo(root, cat, a.reason, signed, via)
+    if action == "start":
+        return assisted.do_start(root, cat, listed(a.units))
+    if action == "close":
+        return assisted.do_close(root, cat, a.handoff)      # sin `--handoff` lo dice `do_close`
+    if action == "mode":
+        return assisted.do_mode(root, cat, a.args[0] if a.args else None, signed, via)
+    if action == "leave":
+        return assisted.do_leave(root, cat, a.reason, signed, via)
+    return assisted.status_view(root, cat)
+
+
+def cmd_medida(a):
+    """La ruta a la medida. Las reglas viven en ``assisted.py``; aquí se comprueba la firma y se imprime la respuesta."""
+    from . import assisted
+    from .state.machine import person_at_terminal
+    root = Path(a.root).resolve()
+    action = a.action
+    try:
+        qid = a.args[0] if action == "answer" and a.args else None
+        assisted.guard(root, a.agents_root, action, qid)
+        signed = _medida_signature(root, a)             # None si la acción no exige firma; lanza Rejected si falta
+        via = "terminal" if person_at_terminal() else "asistente"
+        res = _medida_run(root, a, action, signed, via)
+    except assisted.Rejected as e:
+        if a.json and e.data.get("initialized") is False:
+            _out(e.data, True)
+        elif a.json:
+            reasons = e.data.get("reasons")             # un cierre o una secuencia que no pasa: una razón por línea
+            error = e.message.splitlines()[0].rstrip(":") if reasons else e.message
+            _out({"ok": False, "action": action, "error": error, "code": e.code,
+                  **({"reasons": reasons} if reasons else {})}, True)
+        elif e.data.get("initialized") is False:
+            print(e.message)
+        elif e.message and not e.data.get("said"):
+            print(f"✗ {e.message}", file=sys.stderr)
+        return e.code
+    if a.json:
+        _out(res, True)
+    else:
+        print(res["text"])
+    return int(res.get("code", 0))
 
 
 def cmd_export(a):
@@ -1904,8 +2075,23 @@ def build_parser() -> argparse.ArgumentParser:
                                    "después del ciclo. Con una ruta, su detalle: etapas, comandos, fases, quién trabaja, el "
                                    "modo que conviene y lo que sigue. Dentro de un proyecto marca la ruta que lleva.")
     s.set_defaults(fn=cmd_rutas)
-    s.add_argument("route", nargs="?", metavar="RUTA", help="nuevo, mejora, forge, evoluciona, rebuild o shift")
+    s.add_argument("route", nargs="?", metavar="RUTA",
+                   help="nuevo, mejora, forge, evoluciona, rebuild o shift; medida explica la ruta a la medida")
     s.add_argument("--json", action="store_true")
+
+    s = sub.add_parser("medida", help="ruta a la medida: entrevista, propuesta y etapas con los agentes justos")
+    s.set_defaults(fn=cmd_medida)
+    s.add_argument("action", nargs="?", default="status",
+                   choices=["next", "answer", "propose", "check", "accept", "redo", "start", "close", "mode", "leave", "status"])
+    s.add_argument("args", nargs="*", help="answer: <id> <valor> · mode: por-etapas | seguidas")
+    s.add_argument("--deduced", action="store_true", help="answer: la respuesta la dedujo el agente de lo que dijo la persona")
+    s.add_argument("--stages", help="propose, check: secuencia de agentes separada por comas")
+    s.add_argument("--handoff", help="close, check: archivo del handoff de la etapa")
+    s.add_argument("--reason", help="redo, leave: motivo, con las palabras de la persona")
+    s.add_argument("--units", help="start: carpetas de la parte, separadas por comas")
+    s.add_argument("--by", default=None, help="accept, redo, leave, mode, answer modo: quién firma; solo vale human")
+    s.add_argument("--json", action="store_true")
+    s.add_argument("--agents-root", default=str(AGENTS_ROOT))
 
     s = sub.add_parser("mode", help="Ver o cambiar cómo trabajas: paso a paso, etapa autónoma o piloto automático",
                        description="Sin valor, muestra el modo. `paso`: por etapas; pregunta solo lo decisivo, y lo demás lo "
@@ -2011,6 +2197,39 @@ def _utf8_streams() -> None:
             pass
 
 
+MEDIDA_FLAGS = ("--deduced", "--json")                                                  # sin valor
+MEDIDA_VALUE_FLAGS = ("--by", "--stages", "--handoff", "--reason", "--units", "--agents-root")   # con su valor
+
+
+def _medida_flags_last(argv: list[str]) -> list[str]:
+    """``encorelab medida``: deja sus flags después de la acción y de sus argumentos, en el mismo orden.
+
+    Con una acción opcional y argumentos libres, argparse de Python 3.9 y 3.11 no acepta un flag entre la acción y sus
+    argumentos (``medida answer --deduced explicacion simple``); el de 3.13 sí. Un agente los puede escribir en
+    cualquier orden, así que se ordenan antes de leerlos. Otro subcomando no se toca. Tampoco lo que sigue a un ``--``
+    ni un valor de respuesta que empieza con ``-``: no es ninguno de estos flags.
+    """
+    i = 0
+    while i < len(argv) and argv[i].startswith("-"):    # el subcomando: lo primero que no es una opción
+        i += 2 if argv[i] == "--root" else 1            # `--root <carpeta>` trae su valor aparte
+    if i >= len(argv) or argv[i] != "medida":
+        return argv
+    rest = argv[i + 1:]
+    end = rest.index("--") if "--" in rest else len(rest)
+    kept, flags, j = [], [], 0
+    while j < end:
+        item = rest[j]
+        if item in MEDIDA_VALUE_FLAGS:
+            flags += rest[j:min(j + 2, end)]; j += 2
+            continue
+        if item in MEDIDA_FLAGS or ("=" in item and item.split("=", 1)[0] in MEDIDA_FLAGS + MEDIDA_VALUE_FLAGS):
+            flags.append(item)
+        else:
+            kept.append(item)
+        j += 1
+    return argv[:i + 1] + kept + flags + rest[end:]
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
     _utf8_streams()
@@ -2021,7 +2240,7 @@ def main(argv: list[str] | None = None) -> int:
             fixed.append(f"--target={argv[i + 1]}"); i += 2
         else:
             fixed.append(argv[i]); i += 1
-    argv = fixed
+    argv = _medida_flags_last(fixed)
     if not argv:
         from .setup_wizard import UI, menu, use_color
         menu(UI(use_color()))

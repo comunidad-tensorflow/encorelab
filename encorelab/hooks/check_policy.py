@@ -59,7 +59,8 @@ DECISIONS_REL = ".encorelab/decisions.json"
 STATE_REL = ".encorelab/state.json"
 SECURITY_ACCEPTED_REL = ".encorelab/security-accepted.json"
 DB_ACCEPTED_REL = ".encorelab/db-accepted.json"
-PROTECTED = (CONFIG_REL, HYPOTHESES_REL, DECISIONS_REL, STATE_REL, SECURITY_ACCEPTED_REL, DB_ACCEPTED_REL)
+ASSISTED_REL = ".encorelab/assisted-route.json"
+PROTECTED = (CONFIG_REL, HYPOTHESES_REL, DECISIONS_REL, STATE_REL, SECURITY_ACCEPTED_REL, DB_ACCEPTED_REL, ASSISTED_REL)
 ANSWERS_NAME = "memoria/decisiones-piloto.md"   # dentro de la carpeta de salida: la escribe el kernel y la responde la persona
 FIXED = (".encorelab", "_encore_next", "_encore_docs", "_encore_bugs", "_encore_refactor")
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
@@ -91,6 +92,23 @@ STOP_STAGE = ("Etapa autónoma: la etapa {stage} sigue abierta en «{phase}». S
               "en este turno o ya dejaste el aterrizaje anotado, termina.")
 IDLE_PHASES = ("init", "concluido")            # antes de empezar y después de terminar no hay ciclo en curso
 LANDED = ("blocked", "partial")                # handoff con el que un vuelo aterriza
+# Ruta a la medida (`encorelab medida`): lo que el hook necesita saber de `.encorelab/assisted-route.json`.
+ROUTE_SCHEMA = "encorelab.assisted-route/1"      # un archivo con otro esquema vale como «no hay ruta»
+ROUTE_STATUSES = ("entrevista", "propuesta", "aceptada", "en-curso", "terminada", "abandonada")
+ROUTE_DRAFT = ("entrevista", "propuesta")        # a medio armar: no bloquea el ciclo
+ROUTE_BLOCKING = ("aceptada", "en-curso")        # aceptada por la persona: el ciclo no se abre y su modo manda
+ROUTE_OPEN = ROUTE_DRAFT + ROUTE_BLOCKING
+ROUTE_MODES = ("por-etapas", "seguidas")
+ROUTE_MODE_AS = {"por-etapas": "paso", "seguidas": "etapa"}   # cómo se lee el modo de la ruta en el resto del kernel
+ASK_DENIED_ROUTE = ("La ruta a la medida va con todas las etapas seguidas: no se le pregunta a la persona, ni con este "
+                    "menú ni escribiendo la pregunta en tu respuesta. Elige la opción que mejor sirve al objetivo de la "
+                    "ruta (en seguridad, dinero y datos, la conservadora), regístrala con `encorelab decide add "
+                    "--question \"…\" --chosen \"…\" --why \"…\"` y sigue con la etapa. La persona revisa las "
+                    "decisiones al final. Cómo se recorre la ruta solo lo cambia la persona: no lo cambies tú.")
+STOP_ROUTE = ("Ruta a la medida con todas las etapas seguidas: falta la etapa {n} de {total}. Si ibas a preguntar o a "
+              "esperar a la persona, decide tú, regístralo con encorelab decide add y sigue: encorelab medida next "
+              "dice el paso. Si la persona te pidió otra cosa en este turno, la etapa quedó detenida con un handoff "
+              "blocked o partial, o encorelab medida next dice que la ruta está detenida, termina.")
 # Las etapas del ciclo: lo que la persona lanza con un comando y corre de principio a fin. Cada una agrupa sus fases.
 STAGES = {
     "Preflight": ("/encorelab", ("init", "preflight")),
@@ -390,6 +408,116 @@ def cycle_running(state) -> bool:
     return isinstance(phase, str) and bool(phase) and phase not in IDLE_PHASES
 
 
+def cycle_started(state) -> bool:
+    """El ciclo ya empezó de verdad: está en curso y no es el ``preflight`` recién abierto, sin ninguna fase cerrada.
+
+    Hace falta además de ``cycle_running``, que ya es verdadero en ``preflight`` aunque ``completed`` esté vacío (el
+    estado que dejan el primer ``state advance`` y ``loop new``). Con ``None`` o basura: ``False``.
+    """
+    if not cycle_running(state):
+        return False
+    return not (state.get("phase") == "preflight" and not state.get("completed"))
+
+
+def route_state(root: Path) -> dict | None:
+    """Lectura mínima del archivo de la ruta a la medida. ``None`` si no hay ruta que se pueda leer. Nunca lanza.
+
+    Vale como «no hay ruta» un archivo que no existe, que no se puede leer, que no es un objeto JSON, con otro esquema
+    o con un estado que no existe: lo mismo que el CLI da por dañado. Cada dato se lee con cuidado: un tipo inesperado
+    vale como ausente.
+    """
+    try:
+        data = _load_json(Path(root) / ASSISTED_REL)
+    except (OSError, ValueError, RecursionError):       # RecursionError: un JSON con demasiados niveles
+        return None
+    if not isinstance(data, dict) or data.get("schema") != ROUTE_SCHEMA:
+        return None
+    status = data.get("status")
+    if not isinstance(status, str) or status not in ROUTE_STATUSES:
+        return None
+    mode = data.get("mode")
+    stages = data.get("stages")
+    stages = [s for s in stages if isinstance(s, dict)] if isinstance(stages, list) else []
+    running = next((s for s in stages if s.get("status") == "en-curso"), None)
+    # la etapa que toca: la que está en curso o, si no hay, la primera pendiente
+    current = running or next((s for s in stages if s.get("status") == "pendiente"), None)
+    n = current.get("n") if current else None
+    # desde cuándo cuenta la etapa en curso: desde que se retomó, si se retomó; si no, desde que empezó
+    times = (running.get("resumed_at"), running.get("started_at")) if running else ()
+    since = next((t for t in times if isinstance(t, str) and t), None)
+    success = data.get("success")
+    met = success.get("met") if isinstance(success, dict) else None
+    outcome = data.get("outcome")
+    return {
+        "status": status,
+        "mode": mode if isinstance(mode, str) and mode in ROUTE_MODES else "por-etapas",
+        "total": len(stages),
+        "done": sum(1 for s in stages if s.get("status") == "hecha"),
+        "current": n if isinstance(n, int) and not isinstance(n, bool) else None,
+        "running": running is not None,
+        "since": since,
+        "stopped": bool(current and current.get("stopped")),
+        "confirm": (status == "terminada" and isinstance(outcome, str) and outcome in ("ruta", "ruta-con-aviso")
+                    and met is None),
+    }
+
+
+def route_governs(root: Path, state) -> dict | None:
+    """La ruta a la medida que manda ahora, o ``None``: está abierta y el ciclo todavía no empieza."""
+    if not isinstance(state, dict) or cycle_started(state):
+        return None
+    r = route_state(root)
+    return r if r is not None and r["status"] in ROUTE_OPEN else None
+
+
+def effective_mode(root: Path, state) -> str:
+    """El modo que rige: el de la ruta a la medida aceptada o en curso y, si no manda ninguna, el del proyecto.
+
+    Devuelve ``paso``, ``etapa`` o ``piloto``. La ruta nunca se lee como ``piloto``. No escribe nada.
+    """
+    r = route_governs(root, state)
+    if r is not None and r["status"] in ROUTE_BLOCKING:
+        return ROUTE_MODE_AS.get(r["mode"], "paso")
+    return work_mode(state)
+
+
+def route_landed(state, root: Path, route: dict) -> bool:
+    """Variante de ``landed`` para la ruta a la medida: ¿la etapa que toca ya quedó detenida? Nunca lanza.
+
+    Vale la marca de etapa detenida y, con una etapa en curso, un handoff ``blocked`` o ``partial`` de fase
+    ``assisted`` escrito desde que la etapa empezó o se retomó (``since``). Uno anterior no cuenta.
+    """
+    if not isinstance(route, dict):
+        return False
+    if route.get("stopped"):
+        return True
+    since = _epoch(route.get("since")) if route.get("since") else None
+    if since is None:
+        return False
+    raw = state.get("output_folder") if isinstance(state, dict) else None
+    names = [_folder(raw, "_encore_sdd")]
+    # Fuera de Windows la barra invertida es parte del nombre (`docs\salida` es una sola carpeta) y ahí escribe la ruta
+    # sus handoffs; `_folder` la cambia por la normal. Se mira también la carpeta tal como está escrita en el estado.
+    literal = raw.rstrip("/") if isinstance(raw, str) else ""
+    if literal and literal not in names:
+        names.append(literal)
+    files = []
+    for name in names:
+        try:
+            files += sorted((Path(root) / name / "handoffs").glob("*.json"))
+        except (OSError, ValueError):
+            continue
+    for f in files:
+        try:
+            h = _load_json(f)
+            recent = f.stat().st_mtime >= since
+        except (OSError, ValueError):
+            continue
+        if recent and isinstance(h, dict) and h.get("status") in LANDED and h.get("phase") == "assisted":
+            return True
+    return False
+
+
 def _state(root: Path):
     try:
         st = _load_json(root / ".encorelab" / "state.json")
@@ -401,8 +529,17 @@ def _state(root: Path):
 def ask_denied(root: Path) -> str | None:
     """Motivo para no preguntar: modo sin preguntas y ciclo sin concluir. Ante la duda (sin estado o ilegible), None."""
     st = _state(root)
+    r = route_governs(root, st)
+    if r is not None:
+        # ruta aceptada o en curso con todas las etapas seguidas: no se pregunta, salvo que la etapa esté detenida
+        if r["status"] in ROUTE_BLOCKING and r["mode"] == "seguidas" and not r["stopped"]:
+            return ASK_DENIED_ROUTE
+        return None                      # entrevista, propuesta, ruta por etapas o etapa detenida: se pregunta
     if not decides_alone(st) or st.get("phase") == "concluido":
         return None
+    rr = route_state(root)
+    if rr is not None and rr["confirm"] and not cycle_started(st):
+        return None                      # falta la confirmación final del criterio: esa pregunta es de la persona
     if is_autopilot(st):
         return ASK_DENIED
     closed, stage = stage_closed(st), stage_of(st.get("phase"))
@@ -435,6 +572,10 @@ def _protected_reason(prot: str) -> str:
     if prot.endswith(ANSWERS_NAME):
         return (f"`{prot}` lo escribe el kernel con `encorelab decide add`, y las respuestas las escribe la persona: el "
                 "agente no contesta por ella. Lo que ya respondió se aplica con `encorelab decide review --from-file --by human`.")
+    if prot == ASSISTED_REL:
+        return (f"`{ASSISTED_REL}` solo lo escribe el kernel con `encorelab medida`: las respuestas se guardan con "
+                "`encorelab medida answer`, la etapa se cierra con `encorelab medida close --handoff <archivo>`, y "
+                "aceptar, rehacer o dejar la ruta (`accept`, `redo`, `leave`) es solo de la persona.")
     return (f"`{DECISIONS_REL}` solo se escribe con `encorelab decide add`: el agente declara la decisión, "
             "el kernel la deja escrita y la persona la revisa con `encorelab decide review`.")
 
@@ -559,7 +700,9 @@ def landed(state: dict, root: Path) -> bool:
             recent = f.stat().st_mtime >= since
         except (OSError, ValueError):
             continue
-        if isinstance(h, dict) and h.get("status") in LANDED and (recent or h.get("phase") == state.get("phase")):
+        if not isinstance(h, dict) or h.get("phase") == "assisted":
+            continue                             # el de una etapa de la ruta a la medida no es un aterrizaje del ciclo
+        if h.get("status") in LANDED and (recent or h.get("phase") == state.get("phase")):
             return True
     return False
 
@@ -571,8 +714,17 @@ def stop_reason(payload: dict, root: Path) -> str | None:
     if not (root / ".encorelab").is_dir():
         return None
     st = _state(root)
+    r = route_governs(root, st)
+    if r is not None:                    # con una ruta abierta y el ciclo sin empezar, el Stop del ciclo no empuja
+        if (r["status"] in ROUTE_BLOCKING and r["mode"] == "seguidas" and r["current"] is not None
+                and not route_landed(st, root, r)):
+            return STOP_ROUTE.format(n=r["current"], total=r["total"])
+        return None
     if not decides_alone(st) or not cycle_running(st) or landed(st, root):
         return None
+    rr = route_state(root)
+    if rr is not None and rr["confirm"] and not cycle_started(st):
+        return None                      # falta la confirmación final del criterio: se espera a la persona, como en ask_denied
     if is_autopilot(st):
         return STOP_REASON.format(phase=st.get("phase"))
     stage = stage_open(st)

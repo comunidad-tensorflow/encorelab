@@ -5,7 +5,8 @@ calcula con ``route_sequence`` y ``STAGES``, las mismas piezas que mueven el cic
 el kernel va a recorrer. Lo que sí vive aquí es la recomendación: para qué sirve cada ruta, en qué modo conviene
 recorrerla, qué equipos a pedido se conectan con ella y qué hacer después.
 
-- ``encorelab rutas``            los seis escenarios y, si la carpeta es un proyecto, la ruta que lleva.
+- ``encorelab rutas``            los seis escenarios y, si la carpeta es un proyecto, la ruta que lleva. La séptima
+                                ruta, a la medida, se arma con ``encorelab medida`` y no es un escenario fijo.
 - ``encorelab rutas <ruta>``     una ruta en detalle: etapas, comandos, fases, quién trabaja, modo y lo que sigue.
 - ``encorelab init``             muestra la ruta al terminar la entrevista y la recomienda a quien no sabe cuál elegir.
 
@@ -17,6 +18,10 @@ from __future__ import annotations
 import textwrap
 
 ORDER = ("nuevo", "mejora", "forge", "evoluciona", "rebuild", "shift")
+MEDIDA = "medida"                       # no entra en ORDER ni en SCENARIOS: los escenarios siguen siendo seis
+MEDIDA_TITLE = "Ruta a la medida"
+MEDIDA_LINE = ("¿Ninguna calza, o es algo puntual? Hay una séptima: la ruta a la medida, que arma el camino con los "
+               "agentes justos para lo que necesitas. Detalle: encorelab rutas medida")
 WIDTH = 100
 NOTE = "* Oficio solo si hay interfaz; las fases de base de datos (datos, datos-objetivo), solo si hay base."
 STAGE_WHAT = {
@@ -257,8 +262,10 @@ def render_route(route: str, ui: bool | None = None, database: bool | None = Non
     return "\n".join(out)
 
 
-def render_index(current: str | None = None, ui: bool | None = None, database: bool | None = None) -> str:
-    """Los seis escenarios en una pantalla."""
+def render_index(current: str | None = None, ui: bool | None = None, database: bool | None = None,
+                 medida: bool = False) -> str:
+    """Los seis escenarios en una pantalla. Con ``medida`` nombra al final la séptima ruta, a la medida, que se arma
+    con ``encorelab medida`` y no es un escenario fijo."""
     from .hooks.check_policy import STAGES
     out = ["Rutas de EncoreLab: elige por lo que tienes y por lo que quieres tener al final.", "",
            f"  {'Ruta':<12}{'Escenario':<50}Camino"]
@@ -275,6 +282,8 @@ def render_index(current: str | None = None, ui: bool | None = None, database: b
     for need, what in AFTER:
         out += _bullet(f"{need}: {what}")
     out += ["", "  Una ruta en detalle: encorelab rutas <ruta>" + (f"   (este proyecto va por `{current}`)" if current else "")]
+    if medida:
+        out += ["", "  " + MEDIDA_LINE]
     return "\n".join(out)
 
 
