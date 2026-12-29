@@ -471,10 +471,12 @@ def _run_wizard(root: Path, args, writing: list) -> int:
     # brief cerrado si el ciclo pasó del preflight, si ya concluyó o si es el segundo o uno posterior.
     phase0 = state0.get("phase") or "init"
     # una ruta a la medida abierta: el cierre la nombra. Aceptada o en curso manda sobre el ciclo y el cierre manda a
-    # retomarla; a medio armar no lo frena, y el cierre solo avisa
+    # retomarla; a medio armar no lo frena, y el cierre solo avisa. Si el archivo de ruta está dañado, el cierre
+    # muestra la misma línea que `encorelab resume`, con el comando que lo guarda aparte
     from . import assisted
     from .hooks.check_policy import ROUTE_BLOCKING
     assisted0 = assisted.resume_info(root, state0) if kept else None
+    damaged0 = list(assisted0["lines"]) if assisted0 and assisted0.get("label") == "dañada" else []
     assisted0 = assisted0 if assisted0 and assisted0.get("open") else None
     blocking0 = bool(assisted0) and assisted0.get("status") in ROUTE_BLOCKING
     noted, saved = _noted_changes(prev), _setup_answers(prev)
@@ -754,6 +756,10 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         ui.out(ui.c(RED, "   ! ") + ui.c(BOLD, res["hook"]["text"]))
         ui.out("     Mientras tanto, en Claude Code nada impide escribir fuera de las carpetas de EncoreLab.")
     ui.out()
+    if damaged0:                                # el archivo de ruta está dañado: lo mismo que dice `encorelab resume`
+        for line in damaged0:
+            ui.out(ui.c(RED, "   ! ") + ui.c(BOLD, line))
+        ui.out()
     if assisted0:                               # hay una ruta a la medida abierta: decirlo antes del primer comando
         ui.out(ui.c(RED, "   ! ") + ui.c(BOLD, f"Este proyecto lleva una ruta a la medida ({assisted0['label']})."))
         if blocking0:

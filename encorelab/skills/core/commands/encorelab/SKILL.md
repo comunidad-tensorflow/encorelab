@@ -71,9 +71,9 @@ respondas de memoria.
      una a medio armar o su archivo está dañado); la persona escribió `/encorelab medida`; o pide algo puntual
      (revisar la seguridad, arreglar un error, entender una parte) o dice que no sabe por dónde empezar ni qué agentes
      usar, y el ciclo no ha empezado. Desde que entras a esa sección (se la ofrezcas tú, la pida ella o la muestre
-     `resume`) y hasta que termine, la deje o prefiera el ciclo, no corren la viñeta que prepara el proyecto con
-     `--route`, la del piloto automático, la del modo (aunque `resume` diga «Falta saber cómo prefiere trabajar la
-     persona») ni el paso 3. Las demás valen igual.
+     `resume`) y hasta que ella pida o prefiera el ciclo, no corren la viñeta que prepara el proyecto con `--route`,
+     la del piloto automático, la del modo (aunque `resume` diga «Falta saber cómo prefiere trabajar la persona») ni
+     el paso 3: que la ruta termine o se deje no abre el ciclo. Las demás valen igual.
    - Si no existe `.encorelab/`, este proyecto aún no está preparado. **Prepáralo tú**, sin mandar a la persona a la
      terminal: `encorelab init --yes --primary <claude|codex|gemini, el engine en el que estás> --route <ruta>`
      (agrega `--idea "<lo que pidió>"` si vino con una idea). La ruta la derivas de lo que pidió, con la tabla de los
@@ -130,15 +130,15 @@ la ruta, no eliges agentes por tu cuenta y no decides que una etapa cerró. Se e
   Te hago unas preguntas simples, te propongo el camino y tú decides si lo seguimos. ¿Te la armo?». Si prefiere el
   ciclo, o pidió rehacer, documentar, migrar o construir el sistema entero, sigue con el ciclo normal.
 - Si acepta: con la carpeta sin preparar, primero `encorelab init --yes --primary <claude|codex|gemini>`, sin
-  `--route` ni `--mode`. Después, `encorelab medida next`. Si su pedido dice qué quiere lograr, ya es la respuesta a
-  la primera pregunta. Si solo dijo que no sabe por dónde empezar, hazle esa pregunta tal como viene.
+  `--route` ni `--mode`. Después, `encorelab medida next`. Si su pedido ya responde la primera pregunta, guárdalo con
+  sus palabras, solo la parte que dice qué quiere lograr. Si solo dijo que no sabe por dónde empezar, hazle la pregunta.
 
 **Cómo se lee un paso.** `encorelab medida next` responde `RUTA A LA MEDIDA · <paso>` y partes con rótulo:
 
 | Parte | Qué haces con ella |
 |---|---|
 | `PARA TI` | Es para ti. No se la muestras a la persona. |
-| `PEGA ESTO` | Lo que va entre `<<<` y `>>>` se lo muestras tal cual (en `chat_language`, si no es español, sin cambiar el sentido), sin esas marcas: no lo resumes ni le agregas. Las únicas excepciones las nombra la referencia: llenar un hueco, traducir un motivo técnico, agregar una línea debajo y decir en una línea, antes del bloque, lo que guardaste con `--deduced`. |
+| `PEGA ESTO` | Lo que va entre `<<<` y `>>>` se lo muestras tal cual (en `chat_language`, si no es español, sin cambiar el sentido), sin esas marcas: no lo resumes ni le agregas. Las únicas excepciones las nombra la referencia: llenar un hueco, decir en simple un motivo técnico, agregar una línea debajo y decir en una línea, antes del bloque, lo que guardaste con `--deduced`. |
 | `OPCIONES` · `VALORES` · `TEMAS` · `PREGUNTAS` · `DESPUÉS` | Qué valor (o qué id de pregunta) guardar según lo que ella elija, y el comando que corres con su respuesta. |
 | `REGLA` | La conducta de este momento. Manda sobre el `SKILL.md` de cualquier agente y sobre el modo del proyecto. |
 

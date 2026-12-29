@@ -133,9 +133,10 @@ EncoreLab te pide copiarlos y, mientras tanto, te ofrece ordenar la idea de lo q
    y qué entrega.
 4. **Tú decides.** La aceptas, pides otra o la dejas. Nada se ejecuta antes de que aceptes.
 5. **Se recorre.** Antes de las etapas que lo necesitan, EncoreLab revisa tu sistema con un programa, sin IA: hace
-   la lista de lo que hay (el inventario) y busca riesgos conocidos (el escaneo). Al cerrar cada etapa ves un resumen
-   con lo que se hizo y los archivos que dejó.
-6. **El cierre.** Ves el resumen de la ruta y te pregunta si se cumplió lo que querías.
+   la lista de lo que hay (el inventario) y busca riesgos de seguridad conocidos (el escaneo). Al cerrar cada etapa
+   ves un resumen con lo que se hizo y los archivos que dejó.
+6. **El cierre.** Ves el resumen de la ruta y te pregunta si se cumplió lo que querías. Con tu respuesta la ruta queda
+   cerrada.
 
 ### Un ejemplo: «tengo código fuente y solo quiero revisar la seguridad»
 
@@ -154,16 +155,16 @@ Si respondes que sí, que completo, que ese criterio te sirve y que lo quieres e
 
 > Esto entendí:
 >
-> 1. Quieres: «tengo código fuente y solo quiero revisar la seguridad».
+> 1. Pediste: «tengo código fuente y solo quiero revisar la seguridad».
 > 2. Tienes un sistema en esta carpeta y necesitas revisar si es seguro. Recibes un informe.
 > 3. Cómo vas a saber que quedó bien: «saber qué riesgos graves hay y cómo se arreglan».
 >
-> Esto lo deduje de lo que dijiste, sin preguntártelo: qué necesitas.
+> No te pregunté esto, lo deduje de lo que dijiste: necesitas revisar si es seguro.
 >
 > ¿Está bien así, o cambio algo?
 
-La línea «Esto lo deduje…» nombra todo lo que no hubo que preguntarte. Si tu asistente se saltó más preguntas, esa
-lista es más larga. Cuando dices que está bien, llega la propuesta:
+La línea «No te pregunté esto…» dice todo lo que EncoreLab entendió sin preguntártelo. Si tu asistente se saltó más
+preguntas, esa línea es más larga. Cuando dices que está bien, llega la propuesta:
 
 > Te propongo esta ruta:
 >
@@ -177,12 +178,25 @@ lista es más larga. Cuando dices que está bien, llega la propuesta:
 > |---|---|---|---|---|
 > | 1 | El Sereno | revisa qué riesgos de seguridad tiene el sistema | tu sistema y el escaneo de seguridad que corre EncoreLab | un informe con los riesgos, qué tan graves son y cómo se arreglan |
 >
-> Antes de empezar, EncoreLab prepara sin IA: los hechos del sistema (inventario), el escaneo de seguridad.
+> Antes de empezar, EncoreLab revisa tu sistema con un programa, sin IA: hace la lista de lo que hay y busca riesgos de seguridad conocidos.
 >
 > ¿La aceptas, quieres que la cambie, o la dejamos?
 
 Si la aceptas, El Sereno hace su ronda y deja el informe en `_encore_sdd/seguridad/legado.md`. Es una sola etapa. La
 base de datos se revisa solo si la pides: en ese caso la ruta tiene dos etapas, El Bodeguero y después El Sereno.
+
+Al terminar ves el resumen de la ruta: lo que hizo El Sereno, los riesgos que encontró, lo que quedó abierto, lo que
+decidió sin preguntarte y dónde quedó el informe. El resumen termina con esta pregunta:
+
+> Al empezar dijimos cómo ibas a saber que quedó bien: «saber qué riesgos graves hay y cómo se arreglan». ¿Se cumplió?
+
+Respondes sí, en parte o no. Si respondes que sí, EncoreLab se despide así:
+
+> Anotado: se cumplió. La ruta quedó cerrada.
+>
+> Si quieres otra ruta a tu medida, escribe /encorelab medida.
+
+Si respondes «en parte» o «no», también queda anotado, y te ofrece armar otra ruta con lo que faltó.
 
 ### Lo que puede armar hoy
 
@@ -220,9 +234,12 @@ Si lo que pides no calza con nada de lo anterior, responde «para esto todavía 
 - **Aceptar.** Dilo con tus palabras: «la acepto», «dale». Queda anotado que la aceptaste tú. EncoreLab instala los
   agentes que falten y empieza la primera etapa.
 - **Pedir otra.** Cuenta qué no te sirve. Te hace unas pocas preguntas más, de a una (por ejemplo «¿Qué más quieres
-  que revise?»), y propone una ruta distinta. Si con tus respuestas la ruta sale igual, te lo dice y te pregunta qué
-  cambiar. Puedes pedir otra las veces que quieras. La propuesta que rechazaste queda guardada con tu motivo y no se
-  vuelve a proponer igual.
+  que revise?»), y propone una ruta distinta, con una línea que dice qué cambió respecto de la anterior. Puedes pedir
+  otra las veces que quieras. La propuesta que rechazaste queda guardada con tu motivo.
+- **Si la ruta sale igual.** Puede pasar que, con tus respuestas, la ruta salga igual a la que rechazaste. EncoreLab
+  te lo dice y te da a elegir. Puedes dejarla con las mismas etapas: los agentes trabajan tomando en cuenta lo que
+  pediste al rechazarla. Puedes cambiar algo, como ver solo una parte o partir de nuevo desde lo que quieres lograr.
+  O puedes dejarla. Sin que tú lo elijas, una propuesta rechazada no se vuelve a proponer igual.
 - **Dejarla.** Dilo en cualquier momento, también a mitad de camino. Lo que ya se hizo se conserva y el proyecto queda
   libre para el ciclo normal.
 
@@ -247,13 +264,20 @@ En «Dejar escrito qué debe hacer», la etapa tiene varias partes y te pide «c
 misma etapa.
 
 Si una etapa no puede terminar, la ruta se detiene en las dos formas y te dice qué falta. Tú decides si se resuelve y
-sigue, o si la dejas.
+sigue, o si la dejas. Si la detuvo un error de EncoreLab, el mensaje lo dice: no tienes que resolver nada, y puedes
+pedir que lo intente de nuevo.
 
 ### Retomar
 
-Escribe `/encorelab` o «continuar» en tu asistente, ese día u otro. Retoma donde quedó: en la pregunta que faltaba,
-en la propuesta sin responder o en la etapa en curso. En la terminal, `encorelab resume` y `encorelab medida`
-muestran en qué va.
+Escribe `/encorelab` o «continuar» en tu asistente, ese día u otro. Tu asistente te cuenta dónde va la ruta y retoma
+donde quedó: en la pregunta que faltaba, en la propuesta sin responder o en la etapa en curso. Si la ruta va por
+etapas y quedó entre dos, `/encorelab` te muestra el resumen de la etapa cerrada y espera: la etapa siguiente empieza
+cuando escribes «continuar».
+
+En la terminal, `encorelab medida` muestra en qué va: cada etapa con quien la hace, y una línea que dice qué falta
+o cómo seguir. `encorelab resume` también dice en qué va. Cuando la ruta ya terminó, `encorelab resume` lo cuenta en
+una línea: cuándo terminó, qué pediste, si se cumplió y dónde está el detalle. Si quedaron cambios preparados y sin
+aplicar, dice dónde están. Esa línea sale hasta que empieces un ciclo u otra ruta.
 
 ### Qué queda guardado y dónde
 
@@ -263,7 +287,7 @@ muestran en qué va.
 | La ruta, para leer | `_encore_sdd/ruta-a-la-medida.md`: lo que entendió, las propuestas, las etapas, los riesgos y lo que quedó abierto en cada una, y una bitácora de lo que fue pasando. Es la de la última ruta: se reemplaza cuando la siguiente llega a su primera propuesta |
 | La ruta, como la guarda EncoreLab | `.encorelab/assisted-route.json`: tus respuestas, cada propuesta (también las que rechazaste, con tu motivo), las etapas y sus resúmenes. Solo lo escribe EncoreLab |
 | Lo que dijiste en la entrevista, para los agentes | Un bloque «Ruta a la medida» al final de `_encore_sdd/inputs/contexto.md`. Aparece cuando aceptas la ruta y se quita si la dejas |
-| Lo que los agentes decidieron sin preguntarte | `_encore_sdd/memoria/decisiones-piloto.md`. Ahí mismo respondes |
+| Lo que los agentes decidieron sin preguntarte | Lo ves en el resumen de cada etapa y en el resumen final. Si una decisión no te calza, díselo a tu asistente. El registro completo queda en `_encore_sdd/memoria/decisiones-piloto.md`, y ahí también puedes responder |
 | Las rutas anteriores | `.encorelab/assisted/`, numeradas. Se archivan cuando empiezas otra |
 
 ### Límites de esta versión

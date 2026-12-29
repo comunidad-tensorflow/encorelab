@@ -6,13 +6,19 @@
   Escribes `/encorelab` con lo que necesitas, o `/encorelab medida`. EncoreLab te hace hasta 10 preguntas simples, de
   a una, te muestra lo que entendió y te propone una ruta corta, de 1 a 3 etapas, con una tabla: quién hace cada
   etapa, por qué está, qué recibe y qué entrega. Tú la aceptas, pides otra o la dejas.
-  - Ejemplo: «tengo código fuente y solo quiero revisar la seguridad» da una sola etapa, la ronda de El Sereno. El
-    inventario y el escaneo los prepara EncoreLab antes, sin IA. La base de datos entra solo si la pides.
+  - Ejemplo: «tengo código fuente y solo quiero revisar la seguridad» da una sola etapa, la ronda de El Sereno.
+    Antes de empezar, EncoreLab revisa tu sistema con un programa, sin IA: hace la lista de lo que hay (el
+    inventario) y busca riesgos de seguridad conocidos (el escaneo). La base de datos entra solo si la pides.
   - **Pedir otra** guarda la propuesta rechazada con tu motivo, hace unas pocas preguntas más y propone una
-    distinta. No hay límite de vueltas y una propuesta rechazada no se repite.
+    distinta, con una línea que dice qué cambió. No hay límite de vueltas. Si con tus respuestas la ruta sale igual,
+    puedes dejarla con las mismas etapas: los agentes trabajan tomando en cuenta lo que pediste al rechazarla. Sin
+    que tú lo elijas, una propuesta rechazada no se repite.
   - **Dos formas de recorrerla:** por etapas, con resumen y «continuar» en cada una, o todas las etapas seguidas, sin
     preguntas y con lo decidido anotado para que lo revises al final. No cambia el modo de tu proyecto.
-  - **Se retoma** en cualquier punto, también a media entrevista, con `/encorelab` o «continuar».
+  - **Se retoma** en cualquier punto, también a media entrevista, con `/encorelab` o «continuar». En una ruta por
+    etapas, entre dos etapas, `/encorelab` muestra el resumen y espera tu «continuar».
+  - **Al terminar** ves el resumen de la ruta, con lo que los agentes decidieron sin preguntarte, y respondes si se
+    cumplió lo que querías. Con tu respuesta la ruta queda cerrada.
   - **Queda guardada** en `.encorelab/assisted-route.json`, que solo escribe EncoreLab, con una copia para leer en
     `_encore_sdd/ruta-a-la-medida.md`.
   - **Las decisiones son tuyas.** Aceptar, pedir otra, dejar la ruta, elegir cómo se recorre y decir al final si quedó
@@ -45,12 +51,14 @@
   carpeta y `encorelab rutas` la nombra al final.
 - **`encorelab init`.** Bajo «No sé: recomiéndame una ruta», dos líneas dicen qué hacer si lo tuyo es algo puntual.
   Con una ruta a la medida aceptada, `encorelab init --force` la nombra al terminar en vez de mandarte a abrir el
-  ciclo. Con una a medio armar, avisa cómo seguirla.
+  ciclo. Con una a medio armar, avisa cómo seguirla. Si el archivo de la ruta está dañado, lo dice con la misma línea
+  que `encorelab resume`.
 - **Convivencia con el ciclo.** La ruta se arma antes de empezar un ciclo o cuando concluye. Con una ruta aceptada,
   `encorelab state advance` y `encorelab loop new` se rechazan hasta que termine o la dejes
   (`encorelab medida leave --by human`). `encorelab resume` muestra la ruta en lugar del mapa del ciclo,
   `encorelab mode` dice cómo se recorre y `encorelab state show` trae en `mode` su equivalente (`paso` o `etapa`)
-  mientras dure.
+  mientras dure. Cuando la ruta ya terminó, `encorelab resume` lo cuenta en una línea, antes del mapa del ciclo,
+  hasta que empieces un ciclo u otra ruta.
 - **Cambios que puedes notar si ya usabas EncoreLab:**
   - `encorelab rutas <nombre>` con un nombre que no existe termina su mensaje con «· además: medida», y la ayuda de
     ese argumento nombra `medida`.

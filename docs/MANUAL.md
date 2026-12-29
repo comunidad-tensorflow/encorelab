@@ -347,16 +347,19 @@ construyen (`rebuild`, `shift`, `evoluciona`, `mejora`) piden otra carpeta en `t
 Para algo puntual, o cuando no sabes qué ruta tomar. No recorre el ciclo: EncoreLab te hace hasta 10 preguntas
 simples, te propone una ruta corta (de 1 a 3 etapas) con los agentes justos y la recorre contigo. Ejemplo: escribes
 `/encorelab tengo código fuente y solo quiero revisar la seguridad` y la ruta es una sola etapa, la ronda de El
-Sereno, con el inventario y el escaneo preparados antes y sin IA.
+Sereno. Antes de empezar, EncoreLab revisa tu sistema con un programa, sin IA: hace la lista de lo que hay (el
+inventario) y busca riesgos de seguridad conocidos (el escaneo).
 
 | Momento | Qué ves | Qué haces |
 |---|---|---|
 | Entrevista | Preguntas de a una y, al final, «Esto entendí» en tres líneas | Respondes y corriges lo que no calce |
 | Propuesta | La ruta con su tabla: etapa, quién la hace, por qué está, qué recibe y qué entrega | La aceptas, pides otra o la dejas |
 | Cada etapa | El resumen de la etapa: qué hizo y qué archivos dejó | Por etapas, escribes «continuar». Con todas las etapas seguidas, nada |
-| Cierre | El resumen de la ruta y la pregunta de si se cumplió lo que querías | Respondes sí, en parte o no |
+| Cierre | El resumen de la ruta y la pregunta de si se cumplió lo que querías | Respondes sí, en parte o no. Con eso la ruta queda cerrada |
 
-- **Retomar:** `/encorelab` o «continuar». Sigue donde quedó, también a media entrevista.
+- **Retomar:** `/encorelab` o «continuar». Sigue donde quedó, también a media entrevista. En una ruta por etapas,
+  entre dos etapas, `/encorelab` te muestra el resumen y espera tu «continuar». En la terminal, `encorelab resume`
+  dice en qué va y, cuando ya terminó, cómo terminó.
 - **Dónde queda todo:** las entregas, en las carpetas de EncoreLab. La ruta para leer, en
   `_encore_sdd/ruta-a-la-medida.md`.
 - **Cómo convive con el ciclo:** se arma antes de empezar un ciclo o cuando concluye. Con la ruta aceptada el ciclo no
@@ -449,7 +452,7 @@ no bloquea nada.
 | La entrega dice que la última paridad «corrió solo en» un lado | Era una corrida con `--side`, o `parity.json` define un solo lado. Corre `encorelab parity` sin `--side`; si falta un lado, agrégalo antes en `sides` |
 | «decisions.json está dañado y no lo sobrescribo» | Copia `.encorelab/decisions.json.bak` sobre `.encorelab/decisions.json` |
 | Contexto del modelo degradado en sistemas grandes | `/clear` y `/encorelab`: el estado y las claims están en disco |
-| «La etapa N (…) quedó detenida» o «no pudo empezar» | Una etapa de la ruta a la medida no pudo terminar o empezar, y el mensaje dice por qué. Resuélvelo y escribe «continuar», o deja la ruta con `encorelab medida leave --by human` |
+| Una etapa de la ruta a la medida quedó detenida, o no pudo empezar | El mensaje dice por qué. Resuélvelo y escribe «continuar», o deja la ruta con `encorelab medida leave --by human`. Si dice que fue un error de EncoreLab, no tienes que resolver nada: pídele a tu asistente que lo intente de nuevo |
 | «otro comando de la ruta a la medida está escribiendo» | Espera unos segundos y repite. Si un comando se cortó, el aviso puede durar hasta 5 minutos y se libera solo |
 | «el archivo de la ruta a la medida está dañado» | `encorelab medida leave --by human` lo guarda aparte y libera el proyecto |
 | `encorelab state advance` responde que el proyecto lleva una ruta a la medida aceptada | El ciclo no se abre con esa ruta en pie. Termínala, o déjala con `encorelab medida leave --by human` |

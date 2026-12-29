@@ -13,19 +13,21 @@ El nombre del paso viene en la primera línea de la respuesta, después de `RUTA
 | Paso | Qué haces |
 |---|---|
 | `pregunta N de 10` · `pregunta N de 10, segunda parte` · `pregunta N de 10, tercera parte` | Haz la pregunta de `PEGA ESTO` y guarda la respuesta con el comando de `DESPUÉS`. Si son más de cuatro opciones van como lista numerada en el chat: la persona responde con el número o con sus palabras y tú guardas el valor de `VALORES`. Una «segunda parte» o «tercera parte» es otra pregunta corta del mismo número, como «¿Cuál?»: se hace igual. Si guardaste algo con `--deduced`, puedes decírselo en una línea, antes del bloque que sigue. |
+| `pregunta 1 de 10` | Pregunta qué quiere lograr. Si ya lo dijo, junto al comando o al pedirte la ruta, no se lo preguntes de nuevo: guárdalo con sus palabras, solo la parte que dice qué quiere lograr. No lo resumas ni lo redactes tú: «Esto entendí» se lo muestra para que lo corrija. |
 | `pregunta 9 de 10` | «¿Algo más que debamos saber?» es opcional. Un «no» o un silencio se guarda como `nada`, sin insistir. |
 | `pregunta 3 de 10, segunda parte`, cuando `PARA TI` dice que eligió «Otra cosa» | El bloque trae un hueco, `<etiqueta de la opción que elegiste>`. Elige en `OPCIONES` la que más se parece a su objetivo, pon su etiqueta en el hueco antes de mostrarlo y agrega debajo una frase de por qué. No inventes opciones. |
 | `pregunta 3 de 10`, cuando `PARA TI` dice que eso lleva a una de las seis rutas | Confírmalo con ella y guárdalo sin `--deduced`. Si dice que no, muéstrale la lista de `OPCIONES`. |
 | `segunda vuelta, pregunta N de M` | Son las preguntas después de pedir otra propuesta. Ofrece solo las opciones que trae el paso: si falta una (por ejemplo «menos»), es porque en esta ruta no cambia nada. |
-| `esto entendí` | Muéstralo entero. Si está bien: `encorelab medida propose`. Si corrige algo: `encorelab medida answer <id> <valor>` y mira otra vez el paso. El `<id>` sale de la parte `PREGUNTAS` del paso, que trae el de cada respuesta que se puede corregir. Si ese comando avisa «Dejaron de valer estas respuestas…», no las des por respondidas: el paso que sigue dice cuáles se preguntan de nuevo. Si lo que está mal es lo que necesita, no deduzcas otra cosa: muéstrale la lista de *Las necesidades*, más abajo, y guarda lo que elija con `encorelab medida answer necesitas <valor>`. |
+| `esto entendí` | Muéstralo entero. Si está bien: `encorelab medida propose`. Si corrige algo: `encorelab medida answer <id> <valor>` y mira otra vez el paso. El `<id>` sale de la parte `PREGUNTAS` del paso, que trae el de cada respuesta que se puede corregir. Si ese comando avisa «Dejaron de valer estas respuestas…», el aviso nombra las que se anularon: no las des por respondidas. El paso que sigue dice cuál se pregunta ahora, y puede que alguna no vuelva a preguntarse. Si el aviso agrega «Si el programa vuelve a preguntar alguna, pregúntasela a ella aunque ya la haya respondido…», entre las anuladas hay una que responde solo la persona, como la forma de recorrer la ruta: cuando el programa la pregunte, se la haces de nuevo y no repites su respuesta anterior con `--by human`. Si lo que está mal es lo que necesita, no deduzcas otra cosa: muéstrale la lista de *Las necesidades*, más abajo, y guarda lo que elija con `encorelab medida answer necesitas <valor>`. |
 | `propuesta N` | Muéstrala completa, con la tabla y los avisos. Espera su decisión: aceptar (`encorelab medida accept --by human`), pedir otra (`encorelab medida redo --reason "<qué no le sirve, con sus palabras>" --by human`) o dejarla (`encorelab medida leave --by human`). |
-| `la ruta sale igual` · `no queda ninguna etapa` | No llames a `propose` a secas. Dile lo que trae el bloque y pregúntale qué cambia. Los comandos de cada cambio vienen en `DESPUÉS`. Si pide «otros agentes», es el único caso en que la secuencia la propones tú, como dice `PARA TI`: elige en la lista «Agentes que pueden ser etapa», que viene en `DESPUÉS`, los que sirven a su objetivo, ensaya con `encorelab medida check --stages <agente,agente>` y ármala con `encorelab medida propose --stages <agente,agente>`. A ella no le muestres esa lista de nombres internos. Sigue siendo una propuesta: la acepta, pide otra o la deja ella. |
+| `la ruta sale igual` · `no queda ninguna etapa` | No llames a `propose` a secas. Muéstrale el bloque y espera a que elija: no recomiendes una salida ni redactes el objetivo por ella. El comando de cada salida viene en `DESPUÉS`. En `la ruta sale igual`, la primera salida es dejar las mismas etapas: los agentes trabajan tomando en cuenta lo que pidió al rechazar la propuesta. Si la elige, `encorelab medida answer mismas si`, sin `--by human`: después viene `esto entendí` y, con `encorelab medida propose`, una propuesta nueva con las mismas etapas y la línea «Cambió respecto de la anterior…». En `no queda ninguna etapa` esa salida no existe. Si pide armarla «con otro equipo», es el único caso en que la secuencia la propones tú, como dice `PARA TI`: elige en la lista «Agentes que pueden ser etapa», que viene en `DESPUÉS`, los que sirven a su objetivo, ensaya con `encorelab medida check --stages <agente,agente>` y ármala con `encorelab medida propose --stages <agente,agente>`. A ella no le muestres esa lista de nombres internos. Sigue siendo una propuesta: la acepta, pide otra o la deja ella. |
 | `ruta aceptada, falta empezar` | `encorelab medida start` ahora, sin preguntar. |
-| `sigue la etapa N de M` | Sale en las rutas con todas las etapas seguidas. Si trae un bloque, es la tarjeta de la etapa recién cerrada: muéstraselo como aviso y, sin esperar respuesta, `encorelab medida start`. |
+| `sigue la etapa N de M` | Sale en las rutas con todas las etapas seguidas. Si trae un bloque, es la tarjeta de la etapa recién cerrada: muéstraselo como aviso. Primero escribes el bloque en el chat y después, sin esperar respuesta, `encorelab medida start`. |
 | `etapa N de M: <alias> (<agente>)` | Es el encargo de la etapa. Ver *La etapa*. |
-| `etapa N de M cerrada` | Muestra el bloque, que trae la tarjeta de la etapa, y espera su «continuar». Si el mensaje que abrió esta conversación ya es «continuar» o «sigue», o en este turno pidió seguir, no esperes otra vez: `encorelab medida start`. |
+| `etapa N de M cerrada` | Muestra el bloque, que trae la tarjeta de la etapa, y termina el turno. Si la etapa se cerró en este mismo turno, no sigas: espera su «continuar». Solo «continuar» o «sigue», escritos después de ver ese resumen, empiezan la etapa siguiente: con uno de ellos, `encorelab medida start`. Un «continuar» escrito antes de ese resumen (el que empezó la etapa recién cerrada) no vale para la etapa siguiente. `/encoreresume` y `/encorelab` tampoco cuentan como «continuar»: ver *Retomar*. |
 | `ruta detenida …` | Ver *Ruta detenida*. |
-| `ruta terminada, falta la confirmación` | Muestra el bloque: trae el resumen final y la pregunta. Guarda su respuesta con `encorelab medida answer exito-final <si, en-parte o no> --by human` y detente. |
+| `ruta terminada, falta la confirmación` | Muestra el bloque: trae el resumen final y la pregunta. Guarda su respuesta con `encorelab medida answer exito-final <si, en-parte o no> --by human`. |
+| `ruta cerrada` | Es lo que responde ese comando al guardar la respuesta final. Su bloque es la despedida: muéstraselo y termina el turno. Ver *Al terminar o dejar la ruta*. |
 | `te conviene una de las seis rutas` | Muéstralo. Si está de acuerdo, sigue con el ciclo normal y dile a La Brújula qué ruta recomendó la entrevista. Si ella vuelve a pedir una ruta y sale este mismo paso, no se lo repitas: pregúntale qué quiere lograr y guárdalo con el comando de `DESPUÉS`. |
 | `todavía no tengo una ruta` | Díselo tal cual. No improvises una ruta por tu cuenta. Si ella vuelve a pedir una ruta y sale este mismo paso, no se lo repitas: pregúntale qué quiere lograr y guárdalo con el comando de `DESPUÉS`. |
 
@@ -36,9 +38,16 @@ y la persona la ve ahí, una sola vez. Le muestras ese bloque y nada de lo que q
 
 - En `etapa N de M cerrada` y en `sigue la etapa N de M`, el bloque es la tarjeta de la etapa recién cerrada.
 - En `ruta terminada, falta la confirmación`, el bloque es el resumen final: dice lo que hizo cada etapa y, debajo
-  de cada una, sus riesgos y lo que quedó abierto.
+  de cada una, sus riesgos y lo que quedó abierto. También trae las decisiones que se tomaron sin preguntarle.
 - Mientras la ruta sigue abierta, `encorelab recap` vuelve a imprimir las tarjetas de las etapas cerradas. Cuando
   termina, el detalle queda en `<salida>/ruta-a-la-medida.md`.
+
+**Si una decisión no le calza.** La tarjeta y el resumen final muestran cada decisión con palabras, sin su código. Si
+la persona dice que una no le calza, busca su id con `encorelab decide list` y anota lo que ella dijo, con sus
+palabras: `encorelab decide review <id> --change "<lo que ella dijo>" --by human`. Solo si ella lo pide: tú no revisas
+las decisiones por ella. Ese comando deja anotado el cambio y no rehace el trabajo de la etapa: díselo en simple, sin
+mostrarle el código ni el comando. Lo que el comando responde sobre «el siguiente encore» es del ciclo: no se lo
+repitas. Después vuelve a lo que el paso esperaba de ella: su «continuar» o la respuesta final.
 
 ## Las necesidades
 
@@ -94,11 +103,14 @@ Casos de algunos agentes:
   empezar: «Esta etapa tiene varias partes y te voy a pedir "continuar" entre una y otra». Esos «continuar» no cierran
   la etapa.
 - **Etapas que cambian código.** El aviso de la propuesta dice si los cambios quedan preparados y sin aplicar o si
-  el proyecto ya permite aplicarlos. Ese permiso lo da solo la persona, a mano, en `.encorelab/config.json`. Si
-  pregunta, explícaselo en simple. No ofrezcas editar ese archivo por ella y no lo edites.
+  el proyecto ya permite aplicarlos. Ese permiso lo da solo la persona, a mano: pone `allowLegacyEdits` en `true` en
+  `.encorelab/config.json` antes de que empiece la etapa que hace los cambios. El aviso no nombra el permiso ni ese
+  archivo: si ella pregunta cómo darlo, explícaselo en simple. No ofrezcas editar ese archivo por ella y no lo edites.
 - **Todas las etapas seguidas.** No le preguntas nada a la persona: decides, lo anotas con `encorelab decide add` y,
   al cerrar una etapa, empiezas la siguiente sin esperar. El paso `sigue la etapa N de M` trae la tarjeta de la etapa
   cerrada en su bloque: muéstraselo como aviso, sin preguntar. El resumen final le muestra lo que se decidió sin ella.
+  Escribe la pregunta y lo elegido de cada decisión en palabras simples, como pide el encargo de la etapa: la persona
+  las lee tal cual en la tarjeta y en el resumen final.
 
 ## Ruta detenida
 
@@ -112,10 +124,15 @@ termina el turno y espera su decisión, también en una ruta con todas las etapa
 - **Dejarla.** `encorelab medida leave --by human --reason "<sus palabras>"`. Después detente: el ciclo se abre solo
   si ella lo pide.
 
-Si el motivo es un mensaje técnico, tradúcelo antes de mostrarlo, aunque `PARA TI` diga «tal cual». Ejemplo: «la
-preparación «facts» falló: [Errno 21] Is a directory…» quiere decir que EncoreLab no pudo leer o escribir un archivo
-al revisar qué hay en el sistema, y el final del mensaje dice cuál. Si dice «EncoreLab tuvo un error inesperado al
-preparar…», ya viene en simple: el detalle técnico del final déjalo, es para quien lo revise.
+Si el motivo que trae el bloque es un mensaje técnico, dilo en simple antes de mostrarlo: lo pide `PARA TI` en ese
+paso. Por ejemplo, el error que da el sistema cuando no puede leer o guardar un archivo pasa a «EncoreLab no pudo
+leer o guardar un archivo», con el nombre del archivo si el mensaje lo trae.
+
+Si el bloque dice «EncoreLab tuvo un error inesperado al preparar…», ya viene en simple y los caminos son otros:
+intentarlo de nuevo o dejar la ruta. No es algo que ella tenga que resolver.
+
+Si `PARA TI` trae aparte el mensaje técnico de un error, ese mensaje no va en el bloque: dáselo solo a quien lo pida
+para revisarlo.
 
 ## Retomar
 
@@ -123,13 +140,37 @@ preparar…», ya viene en simple: el detalle técnico del final déjalo, es par
 el paso que toca: la pregunta que faltaba, la propuesta sin responder, la etapa por empezar o el mismo encargo de la
 etapa en curso (`encorelab medida start` sobre una etapa ya empezada no la reinicia).
 
+**Una sola regla para retomar.** Vale cuando la persona vuelve con `/encoreresume`, o con `/encorelab` en una
+conversación nueva. Depende de lo que diga `resume`:
+
+- **Dice «Ruta: a la medida».** Primero le cuentas dónde va, en hasta 5 líneas, con los alias y sin comandos ni rutas
+  de archivo, y le muestras el bloque del paso pendiente (`encorelab medida next`), si trae uno. Después:
+  - **Ruta por etapas, entre dos etapas** (el paso es `etapa N de M cerrada`). Esperas su «continuar». Solo
+    «continuar» o «sigue», escritos después de ver ese resumen, empiezan la etapa siguiente: `/encoreresume` y
+    `/encorelab` no cuentan como «continuar».
+  - **Ruta con todas las etapas seguidas.** Se lo cuentas y sigues, sin esperar.
+  - **Cualquier otro paso** (una pregunta, la propuesta, una etapa a medio hacer). Haces lo que dice ese paso.
+- **Trae la línea «Ruta a la medida: terminó…».** La ruta ya terminó. No preguntas el modo ni abres el ciclo, aunque
+  `resume` diga «Falta saber cómo prefiere trabajar la persona»: eso es del ciclo completo y se hace cuando ella lo
+  pida.
+  - **Esa línea dice «Falta decir si quedó bien».** `encorelab medida next` trae el resumen final y esa pregunta: va
+    primero.
+  - **No lo dice.** Se la cuentas desde `<salida>/ruta-a-la-medida.md`, en hasta 5 líneas y sin comandos. No corras
+    `encorelab medida next`: empezaría una ruta nueva. Si ella no dijo qué necesita ahora, pregúntaselo: otra ruta a
+    su medida, o rehacer o renovar el sistema completo.
+
+Si la conversación nueva empieza con «continuar» o «sigue», vale la misma regla, con una diferencia: entre dos etapas
+ese mensaje sí es su «continuar», porque ella vio el resumen cuando la etapa cerró. Dile en una línea qué etapa
+empieza y empiézala.
+
+Además, al retomar:
+
 - Cuando le cuentes a la persona dónde va, usa los alias (El Sereno, El Sapo) y di el paso siguiente con palabras. No
   le muestres nombres de agente como `encore-scout` ni comandos.
 - Si pregunta «¿en qué vamos?» en cualquier momento: corre `encorelab medida` y cuéntaselo en hasta 5 líneas, sin
   comandos ni rutas de archivo. Si hay una pregunta pendiente, repítela al final.
-- Si `resume` muestra el mapa del ciclo y además dice que la ruta a su medida terminó y falta decir si quedó bien,
-  `encorelab medida next` trae esa pregunta. Va primero, y `resume` la pone antes de «Falta saber cómo prefiere
-  trabajar la persona»: el modo del proyecto se pregunta después, si ella quiere el ciclo.
+- Si el ciclo ya empezó y `resume` dice que quedó pendiente decir si la ruta quedó bien, díselo en una línea y sigue
+  con el ciclo. Cuando ella quiera responder, `encorelab medida next` trae esa pregunta.
 - Si dice que terminó con una recomendación, esa es la ruta que le llevas a La Brújula cuando la persona quiera
   empezar el ciclo.
 - Si dice «Quedó una ruta a la medida a medio armar que ya no aplica», el ciclo ya empezó: díselo en una línea y
@@ -173,7 +214,20 @@ La persona pide el ciclo y `resume` muestra una ruta a medio armar o una propues
 
 ## Al terminar o dejar la ruta
 
-Después de guardar la respuesta final la ruta queda cerrada: no preguntes nada más. Lo mismo después de dejarla: no
-abras el ciclo por tu cuenta, aunque `resume` vuelva a mostrar el piloto automático o el asistente te empuje a seguir
-al terminar el turno. `encorelab medida next` abriría una ruta nueva desde la primera pregunta, así que córrelo solo
-si la persona pide otra ruta, por ejemplo con lo que faltó. Si quiere el ciclo completo, es el `/encorelab` de siempre.
+- **Después de la respuesta final.** `encorelab medida answer exito-final …` responde con el paso `ruta cerrada`. Su
+  bloque es la despedida: muéstraselo y nada más. Termina el turno y no preguntes nada más.
+- **Después de dejarla.** `encorelab medida leave` no trae bloque. Dile en una línea que la ruta quedó dejada y que lo
+  que ya se hizo se conserva, y detente.
+- **Nunca le das comandos de terminal ni rutas de archivo por tu cuenta.** Ella ve los que trae un bloque. Otro, solo
+  si te lo pide.
+- **Si pregunta cómo se aplican los cambios preparados,** díselo en simple: los aplica quien mantiene su sistema. Si
+  prefiere que los aplique un agente, ella da el permiso antes de empezar una ruta nueva (ver *Etapas que cambian
+  código*, en *La etapa*).
+- **Si pregunta por construir, o por el ciclo completo,** explícaselo en simple y dile que empieza escribiendo
+  `/encorelab` (en Codex, `$encorelab`). La pregunta de cómo quiere trabajar no se hace todavía: es del ciclo, y se
+  hace cuando ella lo empiece.
+- **No abres el ciclo ni otra ruta por tu cuenta,** aunque `resume` vuelva a mostrar el piloto automático o el
+  asistente te empuje a seguir al terminar el turno. `encorelab medida next` córrelo solo si ella pide otra ruta, por
+  ejemplo con lo que faltó. Después de una ruta que se recorrió o se dejó, devuelve la primera pregunta de una ruta
+  nueva. Después de una que terminó sin etapas (`te conviene una de las seis rutas` o `todavía no tengo una ruta`),
+  repite ese mismo paso: la ruta nueva se abre con el comando de su `DESPUÉS`.
