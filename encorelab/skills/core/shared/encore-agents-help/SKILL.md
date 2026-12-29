@@ -89,6 +89,7 @@ especialistas uno por uno: escribes el **comando de una etapa** y ese comando ll
 | Retomar | `/encoreresume` | después de `/clear`: muestra dónde quedó el último agente y sigue desde ahí |
 | Solo la base de datos | `/encoredatos` | El Bodeguero, suelto. Dentro del ciclo ya lo llaman la Forja y el Giro |
 | Solo la seguridad | `/encoresereno` | El Sereno, suelto. Dentro del ciclo ya lo llaman la Forja y la Obra |
+| Algo puntual, o no sabes por dónde empezar | `/encorelab medida` | la ruta a la medida: unas preguntas simples y una ruta corta, de 1 a 3 etapas, con los agentes justos |
 
 Al cerrar cada fase, cada etapa y el ciclo aparece en pantalla una **tarjeta** con lo que se hizo y lo que sigue.
 `encorelab recap` la vuelve a mostrar.
@@ -110,6 +111,11 @@ Al cerrar cada fase, cada etapa y el ciclo aparece en pantalla una **tarjeta** c
 `encorelab rutas` muestra esta tabla en la terminal, y `encorelab rutas <ruta>`, el detalle de una: fases, quién
 trabaja, el modo que conviene y lo que sigue. Si no sabes cuál elegir, `encorelab init` te la recomienda con tres
 preguntas.
+
+**¿Algo puntual, o ninguna te calza?** Hay una séptima: la **ruta a la medida**. Sirve para revisar la seguridad,
+arreglar un error, entender una parte u ordenar una idea sin recorrer el ciclo completo. Escribe `/encorelab medida`:
+te hace hasta 10 preguntas simples, te propone una ruta de 1 a 3 etapas y tú decides si la sigues. Lo que puede armar
+se ve en la terminal con `encorelab rutas medida`.
 
 **Después del ciclo:**
 
@@ -312,6 +318,7 @@ Idea a prototipo:        /encoreidea → /encoreshift → /encorecraft → /enco
 Entender un sistema:     /encorelab → /encoreforge
 Legado a versión nueva:  /encorelab → /encoreforge → /encoreshift → /encorecraft → /encorebuild
 Todo de una vez:         /encoreauto <pedido>
+Algo puntual:            /encorelab medida
 Después del ciclo:       responder las decisiones → /encoreloop evolve
 Retomar:                 /encoreresume
 Ver las rutas:           encorelab rutas

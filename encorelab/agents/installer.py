@@ -614,9 +614,17 @@ Los actos también se pueden llamar directo:
 | `{p}encoreloop` | Encore | Verificar deriva, otra ronda de Fiscales o un nuevo ciclo |
 | `{p}encoreauto` | Piloto automático | Todo el ciclo de una vez y sin preguntar: decide, deja cada decisión escrita y sigue |
 | `{p}encoreresume` | Retomar | Tras `/clear`: dónde quedó el último agente y qué comando sigue |
+| `{p}encorelab medida` | Ruta a la medida | Algo puntual, o no saber por dónde empezar: preguntas simples y una ruta corta, de 1 a 3 etapas |
 
 Cinco caminos (`route` del brief): idea → `nuevo` · idea sobre un sistema → `mejora` (siempre en copia aparte) ·
 sistema → `forge` (entender), `evoluciona` (misma tecnología) o `rebuild` (mejor tecnología).
+
+Además de esos caminos hay una ruta fuera del ciclo: la **ruta a la medida**, para algo puntual o para quien no sabe
+por dónde empezar. Si `encorelab resume` dice «Ruta: a la medida», el paso que toca lo dice `encorelab medida next`.
+Con la ruta aceptada o en curso manda esa ruta, y `encorelab state advance` no se usa hasta que termine o la persona
+la deje. Si está a medio armar y la persona quiere el ciclo, en paso a paso pregúntale si la sigue o la deja. En los
+modos sin preguntas sigue con el ciclo, que la archiva solo. El detalle está en `references/ruta-a-la-medida.md`,
+dentro de la carpeta de la skill `encorelab`.
 
 ## Regla no destructiva
 

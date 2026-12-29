@@ -39,6 +39,27 @@ equipo está en disco, no en la conversación.
    cerrado. Si solo preguntó dónde quedó el trabajo o qué sigue, por etapas no empieces nada: termina el aviso con
    «escribe `continuar` para seguir». En piloto automático sigues igual.
 
+## Si `resume` dice «Ruta: a la medida»
+
+El proyecto lleva una ruta armada para la persona, fuera del ciclo. Los pasos 2 a 4 no aplican: no hay mapa de fases
+ni comando de etapa, y el paso que toca lo dice el kernel.
+
+1. Lee `encorelab/SKILL.md` § *Ruta a la medida* y `encorelab/references/ruta-a-la-medida.md` (carpeta hermana; si no
+   están ahí, `encorelab agents show encorelab --path` dice dónde).
+2. Cuéntale a la persona dónde va, en no más de 5 líneas: qué quería lograr, en qué va (la pregunta, la propuesta o
+   la etapa, con el alias de quien la hace) y qué sigue. `encorelab medida` trae ese estado. No le muestres comandos
+   ni nombres internos de agente.
+3. Si escribió `/encoreresume`, «continuar» o «sigue»: `encorelab medida next` y haz lo que dice ese paso. Si la ruta
+   esperaba su «continuar» entre dos etapas, ese mensaje ya lo es: empieza la etapa siguiente sin pedirlo otra vez.
+   Si solo preguntó dónde quedó el trabajo, termina con «escribe `continuar` para seguir».
+4. No corres `encorelab state advance`, no pasas a `encoreauto` y no preguntas el modo del proyecto. Mientras dure la
+   ruta manda la `REGLA` que trae cada paso, también si el proyecto está en piloto automático.
+
+Si `resume` muestra el mapa del ciclo y además una línea sobre una ruta a la medida (terminó y falta decir si quedó
+bien, terminó con una recomendación, quedó una a medio armar que ya no aplica o su archivo está dañado), díselo a la
+persona en una línea y haz lo que esa línea indica. Si falta decir si quedó bien, esa pregunta va primero
+(`encorelab medida next`): el modo del proyecto se pregunta después. Lo demás es el ciclo de siempre.
+
 ## En piloto automático
 
 Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no
