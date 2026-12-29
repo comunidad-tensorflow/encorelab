@@ -1726,7 +1726,7 @@ def cmd_recap(a):
     if route:
         # Lo que hizo la ruta se lee en su copia para leer: `encorelab medida status` no imprime las tarjetas.
         copy = assisted.output_dir(root) / assisted.READABLE_NAME
-        detail = f" El detalle de la ruta: {assisted.readable_name(root)}" if copy.is_file() else ""
+        detail = f" El detalle de la ruta: {assisted.readable_name(root)}." if copy.is_file() else ""
         print(f"Ruta a la medida · etapas hechas: {rs['done']} de {rs['total']}.{detail}")
     return 0
 
@@ -2185,6 +2185,25 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("name", nargs="?", default="policy", help="policy (escrituras y preguntas) o stop (fin del turno)")
     s.add_argument("rest", nargs=argparse.REMAINDER, help=argparse.SUPPRESS)
     return p
+
+
+def command_shapes() -> dict[str, tuple[list[str], list[str]]]:
+    """Cómo se escribe cada subcomando de ``encorelab``, leído del analizador de argumentos: sus acciones (los valores
+    que acepta un argumento sin nombre) y sus opciones que llevan un valor. Con eso la ruta a la medida reconoce un
+    comando de terminal dentro de lo que escribe un agente, sin una lista aparte que mantener. Dos argumentos no
+    traen su lista en el analizador y se suman aquí: la ruta de ``rutas`` y el nombre de ``hook``."""
+    from . import routes
+    free = {"rutas": [*routes.ORDER, routes.MEDIDA], "hook": ["policy", "stop"]}
+    free["routes"] = free["rutas"]
+    shapes: dict[str, tuple[list[str], list[str]]] = {}
+    for group in build_parser()._actions:
+        if not isinstance(group, argparse._SubParsersAction):
+            continue
+        for name, parser in group.choices.items():
+            actions = [str(c) for a in parser._actions if not a.option_strings for c in a.choices or ()]
+            valued = [flag for a in parser._actions if a.nargs != 0 for flag in a.option_strings]
+            shapes[name] = (actions + free.get(name, []), valued)
+    return shapes
 
 
 def _utf8_streams() -> None:

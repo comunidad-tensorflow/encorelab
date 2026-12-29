@@ -749,6 +749,9 @@ T = {       # id del mensaje -> (código de salida, texto). Los ids con letra so
     "29n": (1, "la pregunta «{id}» no toca ahora. Mira el paso que toca con: encorelab medida next"),
     30: (2, "falta la respuesta: encorelab medida answer {id} <valor>"),
     31: (2, "«{id}» no se deduce: la responde la persona"),
+    "31c": (2, "«{id}» no se deduce en esta ruta: los cambios van a quedar preparados y sin aplicar, así que cómo va a "
+               "saber que quedó bien se le pregunta a la persona. Si ella ya lo dijo con sus palabras, guárdalo sin "
+               "--deduced"),
     "31t": (2, "de «tienes» solo se deduce sistema-aqui, y solo si el kernel encontró archivos de programa: lo demás lo "
                "responde la persona"),
     32: (1, "no encontré archivos de programa en esta carpeta, así que no puedo trabajar con «el sistema está en esta "
@@ -932,6 +935,7 @@ _SHAPE_SEED = {"agent": _is_str, "key": _is_str, **_SHAPE_WAS}
 _SHAPE_PROGRESS = {"agent": _is_str, **_SHAPE_WAS,              # el avance que `resume.json` guardaba de un agente
                    "value": lambda x: x is None or isinstance(x, dict)}
 _SHAPE_STOPPED = {"at": _is_str, "status": _is_str, "handoff": _opt_str, "why": _opt_str}
+# `why_full` (opcional, desde la vuelta 6b): el motivo entero, cuando no cupo en `why`
 _SHAPE_CHOICE = {"from": _strs, "decided_at_close_of": _is_int}
 _SHAPE_DECIDED = {"opportunity": _is_str, "verb": _is_str, "at": _is_str}
 _SHAPE_CARD = {"summary": _opt_str, "result": _opt_str, "artifacts": _strs, "risks": _strs, "open_questions": _strs,
@@ -1074,7 +1078,7 @@ def save(root, route) -> None:
     if route.get("versions"):
         with contextlib.suppress(OSError):       # la copia es solo para la persona: si falla, la ruta ya quedó escrita
             _atomic_write(output_dir(root) / READABLE_NAME,
-                          render_readable(route, project=str(_state(root).get("project") or "")))
+                          render_readable(route, str(_state(root).get("project") or ""), root))
 
 
 def _archived(root) -> int:
@@ -1621,6 +1625,13 @@ def slash_cycle(root=None) -> str:
     """Lo mismo para el comando del ciclo completo: `/encorelab`, `$encorelab` o, si no se sabe, las dos formas."""
     sign = _SLASH_SIGN.get(primary_of(root)) if root is not None else None
     return f"{sign}encorelab" if sign else SLASH_CYCLE
+
+
+def slash_of(root, command) -> str:
+    """Un comando del asistente que viene escrito con `/` (el que empieza una de las seis rutas, `/encoreidea`), como
+    se escribe en el asistente principal del proyecto: con Codex, `$encoreidea`. Si no se sabe cuál es, queda igual."""
+    sign = _SLASH_SIGN.get(primary_of(root)) if root is not None else None
+    return f"{sign}{command[1:]}" if sign and str(command).startswith("/") else command
 
 
 def edits_allowed(root) -> bool:
@@ -2355,8 +2366,12 @@ def _record_same(route, raw, deduced) -> dict:
     return {"id": SAME, "value": value, "cleared": [], "final": None}
 
 
-def record_answer(route, qid, raw, deduced=False, by=None, via=None) -> dict:
-    """Valida y guarda una respuesta, y recalcula lo que depende de ella. No escribe en disco."""
+def record_answer(route, qid, raw, deduced=False, by=None, via=None, apart=False) -> dict:
+    """Valida y guarda una respuesta, y recalcula lo que depende de ella. No escribe en disco.
+
+    `apart`: los cambios de esta ruta van a quedar preparados y sin aplicar (`changes_kept_apart`). Ahí la pregunta 7
+    no se deduce, en ninguna de sus dos partes: un criterio sacado de «quiero que lo arregles» no se puede cumplir con
+    el sistema igual que antes. Lo que la persona dijo con sus palabras se guarda igual, sin `--deduced`."""
     interview = route["interview"]
     stored = [a.get("id") for a in interview["answers"]]       # lo guardado antes de esta respuesta (ver `cleared`)
     raw, qid = writable(raw).strip(), writable(qid)
@@ -2368,6 +2383,8 @@ def record_answer(route, qid, raw, deduced=False, by=None, via=None) -> dict:
         return _record_same(route, raw, deduced)
     status, followup = route["status"], qid in FOLLOWUPS
     if deduced and qid != "tienes":                 # `tienes` tiene su propia regla: la revisa `_pick`
+        if apart and qid in _SUCCESS_ASKED:
+            raise _t("31c", id=qid)
         if not (qid == "extras" or (followup and qid != "objetivo-mal") or QUESTIONS.get(qid, {}).get("deducible")):
             raise _t(31, id=qid)
         if answer_of(route, "tienes") is None:
@@ -2969,8 +2986,9 @@ def render_proposal(route) -> str:
     return "\n".join(lines)
 
 
-def _outcome_step(route, signed_open=False) -> str:
-    """Los dos desenlaces sin propuesta (9.5): una de las seis rutas, o «todavía no tengo una ruta»."""
+def _outcome_step(route, signed_open=False, root=None) -> str:
+    """Los dos desenlaces sin propuesta (9.5): una de las seis rutas, o «todavía no tengo una ruta». `root`: el
+    proyecto, para escribir el comando de la ruta recomendada como va en su asistente (`slash_of`)."""
     after = ("DESPUÉS", _NEW_ROUTE + (" --by human" if signed_open else ""))
     if route.get("outcome") == "recomendacion":
         from . import routes
@@ -2986,8 +3004,8 @@ def _outcome_step(route, signed_open=False) -> str:
             ("PEGA ESTO", f"Para {need} no armo una ruta a la medida: ya hay una ruta completa que lo hace mejor.\n"
                           f"Te recomiendo la ruta «{name}»: {routes.SCENARIOS[name]['title']}. "
                           f"{why[:1].upper()}{why[1:]}.\n"
-                          f"Se empieza con {rec.get('command') or routes.start_command(name)}. Si quieres ver el "
-                          "detalle de esa ruta, pídemelo."),
+                          f"Se empieza con {slash_of(root, rec.get('command') or routes.start_command(name))}. "
+                          "Si quieres ver el detalle de esa ruta, pídemelo."),
             after)
     no_route = route.get("no_route") or {}
     # «sin-ficha» se dice con el texto de hoy: el que guardó una versión anterior traía un comando de terminal
@@ -3143,6 +3161,12 @@ _PREP_UNEXPECTED = "EncoreLab tuvo un error inesperado al preparar"     # así e
 # el motivo hasta aquí; el mensaje técnico va al agente, en PARA TI, por si alguien lo pide para revisarlo.
 _PREP_DETAIL = " El detalle técnico, para quien lo revise: "
 _DETAIL_YOU = "El mensaje técnico del error no va en el bloque. Si alguien lo pide para revisarlo, es este:"
+# Un paso de la preparación que falla por un error esperado (el disco lleno, un archivo sin permiso) guarda su motivo
+# con el nombre interno del paso y el mensaje del sistema, que puede venir en inglés: `_PREP_FAILED`. A la persona se
+# le dice en simple, con las palabras que la propuesta usó para ese paso (`PREP_SAYS`); el mensaje va en PARA TI.
+_PREP_FAILED = "la preparación «{paso}» falló: "
+_PREP_FAILED_RE = re.compile(r"la preparación «([\w-]+)» falló: (.*)", re.S)
+_PREP_FAILED_SAYS = "falló la revisión que EncoreLab hace antes de empezar"
 _ERROR_WAYS = ("Fue un error de EncoreLab al preparar la etapa: no es algo que tengas que resolver tú. Hay dos caminos: "
                "intentarlo de nuevo, o dejar la ruta aquí. Lo que ya se hizo no se pierde. ¿Qué prefieres?")
 # Las decisiones que se tomaron sin preguntar se le muestran a la persona en palabras, sin su código. Los comandos
@@ -3175,9 +3199,14 @@ def _next_blocking(root, agents_root, route, state) -> dict:
         # de «seguidas», que manda no preguntar y seguir con la etapa siguiente, aquí diría lo contrario y no va.
         halt = () if route.get("mode") == "seguidas" else (rule,)
         if running is not None:
+            # El motivo lo escribió un agente: primero se le quitan los nombres internos y después se corta. Al revés
+            # podía quedar un pedazo de comando al final.
+            said = current["stopped"].get("why_full")
+            said = _person_words(said if isinstance(said, str) and said else why or _NO_REASON, _own_words(root))
             text = _step(f"ruta detenida en la etapa {n} de {total}",
                          ("PARA TI", _STOPPED_YOU),
-                         ("PEGA ESTO", f"La etapa {n} ({alias}) quedó detenida: {_sentence(why)}\n{_STOPPED_WAYS}"),
+                         ("PEGA ESTO", f"La etapa {n} ({alias}) quedó detenida: "
+                                       f"{_full_stop(_cut(said, STOP_REASON_MAX))}\n{_STOPPED_WAYS}"),
                          ("DESPUÉS", f"Cuando se resuelva: encorelab medida start (retoma la etapa). {_LEAVE_HINT}"),
                          *halt)
         else:
@@ -3185,6 +3214,10 @@ def _next_blocking(root, agents_root, route, state) -> dict:
             again = "Si quiere intentarlo de nuevo: encorelab medida start." if error else \
                 "Cuando se resuelva: encorelab medida start (lo intenta de nuevo)."
             shown, _, detail = str(why).partition(_PREP_DETAIL) if error else (why, "", "")
+            failed = _PREP_FAILED_RE.fullmatch(str(why))
+            if failed:                              # un error esperado: en simple, y el mensaje del sistema, aparte
+                says, detail = PREP_SAYS.get(failed.group(1)), failed.group(2)
+                shown = _PREP_FAILED_SAYS + (f" (la que {says})" if says else "")
             text = _step(f"ruta detenida antes de la etapa {n} de {total}",
                          ("PARA TI", _STOPPED_YOU + (f" {_DETAIL_YOU} {_sentence(detail)}" if detail else "")),
                          ("PEGA ESTO", f"La etapa {n} ({alias}) no pudo empezar: {_sentence(shown)}\n"
@@ -3341,7 +3374,7 @@ def next_step(root, agents_root) -> dict:
     elif route is not None and _confirm_pending(route):
         extra = _next_confirm(root, agents_root, route, state)
     elif status == "terminada" and route.get("outcome") == "recomendacion":
-        extra = {"step": "recomendacion", "text": _outcome_step(route, signed_open),
+        extra = {"step": "recomendacion", "text": _outcome_step(route, signed_open, root),
                  "recommendation": route["recommendation"]}
     elif status == "terminada" and route.get("outcome") == "sin-ruta" and not cycle_started(state) \
             and _now_possible(root, route):
@@ -3387,7 +3420,19 @@ def do_answer(root, agents_root, qid, raw, deduced=False, by=None, via=None) -> 
         if status in ROUTE_BLOCKING:
             raise _t(3)
         if status in ROUTE_DRAFT or confirming:
-            res = record_answer(route, qid, raw, deduced, by, via)
+            allowed = edits_allowed(root)
+            apart = bool(deduced) and qid in _SUCCESS_ASKED and changes_kept_apart(route, allowed)
+            # ¿Es esta la respuesta con que se sabe que los cambios van a quedar sin aplicar? Se mira solo aquí, al
+            # responder: un archivo de ruta que ya trae el criterio deducido sigue cargando como estaba.
+            turns = status == "entrevista" and qid not in _SUCCESS_ASKED and not changes_kept_apart(route, allowed)
+            res = record_answer(route, qid, raw, deduced, by, via, apart)
+            if turns and route["status"] == "entrevista" and changes_kept_apart(route, allowed):
+                # Si el agente ya había deducido cómo saber que quedó bien, eso deja de valer: con el sistema igual
+                # que antes, la pregunta 7 se le hace a la persona (lo mismo que rechaza `T["31c"]`).
+                gone = [q for q in _SUCCESS_ASKED if (answer_of(route, q) or {}).get("source") == "deducida"]
+                for q in gone:
+                    _drop(route, q)
+                res["cleared"] = sorted({*res["cleared"], *gone}, key=_question_order)
         elif qid != "objetivo":
             raise _t(1) if route is None else _t(4, acabo=_ENDED[status])
         else:                                       # abre una ruta: todo se revisa antes de archivar la anterior
@@ -3846,8 +3891,10 @@ def do_close(root, agents_root, handoff) -> dict:
             raise _close_rejected(reasons)
         n, where, why, result = stage["n"], _rel(root, path), None, None
         if h.get("status") in _HALTING:             # no es un rechazo: la etapa sigue en curso, detenida
-            why = _stop_reason(h)
+            why, said = _stop_reason(h), _stop_words(h)
             stage["stopped"] = {"at": now(), "status": h["status"], "handoff": where, "why": why}
+            if said != why and why != _NO_REASON:   # no cupo: el bloque lo filtra entero antes de cortarlo
+                stage["stopped"]["why_full"] = said
             add_event(route, "stage-stopped", n=n, status=h["status"], handoff=where)
         else:
             bug = _bug_to_fix(route, stage)
@@ -3917,10 +3964,15 @@ def do_mode(root, agents_root, value, by, via) -> dict:
             "changed": changed, "next": nxt}
 
 
+_SOUNDS_LIKE_I = re.compile(r"[\W_]*(?:h(?!ie))?[ií]", re.I)       # «impacto», «hilo», «índice»; no «hielo»
+
+
 def _and(items) -> str:
-    """Una lista en una frase: «a», «a y b», «a, b y c»."""
+    """Una lista en una frase: «a», «a y b», «a, b y c». Antes de una palabra que suena con «i» va «e»: «a e i»."""
     items = list(items)
-    return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} y {items[-1]}"
+    if len(items) == 1:
+        return items[0]
+    return f"{', '.join(items[:-1])} {'e' if _SOUNDS_LIKE_I.match(str(items[-1])) else 'y'} {items[-1]}"
 
 
 def _or(items) -> str:
@@ -3929,7 +3981,7 @@ def _or(items) -> str:
     return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} o {items[-1]}"
 
 
-_LEFT = "✓ ruta a la medida dejada. El proyecto queda libre: /encorelab abre el ciclo normal."
+_LEFT = "✓ ruta a la medida dejada. El proyecto queda libre: {ciclo} abre el ciclo normal."    # `slash_cycle`
 
 
 def do_leave(root, agents_root, reason, by, via) -> dict:
@@ -3946,8 +3998,8 @@ def do_leave(root, agents_root, reason, by, via) -> dict:
                 raise signature from None
             _move_aside(root, ".roto.json")         # queda en `.encorelab/assisted/NN.roto.json`
             remove_context_block(root)              # si la ruta estaba aceptada, su bloque ya no dice la verdad
-            return {"ok": True, "action": "leave", "status": None, "step": "pregunta", "text": _LEFT, "from": None,
-                    "done": []}
+            return {"ok": True, "action": "leave", "status": None, "step": "pregunta",
+                    "text": _LEFT.format(ciclo=slash_cycle(root)), "from": None, "done": []}
         _by_state("leave", route)
         if by != "human":
             raise signature
@@ -3961,7 +4013,7 @@ def do_leave(root, agents_root, reason, by, via) -> dict:
             remove_context_block(root)
             _give_back(root, route)
         nxt = next_step(root, agents_root)
-    text = _LEFT
+    text = _LEFT.format(ciclo=slash_cycle(root))
     if done:
         places = _delivery_places(route, _out_name(root))[0]
         text += f"\n  Lo que ya se hizo sigue en {_and(places)} (etapas hechas: {listed})"
@@ -4175,8 +4227,12 @@ def _delivered_words(stage) -> str:
     return " · ".join(part for part in parts if part)
 
 
-def render_readable(route, project="") -> str:
-    """La copia para leer, `<salida>/ruta-a-la-medida.md` (9.12). Es para la persona: el kernel no la lee."""
+def render_readable(route, project="", root=None) -> str:
+    """La copia para leer, `<salida>/ruta-a-la-medida.md` (9.12). Es para la persona: el kernel no la lee.
+
+    Lo que escribió un agente (los riesgos y lo que quedó abierto de cada etapa) va sin nombres internos, como en los
+    bloques; con `root` se quitan también los que dependen del proyecto (`_own_words`). El texto como llegó sigue en
+    el archivo de ruta y en el handoff."""
     accepted = route.get("accepted") is not None
     success = route.get("success") or {}
     applies = _applies(_version(route, route.get("accepted")) if accepted else _version(route))
@@ -4216,8 +4272,10 @@ def render_readable(route, project="") -> str:
         lines += [f"| {s.get('n')} | {s.get('alias')} | {state_of(s)} | {when(s.get('started_at'))} | "
                   f"{when(s.get('finished_at'))} | {_delivered_words(s)} |" for s in route["stages"]]
         lines.append("")
-        pending = [f"- Etapa {s.get('n')} ({s.get('alias')}) · {line}" for s in route["stages"]
-                   if s.get("status") == "hecha" for line in _pending_lines(s.get("card"))]
+        said = [s for s in route["stages"] if s.get("status") == "hecha" and s.get("card")]
+        own = _own_words(root) if said and root is not None else ()
+        pending = [f"- Etapa {s.get('n')} ({s.get('alias')}) · {line}" for s in said
+                   for line in _pending_lines(s.get("card"), own=own)]
         if pending:                                 # lo que cada etapa dejó dicho en su tarjeta, para volver a verlo
             lines += ["## Riesgos y lo que quedó abierto", "", *pending, ""]
     events = route.get("events") or []
@@ -4244,7 +4302,7 @@ _ABOUT_LIMITS = (
     "Los cambios quedan preparados y sin aplicar, salvo que pongas a mano allowLegacyEdits en true en "
     f".encorelab/config.json {_WHEN_READ}.",
     "«Qué tan probado está» es solo diagnóstico.",
-    "«Que funcione más rápido» declara la mejora; solo la mide si el proyecto se puede ejecutar.",
+    "«Que funcione más rápido» mide la mejora solo si el proyecto se puede ejecutar; si no, la deja dicha, sin medir.",
     "Se arma antes de empezar un ciclo, o cuando el ciclo concluye.",
     "No está disponible en el paquete de claude.ai.",
 )
@@ -4404,7 +4462,7 @@ def run_prep(root, route, stage) -> dict:
         except UnicodeEncodeError:                  # un nombre de archivo que no se puede escribir en UTF-8
             raise Rejected(_odd_name_words(_odd_name(root)), 1) from None
         except (OSError, ValueError) as e:
-            raise Rejected(f"la preparación «{step}» falló: {e}", 1) from None
+            raise Rejected(f"{_PREP_FAILED.format(paso=step)}{e}", 1) from None
         except Exception as e:
             # Red amplia, a propósito. Esta frontera llama a cuatro módulos que no son de la ruta (facts, security, db
             # y quality) y a lo que ellos llaman: un error suyo que nadie previó no puede terminar en un traceback
@@ -4644,10 +4702,18 @@ def _command_word(text) -> str:
 # Líneas que el encargo suma según lo que la persona eligió, lo que la etapa hace con el código y quién la hace. Son
 # para el agente: pueden nombrar comandos. Nacen de las corridas reales (informes con comandos para quien pidió «en
 # simple», copias de prueba que quedaron fuera del proyecto, comandos de terminal para aplicar un cambio preparado).
-PLAIN_BRIEF = ("Lo que ella va a leer (el documento principal, los riesgos y cada decisión que anotes con `encorelab "
-               "decide add`) va en palabras simples: sin comandos, sin siglas y sin palabras en inglés. Los detalles "
-               "técnicos (comandos, citas ruta:línea, identificadores) van al final del documento, en una sección "
-               "«Para quien lo arregle».")
+# Va siempre, pida la persona la explicación que pida: el kernel copia esos textos a los bloques que ella lee (el
+# resumen de la etapa, el resumen final, la ruta detenida). Nombra los campos como se llaman en el handoff y en
+# `encorelab decide add`, que es donde el agente los escribe.
+SHOWN_BRIEF = ("Lo que la persona lee tal cual sale de tu handoff (`summary`, `risks` y `open_questions`; si dejas la "
+               "etapa detenida, el motivo es la primera de `open_questions` o, si no hay, el primero de `risks` o el "
+               "`summary`) y de cada decisión que anotes con encorelab decide add (`--question` y `--chosen`): "
+               "escríbelo en palabras simples, sin nombres de agentes, sin códigos, sin nombres de archivos internos y "
+               "sin comandos.")
+# Y esta se suma cuando pidió «en simple»: lo que no dice ya la línea anterior.
+PLAIN_BRIEF = ("El documento principal va igual, en palabras simples, y nada de lo que ella lee lleva siglas ni palabras "
+               "en inglés. Los detalles técnicos (comandos, citas ruta:línea, identificadores) van al final del "
+               "documento, en una sección «Para quien lo arregle».")
 APART_BRIEF = ("Prueba el cambio en una copia temporal fuera del proyecto y bórrala al cerrar. No le des a la persona "
                "comandos para aplicarlo: el resumen final le dice dónde quedó.")
 AGENT_BRIEF = {     # agente -> línea que se suma al encargo de su etapa
@@ -4693,7 +4759,7 @@ def stage_brief(route, stage, out=DEFAULT_OUTPUT) -> str:
         lines.append(f"- La persona agregó: «{A('algo-mas')}»")
     lines += [f"- {REJECTED_BRIEF.format(motivo=reason)}" for reason in rejection_reasons(route)]
     explain = A("explicacion") if A("explicacion") in _EXPLAIN_WORDS else "simple"
-    lines.append(f"- Explícale a la persona {_EXPLAIN_WORDS[explain]}.")
+    lines += [f"- Explícale a la persona {_EXPLAIN_WORDS[explain]}.", f"- {SHOWN_BRIEF}"]
     if explain == "simple":
         lines.append(f"- {PLAIN_BRIEF}")
     lines += [
@@ -4712,6 +4778,7 @@ def stage_brief(route, stage, out=DEFAULT_OUTPUT) -> str:
 
 # ------------------------------------------------------------------ cierre de una etapa (8.4 y 8.5)
 _HALTING = ("blocked", "partial")                 # el handoff que detiene la etapa en vez de cerrarla
+_NO_REASON = "sin motivo escrito"                 # el handoff que detiene la etapa y no dice por qué
 
 
 def _rel(root, path) -> str:
@@ -4754,16 +4821,24 @@ def _read_handoff(root, handoff):
         return None, path, f"no pude leer el handoff: {e}"
 
 
-def _stop_reason(h) -> str:
-    """Por qué se detiene la etapa, con las palabras del handoff: la primera pregunta abierta, el primer riesgo o el
-    resumen."""
+STOP_REASON_MAX = 300                               # lo que se muestra del motivo de una etapa detenida
+
+
+def _stop_words(h) -> str:
+    """Por qué se detiene la etapa, con las palabras del handoff y sin cortar: la primera pregunta abierta, el primer
+    riesgo o el resumen. Sin nada escrito: texto vacío."""
     for key in ("open_questions", "risks"):
         if isinstance(h.get(key), list) and h[key]:
             found = h[key][0]
             break
     else:
         found = h.get("summary") or ""
-    return " ".join(str(found).split())[:300] or "sin motivo escrito"
+    return " ".join(str(found).split())
+
+
+def _stop_reason(h) -> str:
+    """Ese motivo como se guarda y como lo lee el asistente: hasta `STOP_REASON_MAX` caracteres."""
+    return _stop_words(h)[:STOP_REASON_MAX] or _NO_REASON
 
 
 def front_matter(path) -> dict[str, str]:
@@ -5319,44 +5394,333 @@ PENDING_TOP = 3                                     # los riesgos y lo abierto q
 _DATA_FILES = (".json", ".jsonl")                   # datos del kernel y de los agentes: no se le nombran a la persona
 
 
-# Lo que un agente escribe en su entrega (qué hizo, un riesgo, algo que quedó abierto) se le muestra a la persona
-# dentro de un bloque. Ahí no van los nombres internos que no dejan lugar a dudas: el de un agente, y el del permiso
-# para aplicar cambios y su archivo. Un código de decisión o un archivo de datos no se tocan: en el texto de un agente
-# pueden ser palabras del sistema de la persona (un código de producto, un `package.json`).
-_AGENT_NAME = re.compile(r"`?(?<![\w/.\\-])encore-[a-z0-9]+(?:-[a-z0-9]+)*(?![\w/\\-])(?!\.\w)`?")
-_INTERNAL_WORDS = (
-    (re.compile(r"`?\.encorelab/config\.json`?"), "la configuración de EncoreLab"),
-    (re.compile(r"`?\.encorelab/[\w/-]+(?:\.[\w-]+)*`?"), "un archivo interno de EncoreLab"),
-    (re.compile(r"`?\ballowLegacyEdits\b`?"), "el permiso para aplicar cambios"),
-)
+# Lo que un agente escribe en su entrega (qué hizo, un riesgo, algo que quedó abierto, una decisión, el motivo de una
+# etapa detenida) se le muestra a la persona dentro de un bloque y en la copia para leer. Ahí no van los nombres
+# internos que no dejan lugar a dudas: un comando de terminal de EncoreLab, un archivo interno (los de `.encorelab/` y
+# los `.json` y `.jsonl` de una carpeta de salida), la carpeta `.encorelab/`, el permiso para aplicar cambios, el nombre
+# de un agente y el código de una decisión que está en el registro del proyecto. Lo que puede ser del sistema de la
+# persona no se toca: un `package.json`, un `datos/ventas.jsonl`, un código «D-123» que el registro no trae, una
+# carpeta `encore-datos/`, una dirección web, un correo. Nunca se borra una oración: lo interno se cambia por palabras,
+# junto con lo que suele decirse antes («el archivo x», «los tres archivos x, y y z», «mi decisión x»), para que la
+# frase no quede con dos artículos ni con la palabra repetida.
+#
+# El texto se recorre una sola vez, de izquierda a derecha (`_filter` arma el patrón y `_reworded` dice qué va en lugar
+# de cada calce): así una dirección web o un comando de la persona se saltan enteros, y un texto largo no demora.
+_COMMAND_WORDS = "un comando de EncoreLab"
+_FILE_WORDS = "un archivo interno de EncoreLab"
+_CONFIG_WORDS = "la configuración de EncoreLab"
+_FOLDER_WORDS = "la carpeta interna de EncoreLab"
+_PERMISSION_WORDS = "permiso para aplicar cambios"  # con su artículo: «el permiso…», «del permiso…», «al permiso…»
+_PERMISSION_ARTICLE = {"de": "del", "del": "del", "a": "al", "al": "al"}       # «de x» queda «del permiso…»
+_DECISION_WORDS = "una decisión anotada"
+_MANY = {"cmd": "comandos de EncoreLab", "file": "archivos internos de EncoreLab", "dec": "decisiones anotadas"}
+_SOME_FILES = "unos archivos internos de EncoreLab"                # un comodín («claims/*.jsonl») nombra varios
+_SEP = r"[/\\]"                                     # una ruta puede venir escrita al estilo de Windows
+_PATH_START = r"(?<![\w/.\\~-])"                    # ahí empieza una ruta: no en medio de otra ni de una palabra
+_PATH_HEAD = _PATH_START + rf"(?:[A-Za-z]:)?(?:[\w.~-]*{_SEP})*?"  # lo que trae antes de la carpeta interna (`./`, `C:\`)
+_LINE = r"(?::\d+(?:[-:]\d+)?)?"                    # «x.json:12»: el número de línea se va con el archivo
+_FILE_END = r"(?![\w-]|\.\w)" + _LINE               # ahí termina el nombre: «x.json5» y «x.jsonl.bak» son otra cosa
+_DATA_TAIL = rf"{_SEP}(?:[\w.-]+{_SEP})*[\w.*-]*?\.jsonl?{_FILE_END}"       # un archivo de datos dentro de esa carpeta
+_DOT_FILE = rf"\.encorelab{_SEP}(?:[\w.-]+{_SEP})*[\w*-]+(?:\.[\w*-]+)*(?!{_SEP}){_LINE}"
+_DOT_FOLDER = rf"\.encorelab(?:(?:{_SEP}[\w.-]+)+{_SEP}|{_SEP})?(?![\w*/\\-]|\.[\w*])"      # la carpeta, o una de adentro
+_DOT_NAMED = rf"\.encorelab(?:{_SEP}[\w.-]*[\w-])*{_SEP}?(?![\w*/\\-]|\.[\w*])"     # después de «la carpeta»: sin su barra final
+_IS_CONFIG = re.compile(rf"\.encorelab{_SEP}config\.json(?![\w-]|\.\w)")
+_AGENT = r"encore-[a-z0-9]+(?:-[a-z0-9]+)*"
+_BARE = r"[^\s`\"'<>«»]*[^\s`\"'<>«».,;:!?)]"       # un argumento suelto de un comando, sin el signo que cierra la frase
+_VALUE = rf"(?:\"[^\"]*\"|'[^']*'|«[^»]*»|<[^<>]*>|{_BARE})"
+# Lo que suele ir antes de algo interno y se va con ello, para que no queden dos artículos: «un», «este», «sus»…
+_DETS = ("el|la|los|las|un|una|unos|unas|del|al|este|esta|estos|estas|ese|esa|esos|esas|aquel|aquella|su|sus|mi|mis|"
+         "tu|tus|cada|otro|otra|otros|otras")
+_NUMS = r"dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|\d+"
+_ARTICLES = frozenset(("", "el", "la", "los", "las", "un", "una", "unos", "unas", "del", "al"))
+_CONTRACTED = {"del": "de ", "al": "a "}            # «del archivo x» pasa a «de un archivo interno…»
+_LIST_SEP = r"(?:\s*,\s*|\s*,?\s+(?i:y|e|o|u)\s+)"  # entre dos cosas de una lista: «a, b y c»
+_STOP_WORD = r"(?!(?i:y|e|o|u|ni|que|pero|para|cuando|luego|después|despues)(?![\w-]))"    # ahí sigue la frase
+# Una palabra así antes de `encore-algo` dice que es algo de la persona (una carpeta, un repositorio), no un agente
+_NOT_AN_AGENT = "carpeta|directorio|repositorio|repo|proyecto|paquete|rama|módulo|modulo|librería|libreria|biblioteca|tabla"
+_ABBREVIATIONS = frozenset(("ej", "vs", "aprox", "pág", "págs", "pag", "pags", "art", "núm", "num", "nro", "cap", "fig",
+                            "tel", "máx", "mín", "ref", "vol", "cf", "sr", "sra", "srta", "dr", "dra", "ud", "uds"))
+_LAST_WORD = re.compile(r"([^\W\d_]+)\.$")
+_BULLETS = "-*•·\u2013\u2014"                       # el signo de un ítem de una lista: un guion, corto o largo, o un punto
+_OPENING, _CLOSING = "¿¡«“\"'([", "»”\"')]"
+_ALREADY_NOTED = re.compile(r"\s+(?:\w+\s+){0,2}anotad")           # «…quedó anotada»: no se dice «anotada» dos veces
+_TRAILING_COLONS = re.compile(r"(?:\s*:)+\s*\.?$")
+_FILTERS: dict = {}                                 # los patrones de cada proyecto, armados una vez (`_filter`)
+_COMMANDS: dict = {}                                # y los de los comandos, que son los mismos en todos
 
 
-def _person_words(text) -> str:
-    """Ese texto de un agente, en una línea y sin nombres internos: cada agente va con su alias (uno sin ficha, «un
-    agente»), y el permiso para aplicar cambios y su archivo, con palabras. Si lo cambiado abría el texto, parte con
-    mayúscula."""
-    text = " ".join(str(text or "").split())
-    said = _AGENT_NAME.sub(lambda m: FICHA_TEXT.get(m.group().strip("`"), {}).get("alias") or "un agente", text)
-    for pattern, words in _INTERNAL_WORDS:
-        said = pattern.sub(words, said)
-    return said if said[:1] == text[:1] else said[:1].upper() + said[1:]
+def _lead(p, nouns, before, after) -> str:
+    """Lo que suele decirse antes de algo interno: «el archivo », «los tres comandos », «su archivo de configuración: ».
+    `nouns` va en singular; el plural queda en el grupo `<p>pl`: con él, la lista que sigue se dice junta."""
+    return (rf"\b(?:(?P<{p}det>(?i:{_DETS}))\s+)?(?:(?i:{_NUMS})\s+)?(?:(?i:{before})\s+)?"
+            rf"(?P<{p}noun>(?i:{nouns}))(?P<{p}pl>(?i:s))?(?:\s+(?i:{after}))?\s*:?\s+")
 
 
-def _agent_said(text) -> str:
+def _ticked(name, pattern) -> str:
+    """Eso mismo, entre comillas invertidas o sin ellas. Las comillas se van solo si vienen de a par: en `x: false` la
+    que abre no es de `x`, y el tramo entero se mira por dentro (regla «tick» de `_filter`)."""
+    return rf"(?P<{name}>`+)?{pattern}(?({name})(?P={name})(?!`))"
+
+
+def _command(p) -> tuple[str, str]:
+    """Cómo se reconoce un comando de terminal de EncoreLab: `(suelto, comienzo)`. Los subcomandos, sus acciones y sus
+    opciones con valor salen del analizador de argumentos (`cli.command_shapes`); de `medida answer` y `medida mode`
+    se conocen además las preguntas y sus respuestas cerradas. El nombre del producto («EncoreLab») y los comandos
+    del asistente (`/encorelab`, `$encorelab medida`) no calzan: van con mayúscula o con su signo delante.
+
+    Suelto, el comando llega hasta su último argumento reconocible: una acción, una opción con su valor, un texto
+    entre comillas, una redirección, o algo que no es una palabra corriente (una ruta, `clave=valor`, un código, un
+    agente). Una palabra corriente se va con el comando solo si justo después viene una opción o una redirección.
+    `p`: el prefijo de los grupos del patrón (uno por subcomando, para que cada uno acepte solo lo suyo)."""
+    from .cli import command_shapes
+    ahead = rf"(?=(?:\s+{_STOP_WORD}[^\W_][\w-]*)?\s+(?:--?[A-Za-z]|[\d&]?>|\|\s*[\w./]))"
+    loose = [rf"--?[A-Za-z][\w-]*(?:={_VALUE})?(?![\w-])", r"-\d+(?![\w.-])", r"\"[^\"]*\"|'[^']*'|«[^»]*»|<[^<>]*>",
+             rf"[\d&]?>>?(?:&\d|\s*{_BARE})", r"\|\s*[\w./-]+(?![\w-])", rf"(?=[^\s`]*[/_=\\]){_BARE}",
+             r"[\w-]+(?:\.[\w-]+)+(?![\w-])", r"[A-Z]+-\d+(?![\w-])", rf"{_AGENT}(?![\w-])",
+             rf"{_STOP_WORD}[^\W_][\w-]*{ahead}"]
+    ids = "|".join(map(re.escape, sorted(_all_ids(), key=len, reverse=True)))
+    closed = {value for q in (*QUESTIONS.values(), *FOLLOWUPS.values()) for value, _ in q["options"]}
+    closed = "|".join(map(re.escape, sorted(closed | {value for value, _ in SAME_OPTIONS}, key=len, reverse=True)))
+    known = {"medida": [rf"answer(?:\s+(?:{ids})(?![\w-])(?:\s+(?:{closed})(?![\w-]))?)?",
+                        rf"mode(?:\s+(?:{'|'.join(ROUTE_MODES)})(?![\w-]))?"]}
+    shapes = command_shapes()
+    names, theirs = [], []
+    for i, (name, (actions, valued)) in enumerate(shapes.items()):
+        names.append(rf"(?P<{p}{i}>{re.escape(name)})")
+        args = [rf"(?:{'|'.join(map(re.escape, valued))})(?:=|\s+){_STOP_WORD}{_VALUE}"] if valued else []
+        args += known.get(name, [])
+        args += [rf"(?:{'|'.join(map(re.escape, actions))})(?![\w-])"] if actions else []
+        if args:                                    # lo que es de ese subcomando vale solo después de él
+            theirs.append(rf"(?({p}{i})(?:{'|'.join(args)})|(?!))")
+    start = r"(?<![\w/$.\\@-])(?:[A-Za-z_][A-Za-z0-9_]*=[^\s`]*\s+)*(?:python3?(?:\.\d+)?\s+-m\s+)?encorelab\s+"
+    return (rf"{start}(?:{'|'.join(names)})(?![\w-])(?:\s+(?:{'|'.join([*theirs, *loose])}))*",
+            rf"{start}(?:{'|'.join(map(re.escape, shapes))})(?![\w-])")
+
+
+def _command_item(p) -> str:
+    """Un comando de EncoreLab, suelto o entre comillas invertidas. Entre comillas invertidas se va el tramo entero
+    (`cd tienda && encorelab facts`), salvo que el comando venga citado dentro de otro, que es de la persona
+    (`git commit -m "encorelab medida start"`)."""
+    loose, begins = _command(p)
+    before = r"(?:[^`\"']|\"[^\"`]*\"|'[^'`]*')*?"
+    return rf"(?:(?P<{p}q>`+){before}{begins}[^`]*(?P={p}q)(?!`)|`*{loose}`*)"
+
+
+def _filter(own=()) -> dict:
+    """Los patrones del filtro para un proyecto. `own` son sus datos (`_own_words`): el nombre de su carpeta de
+    salida, cuando no se llama `_encore_…`, y los códigos de las decisiones que su registro trae. Sin `own` valen
+    solo las reglas fijas: ningún código de decisión se toca."""
+    out, ids = own or ("", ())
+    found = _FILTERS.get((out, ids))
+    if found is not None:
+        return found
+    agents = "|".join(sorted((re.escape(name) for name in FICHA_TEXT if name.startswith("encore-")), key=len, reverse=True))
+    files = [rf"{_PATH_HEAD}(?:{_DOT_FILE}|_encore_[\w-]*{_DATA_TAIL})",
+             rf"{_PATH_START}(?:[\w.]+-)*?(?:{agents})\.jsonl?{_FILE_END}"]        # el de un agente, sin su carpeta
+    if out:                                         # la carpeta de salida con otro nombre: solo al comienzo de la ruta
+        files.append(rf"{_PATH_START}(?:\.{_SEP})?{re.escape(out).replace('/', _SEP)}{_DATA_TAIL}")
+    item = _ticked("fq", rf"(?:{'|'.join(files)})")
+    file_lead = _lead("f", "archivo|fichero|ruta", "siguientes?|mism[oa]s?",
+                      "de configuración|de estado|de datos|de EncoreLab|intern[oa]s?|JSONL?|llamad[oa]s?")
+    command_lead = _lead("c", "comando", "siguientes?|mismos?|primer|último|nuevos?",
+                         "de (?:la )?terminal|de consola|de EncoreLab|siguientes?|internos?")
+    inner = [
+        ("keep", rf"(?<![\w+.@-])(?:[A-Za-z][\w+.-]*://[^\s`<>\"'«»]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)*)"
+                 rf"|\b(?i:{_NOT_AN_AGENT})\s+`*{_AGENT}(?![\w-])`*"),
+        ("file", rf"(?:{file_lead})?(?P<fitem>{item})"),
+        ("dir", rf"\b(?:(?P<gdet>(?i:{_DETS}))\s+)?(?i:carpeta|subcarpeta|directorio)\s+"
+                + _ticked("gq", _PATH_HEAD + _DOT_NAMED) + "|" + _ticked("gr", _PATH_HEAD + _DOT_FOLDER)),
+        ("perm", r"(?:\b(?P<pfem>(?i:opción|opcion|bandera|clave|variable|propiedad))\s+|(?:\b(?P<pprep>(?i:de|a))\s+)?"
+                 r"(?:\b(?P<pdet>(?i:el|del|al|un|este|ese))\s+(?:(?i:permiso|ajuste|campo|parámetro|parametro|flag)\s+)?)?)"
+                 + _ticked("pq", r"\ballowLegacyEdits\b")),
+        ("agent", rf"(?:\b(?P<adet>(?i:el|la|del|al|un|una|este|ese|otro))\s+)?(?:\b(?P<anoun>(?i:agente|subagente))\s+)?"
+                  + _ticked("aq", rf"(?<![\w/.\\-])(?P<aname>{_AGENT})(?![\w/\\-])(?!\.\w)")),
+    ]
+    if ids:
+        one = rf"(?<![\w/-])(?:{'|'.join(map(re.escape, ids))})(?![\w-]|/\w)"
+        one = rf"(?:`{one}`|{one})"
+        lead = (rf"(?:\b(?:(?P<ddet>(?i:{_DETS}))\s+)?(?:(?:(?i:{_NUMS})\s+)?(?P<dnoun>(?i:decisi(?:ón|on|ones)))"
+                rf"(?:\s+(?i:anotadas?|registradas?|tomadas?))?(?:\s+(?i:número|numero|n\.?[º°]))?\s*:?\s+(?P<dpar>\(\s*)?)?)?")
+        again = r"(?:(?i:la|el|las|los)\s+)?(?:(?i:decisi(?:ón|on|ones))\s+)?"       # «la D-001 y la decisión D-002»
+        inner.append(("dec", rf"{lead}(?P<dlist>{one}(?:{_LIST_SEP}{again}{one})*)(?(dpar)\s*\))"))
+    if not _COMMANDS:                               # lo de los comandos no depende del proyecto: se arma una vez
+        _COMMANDS.update(first=_command_item("c"), more=re.compile(_command_item("n")))
+    full = [inner[0], ("cmd", rf"(?:{command_lead})?{_COMMANDS['first']}"), *inner[1:],
+            ("tick", r"(?P<tk>`+)(?P<tin>[^`]+)(?P=tk)(?!`)")]
+    if len(_FILTERS) >= 16:                         # un proceso largo con muchos proyectos: no se guardan todos
+        _FILTERS.clear()
+    found = _FILTERS[(out, ids)] = {
+        "full": re.compile("|".join(f"(?P<{name}>{pattern})" for name, pattern in full)),
+        "inner": re.compile("|".join(f"(?P<{name}>{pattern})" for name, pattern in inner)),      # dentro de `…`
+        "item": re.compile(item), "command": _COMMANDS["more"], "sep": re.compile(_LIST_SEP),
+        "maybe": re.compile("|".join(["encore", "allowLegacyEdits", *(["D-"] if ids else []),
+                                      *([re.escape(out)] if out else [])]))}
+    return found
+
+
+def _own_words(root) -> tuple:
+    """Lo que el filtro necesita saber de este proyecto: el nombre de su carpeta de salida, cuando no se llama
+    `_encore_…` (sus archivos de datos son internos solo al comienzo de una ruta), y los códigos de las decisiones que
+    su registro trae (`decisions.load`, el mismo que lee el resumen de etapa). Un código que no está en el registro
+    puede ser de la persona y no se toca."""
+    from . import decisions
+    out = _out_name(root)
+    ids = sorted({d["id"] for d in decisions.load(root)}, key=lambda code: (-len(code), code))
+    return "" if re.fullmatch(r"_encore_[\w-]*", out) else out, tuple(ids)
+
+
+def _opens(text, at) -> bool:
+    """Lo que empieza en esa posición abre una oración (la primera o cualquier otra) o un ítem de una lista: ahí lo
+    reemplazado parte con mayúscula. Después de una abreviatura («p. ej.», «vs.», «pág.») o de un punto que no cierra
+    nada («X=. »), no."""
+    while at and text[at - 1] in _OPENING:
+        at -= 1
+    if not at:
+        return True
+    end = at
+    while end and text[end - 1].isspace():
+        end -= 1
+    if end == at or not end:
+        return False
+    mark, before = text[end - 1], end - 1
+    if mark in _BULLETS and (not before or text[before - 1] == "\n"):      # «- », al comienzo de un ítem
+        return True
+    while end and text[end - 1] in _CLOSING:        # la comilla o el paréntesis que cierra la oración anterior
+        end -= 1
+    if not end or text[end - 1] not in ".!?…":
+        digits = before                             # «2) », al comienzo de un ítem
+        while mark == ")" and digits and text[digits - 1].isdigit():
+            digits -= 1
+        return mark == ")" and digits < before and (not digits or text[digits - 1] == "\n")
+    if text[end - 1] != ".":
+        return True
+    if end == 1 or text[end - 2].isspace() or text[end - 2] in "=/\\":
+        return False
+    word = _LAST_WORD.search(text, max(0, end - 12), end)
+    return word is None or word.group(1).lower() not in _ABBREVIATIONS
+
+
+def _phrase(one, many, n, det="", same=True) -> str:
+    """Las palabras que van en lugar de `n` cosas internas, con lo que traían antes: «del» y «al» dejan su «de» y su
+    «a»; un artículo se va («el archivo x» queda «un archivo interno…»); «este», «su», «cada» u «otro» se quedan
+    cuando lo reemplazado es la misma palabra que traía la frase (`same`): «su archivo interno de EncoreLab»."""
+    low = det.lower()
+    head = _CONTRACTED.get(low, "")
+    keep = det if same and low not in _ARTICLES and low.endswith("s") == (n > 1) else ""
+    if n > 1:
+        return f"{head}{keep} {n} {many}" if keep else f"{head}{n} {many}"
+    return f"{head}{keep} {one.split(' ', 1)[1]}" if keep else head + one
+
+
+def _listed(text, at, end, rules, item) -> tuple[int, int]:
+    """Cuántas cosas más de esa clase siguen en la lista que empezó («…, b y c») y dónde termina la lista."""
+    n = 0
+    while True:
+        sep = rules["sep"].match(text, at, end)
+        more = sep and rules[item].match(text, sep.end(), end)
+        if not more:
+            return n, at
+        n, at = n + 1, more.end()
+
+
+def _reworded(m, end, rules) -> tuple[str, int]:
+    """Lo que va en lugar de ese calce del filtro, y hasta dónde llega lo reemplazado (una lista después de «los
+    archivos» o «los comandos» se va entera). Si abre una oración, parte con mayúscula."""
+    kind, text, stop = m.lastgroup, m.string, m.end()
+    if kind == "keep":                              # una dirección web, un correo, una carpeta de la persona
+        return m.group(), stop
+    if kind == "tick":                              # un tramo entre comillas invertidas que no es un comando de EncoreLab
+        return f"{m.group('tk')}{_scan(text, rules, 'inner', m.start('tin'), m.end('tin'))}{m.group('tk')}", stop
+    if kind == "cmd":
+        more, stop = _listed(text, stop, end, rules, "command") if m.group("cpl") else (0, stop)
+        new = _phrase(_COMMAND_WORDS, _MANY["cmd"], 1 + more, m.group("cdet") or "")
+    elif kind == "file":
+        det, head = m.group("fdet") or "", _CONTRACTED.get((m.group("fdet") or "").lower(), "")
+        more, stop = _listed(text, stop, end, rules, "item") if m.group("fpl") else (0, stop)
+        if "*" in text[m.start("fitem"):stop]:
+            new = head + _SOME_FILES
+        elif not more and _IS_CONFIG.search(m.group("fitem")):
+            new = head + _CONFIG_WORDS
+        else:
+            new = _phrase(_FILE_WORDS, _MANY["file"], 1 + more, det, (m.group("fnoun") or "").lower() == "archivo")
+    elif kind == "dir":
+        new = _CONTRACTED.get((m.group("gdet") or "").lower(), "") + _FOLDER_WORDS
+    elif kind == "perm":
+        if m.group("pfem"):                         # «la opción x»: la palabra se queda, para que lo demás concuerde
+            new = f"{m.group('pfem')} del {_PERMISSION_WORDS}"
+        else:
+            low = (m.group("pprep") or m.group("pdet") or "").lower()
+            new = f"{_PERMISSION_ARTICLE.get(low, 'el')} {_PERMISSION_WORDS}"
+    elif kind == "agent":
+        det = m.group("adet") or ""
+        alias = FICHA_TEXT.get(m.group("aname"), {}).get("alias")
+        if alias is None and m.group("anoun") and det.lower() not in _ARTICLES:
+            new = f"{det} agente"                   # «ese agente encore-x»: «ese agente»
+        else:
+            new = _CONTRACTED.get(det.lower(), "") + (alias or "un agente")
+    else:                                           # los códigos de decisión
+        from . import decisions
+        det, listed = m.group("ddet") or "", m.group("dlist")
+        n = len(decisions.ID_RE.findall(listed))
+        one, many = _DECISION_WORDS, _MANY["dec"]
+        if _ALREADY_NOTED.match(text, stop, end):
+            one, many = one.rsplit(" ", 1)[0], many.rsplit(" ", 1)[0]
+        if n > 1 and re.search(r"\s[oOuU]\s", listed):          # «D-001 o D-002»: una de las dos
+            new = f"{_CONTRACTED.get(det.lower(), '')}una de {n} {many}"
+        else:
+            new = _phrase(one, many, n, det, bool(m.group("dnoun")))
+    return (new[:1].upper() + new[1:] if _opens(text, m.start()) else new), stop
+
+
+def _scan(text, rules, which="full", start=0, end=None) -> str:
+    """Ese tramo del texto con cada cosa interna cambiada por sus palabras (`_reworded`)."""
+    end = len(text) if end is None else end
+    parts, at = [], start
+    while True:
+        m = rules[which].search(text, at, end)
+        if m is None:
+            break
+        new, stop = _reworded(m, end, rules)
+        parts += (text[at:m.start()], new)
+        at = stop
+    parts.append(text[at:end])
+    return "".join(parts)
+
+
+def _person_words(text, own=()) -> str:
+    """Ese texto de un agente, en una línea y sin nombres internos: un comando de EncoreLab, un archivo interno, la
+    carpeta interna, el permiso para aplicar cambios y un agente van con palabras (cada agente con su alias; uno sin
+    ficha, «un agente»). `own`: lo que el filtro sabe del proyecto (`_own_words`); sin eso no se tocan los códigos de
+    decisión."""
+    lines = (" ".join(line.split()) for line in str(text or "").splitlines())
+    said = "\n".join(filter(None, lines))           # va en una línea; mientras se filtra, se recuerda dónde empezaba cada una
+    rules = _filter(own)
+    if rules["maybe"].search(said):
+        said = _scan(said, rules)
+    return said.replace("\n", " ")
+
+
+def _full_stop(text) -> str:
+    """Esa frase con su punto final. Si termina en dos puntos, el punto los reemplaza: nunca queda «:.»."""
+    return _sentence(_TRAILING_COLONS.sub("", str(text).rstrip()))
+
+
+def _agent_said(text, own=()) -> str:
     """Una frase de un agente como va en un bloque: sin nombres internos y con punto final. Sin texto: vacío."""
-    text = _person_words(text)
-    return _sentence(text) if text else ""
+    text = _person_words(text, own)
+    return _full_stop(text) if text else ""
 
 
-def _chained(text) -> str:
+def _chained(text, own=()) -> str:
     """Lo mismo para una frase que va encadenada con «·» a otras: sin su punto final, que lo lleva la línea."""
-    text = _person_words(text)
-    return text[:-1] if text.endswith(".") and not text.endswith("..") else text
+    text = _TRAILING_COLONS.sub("", _person_words(text, own))
+    return text[:-1].rstrip() if text.endswith(".") and not text.endswith("..") else text
 
 
-def _decision_words(d) -> str:
-    """Una decisión como la lee la persona: lo que se habría preguntado y lo elegido. Sin su código."""
-    return f"{' '.join(str(d.get('question') or '').split())} → {' '.join(str(d.get('chosen') or '').split())}"
+def _decision_words(d, own=()) -> str:
+    """Una decisión como la lee la persona: lo que se habría preguntado y lo elegido. Sin su código y sin nombres
+    internos."""
+    return f"{_person_words(d.get('question'), own)} → {_person_words(d.get('chosen'), own)}"
 
 
 def render_stage_summary(root, route, stage) -> str:
@@ -5364,10 +5728,10 @@ def render_stage_summary(root, route, stage) -> str:
     palabras (hasta `CARD_DECISIONS`), y de los riesgos y de lo abierto, hasta `PENDING_TOP`; los demás están en la
     copia para leer."""
     from . import decisions
-    card = stage.get("card") or {}
-    did = _cut(_person_words(card.get("summary") or stage.get("summary")), SUMMARY_MAX)
+    card, own = stage.get("card") or {}, _own_words(root)
+    did = _cut(_person_words(card.get("summary") or stage.get("summary"), own), SUMMARY_MAX)
     lines = [f"Etapa {stage.get('n')} de {len(route.get('stages') or [])} cerrada · {stage.get('alias')}",
-             f"Hizo: {_sentence(did) if did else ''}", _delivered_line(card)]
+             f"Hizo: {_full_stop(did) if did else ''}", _delivered_line(card)]
     if card.get("result"):
         lines.append(_result_line(card["result"]))
     made = card.get("decisions") or []
@@ -5376,12 +5740,12 @@ def render_stage_summary(root, route, stage) -> str:
         found = [known[did] for did in made if did in known]
         if found:
             lines.append("Decidió sin preguntarte:")
-            lines += [f"  · {_decision_words(d)}" for d in found[:CARD_DECISIONS]]
+            lines += [f"  · {_decision_words(d, own)}" for d in found[:CARD_DECISIONS]]
             rest = len(made) - len(found[:CARD_DECISIONS])
             lines += [f"  · y {rest} más"] if rest else []
         else:                                       # el registro de decisiones ya no las trae: se dice cuántas fueron
             lines.append(f"Decidió sin preguntarte: {count(len(made), 'una decisión', 'decisiones')}.")
-    lines += [*_pending_lines(card, PENDING_TOP, readable_name(root)), *(card.get("notes") or [])]
+    lines += [*_pending_lines(card, PENDING_TOP, readable_name(root), own), *(card.get("notes") or [])]
     return "\n".join(line for line in lines if line)
 
 
@@ -5413,6 +5777,25 @@ def _in_folder(files, top=None) -> tuple[str, str]:
     if top is not None and len(names) > top:
         return folder, f"{', '.join(names[:top])} y {len(names) - top} más"
     return folder, _and(names) if names else ""
+
+
+def _placed(files) -> str:
+    """Dónde quedaron esos archivos, en una frase, con cada carpeta larga dicha una sola vez.
+
+    Si todos comparten carpeta, es la regla de `_in_folder`: «A/: a.md y b.md». Si no, y dos o más están bajo una
+    misma carpeta larga (dos niveles o más que si no se repetirían), esos van juntos y los demás, enteros:
+    «A/: a.md y b.md, y en docs/c.md». Sin nada largo que repetir, los nombres van como en `_in_folder`.
+    """
+    files = list(files)
+    folder, names = _in_folder(files)
+    shared = {_common_folder([a, b]) for i, a in enumerate(files) for b in files[i + 1:]} - {"", folder}
+    inside = {deep: [rel for rel in files if rel.startswith(f"{deep}/")] for deep in shared
+              if "/" in (posixpath.relpath(deep, folder) if folder else deep)}
+    if not inside:
+        return f"{folder}/: {names}" if folder else names
+    deep = max(inside, key=lambda d: (len(inside[d]), d.count("/")))
+    rest = [rel for rel in files if rel not in inside[deep]]
+    return f"{deep}/: {_and(posixpath.relpath(rel, deep) for rel in inside[deep])}, y en {_and(rest)}"
 
 
 def _delivered_place(card, skip=()) -> str:
@@ -5455,39 +5838,36 @@ def _more_words(left, where) -> str:
     return f"y {left} más, en {where}" if where else f"y {left} más"
 
 
-def _pending_lines(card, top=None, where=None) -> list[str]:
+def _pending_lines(card, top=None, where=None, own=()) -> list[str]:
     """Las líneas «Riesgos» y «Quedó abierto» de una tarjeta, cada una con lo suyo encadenado con «·»; la que no tiene
-    nada que decir no sale. `top`: cuántos se muestran; si hay más, cierra con «y N más, en <where>» (la copia para
-    leer, que los trae todos). Sin `top` van todos, como los escribió el agente: así los escribe la copia para leer.
+    nada que decir no sale. Van sin nombres internos (`_chained`; `own` son las reglas del proyecto) y terminan en
+    punto. `top`: cuántos se muestran; si hay más, cierra con «y N más, en <where>» (la copia para leer, que los trae
+    todos). Sin `top` van todos: así los escribe la copia para leer.
 
-    Con `top` las líneas son para un bloque: van sin nombres internos y terminan en punto (`_chained`), y el archivo
-    `where` se nombra una sola vez; si las dos líneas traen más, la segunda dice «el mismo archivo».
+    El archivo `where` se nombra una sola vez; si las dos líneas traen más, la segunda dice «el mismo archivo».
     """
     lines, named = [], False
     for label, key in _PENDING:
         items = (card or {}).get(key) or []
         if not items:
             continue
-        if top is None:
-            lines.append(f"{label}: {' · '.join(items)}")
-            continue
-        shown = [_chained(item) for item in items[:top]]
-        if len(items) > top:
+        shown = [_chained(item, own) for item in (items if top is None else items[:top])]
+        if top is not None and len(items) > top:
             shown.append(_more_words(len(items) - top, _SAME_FILE if named and where else where))
             named = True
         lines.append(f"{label}: {_sentence(' · '.join(shown))}")
     return lines
 
 
-def _pending_block(card, top, where) -> list[str]:
+def _pending_block(card, top, where, own=()) -> list[str]:
     """Lo mismo para el resumen final: uno por línea, cada uno con su punto. Uno solo va junto a su rótulo."""
     lines = []
     for label, key in _PENDING:
         items = (card or {}).get(key) or []
         if len(items) == 1:
-            lines.append(f"{label}: {_agent_said(items[0])}")
+            lines.append(f"{label}: {_agent_said(items[0], own)}")
         elif items:
-            lines += [f"{label}:", *(f"  · {_agent_said(item)}" for item in items[:top])]
+            lines += [f"{label}:", *(f"  · {_agent_said(item, own)}" for item in items[:top])]
             if len(items) > top:
                 lines.append(f"  · {_more_words(len(items) - top, where)}.")
     return lines
@@ -5620,6 +6000,7 @@ def render_final(root, route) -> str:
     """
     root = Path(root)
     out, stages, readable = _out_name(root), route.get("stages") or [], readable_name(root)
+    own = _own_words(root)
     done = [s for s in stages if s.get("status") == "hecha"]
     last = done[-1] if done else None
     places, files = _delivery_places(route, out)
@@ -5632,9 +6013,9 @@ def render_final(root, route) -> str:
     named, place = False, None                      # si alguna etapa ya nombró sus entregas, y en qué carpeta
     for s in stages:
         card = s.get("card") or {}
-        did = _cut_whole(_person_words(s.get("summary")), SUMMARY_MAX) if s is last else \
-            _cut_whole(_person_words(s.get("summary")), FINAL_BRIEF, True)
-        lines.append(f"  {s.get('n')}. {s.get('alias')}: {_sentence(did) if did else ''}")
+        did = _cut_whole(_person_words(s.get("summary"), own), SUMMARY_MAX) if s is last else \
+            _cut_whole(_person_words(s.get("summary"), own), FINAL_BRIEF, True)
+        lines.append(f"  {s.get('n')}. {s.get('alias')}: {_full_stop(did) if did else ''}")
         under = []
         if not files and _delivered(s):             # son muchos para la última línea: cada etapa nombra los suyos
             under.append(_delivered_line(card, diffs, place))       # (los cambios preparados van en su propia línea)
@@ -5642,7 +6023,7 @@ def render_final(root, route) -> str:
                 named, place = True, _delivered_place(card, diffs) or None
         if mixed and s.get("result"):
             under.append(_result_line(s["result"]))
-        lines += [f"     {line}" for line in (*under, *_pending_block(card, PENDING_TOP, _THE_DETAIL)) if line]
+        lines += [f"     {line}" for line in (*under, *_pending_block(card, PENDING_TOP, _THE_DETAIL, own)) if line]
     # Cada línea se entiende sola: la de los cambios preparados nombra su carpeta entera, sin mandar a buscarla en
     # otra línea del bloque. Si las pocas entregas de la ruta comparten una carpeta larga con esos cambios, van en
     # esa misma línea («En esa misma carpeta quedaron tus entregas: …»): así la carpeta se nombra una sola vez.
@@ -5668,15 +6049,13 @@ def render_final(root, route) -> str:
                      f"Se tomaron {len(made)} decisiones sin preguntarte:")
         for d in made[:FINAL_DECISIONS]:
             who = _decided_by(route, d)
-            lines.append(f"  · {who}: {_decision_words(d)}" if who else f"  · {_decision_words(d)}")
+            lines.append(f"  · {who}: {_decision_words(d, own)}" if who else f"  · {_decision_words(d, own)}")
         if len(made) > FINAL_DECISIONS:
             lines.append(f"  · y {len(made) - FINAL_DECISIONS} más")
         lines.append("Si alguna no te calza, dímelo.")
     if files:                                       # los cambios preparados ya se nombraron arriba
-        folder, names = _in_folder(mine)
         if mine and not also:                       # (y las entregas también, si comparten su carpeta)
-            lines.append(f"{'Tu entrega quedó' if len(mine) == 1 else 'Tus entregas quedaron'} en "
-                         f"{f'{folder}/: {names}' if folder else names}.")
+            lines.append(f"{'Tu entrega quedó' if len(mine) == 1 else 'Tus entregas quedaron'} en {_placed(mine)}.")
     elif not named:                                 # la carpeta no se repite si cada etapa ya dijo dónde quedó lo suyo
         lines.append(f"Las entregas quedaron en {_and(places)}.")
     lines.append(f"El detalle de la ruta está en {readable}.")
