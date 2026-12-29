@@ -557,6 +557,13 @@ def test_state_show_reports_the_mode_that_rules(tmp_path, capsys):
 TEXTS = {"alcance-parte": "los cobros", "no-tocar-cuales": "los cobros", "exito-texto": "que no falle al cobrar",
          "algo-mas": "nada"}
 NEUTRAL = "necesito ayuda con mi sistema"          # un objetivo del que el kernel no deduce ninguna necesidad
+# textos de la vuelta 6 que varias pruebas comparan enteros (con el asistente del proyecto sin anotar: las dos formas)
+NEXT_YOU = ("PARA TI: muéstrale esto a la persona como un aviso y no esperes su respuesta. Primero escribe el bloque en "
+            "el chat; después corre encorelab medida start.")
+LAST_LINE = ("Si quieres otra ruta a tu medida (por ejemplo, para trabajar lo que apareció aquí): /encorelab medida (en "
+             "Codex, $encorelab medida). Para rehacer o renovar el sistema completo: /encorelab (en Codex, $encorelab).")
+ASK_ME = "Si alguna no te calza, dímelo."
+DETAIL = "El detalle de la ruta está en _encore_sdd/ruta-a-la-medida.md."       # penúltima línea del resumen final
 LONG_DASHES = (chr(0x2014), chr(0x2013))
 
 
@@ -793,7 +800,8 @@ def test_dba_enters_only_if_the_person_asks_and_a_database_exists(tmp_path):
     built = assisted.preview(route)
     assert (built["stages"], built["rule"]) == (["encore-dba", "encore-sereno"], "R1+")
     understood = assisted.understood_text(route)
-    assert "y además la base de datos" in understood and "lo que se suma" in understood
+    assert "y además la base de datos" in understood
+    assert "lo deduje de lo que dijiste: además se revisa la base de datos.\n" in understood
     assert assisted.do_answer(root, AGENTS_ROOT, "extras", "nada")["value"] == []
     assert stages_now(root) == ["encore-sereno"]
     with rejected(2, "no es una respuesta de «extras»"):                            # T28
@@ -1078,7 +1086,8 @@ def test_what_you_have_is_proposed_from_facts(tmp_path):
     assert res["next"]["question"]["id"] == "alcance"                # `tienes-aqui` ya no se hace
     route = answer_pending(root)
     assert assisted.answer_of(route, "tienes-aqui") is None
-    assert "sin preguntártelo: lo que tienes, qué necesitas." in assisted.understood_text(route)
+    assert ("lo deduje de lo que dijiste: tienes un sistema en esta carpeta; necesitas revisar si es seguro.\n"
+            in assisted.understood_text(route))
     with rejected(2, "de «tienes» solo se deduce sistema-aqui"):                    # T31
         assisted.do_answer(root, AGENTS_ROOT, "tienes", "idea", deduced=True)
     # una carpeta que solo tiene documentos: no hay sistema que proponer
@@ -1117,11 +1126,11 @@ def test_deduced_answers_are_marked_and_shown(tmp_path):
     assert assisted.value_of(route, "exito") == "otro"
     lines = assisted.understood_text(route).splitlines()
     assert lines[0] == "Esto entendí:" and [line[:2] for line in lines[1:4]] == ["1.", "2.", "3."]
-    assert lines[1] == "1. Quieres: «saber si es seguro»."
+    assert lines[1] == "1. Pediste: «saber si es seguro»."
     assert lines[2] == "2. Tienes un sistema en esta carpeta y necesitas revisar si es seguro. Recibes un informe."
     assert lines[3] == "3. Cómo vas a saber que quedó bien: «que no me roben»."
-    assert lines[4] == ("Esto lo deduje de lo que dijiste, sin preguntártelo: qué necesitas, cómo saber que quedó bien, "
-                        "cómo explicártelo.")
+    assert lines[4] == ("No te pregunté esto, lo deduje de lo que dijiste: necesitas revisar si es seguro; vas a saber "
+                        "que quedó bien así: «que no me roben»; te lo explico en simple.")
     assert lines[5] == "¿Está bien así, o cambio algo?"
     step = assisted.next_step(tmp_path, AGENTS_ROOT)
     assert step["step"] == "entendido" and assisted.understood_text(route) in step["text"]
@@ -1341,10 +1350,15 @@ def test_redo_without_changes_never_ends_in_a_dead_end(tmp_path):
     step = assisted.next_step(root, AGENTS_ROOT)
     assert (step["step"], step["form"], step["version"]) == ("sin-cambio", "igual", 1)
     assert "Con lo que me dices, la ruta me sale igual a la que no te sirvió." in step["text"]
-    assert [t["topic"] for t in step["topics"]] == ["alcance", "objetivo"]
-    assert "¿Qué cambiamos? Puedo: ver solo una parte, partir de nuevo desde lo que quieres lograr, " \
-           "armarla con otros agentes, o la dejamos." in step["text"]
-    for command in ("  encorelab medida answer alcance parte\n", "encorelab medida propose --stages <agente,agente>",
+    assert [t["topic"] for t in step["topics"]] == ["mismas", "alcance", "objetivo"]
+    assert pasted(step["text"])[0].splitlines()[1:] == [
+        "¿Qué hacemos? Estas son las salidas:",
+        "1. La dejo con las mismas etapas, y los agentes trabajan tomando en cuenta lo que pediste: «no me convence».",
+        "2. Cambiamos algo. Puedo: ver solo una parte, partir de nuevo desde lo que quieres lograr o armarla con otro "
+        "equipo.",
+        "3. La dejamos."]
+    for command in ("  encorelab medida answer mismas si\n",
+                    "  encorelab medida answer alcance parte\n", "encorelab medida propose --stages <agente,agente>",
                     "  encorelab medida answer objetivo \"<lo que quiere lograr, dicho de nuevo>\"",
                     "  Agentes que pueden ser etapa: " + ", ".join(assisted.ORDER18),
                     "  Para dejarla: encorelab medida leave --by human"):
@@ -1559,7 +1573,7 @@ def test_wanted_result_that_the_work_does_not_deliver_gives_a_notice(tmp_path):
     notice = "te entrego un informe, no cambios: en esta versión ese trabajo no entrega cambios"
     assert (res["stages"], res["outcome"], res["notices"]) == (["encore-sereno"], "ruta-con-aviso", [notice])
     shown = assisted.render_proposal(assisted.load(tmp_path))
-    assert f"Aviso: {notice}\n\n| Etapa |" in shown and shown in res["text"]
+    assert f"Aviso: {notice}.\n\n| Etapa |" in shown and shown in res["text"]         # todo aviso termina en punto
 
 
 def test_objective_from_setup_is_offered_to_confirm(tmp_path):
@@ -1569,21 +1583,22 @@ def test_objective_from_setup_is_offered_to_confirm(tmp_path):
     assert step["question"]["text"] == assisted.QUESTIONS["objetivo"]["text"]
     assert step["text"].startswith("RUTA A LA MEDIDA · pregunta 1 de 10\nPARA TI: hazle esta pregunta a la persona. ")
     assert "\n<<<\n¿Qué quieres lograr? Cuéntalo con tus palabras." in step["text"]
-    assert "DESPUÉS: encorelab medida answer objetivo \"<lo que dijo, con sus palabras>\"\n" in step["text"]
-    assert step["text"].endswith("REGLA: " + assisted.INTERVIEW_RULE)
+    assert "DESPUÉS: encorelab medida answer objetivo \"<lo que quiere lograr, con sus palabras>\"\n" in step["text"]
+    assert step["text"].endswith("REGLA: " + assisted.FIRST_RULE)
     for key in ("objective_hint", "idea"):
         write_json(tmp_path / ENCORE_DIR / "setup.json", {key: "saber si es seguro", "route": "rebuild"})
         step = assisted.next_step(tmp_path, AGENTS_ROOT)
         said = "Al preparar el proyecto dijiste: «saber si es seguro». ¿Es eso lo que quieres lograr, o lo cambio?"
         assert step["question"]["id"] == "objetivo" and step["question"]["text"] == said
         assert f"\n<<<\n{said}\n>>>\n" in step["text"]
-        assert "Si la persona ya lo escribió junto al comando, no se lo preguntes de nuevo" in step["text"]
+        assert f"PARA TI: hazle esta pregunta a la persona. {assisted._FIRST_SAID}\n" in step["text"]
     assert not route_file(tmp_path).exists()                        # `next` nunca crea nada
     # en un modo en que el agente decide solo, abrir la ruta lo firma la persona
     project(tmp_path, "piloto")
     step = assisted.next_step(tmp_path, AGENTS_ROOT)
     assert step["signature"] is True
-    assert "DESPUÉS: encorelab medida answer objetivo \"<lo que dijo, con sus palabras>\" --by human\n" in step["text"]
+    assert ("DESPUÉS: encorelab medida answer objetivo \"<lo que quiere lograr, con sus palabras>\" --by human\n"
+            in step["text"])
     assert "por eso el comando lleva --by human." in step["text"]
     for by in (None, "encore-scout"):
         with rejected(2, "abrir una ruta a la medida es solo de la persona (--by human)"):
@@ -1837,7 +1852,8 @@ def test_manual_sequence_asks_the_mode_and_warns_about_changes(tmp_path):
     assert assisted.load(root)["versions"][-1]["inputs"]["mode"] is None
     step = assisted.next_step(root, AGENTS_ROOT)
     assert (step["step"], step["question"]["id"], step["version"]) == ("pregunta", "modo", 2)
-    assert "Tu ruta tiene 3 etapas" in step["text"] and res["step"] == "pregunta"
+    assert "Tu ruta va a tener 3 etapas (te la muestro enseguida). ¿Cómo las recorremos?" in step["text"]
+    assert res["step"] == "pregunta"
     with rejected(1, "falta que la persona elija cómo recorrer las etapas: encorelab medida answer modo"):     # T37
         assisted.do_accept(root, AGENTS_ROOT, by="human", via="asistente")
     assert assisted.load(root)["status"] == "propuesta"
@@ -1852,7 +1868,9 @@ def test_manual_sequence_asks_the_mode_and_warns_about_changes(tmp_path):
     step = assisted.next_step(root, AGENTS_ROOT)
     assert step["step"] == "propuesta"
     text = step["text"]
-    assert text.index("Aviso: los cambios quedan preparados y sin aplicar") < text.index("| Etapa | Quién la hace |")
+    assert text.index(f"Aviso: {assisted.N_CAMBIOS}\n") < text.index("| Etapa | Quién la hace |")
+    assert assisted.N_CAMBIOS.startswith("tu código no se toca. Los cambios quedan preparados en archivos aparte")
+    assert lines_of(text, "PARA TI")[0].endswith(assisted.PERMISSION_YOU[assisted.N_CAMBIOS])    # el permiso: al asistente
     assert f"\n{assisted.MODE_SAYS['por-etapas']}\n¿La aceptas, quieres que la cambie, o la dejamos?" in text
     res = assisted.do_accept(root, AGENTS_ROOT, by="human", via="asistente")
     route = assisted.load(root)
@@ -2117,7 +2135,9 @@ def test_guard_refuses_once_the_cycle_started(tmp_path):
             assisted.guard(free, AGENTS_ROOT, action)
         write_route(free, "terminada", stages=[("encore-sereno", "hecha")], outcome="ruta")
         info = assisted.resume_info(free, StateMachine(free).state)
-        assert info["open"] is False and info["lines"] == [
+        assert info["open"] is False and info["lines"] == [          # un archivo escrito a mano: sin fecha ni objetivo
+            "Ruta a la medida: terminó. Falta decir si quedó bien. El detalle: _encore_sdd/ruta-a-la-medida.md.",
+            FINISHED_YOU,
             "La ruta a tu medida terminó. Falta que digas si quedó bien: `encorelab medida next`."]
 
 
@@ -2343,8 +2363,9 @@ def test_inventory_reading_survives_the_second_stage(tmp_path):
     assert assisted.status_view(root, AGENTS_ROOT)["step"] == "resumen" == assisted.do_check(root, AGENTS_ROOT)["step"]
     for text in ("✓ etapa 1 de 2 cerrada:", "etapa 1 de 2 cerrada", "Sigue la etapa 2 de 2:",
                  "Escribe «continuar» cuando quieras seguir.", "Cuando diga «continuar»: encorelab medida start",
-                 "PARA TI: si la persona acaba de escribir «continuar», o en este turno pidió seguir, no esperes otra "
-                 "vez: encorelab medida start. Si no, muéstrale el resumen y espera.",
+                 "PARA TI: Muéstrale esto y termina el turno. Si la etapa se cerró en este mismo turno, no sigas: espera "
+                 "su «continuar». Cuando la persona escriba «continuar» después de ver este resumen: encorelab medida "
+                 "start.",
                  "REGLA: " + assisted.MODE_RULE["por-etapas"]):
         assert text in res["text"], text
     assert assisted.next_step(root, AGENTS_ROOT)["text"] in res["text"]          # una sesión nueva lee lo mismo
@@ -2795,8 +2816,7 @@ def test_last_close_finishes_the_route_and_lists_agent_decisions(tmp_path):
                  assisted.do_mode(root, AGENTS_ROOT, None, None, "asistente")):
         assert same["step"] == "empezar", same["action"]             # el mismo paso que dicta `next`
     # quinta corrección: el paso trae la tarjeta de la etapa cerrada, para mostrarla como aviso sin esperar
-    assert ("PARA TI: muéstrale esto a la persona como un aviso y no esperes su respuesta. Empieza la etapa siguiente "
-            "ahora: encorelab medida start\n") in res["text"]
+    assert f"{NEXT_YOU}\n" in res["text"]                           # B14: termina en punto y fija el orden
     start(root)
     assert run_cli(root, "decide", "add", "--question", "¿Qué formato uso para la esencia?", "--chosen",
                    "un solo archivo", "--why", "es lo que pide el encargo de esta etapa", "--agent",
@@ -2807,18 +2827,20 @@ def test_last_close_finishes_the_route_and_lists_agent_decisions(tmp_path):
     assert (res["finished"], res["status"], res["step"], route["status"]) == (True, "terminada", "confirmar", "terminada")
     assert route["finished_at"] and route["events"][-1]["type"] == "finished"
     for text in ("✓ etapa 2 de 2 cerrada:", "ruta terminada, falta la confirmación",
-                 "Ruta a la medida terminada · 2 etapas", "Querías: «quiero entender qué hace mi sistema»",
-                 "Los agentes tomaron una decisión sin preguntarte:",
-                 f"  {made} (encore-extract-soul): ¿Qué formato uso para la esencia? → un solo archivo",
-                 f"Tus entregas quedaron en {INVENTARIO} y {ESENCIA} · El detalle de la ruta: "
-                 "_encore_sdd/ruta-a-la-medida.md",
-                 "Para seguir con un ciclo completo: /encorelab (en Codex, $encorelab)\n",
+                 "Ruta a la medida terminada · 2 etapas", "Pediste: «quiero entender qué hace mi sistema»",
+                 "Se tomó 1 decisión sin preguntarte:",
+                 f"  · {SOUL}: ¿Qué formato uso para la esencia? → un solo archivo\n{ASK_ME}\n",
+                 "Tus entregas quedaron en _encore_sdd/: inventory.md y esencia.md.\n"
+                 "El detalle de la ruta está en _encore_sdd/ruta-a-la-medida.md.\n"
+                 f"{LAST_LINE}\n",
                  "Al empezar dijimos cómo ibas a saber que quedó bien: «poder explicar con mis palabras qué hace el "
                  "sistema y cómo está armado». ¿Se cumplió?",
                  "DESPUÉS: encorelab medida answer exito-final <si, en-parte o no> --by human"):
         assert text in res["text"], text
     # la tarjeta de la última etapa ya no va suelta (quinta corrección): su decisión se lee en el resumen final
-    assert "Decidió sin preguntarte" not in res["text"] and res["text"].count(made) == 1
+    assert "Decidió sin preguntarte" not in res["text"] and made not in res["text"]          # B1: sin códigos
+    assert "(encore-extract-soul)" not in res["text"]                                          # ni nombres internos
+    assert lines_of(res["text"], "PARA TI")[0].endswith(assisted._DECISIONS_YOU)             # cómo se cambia: al asistente
     assert route["stages"][1]["card"]["decisions"] == [made] and route["stages"][0]["card"]["decisions"] == []
     assert route["success"]["met"] is None and cp.route_state(root)["confirm"] is True
     context = (root / "_encore_sdd" / "inputs" / "contexto.md").read_text(encoding="utf-8")
@@ -2826,7 +2848,10 @@ def test_last_close_finishes_the_route_and_lists_agent_decisions(tmp_path):
     assert f"- **Estado:** ruta terminada el {ended}. La línea «Camino» de arriba vuelve a valer." in context
     assert "- **Aviso:**" not in context and context.count(assisted.CONTEXT_BEGIN) == 1
     info = assisted.resume_info(root, StateMachine(root).state)
-    assert info["lines"] == ["La ruta a tu medida terminó. Falta que digas si quedó bien: `encorelab medida next`."]
+    assert info["lines"][1:] == [FINISHED_YOU,
+                                 "La ruta a tu medida terminó. Falta que digas si quedó bien: `encorelab medida next`."]
+    assert info["lines"][0].startswith("Ruta a la medida: terminó el ") and info["confirm"] is True
+    assert "». Falta decir si quedó bien. El detalle: _encore_sdd/ruta-a-la-medida.md." in info["lines"][0]
     with rejected(1, "la ruta ya terminó: no quedan etapas"):                        # T17
         start(root)
     with rejected(2, "decir si quedó bien es solo de la persona (--by human)"):
@@ -2836,14 +2861,16 @@ def test_last_close_finishes_the_route_and_lists_agent_decisions(tmp_path):
     success = assisted.load(root)["success"]
     assert (success["met"], success["confirmed_by"], success["confirmed_via"]) == ("si", "human", "asistente")
     assert success["at"] and cp.route_state(root)["confirm"] is False
-    assert res["text"] == ("✓ anotado: Sí\nPARA TI: la ruta quedó cerrada: no preguntes nada más. Si la persona pide "
-                           "otra ruta: encorelab medida next")
+    assert res["text"].splitlines()[:4] == ["✓ anotado: Sí", "", "RUTA A LA MEDIDA · ruta cerrada", CLOSED_YOU]
+    assert pasted(res["text"]) == ["Anotado: se cumplió. La ruta quedó cerrada.\n"
+                                   f"Si quieres otra ruta a tu medida, escribe {assisted.SLASH_BOTH}."]
     assert (res["step"], res["next"], res["status"]) == ("terminada", None, "terminada")     # no hay paso siguiente
     confirmed = events_of(root, "confirmed")
     assert len(confirmed) == 1 and (confirmed[0]["met"], confirmed[0]["by"], confirmed[0]["via"]) == (
         "si", "human", "asistente")
     assert "se cumplió" in assisted.status_view(root, AGENTS_ROOT)["text"]
-    assert assisted.resume_info(root, StateMachine(root).state) is None
+    info = assisted.resume_info(root, StateMachine(root).state)      # confirmada: `resume` la cuenta, sin pendientes
+    assert len(info["lines"]) == 2 and "». Se cumplió. El detalle: " in info["lines"][0] and "confirm" not in info
     step = assisted.next_step(root, AGENTS_ROOT)                     # ya confirmada: lo que sigue es una ruta nueva
     assert (step["step"], step["question"]["id"]) == ("pregunta", "objetivo")
     assert f"PARA TI: la ruta anterior terminó el {ended}. Esta pregunta empieza una ruta nueva" in step["text"]
@@ -2875,16 +2902,18 @@ def test_stage_cards_live_in_the_route_file(tmp_path):
     assert (card["artifacts"], card["result"], card["decisions"], card["notes"]) == ([SEGURIDAD], None, [], [])
     assert (card["risks"], card["open_questions"]) == (["la clave está en el código"], ["¿quién cambia la clave?"])
     assert not cards.exists()                                        # las tarjetas del ciclo no se tocan
-    summary = assisted.render_stage_summary(route, stage)
-    assert summary.splitlines() == ["Etapa 1 de 1 cerrada · El Sereno", f"Hizo: {stage['summary']}",
-                                    f"Entregó: {SEGURIDAD}", "Riesgos: la clave está en el código",
+    summary = assisted.render_stage_summary(root, route, stage)
+    assert stage["summary"] == "Trabajo de encore-sereno hecho y entregado en esta etapa."      # así lo guarda
+    shown = "Trabajo de El Sereno hecho y entregado en esta etapa."  # y así se le muestra: sin el nombre interno
+    assert summary.splitlines() == ["Etapa 1 de 1 cerrada · El Sereno", f"Hizo: {shown}",
+                                    f"Entregó: {SEGURIDAD}", "Riesgos: la clave está en el código.",
                                     "Quedó abierto: ¿quién cambia la clave?"]
     # la última etapa: su tarjeta no va suelta, y los riesgos y lo abierto se leen dentro del resumen final
     assert res["text"].startswith("✓ etapa 1 de 1 cerrada: El Sereno\n\nRUTA A LA MEDIDA · ruta terminada, falta la "
                                   "confirmación\n") and summary not in res["text"] and res["card"] == card
-    assert ("  1. El Sereno: " + stage["summary"] + "\n     Riesgos: la clave está en el código\n     Quedó abierto: "
+    assert ("  1. El Sereno: " + shown + "\n     Riesgos: la clave está en el código.\n     Quedó abierto: "
             "¿quién cambia la clave?\n") in pasted(res["text"])[0]
-    assert assisted.render_cards(route) == summary + "\n\nRuta a la medida · etapas hechas: 1 de 1"
+    assert assisted.render_cards(root, route) == summary + "\n\nRuta a la medida · etapas hechas: 1 de 1"
     # con un `cards.json` del ciclo ya en disco, queda con los mismos bytes
     other = tmp_path / "con-tarjetas"
     other.mkdir()
@@ -2925,8 +2954,9 @@ def test_readable_copy_and_status_tell_the_same_story(tmp_path):
         stages = view["route"]["stages"]
         assert [s["agent"] for s in stages] == ["encore-extract-soul"]
         for stage in stages:
-            who = f"{stage['alias']} ({stage['agent']})"
+            who = stage["alias"]                    # como se le dice a la persona: sin el nombre interno
             assert [line for line in lines if line.startswith(f"  {mark} {stage['n']}. {who} · {words}")], lines
+            assert stage["agent"] not in "\n".join(lines)
             assert [line for line in readable.splitlines()
                     if line.startswith(f"| {stage['n']} | {stage['alias']} | {words.split(' desde')[0]} |")], readable
         return view
@@ -3474,7 +3504,7 @@ def test_next_dictates_each_step(tmp_path, capsys, monkeypatch):
     draft = sub(tmp_path, "borrador")
     step = step_of(draft, "pregunta", "pregunta 1 de 10\n", *talk)
     assert (step["status"], step["question"]["id"], step["signature"]) == (None, "objetivo", False)
-    assert after_line(step["text"]) == 'DESPUÉS: encorelab medida answer objetivo "<lo que dijo, con sus palabras>"'
+    assert after_line(step["text"]) == 'DESPUÉS: encorelab medida answer objetivo "<lo que quiere lograr, con sus palabras>"'
     said(capsys, draft, "answer", "objetivo", NEUTRAL)
     said(capsys, draft, "answer", "tienes-aqui", "si")
     step = step_of(draft, "pregunta", "pregunta 3 de 10\n", *talk, "\nVALORES: 1 = ")
@@ -3522,8 +3552,7 @@ def test_next_dictates_each_step(tmp_path, capsys, monkeypatch):
     assert after_line(step["text"]) == "DESPUÉS: Cuando diga «continuar»: encorelab medida start"
     said(capsys, walk, "mode", "seguidas", "--by", "human")
     step = step_of(walk, "empezar", "sigue la etapa 2 de 2\n", "\nPARA TI: ", "\nPEGA ESTO:\n<<<\n", "\n>>>\nREGLA: ",
-                   "no esperes su respuesta. Empieza la etapa "
-                   "siguiente ahora: encorelab medida start\n", "\nAhora sigue la etapa 2 de 2: ",
+                   f"\n{NEXT_YOU}\n", "\nAhora sigue la etapa 2 de 2: ",
                    "\nREGLA: " + assisted.MODE_RULE["seguidas"])
     assert "Etapa 1 de 2 cerrada · El Sapo\nHizo: " in pasted(step["text"])[0] and step["closed"] == 1
     said(capsys, walk, "start")
@@ -3856,8 +3885,10 @@ def test_recap_points_to_the_route(tmp_path, capsys):
     route = assisted.load(root)
     first = route["stages"][0]
     text = recap()
-    assert text == assisted.render_cards(route) + "\n"
-    assert text.startswith(f"Etapa 1 de 2 cerrada · {first['alias']}\nHizo: {first['summary']}\n")
+    assert text == assisted.render_cards(root, route) + "\n"
+    assert first["summary"] == "Trabajo de encore-scout hecho y entregado en esta etapa."
+    assert text.startswith(f"Etapa 1 de 2 cerrada · {first['alias']}\nHizo: Trabajo de El Sapo hecho y entregado en "
+                           "esta etapa.\n")
     assert text.endswith("\n\nRuta a la medida · etapas hechas: 1 de 2\n")
     data = json.loads(recap("--json"))
     assert set(data) == set(usual) | {"assisted"} and data["cards"] == []
@@ -3969,7 +4000,7 @@ def test_who_uses_the_mode_that_rules(tmp_path, capsys, monkeypatch):
 def test_removing_the_only_stage_that_changes_code_lowers_the_result(need, kind, gone, left, edits):
     res = assisted.build_route(engine(need=need, kind=kind, exclude=[gone], edits_allowed=edits))
     assert (res["outcome"], res["stages"], res["kind"]) == ("ruta-con-aviso", [left], "informe")
-    assert res["notices"] == ["te entrego un informe, no cambios: en esta versión ese trabajo no entrega cambios"]
+    assert res["notices"] == ["te entrego un informe, no cambios: quitaste la etapa que los hacía"]      # A13
     whole = assisted.build_route(engine(need=need, kind=kind, edits_allowed=edits))       # sin quitar nada sigue igual
     assert whole["kind"] == "cambios" and (assisted.N_APLICA if edits else assisted.N_CAMBIOS) in whole["notices"]
 
@@ -4358,7 +4389,8 @@ def test_unchanged_step_does_not_send_back_to_another_rejected_version(tmp_path)
     answer_pending(root)
     step = offered_exits(tmp_path, root)                             # igual a la 1: ver solo una parte sí es salida
     assert (step["form"], step["version"]) == ("igual", 1)
-    assert [t["topic"] for t in step["topics"]] == ["alcance", "objetivo"] and step["topics"][0]["values"] == ["parte"]
+    assert [t["topic"] for t in step["topics"]] == ["mismas", "alcance", "objetivo"]
+    assert step["topics"][1]["values"] == ["parte"]
     assisted.do_answer(root, AGENTS_ROOT, "alcance", "parte")
     answer_pending(root)
     assert assisted.do_propose(root, AGENTS_ROOT)["version"] == 2
@@ -4367,10 +4399,11 @@ def test_unchanged_step_does_not_send_back_to_another_rejected_version(tmp_path)
     step = offered_exits(tmp_path, root)
     assert (step["form"], step["version"]) == ("igual", 2)
     # volver a «completo» sería proponer la versión 1 otra vez: ya no se ofrece como salida
-    assert [t["topic"] for t in step["topics"]] == ["objetivo"]
+    assert [t["topic"] for t in step["topics"]] == ["mismas", "objetivo"]
     assert "encorelab medida answer alcance" not in step["text"]
-    assert "¿Qué cambiamos? Puedo: partir de nuevo desde lo que quieres lograr, armarla con otros agentes, o la " \
-           "dejamos." in step["text"]
+    assert "1. La dejo con las mismas etapas, y los agentes trabajan tomando en cuenta lo que pediste: «tampoco por " \
+           "partes».\n2. Cambiamos algo. Puedo: partir de nuevo desde lo que quieres lograr o armarla con otro equipo." \
+           "\n3. La dejamos." in step["text"]
     for command in ("  encorelab medida answer objetivo \"<lo que quiere lograr, dicho de nuevo>\"",
                     "encorelab medida propose --stages <agente,agente>", "  Para dejarla: encorelab medida leave --by human"):
         assert command in step["text"]
@@ -4508,11 +4541,11 @@ def test_stop_reason_keeps_its_own_ending_and_a_left_stage_is_not_running(tmp_pa
     # una ruta dejada con una etapa a medias: esa etapa ya no está «en curso»
     left = sub(tmp_path, "dejada")
     open_route(left, "en-curso")
-    assert "  ▶ 1. El Sapo (encore-scout) · en curso desde " in assisted.status_view(left, AGENTS_ROOT)["text"]
+    assert "  ▶ 1. El Sapo · en curso desde " in assisted.status_view(left, AGENTS_ROOT)["text"]
     assisted.do_leave(left, AGENTS_ROOT, None, "human", "asistente")
     text = assisted.status_view(left, AGENTS_ROOT)["text"]
     assert text.startswith("Ruta a la medida · dejada · ruta 1\n")
-    assert "  ○ 1. El Sapo (encore-scout) · sin terminar\n" in text and "en curso" not in text and "▶" not in text
+    assert "  ○ 1. El Sapo · sin terminar\n" in text and "en curso" not in text and "▶" not in text
     assert "  ○ 2. " in text and "· pendiente" in text
 
 
@@ -5066,7 +5099,7 @@ def walk(root, objetivo, texts, verb="restructure", leave_at=None, again=None, *
             return assisted.load(root)
         res = close(root, fulfil(root, stage_of(root, n), verb))
         route = assisted.load(root)
-        texts.append(assisted.render_stage_summary(route, route["stages"][n - 1]))
+        texts.append(assisted.render_stage_summary(root, route, route["stages"][n - 1]))
         texts.extend(pasted(res["text"]))
         look()
     texts.append(assisted.render_final(root, route))
@@ -5121,7 +5154,9 @@ def test_person_texts_of_every_family_speak_plainly(tmp_path, name, kind, objeti
     route = walk(root, objetivo, texts, **respuestas)
     assert (route["status"], route["success"]["met"]) == ("terminada", "si"), name
     everything = plain(texts)
-    assert re.search(r"^(Tu entrega quedó|Tus entregas quedaron|Las entregas quedaron) en ", everything, flags=re.M)
+    # dónde quedó lo entregado: en su propia línea o, si comparte carpeta con los cambios preparados, en la de ellos
+    assert re.search(r"^(Tu entrega quedó|Tus entregas quedaron|Las entregas quedaron) en \S.*\.$|"
+                     r" En esa misma carpeta (quedó tu entrega|quedaron tus entregas): \S.*\.$", everything, flags=re.M)
     assert "## Bitácora" in everything
     assert "3. Cómo vas a saber que quedó bien: «" in everything
     if len(route["stages"]) >= 2:                                     # cómo se recorre, dicho de tú y sin repetir
@@ -5216,31 +5251,38 @@ def test_final_summary_says_where_the_deliveries_really_are(tmp_path):
         root = sub(tmp_path, name)
         route = walk(root, objetivo, [], **respuestas)
         lines = assisted.render_final(root, route).splitlines()
-        assert lines[-1] == "Para seguir con un ciclo completo: /encorelab (en Codex, $encorelab)"
-        return lines[0], lines[-2]
+        assert lines[-1] == LAST_LINE                                # B6: la última línea ofrece otra ruta a la medida
+        assert lines[-2] == DETAIL                                   # y la anterior dice dónde está el detalle
+        return lines[0], lines[-3]
 
-    assert final("una", "saber si es seguro") == (
-        "Ruta a la medida terminada · una etapa",
-        f"Tu entrega quedó en {SEGURIDAD} · El detalle de la ruta: _encore_sdd/ruta-a-la-medida.md")
-    assert final("falla", NEUTRAL, necesitas="arreglar", resultado="cambios") == (       # las dos etapas, el mismo archivo
+    assert final("una", "saber si es seguro") == ("Ruta a la medida terminada · una etapa",
+                                                  f"Tu entrega quedó en {SEGURIDAD}.")
+    # las dos etapas, el mismo archivo; su carpeta, que es larga, la nombra la línea de los cambios preparados, y la
+    # entrega va en esa misma línea: la carpeta se dice una sola vez y no hay que ir a buscarla a otra línea
+    assert final("falla", NEUTRAL, necesitas="arreglar", resultado="cambios") == (
         "Ruta a la medida terminada · 2 etapas",
-        "Tu entrega quedó en _encore_bugs/ventas/bugs/BUG-001/bug.md · El detalle de la ruta: "
-        "_encore_sdd/ruta-a-la-medida.md")
+        "Los cambios quedaron preparados y tu código sigue igual: lo que pediste cambiar no cambia hasta que alguien "
+        "los aplique. Están en _encore_bugs/ventas/bugs/BUG-001/: fix/CHG-001.diff. Muéstraselos a quien mantiene tu "
+        "sistema. En esa misma carpeta quedó tu entrega: bug.md.")
+    text = assisted.render_final(tmp_path / "falla", assisted.load(tmp_path / "falla"))
+    assert text.count("_encore_bugs/ventas/bugs/BUG-001/") == 1 and "Tu entrega quedó en" not in text
+    assert "la carpeta de" not in text                               # ninguna línea manda a buscar una carpeta a otra
     assert final("probado", NEUTRAL, necesitas="probado", alcance="parte") == (
         "Ruta a la medida terminada · 2 etapas",
-        f"Tus entregas quedaron en {INVENTARIO} y _encore_bugs/uno/inspections/uno/report.md · El detalle de la ruta: "
-        "_encore_sdd/ruta-a-la-medida.md")
+        f"Tus entregas quedaron en {INVENTARIO} y _encore_bugs/uno/inspections/uno/report.md.")
     # sin ninguna entrega anotada queda la carpeta de salida
     root = tmp_path / "una"
     route = assisted.load(root)
     route["stages"][0].update(card=None, delivers=[])
-    assert assisted.render_final(root, route).splitlines()[-2].startswith("Las entregas quedaron en _encore_sdd/ · ")
-    # y con más de tres archivos anotados, las carpetas donde están
+    assert assisted.render_final(root, route).splitlines()[-3:-1] == ["Las entregas quedaron en _encore_sdd/.", DETAIL]
+    # y con más de tres archivos anotados, cada etapa nombra los suyos, con la carpeta que comparten dicha una vez (B3)
     route = assisted.load(tmp_path / "probado")
     route["stages"][1]["card"]["artifacts"] += ["_encore_bugs/uno/a.md", "_encore_bugs/uno/b.md"]
-    assert assisted.render_final(tmp_path / "probado", route).splitlines()[-2] == (
-        "Las entregas quedaron en _encore_sdd/ y _encore_bugs/ · El detalle de la ruta: "
-        "_encore_sdd/ruta-a-la-medida.md")
+    lines = assisted.render_final(tmp_path / "probado", route).splitlines()
+    assert lines[3] == f"     Entregó: {INVENTARIO}"
+    assert lines[5] == "     Entregó, en _encore_bugs/uno/: inspections/uno/report.md, a.md y b.md"
+    assert lines[-2] == DETAIL and not lines[-3].startswith(("Tus entregas", "Las entregas"))   # no se repiten abajo
+    assert sum("_encore_bugs/" in line for line in lines) == 1
 
 
 def test_first_question_tells_a_previous_route_from_the_project_setup(tmp_path):
@@ -5596,8 +5638,8 @@ def test_copy_question_comes_before_any_deduction(tmp_path):
     assert "deduje" not in understood                                # lo eligió la persona al responder «copiar»
     # lo que el kernel deduce de las palabras de la persona sí se le dice
     other = sub(tmp_path, "seguro")
-    assert "Esto lo deduje de lo que dijiste, sin preguntártelo: qué necesitas." in assisted.understood_text(
-        interview(other, "saber si mi sistema es seguro"))
+    assert "No te pregunté esto, lo deduje de lo que dijiste: necesitas revisar si es seguro." in assisted.understood_text(
+        interview(other, "saber si mi sistema es seguro")).splitlines()
 
 
 def test_status_speaks_to_the_person_at_every_point_of_the_route(tmp_path):
@@ -5608,9 +5650,14 @@ def test_status_speaks_to_the_person_at_every_point_of_the_route(tmp_path):
         return text.splitlines()
 
     # quinta corrección: las líneas finales dicen primero lo que la persona escribe en su asistente
+    # sexta: cuando falta una respuesta suya, la línea dice cuál en vez de «escribe continuar» (A9)
     leave = "Para dejarla: pídeselo a tu asistente (en la terminal: encorelab medida leave --by human)"
-    go_on = "Para seguir: escribe «continuar» en tu asistente (el paso que toca: encorelab medida next)"
-    next_or_leave = f"{go_on} · {leave}"
+    step = "(el paso que toca: encorelab medida next)"
+
+    def missing(what):
+        return f"Falta {what}: {'respóndela en' if 'pregunta' in what else 'díselo a'} tu asistente {step} · {leave}"
+
+    answer = missing("tu respuesta a la pregunta")
     cycle = ["El ciclo de este proyecto ya empezó: la ruta a la medida vuelve a estar disponible cuando concluya.",
              "Para seguir con el ciclo: pídeselo a tu asistente (el paso que toca: encorelab resume)"]
     root = sub(tmp_path, "borrador")
@@ -5620,16 +5667,17 @@ def test_status_speaks_to_the_person_at_every_point_of_the_route(tmp_path):
         "Gemini). En la terminal, encorelab medida next muestra el paso que toca."]
     assisted.do_answer(root, AGENTS_ROOT, "objetivo", NEUTRAL)
     head = ["Ruta a la medida · a medio armar · ruta 1", f"Objetivo: «{NEUTRAL}»"]
-    assert status(root) == [*head, "Pregunta que falta: 2 de 10", next_or_leave]
+    assert status(root) == [*head, "Pregunta que falta: 2 de 10", answer]
     answer_pending(root, necesitas="entender", limites="nada")
-    assert status(root) == [*head, "Falta revisar lo que entendí", next_or_leave]
+    assert status(root) == [*head, missing("que digas si lo que entendí está bien")]      # lo que falta, una sola vez
     assisted.do_propose(root, AGENTS_ROOT)
     assert status(root) == ["Ruta a la medida · propuesta, falta tu respuesta · ruta 1", head[1],
-                            "Propuesta 1: El Sapo → El que saca la esencia", "Propuestas: 1, rechazadas: 0", next_or_leave]
+                            "Propuesta 1: El Sapo → El que saca la esencia", "Propuestas: 1, rechazadas: 0",
+                            missing("que aceptes la propuesta o pidas otra")]
     redo(root)
     k = assisted.pending_question(assisted.load(root))["k"]
     again = [*head, f"Segunda vuelta: vas en la pregunta 1 de {k}", "Propuestas: 1, rechazadas: 1"]
-    assert status(root) == [*again, next_or_leave]
+    assert status(root) == [*again, answer]
     # con el ciclo ya empezado `medida next` se rechaza: al borrador solo le queda dejarse, y se dice cómo seguir
     sm = StateMachine(root)
     sm.state.update(phase="preflight", completed=["init"])
@@ -5649,8 +5697,9 @@ def test_status_speaks_to_the_person_at_every_point_of_the_route(tmp_path):
         start(root)
         close(root, deliver(root, "encore-sereno", [SEGURIDAD], claims=True))
         head = ["Ruta a la medida · terminada · ruta 1", "Objetivo: «saber si es seguro»",
-                "  ✓ 1. El Sereno (encore-sereno) · hecha"]
-        assert status(root) == [*head, waiting, "Propuestas: 1, rechazadas: 0", go_on]
+                "  ✓ 1. El Sereno · hecha"]
+        assert status(root) == [*head, waiting, "Propuestas: 1, rechazadas: 0",
+                                f"Falta que digas si quedó bien: díselo a tu asistente {step}"]
         assisted.do_answer(root, AGENTS_ROOT, "exito-final", value, by="human", via="asistente")
         assert status(root) == [*head, done, "Propuestas: 1, rechazadas: 0",
                                 "Para armar otra: escribe /encorelab medida (en Codex, $encorelab medida) en tu "
@@ -5680,14 +5729,18 @@ def test_long_texts_are_cut_between_words(tmp_path):
         {"agent": "encore-sereno", "alias": "El Sereno", "status": "hecha", "summary": long},
         {"agent": "encore-dba", "alias": "El DBA", "status": "hecha", "summary": "Revisé la base."}], outcome="ruta")
     lines = assisted.render_final(root, route).splitlines()
-    shown = lines[2][len("  1. El Sereno: "):]
-    assert lines[2].startswith("  1. El Sereno: Revisé el sistema completo") and shown.endswith("…")
-    assert len(shown) <= 160 and long.startswith(shown[:-1] + " ") and lines[3] == "  2. El DBA: Revisé la base."
+    # B4: una oración sola no se corta a la mitad aunque sea larga; con varias, quedan las que caben enteras
+    assert lines[2] == f"  1. El Sereno: {long}" and lines[3] == "  2. El DBA: Revisé la base."
+    several = "Revisé el ingreso de clientes y encontré tres riesgos graves. " * 4
+    route["stages"][0]["summary"] = several
+    shown = assisted.render_final(root, route).splitlines()[2][len("  1. El Sereno: "):]
+    assert shown == several.strip()[:len(shown)] and shown.endswith("graves.") and shown.count("graves.") == 2
+    assert len(shown) <= 160 and "…" not in shown
     # las decisiones se cuentan en buen español: una, o varias
-    for n, said_as in ((1, "una decisión"), (2, "2 decisiones")):
+    for n, said_as in ((1, "Se tomó 1 decisión"), (2, "Se tomaron 2 decisiones")):
         assert run_cli(root, "decide", "add", "--question", f"¿Reviso también los respaldos {n}?", "--chosen", "sí",
                        "--why", "es parte del sistema", "--agent", "encore-sereno") == 0
-        assert f"Los agentes tomaron {said_as} sin preguntarte:" in assisted.render_final(root, route).splitlines()
+        assert f"{said_as} sin preguntarte:" in assisted.render_final(root, route).splitlines()
 
 
 def test_leaving_says_where_the_finished_work_really_is(tmp_path):
@@ -5708,13 +5761,23 @@ def test_leaving_says_where_the_finished_work_really_is(tmp_path):
 
 
 # ------------------------------------------------------------------ segunda revisión: lo que el kernel le dicta al agente
-@pytest.mark.parametrize("met, cycle, after", [
-    ("si", False, "Si la persona pide otra ruta: encorelab medida next"),
-    ("en-parte", False, "Para armar otra ruta con lo que faltó: encorelab medida next"),
-    ("no", False, "Para armar otra ruta con lo que faltó: encorelab medida next"),
-    ("si", True, "Para seguir con el ciclo: encorelab resume"),
-    ("no", True, "Cuando el ciclo concluya puedes armar otra ruta con lo que faltó: encorelab medida next")])
-def test_final_answer_closes_the_route_and_dictates_no_question(tmp_path, capsys, monkeypatch, met, cycle, after):
+CLOSED_YOU = ("PARA TI: la ruta quedó cerrada. Muéstrale este bloque y termina el turno: no agregues comandos, rutas de "
+              "archivo ni pasos tuyos.")
+CLOSED_CYCLE = (" El ciclo completo de este proyecto ya empezó: otra ruta a la medida se arma cuando el ciclo concluya. "
+                "Si después ella quiere seguir con el ciclo: encorelab resume")
+AGAIN = f"Si quieres otra ruta a tu medida, escribe {assisted.SLASH_BOTH}."
+MISSING = (f"La ruta quedó cerrada. Si quieres, te armo otra ruta con lo que faltó: escribe {assisted.SLASH_BOTH} y "
+           "cuéntame.")
+
+
+@pytest.mark.parametrize("met, cycle, block", [
+    ("si", False, ["Anotado: se cumplió. La ruta quedó cerrada.", AGAIN]),
+    ("en-parte", False, ["Anotado: se cumplió en parte.", MISSING]),
+    ("no", False, ["Anotado: no se cumplió.", MISSING]),
+    # con el ciclo ya empezado no se puede armar otra ruta: el bloque no la ofrece, y el agente sabe por qué
+    ("si", True, ["Anotado: se cumplió. La ruta quedó cerrada."]),
+    ("no", True, ["Anotado: no se cumplió.", "La ruta quedó cerrada."])])
+def test_final_answer_closes_the_route_and_dictates_no_question(tmp_path, capsys, monkeypatch, met, cycle, block):
     monkeypatch.setenv("CLAUDECODE", "1")
     text_root, json_root = sub(tmp_path, "texto"), sub(tmp_path, "json")
     for root in (text_root, json_root):
@@ -5725,10 +5788,13 @@ def test_final_answer_closes_the_route_and_dictates_no_question(tmp_path, capsys
             sm.save()
     label = dict(assisted.QUESTIONS["exito-final"]["options"])[met]
     out, err = said(capsys, text_root, "answer", "exito-final", met, "--by", "human")
-    assert out == f"✓ anotado: {label}\nPARA TI: la ruta quedó cerrada: no preguntes nada más. {after}\n" and err == ""
+    assert out.splitlines() == [f"✓ anotado: {label}", "", "RUTA A LA MEDIDA · ruta cerrada",
+                                CLOSED_YOU + (CLOSED_CYCLE if cycle else ""), "PEGA ESTO:", "<<<", *block, ">>>"]
+    assert err == "" and labels_of(out) == ["PARA TI", "PEGA ESTO"]
     res = told(capsys, json_root, "answer", "exito-final", met, "--by", "human")
     assert (res["step"], res["next"], res["status"], res["value"]) == ("terminada", None, "terminada", met)
-    assert res["text"] + "\n" == out and "PEGA ESTO" not in out and "¿" not in out       # ni una pregunta más
+    assert res["text"] + "\n" == out and "¿" not in out              # ni una pregunta más
+    assert not COMMAND.search(pasted(out)[0]) and "encorelab medida next" not in out     # el bloque no trae comandos
     for root in (text_root, json_root):
         assert assisted.load(root)["success"]["met"] == met and cp.route_state(root)["confirm"] is False
     if cycle:                                                        # y `medida next` ya no se ofrece: se rechazaría
@@ -6093,8 +6159,8 @@ def test_output_folder_written_in_any_way_closes_the_stage(tmp_path, folder):
             "next": {"agent": "encorelab"}})
         assert not [r for r in check if "legado.md" in r], (folder, written, check)
     res = close(root, deliver(root, "encore-sereno", ["salida/seguridad/legado.md"], claims=True))
-    assert res["closed"] and ("Tu entrega quedó en salida/seguridad/legado.md · El detalle de la ruta: "
-                              "salida/ruta-a-la-medida.md") in assisted.render_final(root, assisted.load(root))
+    assert res["closed"] and ("Tu entrega quedó en salida/seguridad/legado.md.\nEl detalle de la ruta está en "
+                              "salida/ruta-a-la-medida.md.\n") in assisted.render_final(root, assisted.load(root))
 
 
 def test_text_that_cannot_be_written_never_breaks_the_route(tmp_path, capsys):
@@ -6428,15 +6494,21 @@ def test_only_the_decisions_of_the_route_are_listed(tmp_path):
     res = close(root, deliver(root, "encore-sereno", [SEGURIDAD], claims=True))
     route = assisted.load(root)
     assert route["stages"][0]["card"]["decisions"] == [during]       # la tarjeta: solo las de su etapa
-    assert f"Decidió sin preguntarte: {during} · El detalle: _encore_sdd/memoria/decisiones-piloto.md" in (
-        assisted.render_stage_summary(route, route["stages"][0]).splitlines())
+    summary = assisted.render_stage_summary(root, route, route["stages"][0])
+    at = summary.splitlines().index("Decidió sin preguntarte:")     # B2: en palabras, sin su código y sin archivo
+    assert summary.splitlines()[at + 1] == "  · ¿Reviso también los respaldos? → sí"
+    assert during not in summary and "decisiones-piloto.md" not in summary and "¿Espero a que" not in summary
     assert route["stages"][0]["card"]["decisions_file"] == "_encore_sdd/memoria/decisiones-piloto.md"
     assert "Decidió sin preguntarte" not in res["text"]              # la última tarjeta no va suelta: va el resumen final
     final = assisted.render_final(root, route)
     assert pasted(res["text"])[0].startswith(final + "\n\n")
-    assert "Los agentes tomaron 2 decisiones sin preguntarte:" in final          # el resumen: las de la ruta
-    assert f"  {waiting} (encore-sereno): " in final and f"  {during} (encore-sereno): " in final
-    assert f"  {earlier} (encore-sereno): " not in final
+    assert "Se tomaron 2 decisiones sin preguntarte:" in final.splitlines()       # el resumen: las de la ruta
+    assert "  · ¿Espero a que termine el respaldo? → sí" in final.splitlines()      # antes de la primera etapa: sin alias
+    assert "  · El Sereno: ¿Reviso también los respaldos? → sí" in final.splitlines()
+    assert "¿Uso el modo rápido?" not in final
+    for code in (earlier, waiting, during):                          # B1: ningún código de decisión ni nombre interno
+        assert code not in final
+    assert "(encore-sereno)" not in final and "decisiones-piloto.md" not in final
 
 
 def test_proposal_and_understanding_do_not_repeat_themselves(tmp_path):
@@ -6447,7 +6519,7 @@ def test_proposal_and_understanding_do_not_repeat_themselves(tmp_path):
     head = shown.split("\n\n| Etapa |")[0]
     assert head.splitlines()[0] == "Te propongo esta ruta:" and head.splitlines()[1].startswith("Dos etapas. Primero ")
     assert head.count("Dos etapas") == 1 and "2 etapas" not in head              # cuántas son se dice una vez
-    assert head.count("se puede ejecutar") == 1 and f"Aviso: {assisted.N_MEDIR}" in head.splitlines()   # solo el aviso
+    assert head.count("se puede ejecutar") == 1 and f"Aviso: {assisted.N_MEDIR}." in head.splitlines()  # solo el aviso
     speed = assisted.FICHA_TEXT["encore-performance"]
     assert (speed["why"], speed["delivers"]) == ("prepara una mejora de velocidad", "la mejora preparada")
     assert head.splitlines()[1].endswith(" después El especialista en velocidad prepara una mejora de velocidad. Al "
@@ -6482,17 +6554,16 @@ def test_resume_carries_the_recommendation_until_the_cycle_starts(tmp_path, caps
     assert run_cli(root, "state", "advance", "--force") == 0             # el ciclo empezó: ya se eligió ruta
     assert assisted.resume_info(root, StateMachine(root).state) is None
     assert "recomendación" not in resume(capsys, root)
-    # las otras formas de terminar no suman nada a `resume`
-    for name, objetivo, answers in (("sin-ruta", "mejorar el sistema de la bodega", {"tienes": "no-se", "copiar": "esperar"}),
-                                    ("confirmada", "saber si es seguro", {})):
-        other = sub(tmp_path, name, code=name != "sin-ruta")
-        if name == "confirmada":
-            ready_to_sign(other, "answer-exito-final")
-            assisted.do_answer(other, AGENTS_ROOT, "exito-final", "si", by="human", via="asistente")
-        else:
-            interview(other, objetivo, **answers)
-        assert assisted.load(other)["status"] == "terminada"
-        assert assisted.resume_info(other, StateMachine(other).state) is None, name
+    # «todavía no tengo una ruta» no suma nada a `resume`; la ruta que se recorrió y se confirmó se cuenta aparte
+    other = sub(tmp_path, "sin-ruta", code=False)
+    interview(other, "mejorar el sistema de la bodega", tienes="no-se", copiar="esperar")
+    assert assisted.load(other)["status"] == "terminada"
+    assert assisted.resume_info(other, StateMachine(other).state) is None
+    done = sub(tmp_path, "confirmada")
+    ready_to_sign(done, "answer-exito-final")
+    assisted.do_answer(done, AGENTS_ROOT, "exito-final", "si", by="human", via="asistente")
+    info = assisted.resume_info(done, StateMachine(done).state)
+    assert info["lines"][0].startswith("Ruta a la medida: terminó el ") and "recomendación" not in info["lines"][0]
 
 
 # ------------------------------------------------------------------ tercera corrección: lo que lee la persona
@@ -6501,16 +6572,17 @@ def test_final_summary_points_to_one_decision_or_to_several(tmp_path):
     route = write_route(root, "terminada", stages=[
         {"agent": "encore-sereno", "alias": "El Sereno", "status": "hecha", "summary": "Revisé la seguridad."}],
         outcome="ruta")
-    assert "Para revisarla" not in assisted.render_final(root, route)        # sin decisiones no se dice nada
-    for n, taken, review in ((1, "una decisión", "Para revisarla: "), (2, "2 decisiones", "Para revisarlas: ")):
+    assert ASK_ME not in assisted.render_final(root, route)                  # sin decisiones no se dice nada
+    for n, taken in ((1, "Se tomó 1 decisión"), (2, "Se tomaron 2 decisiones")):
         assert run_cli(root, "decide", "add", "--question", f"¿Reviso también los respaldos {n}?", "--chosen", "sí",
                        "--why", "es parte del sistema", "--agent", "encore-sereno") == 0
         lines = assisted.render_final(root, route).splitlines()
-        assert f"Los agentes tomaron {taken} sin preguntarte:" in lines
-        pointer = [line for line in lines if line.startswith("  Para revisar")]
-        # el archivo que escribe `encorelab decide add`, y ningún comando: eso lo lee la persona
-        assert pointer == [f"  {review}_encore_sdd/memoria/decisiones-piloto.md"], pointer
-        assert (root / "_encore_sdd" / "memoria" / "decisiones-piloto.md").is_file()
+        at = lines.index(f"{taken} sin preguntarte:")
+        # B1: una línea por decisión y la última ya no manda a un archivo: eso lo lee la persona
+        assert lines[at + 1:at + n + 2] == [
+            *(f"  · El Sereno: ¿Reviso también los respaldos {i}? → sí" for i in range(1, n + 1)), ASK_ME]
+        assert not any("decisiones-piloto.md" in line or "Para revisar" in line for line in lines)
+        assert (root / "_encore_sdd" / "memoria" / "decisiones-piloto.md").is_file()      # el archivo sigue existiendo
 
 
 def test_unchanged_step_offers_only_the_size_change_that_is_possible(tmp_path):
@@ -6529,12 +6601,12 @@ def test_unchanged_step_offers_only_the_size_change_that_is_possible(tmp_path):
     # la ruta larga solo se puede acortar
     step, shown, size = exits("larga", limites="nada")
     assert [(t["values"], t["can"]) for t in size] == [(["mas"], "hacerla más corta")]
-    assert "¿Qué cambiamos? Puedo: hacerla más corta, quitar una etapa" in shown and "más completa" not in shown
+    assert "2. Cambiamos algo. Puedo: hacerla más corta, quitar una etapa" in shown and "más completa" not in shown
     assert "  encorelab medida answer tamano mas\n" in step["text"]
     # la versión corta solo se puede completar
     step, shown, size = exits("corta", limites="corta")
     assert [(t["values"], t["can"]) for t in size] == [(["menos"], "hacerla más completa")]
-    assert "¿Qué cambiamos? Puedo: hacerla más completa, ver solo una parte" in shown and "más corta" not in shown
+    assert "2. Cambiamos algo. Puedo: hacerla más completa, ver solo una parte" in shown and "más corta" not in shown
     assert "  encorelab medida answer tamano menos\n" in step["text"]
     # la respuesta neutra deshace la de esta vuelta: va para el otro lado. Con las dos, se ofrecen las dos
     can = assisted._size_can
@@ -6545,7 +6617,7 @@ def test_unchanged_step_offers_only_the_size_change_that_is_possible(tmp_path):
     assert can(["bien"]) == can([], "mas") == ""
     text = assisted._unchanged_step("igual", 1, [{"topic": "tamano", "values": ["bien"], "can": ""},
                                                 {"topic": "objetivo", "values": ["x"], "can": "partir de nuevo"}])
-    assert "¿Qué cambiamos? Puedo: partir de nuevo, armarla con otros agentes, o la dejamos." in text
+    assert "¿Qué cambiamos? Puedo: partir de nuevo o armarla con otro equipo. Si prefieres, la dejamos." in text
     root = sub(tmp_path, "una-etapa")                                # una sola etapa y nada opcional: no hay tamaño
     interview(root, "saber si es seguro")
     assisted.do_propose(root, AGENTS_ROOT)
@@ -6679,14 +6751,14 @@ def test_backslash_in_the_output_folder_is_part_of_its_name_outside_windows(tmp_
     res = close(root, handoff)
     assert res["closed"] and stage_of(root)["card"]["artifacts"] == [f"{name}/seguridad/legado.md"]
     final = assisted.render_final(root, assisted.load(root))
-    assert f"{name}/seguridad/legado.md" in final and f"El detalle de la ruta: {name}/{assisted.READABLE_NAME}" in final
+    assert f"Tu entrega quedó en {name}/seguridad/legado.md.\n" in final
+    assert f"El detalle de la ruta está en {name}/{assisted.READABLE_NAME}.\n" in final
     assert "docs/salida" not in final and (root / name / assisted.READABLE_NAME).is_file()
     assert not (root / "docs").exists()
 
 
 def test_final_summary_names_the_files_to_open(tmp_path):
     root = sub(tmp_path, "proyecto")
-    detail = "El detalle de la ruta: _encore_sdd/ruta-a-la-medida.md"
 
     def where(*cards, status="terminada"):
         """La línea que dice dónde quedó lo entregado, con una etapa hecha por cada lista de archivos de tarjeta."""
@@ -6695,22 +6767,27 @@ def test_final_summary_names_the_files_to_open(tmp_path):
                   for n, files in enumerate(cards, 1)]
         route = write_route(root, status, stages=stages, outcome="ruta")
         lines = assisted.render_final(root, route).splitlines()
-        assert lines[-1] == "Para seguir con un ciclo completo: /encorelab (en Codex, $encorelab)"
-        assert lines[-2].endswith(f" · {detail}")
-        return lines[-2][:-len(f" · {detail}")], route
+        assert lines[-1] == LAST_LINE and lines[-2] == DETAIL
+        return lines[-3] if "entrega" in lines[-3].split(": ")[0] else "", route
 
     # un archivo: se nombra, y es lo que la persona abre
-    assert where(["_encore_sdd/seguridad/legado.md"])[0] == "Tu entrega quedó en _encore_sdd/seguridad/legado.md"
+    assert where(["_encore_sdd/seguridad/legado.md"])[0] == "Tu entrega quedó en _encore_sdd/seguridad/legado.md."
     # dos o tres: los tres, en el orden de las etapas y sin repetir
+    # (B3: la carpeta que comparten se nombra una sola vez)
     assert where(["_encore_sdd/inventory.md"], ["_encore_sdd/esencia.md", "_encore_sdd/inventory.md"])[0] == (
-        "Tus entregas quedaron en _encore_sdd/inventory.md y _encore_sdd/esencia.md")
-    assert where(["b.md", "a.md"], ["a.md", "docs/c.md"])[0] == "Tus entregas quedaron en b.md, a.md y docs/c.md"
-    # más de tres: las carpetas, como antes
+        "Tus entregas quedaron en _encore_sdd/: inventory.md y esencia.md.")
+    assert where(["b.md", "a.md"], ["a.md", "docs/c.md"])[0] == "Tus entregas quedaron en b.md, a.md y docs/c.md."
+    # más de tres: cada etapa nombra los suyos bajo su línea, y abajo las carpetas ya no se repiten
     four = ["_encore_sdd/a.md", "_encore_sdd/b.md", "_encore_bugs/v/bugs/B/bug.md", "_encore_sdd/c.md"]
-    assert where(four)[0] == "Las entregas quedaron en _encore_sdd/ y _encore_bugs/"
-    assert where(four[:2], four[2:])[0] == "Las entregas quedaron en _encore_sdd/ y _encore_bugs/"
+    said_, route = where(four)
+    assert said_ == "" and assisted.render_final(root, route).splitlines()[3] == (
+        f"     Entregó: {four[0]}, {four[1]}, {four[2]} y {four[3]}")
+    said_, route = where(four[:2], four[2:])
+    lines = assisted.render_final(root, route).splitlines()
+    assert said_ == "" and (lines[3], lines[5]) == ("     Entregó, en _encore_sdd/: a.md y b.md",
+                                                     f"     Entregó: {four[2]} y {four[3]}")
     # sin ningún archivo anotado en las tarjetas: las carpetas de lo que las etapas entregan
-    assert where(None)[0] == where([])[0] == "Las entregas quedaron en _encore_sdd/"
+    assert where(None)[0] == where([])[0] == "Las entregas quedaron en _encore_sdd/."
     # una etapa sin hacer no entrega nada
     route = where(["_encore_sdd/a.md"], ["_encore_sdd/b.md"])[1]
     route["stages"][1]["status"] = "pendiente"
@@ -6728,7 +6805,7 @@ def test_final_summary_names_the_files_to_open(tmp_path):
 
 
 def test_every_question_has_a_plain_name_for_the_log():
-    ids = [*assisted.QUESTIONS, "extras", *assisted.FOLLOWUPS]
+    ids = [*assisted.QUESTIONS, "extras", *assisted.FOLLOWUPS, assisted.SAME]
     assert sorted(ids) == sorted(assisted._all_ids()) and len(set(ids)) == len(ids)
     names = assisted.QUESTION_WORDS
     assert [q for q in ids if not names.get(q)] == []                # ninguna pregunta se queda sin nombre simple
@@ -6781,7 +6858,7 @@ def test_readable_log_says_which_question_and_how_it_ended(tmp_path):
     answer_pending(root, tamano="mas")
     assisted.do_propose(root, AGENTS_ROOT)
     log = readable_of(root)[2]
-    assert "respondiste: el tamaño de la ruta" in log and "respondiste: si entendí bien lo que quieres lograr" in log
+    assert "respondiste: el tamaño de la ruta" in log and "respondiste: si quieres cambiar lo que quieres lograr" in log
     assisted.do_accept(root, AGENTS_ROOT, by="human", via="asistente")
     start(root)
     close(root, deliver(root, "encore-extract-soul", [ESENCIA]))
@@ -6876,7 +6953,7 @@ def test_readable_stage_table_says_what_each_stage_delivered(tmp_path):
     stage["result"] = stage["card"]["result"] = "preparado"
     stage["card"]["artifacts"] = ["a.md", "b.md", "c.md", "d.md", "e.md"]
     prepared = "cambios preparados, sin aplicar: tú decides si se aplican"
-    assert f"Resultado: {prepared}" in assisted.render_stage_summary(route, stage).splitlines()
+    assert f"Resultado: {prepared}" in assisted.render_stage_summary(root, route, stage).splitlines()
     table = assisted.render_readable(route).split("## Etapas")[1].split("## Bitácora")[0]
     assert f" | a.md, b.md y c.md y 2 más · {prepared} |" not in table           # la lista larga no usa dos veces «y»
     assert f" | a.md, b.md, c.md y 2 más · {prepared} |\n" in table
@@ -6898,28 +6975,32 @@ def test_stage_summary_is_cut_between_words_like_the_final_summary(tmp_path):
     route = assisted.load(root)
     stage = route["stages"][0]
     shown = stage["summary"]
-    assert len(shown) <= 400 and shown.endswith("…") and long.startswith(shown[:-1] + " ")
-    assert shown == assisted._cut(long, 400) and stage["card"]["summary"] == shown
-    summary = assisted.render_stage_summary(route, stage)
+    # B4: lo que no cabe se corta al final de una oración, no a mitad de frase: quedan las cuatro que caben enteras
+    assert len(shown) <= 400 and shown == (sentence * 4).strip() and long.startswith(shown + " ") and "…" not in shown
+    assert shown == assisted._cut_whole(long, 400) and stage["card"]["summary"] == shown
+    summary = assisted.render_stage_summary(root, route, stage)
     assert summary.splitlines()[1] == f"Hizo: {shown}" and f"  1. El Sereno: {shown}\n" in res["text"]
     assert long[:400] not in summary and long[:400] not in json.dumps(route, ensure_ascii=False)
     # el resumen final trae entero lo que hizo la última etapa (su tarjeta no se muestra aparte) y corta a su medida,
-    # con el mismo ayudante, lo de las etapas anteriores
+    # con el mismo ayudante, lo de las etapas anteriores: ahí cabe una sola oración
     line = assisted.render_final(root, route).splitlines()[2]
-    assert line == f"  1. El Sereno: {shown}" and line.endswith("…")
+    assert line == f"  1. El Sereno: {shown}"
     earlier = {**stage, "n": 0, "alias": "Una etapa anterior"}
     line = assisted.render_final(root, {**route, "stages": [earlier, stage]}).splitlines()[2]
-    assert line == f"  0. Una etapa anterior: {assisted._cut(long, 160)}" and line.endswith("…")
+    assert line == f"  0. Una etapa anterior: {sentence.strip()}" == f"  0. Una etapa anterior: {assisted._cut_whole(long, 160)}"
+    # un texto sin ninguna oración cerrada se corta entre dos palabras, como antes
+    words = "palabra " * 80
+    assert assisted._cut_whole(words, 160) == assisted._cut(words, 160) and assisted._cut_whole(words, 160).endswith("…")
     # una tarjeta escrita con el corte de antes, o a mano y más larga: el resumen tampoco parte una palabra
     stage["card"]["summary"] = long
-    assert assisted.render_stage_summary(route, stage).splitlines()[1] == f"Hizo: {shown}"
+    assert assisted.render_stage_summary(root, route, stage).splitlines()[1] == f"Hizo: {assisted._cut(long, 400)}"
     # un resumen que cabe queda tal cual, en una línea y sin puntos suspensivos
     other = sub(tmp_path, "corto")
     accepted(other, "saber si es seguro")
     start(other)
     close(other, deliver(other, "encore-sereno", [SEGURIDAD], claims=True, summary="Revisé  la seguridad\ndel sistema."))
     assert stage_of(other)["summary"] == "Revisé la seguridad del sistema."
-    assert assisted.render_stage_summary(assisted.load(other), stage_of(other)).splitlines()[1] == (
+    assert assisted.render_stage_summary(other, assisted.load(other), stage_of(other)).splitlines()[1] == (
         "Hizo: Revisé la seguridad del sistema.")
 
 
@@ -7244,7 +7325,7 @@ def test_understood_step_lists_the_questions_that_can_be_corrected(tmp_path):
 def test_close_prints_the_stage_summary_once(tmp_path, capsys):
     def summary_of(root, n):
         route = assisted.load(root)
-        return assisted.render_stage_summary(route, route["stages"][n - 1])
+        return assisted.render_stage_summary(root, route, route["stages"][n - 1])
 
     # por etapas: el paso siguiente ya trae el resumen dentro de PEGA ESTO, y no se imprime otra vez
     root = sub(tmp_path, "por-etapas")
@@ -7258,7 +7339,8 @@ def test_close_prints_the_stage_summary_once(tmp_path, capsys):
     # la última etapa: el paso siguiente trae el resumen final, que dice lo de su tarjeta una vez y dentro del bloque
     start(root)
     res = close(root, deliver(root, "encore-extract-soul", [ESENCIA]))
-    did = stage_of(root, 2)["summary"]
+    assert stage_of(root, 2)["summary"] == "Trabajo de encore-extract-soul hecho y entregado en esta etapa."
+    did = "Trabajo de El que saca la esencia hecho y entregado en esta etapa."      # como se le muestra a la persona
     assert res["text"].startswith("✓ etapa 2 de 2 cerrada: El que saca la esencia\n\nRUTA A LA MEDIDA · ruta terminada")
     assert summary_of(root, 2) not in res["text"] and "Hizo: " not in res["text"] and res["step"] == "confirmar"
     assert res["text"].count(did) == 1 and f"  2. El que saca la esencia: {did}\n" in pasted(res["text"])[0]
@@ -7367,9 +7449,13 @@ def test_change_briefs_name_the_state_of_a_prepared_change(tmp_path):
     res = close(root, handoff)
     assert (res["closed"], res["result"], stage_of(root, 2)["result"]) == (True, "preparado", "preparado")
     assert "Resultado: cambios preparados, sin aplicar: tú decides si se aplican" in assisted.render_stage_summary(
-        assisted.load(root), stage_of(root, 2)).splitlines()
-    # la última tarjeta no va suelta: cómo quedaron los cambios se lee en el resumen final
-    assert "Los cambios quedaron preparados y sin aplicar: tú decides si se aplican." in pasted(res["text"])[0].splitlines()
+        root, assisted.load(root), stage_of(root, 2)).splitlines()
+    # la última tarjeta no va suelta: cómo quedaron los cambios se lee en el resumen final, en simple (B7)
+    assert ("Los cambios quedaron preparados y tu código sigue igual: lo que pediste cambiar no cambia hasta que alguien "
+            "los aplique. Están en _encore_refactor/ventas/: transformations/OPP-001/CHG-001.diff. Muéstraselos a quien "
+            "mantiene tu sistema. En esa misma carpeta quedaron tus entregas: inventory.md, opportunities/OPP-001-algo.md "
+            "y transformations/OPP-001/transformation.md.") in pasted(res["text"])[0].splitlines()
+    assert pasted(res["text"])[0].count("_encore_refactor/ventas/") == 1         # la carpeta larga, una sola vez
 
 
 def test_one_function_names_the_step_of_a_walked_route(tmp_path):
@@ -7418,7 +7504,9 @@ def test_one_function_names_the_step_of_a_walked_route(tmp_path):
                  lambda: assisted.do_answer(walk, AGENTS_ROOT, "exito-final", "si", by="human", via="asistente")):
         assert assisted.status_view(walk, AGENTS_ROOT)["step"] == assisted.next_step(walk, AGENTS_ROOT)["step"]
         move()
-    assert assisted.status_view(walk, AGENTS_ROOT)["step"] == assisted.next_step(walk, AGENTS_ROOT)["step"] == "pregunta"
+    # terminada y confirmada, a la ruta no le queda ningún paso (A6); lo que `next` ofrece es abrir otra
+    assert assisted.status_view(walk, AGENTS_ROOT)["step"] is None
+    assert assisted.next_step(walk, AGENTS_ROOT)["step"] == "pregunta"
 
 
 def test_answer_says_which_answers_stopped_counting(tmp_path):
@@ -7466,8 +7554,8 @@ def test_unchanged_step_offers_only_what_can_be_done_with_stages_and_scope(tmp_p
     def exits(root):
         step = assisted.next_step(root, AGENTS_ROOT)
         assert step["step"] == "sin-cambio", step["step"]
-        (shown,) = pasted(step["text"])
-        return {t["topic"]: t for t in step["topics"]}, shown.splitlines()[1]
+        (shown,) = pasted(step["text"])                              # la línea de lo que se puede cambiar
+        return {t["topic"]: t for t in step["topics"]}, next(line for line in shown.splitlines() if "Puedo: " in line)
 
     both = "quitar una etapa o devolver la que quité"
     # se ve completo: lo único que se puede hacer con el alcance es ver solo una parte
@@ -7478,8 +7566,8 @@ def test_unchanged_step_offers_only_what_can_be_done_with_stages_and_scope(tmp_p
     answer_pending(root)
     topics, shown = exits(root)
     assert (topics["alcance"]["values"], topics["alcance"]["can"]) == (["parte"], "ver solo una parte")
-    assert shown == ("¿Qué cambiamos? Puedo: ver solo una parte, partir de nuevo desde lo que quieres lograr, armarla "
-                     "con otros agentes, o la dejamos.")
+    assert shown == ("2. Cambiamos algo. Puedo: ver solo una parte, partir de nuevo desde lo que quieres lograr o "
+                     "armarla con otro equipo.")
     # se ve una parte: lo único que se puede hacer es verlo completo
     root = sub(tmp_path, "parte")
     interview(root, "saber si es seguro", alcance="parte")
@@ -7574,23 +7662,30 @@ def test_file_name_that_is_not_utf8_stops_the_route_in_plain_words(tmp_path, cap
 
 def test_slash_command_is_said_with_its_codex_form(tmp_path):
     both = "/encorelab medida (en Codex, $encorelab medida)"
-    texts = [assisted.QUESTIONS["copiar"]["text"], assisted.NO_ROUTE_TEXT["faltan-archivos"],
-             assisted.NO_ROUTE_TEXT["sin-base"], assisted.render_about(),
-             assisted.status_view(sub(tmp_path, "sin-ruta"), AGENTS_ROOT)["text"]]
+    # los textos fijos llevan una marca, y cada paso la llena con la forma del asistente del proyecto (B6)
+    marked = [assisted.QUESTIONS["copiar"]["text"], assisted.NO_ROUTE_TEXT["faltan-archivos"],
+              assisted.NO_ROUTE_TEXT["sin-base"]]
+    for text in marked:
+        assert text.count(assisted.SLASH_MARK) == 1 and "encorelab medida" not in text, text
+    assert "Cuando los copies, escribe {medida} y partimos de nuevo." in marked[0]
+    assert "Cópialos aquí y escribe {medida}: partimos de nuevo." in marked[1]
+    assert marked[2].endswith("déjalo en {salida}/inputs/db/ y escribe {medida}.")
+    # sin saber cuál es el asistente del proyecto: las dos formas, como antes
+    unknown = sub(tmp_path, "sin-ruta")
+    assert assisted.primary_of(unknown) is None and assisted.slash_route(unknown) == assisted.slash_route() == both
+    texts = [assisted.render_about(), assisted.status_view(unknown, AGENTS_ROOT)["text"]]
     for text in texts:
         assert text.count("/encorelab medida") == text.count(both) == 1, text
-    assert f"Cuando los copies, escribe {both} y partimos de nuevo." in texts[0]
-    assert f"Cópialos aquí y escribe {both}: partimos de nuevo." in texts[1]
-    assert texts[2].endswith(f"déjalo en {{salida}}/inputs/db/ y escribe {both}.")
-    assert f"  Cómo empezar: escribe {both} en tu asistente." in texts[3].splitlines()
-    assert f"Para armar una, escribe {both} en tu asistente (Claude Code, Codex o Gemini)." in texts[4]
-    # y tal como le llega a la persona: en la pregunta y en el desenlace
+    assert f"  Cómo empezar: escribe {both} en tu asistente." in texts[0].splitlines()
+    assert f"Para armar una, escribe {both} en tu asistente (Claude Code, Codex o Gemini)." in texts[1]
+    # y tal como le llega a la persona: en la pregunta y en el desenlace, con la marca ya llena
     root = sub(tmp_path, "fuera", code=False)
     assisted.do_answer(root, AGENTS_ROOT, "objetivo", "mejorar el sistema de la bodega")
     step = assisted.do_answer(root, AGENTS_ROOT, "tienes", "sistema-fuera")["next"]
-    assert both in pasted(step["text"])[0]
+    assert both in pasted(step["text"])[0] and assisted.SLASH_MARK not in step["text"]
     step = assisted.do_answer(root, AGENTS_ROOT, "copiar", "esperar")["next"]
-    assert step["step"] == "sin-ruta" and both in pasted(step["text"])[0]
+    assert step["step"] == "sin-ruta" and both in pasted(step["text"])[0] and assisted.SLASH_MARK not in step["text"]
+    assert assisted.SLASH_MARK not in json.dumps(assisted.load(root), ensure_ascii=False)       # ni en lo que se guarda
 
 
 # ---- grupo C: el hook, la copia para leer y dos ramas que no tenían prueba
@@ -7654,8 +7749,9 @@ def test_readable_log_tells_twin_questions_apart_and_the_deduced_sentence_stays(
     answer_pending(root, exito="otro")
     step = assisted.next_step(root, AGENTS_ROOT)
     assert step["step"] == "entendido"
-    # lo que se le dice a la persona no cambia: dos preguntas del mismo tema siguen siendo una sola cosa deducida
-    assert "Esto lo deduje de lo que dijiste, sin preguntártelo: qué necesitas, el alcance." in pasted(step["text"])[0]
+    # a la persona se le dice con su valor (B9): dos preguntas del mismo tema siguen siendo una sola cosa deducida
+    assert ("No te pregunté esto, lo deduje de lo que dijiste: necesitas revisar si es seguro; vemos solo esta parte: "
+            "«los cobros».") in pasted(step["text"])[0].splitlines()
     assisted.do_propose(root, AGENTS_ROOT)
     log = readable_of(root)[2]
     assert log[:7] == ["se abrió la ruta", "respondiste: qué quieres lograr",
@@ -7862,8 +7958,15 @@ def test_unexpected_error_in_the_preparation_stops_the_route_in_plain_words(tmp_
     assert "Traceback" not in out + err and err == ""
     route = assisted.load(root)
     assert route["status"] == "aceptada" and route["stages"][0]["stopped"]["why"] == why
-    (shown,) = pasted(assisted.next_step(root, AGENTS_ROOT)["text"])
-    assert shown.splitlines()[0] == f"La etapa 1 ({alias}) no pudo empezar: {why}."
+    step = assisted.next_step(root, AGENTS_ROOT)
+    (shown,) = pasted(step["text"])
+    # vuelta 6: el mensaje técnico (en inglés) no va en lo que lee la persona; lo recibe el agente, en PARA TI
+    assert shown.splitlines()[0] == (f"La etapa 1 ({alias}) no pudo empezar: EncoreLab tuvo un error inesperado al "
+                                     f"preparar {words}.")
+    assert "TypeError" not in shown and "detalle técnico" not in shown and "NoneType" not in shown
+    assert step["text"].splitlines()[1].endswith(
+        " El mensaje técnico del error no va en el bloque. Si alguien lo pide para revisarlo, es este: TypeError: "
+        "'NoneType' object is not subscriptable.")
     plain([shown, assisted.status_view(root, AGENTS_ROOT)["text"]])
     # resuelto, la etapa empieza
     monkeypatch.undo()
@@ -7950,8 +8053,10 @@ def test_cleared_is_everything_the_answer_erased_from_the_route_file(tmp_path):
     write_json(route_file(root), route)
     res, gone = erased_by(root, "objetivo-mal", "si")
     assert res["cleared"] == says_cleared(res) and sorted(res["cleared"]) == sorted(gone)
+    # `modo` no: la persona lo firmó y cambiar el objetivo no lo anula (A2)
     assert res["cleared"] == ["objetivo", "necesitas", "resultado", "alcance", "limites", "no-tocar-cuales", "exito",
-                              "modo", "inventada"]
+                              "inventada"]
+    assert assisted.value_of(assisted.load(root), "modo") == "por-etapas"
     assert res["next"]["question"]["id"] == "objetivo"
     # una respuesta que no borra nada no dice nada, tampoco en la segunda vuelta
     root = sub(tmp_path, "nada")
@@ -8035,17 +8140,17 @@ def test_stage_summary_and_card_name_once_a_file_listed_twice(tmp_path, capsys):
     card = stage_of(root)["card"]
     assert card["artifacts"] == [SEGURIDAD]                          # el dato de la tarjeta: una sola vez
     assert assisted.shape_problems(assisted.load(root)) == []
-    summary = assisted.render_stage_summary(assisted.load(root), stage_of(root))
+    summary = assisted.render_stage_summary(root, assisted.load(root), stage_of(root))
     assert f"Entregó: {SEGURIDAD}" in summary.splitlines() and summary.count(SEGURIDAD) == 1
     assert told_now["next"]["text"].count(SEGURIDAD) == 1            # y en lo que se le pega al terminar la ruta
     # una tarjeta guardada antes de este cambio, con el archivo repetido: el resumen lo nombra una vez y cuenta bien
     route = assisted.load(root)
     files = [f"_encore_sdd/datos/{n}.md" for n in range(1, 8)]
     route["stages"][0]["card"]["artifacts"] = [files[0], f"./{files[0]}", *files[1:], f"{files[6]}/"]
-    line = assisted.render_stage_summary(route, route["stages"][0]).splitlines()[2]
-    assert line == f"Entregó: {' · '.join(files[:6])} y 1 más"
+    line = assisted.render_stage_summary(root, route, route["stages"][0]).splitlines()[2]
+    assert line == "Entregó, en _encore_sdd/datos/: 1.md, 2.md, 3.md, 4.md, 5.md, 6.md y 1 más"       # B3: la carpeta, una vez
     route["stages"][0]["card"]["artifacts"] = [files[0], f"./{files[0]}"]
-    assert assisted.render_stage_summary(route, route["stages"][0]).splitlines()[2] == f"Entregó: {files[0]}"
+    assert assisted.render_stage_summary(root, route, route["stages"][0]).splitlines()[2] == f"Entregó: {files[0]}"
     assert assisted._delivered(route["stages"][0]) == [files[0]]     # la misma regla que la columna «Qué entregó»
 
 
@@ -8297,7 +8402,8 @@ def security_done_running(root):
 
 # ---- grupo P: lo que pidió el diseño de las instrucciones del agente que conduce la ruta
 STOPPED_YOU = ("PARA TI: la ruta quedó detenida y lo que sigue lo decide la persona, también cuando las etapas iban "
-               "seguidas. Muéstrale esto tal cual y termina el turno: no elijas por ella.")
+               "seguidas. Muéstrale esto (si el motivo es un mensaje técnico, dilo en simple) y termina el turno: no "
+               "elijas por ella.")
 
 
 def labels_of(text):
@@ -8380,14 +8486,17 @@ def test_last_close_says_everything_of_the_stage_inside_the_final_block(tmp_path
                           "confirmación\n") and err == ""
     (block,) = pasted(out)
     loose = outside_blocks(out)
-    for phrase in (did, SEGURIDAD, RISK, OPEN, made):                # qué hizo, qué entregó, riesgos, abierto, decisión
+    decided = "¿Reviso también las copias de respaldo? → sí, las reviso"
+    for phrase in (did, SEGURIDAD, RISK, OPEN, decided):             # qué hizo, qué entregó, riesgos, abierto, decisión
         assert phrase in block and phrase not in loose and out.count(phrase) == 1, phrase
     for label in ("Hizo: ", "Entregó: ", "Etapa 1 de 1 cerrada ·", "Decidió sin preguntarte"):
         assert label not in out, label                               # las líneas de la tarjeta suelta no vuelven
     assert block.splitlines()[:5] == [
-        "Ruta a la medida terminada · una etapa", "Querías: «saber si mi sistema de ventas es seguro»",
-        f"  1. El Sereno: {did}", f"     Riesgos: {RISK}", f"     Quedó abierto: {OPEN}"]
-    assert f"  {made} (encore-sereno): ¿Reviso también las copias de respaldo? → sí, las reviso" in block.splitlines()
+        "Ruta a la medida terminada · una etapa", "Pediste: «saber si mi sistema de ventas es seguro»",
+        f"  1. El Sereno: {did}", f"     Riesgos: {RISK}.", f"     Quedó abierto: {OPEN}"]     # cada frase, con su punto
+    at = block.splitlines().index("Se tomó 1 decisión sin preguntarte:")         # B1: en palabras y con quién hacía la etapa
+    assert block.splitlines()[at + 1:at + 3] == [f"  · El Sereno: {decided}", ASK_ME]
+    assert made not in out and "(encore-sereno)" not in out          # ni el código de la decisión ni el nombre interno
     assert said(capsys, root, "next")[0] == out.split("\n\n", 1)[1]                  # el mismo paso que dicta `next`
     # la tarjeta sigue entera en el archivo de ruta y en el JSON de `status` y de `recap`
     assert (card["summary"], card["risks"], card["open_questions"], card["artifacts"]) == (
@@ -8435,11 +8544,11 @@ def test_final_summary_and_readable_copy_list_risks_and_open_items_under_each_st
     route = two_stages_done(root, {"summary": read, "risks": ["Nadie conoce el módulo de cobros", RISK]},
                             {"summary": wrote, "open_questions": [OPEN]})
     lines = assisted.render_final(root, route).splitlines()
-    assert lines[:7] == [
-        "Ruta a la medida terminada · 2 etapas", "Querías: «quiero entender qué hace mi sistema»",
-        f"  1. El Sapo: {read}", f"     Riesgos: Nadie conoce el módulo de cobros · {RISK}",
+    assert lines[:10] == [                                           # B5: en el resumen final, uno por línea
+        "Ruta a la medida terminada · 2 etapas", "Pediste: «quiero entender qué hace mi sistema»",
+        f"  1. El Sapo: {read}", "     Riesgos:", "       · Nadie conoce el módulo de cobros.", f"       · {RISK}.",
         f"  2. {SOUL}: {wrote}", f"     Quedó abierto: {OPEN}",
-        f"Tus entregas quedaron en {INVENTARIO} y {ESENCIA} · El detalle de la ruta: _encore_sdd/ruta-a-la-medida.md"]
+        "Tus entregas quedaron en _encore_sdd/: inventory.md y esencia.md.", DETAIL]
     readable = readable_text(root)
     assert ("\n## Riesgos y lo que quedó abierto\n\n"
             f"- Etapa 1 (El Sapo) · Riesgos: Nadie conoce el módulo de cobros · {RISK}\n"
@@ -8467,25 +8576,30 @@ def test_final_summary_loses_nothing_the_last_card_had(tmp_path):
     def final():
         return assisted.render_final(root, route).splitlines()
 
-    # qué hizo: la última etapa va completa, porque su tarjeta no se mostró aparte; las anteriores, cortadas
-    assert final()[2:4] == [f"  1. El Sapo: {assisted._cut(long, 160)}", f"  2. {SOUL}: {long}"]
+    # qué hizo: la última etapa va completa, porque su tarjeta no se mostró aparte; las anteriores, acortadas al final
+    # de una oración (B4)
+    brief = "Recorrí cada módulo, anoté de qué depende y dejé dicho qué hace con palabras de negocio."
+    assert brief == assisted._cut_whole(long, 160) and long.startswith(brief + " ")
+    assert final()[2:4] == [f"  1. El Sapo: {brief}", f"  2. {SOUL}: {long}"]
     # qué entregó: hasta tres archivos se nombran al final; si son más, cada etapa dice los suyos bajo su línea
     assert not [line for line in final() if "Entregó" in line]
     many = [f"_encore_sdd/esencia/parte-{i}.md" for i in range(1, 9)]
     last["card"]["artifacts"] = many
     lines = final()
-    assert lines[2:6] == [f"  1. El Sapo: {assisted._cut(long, 160)}", f"     Entregó: {INVENTARIO}",
-                          f"  2. {SOUL}: {long}", f"     Entregó: {' · '.join(many[:6])} y 2 más"]
-    assert lines[-2].startswith("Las entregas quedaron en _encore_sdd/ · ")
+    assert lines[2:6] == [f"  1. El Sapo: {brief}", f"     Entregó: {INVENTARIO}", f"  2. {SOUL}: {long}",
+                          "     Entregó, en _encore_sdd/esencia/: parte-1.md, parte-2.md, parte-3.md, parte-4.md, "
+                          "parte-5.md, parte-6.md y 2 más"]
+    assert lines[-2] == DETAIL and "entregas" not in lines[-3]       # las carpetas no se repiten abajo
     last["card"]["artifacts"] = [ESENCIA]
     # resultado: uno solo se dice una vez para toda la ruta; si las etapas quedaron distinto, cada una dice el suyo
     prepared_words, applied_words = assisted._RESULT_WORDS["preparado"], assisted._RESULT_WORDS["aplicado"]
     last["result"] = last["card"]["result"] = "preparado"
-    assert "Los cambios quedaron preparados y sin aplicar: tú decides si se aplican." in final()
+    assert ("Los cambios quedaron preparados y tu código sigue igual: lo que pediste cambiar no cambia hasta que alguien "
+            "los aplique. Muéstraselos a quien mantiene tu sistema.") in final()
     assert not [line for line in final() if "Resultado" in line]
     first["result"] = first["card"]["result"] = "aplicado"
     lines = final()
-    assert lines[2:6] == [f"  1. El Sapo: {assisted._cut(long, 160)}", f"     Resultado: {applied_words}",
+    assert lines[2:6] == [f"  1. El Sapo: {brief}", f"     Resultado: {applied_words}",
                           f"  2. {SOUL}: {long}", f"     Resultado: {prepared_words}"]
     assert not [line for line in lines if line.startswith("Los cambios quedaron")]
     first["result"] = first["card"]["result"] = last["result"] = last["card"]["result"] = None
@@ -8501,10 +8615,10 @@ def test_final_summary_loses_nothing_the_last_card_had(tmp_path):
     from encorelab import decisions
     ids = [d["id"] for d in decisions.load(root)]
     lines = final()
-    at = lines.index("Los agentes tomaron 12 decisiones sin preguntarte:")
-    assert lines[at + 1] == f"  {ids[0]} (encore-extract-soul): ¿Pregunta 1? → opción 1"
-    assert lines[at + 11] == f"  y 2 más: {ids[10]}, {ids[11]}"
-    assert all("\n".join(lines).count(i) == 1 for i in ids)
+    at = lines.index("Se tomaron 12 decisiones sin preguntarte:")
+    assert lines[at + 1] == f"  · {SOUL}: ¿Pregunta 1? → opción 1" and lines[at + 10] == f"  · {SOUL}: ¿Pregunta 10? → opción 10"
+    assert lines[at + 11:at + 13] == ["  · y 2 más", ASK_ME]
+    assert len(ids) == 12 and not any(i in "\n".join(lines) for i in ids)         # B1: sin códigos de decisión
 
 
 def test_next_stage_step_in_seguidas_shows_the_closed_card_as_a_notice(tmp_path, capsys):
@@ -8517,14 +8631,13 @@ def test_next_stage_step_in_seguidas_shows_the_closed_card_as_a_notice(tmp_path,
     handoff = deliver(root, "encore-scout", [INVENTARIO], claims=True, risks=[RISK])
     out, err = said(capsys, root, "close", "--handoff", str(handoff))
     route = assisted.load(root)
-    summary = assisted.render_stage_summary(route, route["stages"][0])
+    summary = assisted.render_stage_summary(root, route, route["stages"][0])
     step = assisted.next_step(root, AGENTS_ROOT)
     assert out == f"✓ etapa 1 de 2 cerrada: El Sapo\n\n{step['text']}\n" and err == ""
     assert step["step"] == "empezar" and labels_of(step["text"]) == ["PARA TI", "PEGA ESTO", "REGLA"]
     lines = step["text"].splitlines()
     assert lines[0] == "RUTA A LA MEDIDA · sigue la etapa 2 de 2"
-    assert lines[1] == ("PARA TI: muéstrale esto a la persona como un aviso y no esperes su respuesta. Empieza la etapa "
-                        "siguiente ahora: encorelab medida start")
+    assert lines[1] == NEXT_YOU                                      # B14: termina en punto y fija el orden
     assert lines[-1] == "REGLA: " + assisted.MODE_RULE["seguidas"]
     assert pasted(out) == [f"{summary}\nAhora sigue la etapa 2 de 2: {SOUL}."]
     assert RISK in summary and out.count(summary) == 1 and "Hizo: " not in outside_blocks(out)       # una sola vez
@@ -8594,8 +8707,8 @@ def test_resume_names_a_readable_file_without_the_shape_of_a_route(tmp_path, cap
     root = sub(tmp_path, "proyecto")
     route = two_stages_done(root)
     assisted.do_answer(root, AGENTS_ROOT, "exito-final", "si", by="human", via="asistente")
-    assert "Ruta a la medida" not in resume(capsys, root)            # terminada y confirmada: nada que decir
-    # terminada, pero sin la forma que el programa sabe recorrer: antes `resume` tampoco decía nada
+    assert resume(capsys, root).count("Ruta a la medida: terminó el ") == 1      # terminada y confirmada: se cuenta
+    # terminada, pero sin la forma que el programa sabe recorrer: antes `resume` no decía nada
     route = assisted.load(root)
     write_json(route_file(root), dict(route, stages=["esto no es una etapa"]))
     assert said(capsys, root, "status")[0].splitlines()[0] == DAMAGED_LINE
@@ -8620,7 +8733,7 @@ def test_resume_says_the_pending_final_answer_before_asking_the_work_mode(tmp_pa
     assert lines.index(memory.ASK_MODE) < lines.index(DAMAGED_LINE)
 
 
-OTHER_AGENTS_YOU = ("Si pide armarla con otros agentes, la secuencia la propones tú con los agentes de la lista de DESPUÉS, "
+OTHER_AGENTS_YOU = ("Si pide armarla con otro equipo, la secuencia la propones tú con los agentes de la lista de DESPUÉS, "
                     "y ella decide si la acepta cuando la vea como propuesta. Esa lista trae nombres internos: no se la "
                     "muestres.")
 
@@ -8633,19 +8746,20 @@ def test_unchanged_step_says_who_builds_the_sequence_with_other_agents(tmp_path)
     answer_pending(root)                                             # la segunda vuelta, sin cambiar nada
     step = assisted.next_step(root, AGENTS_ROOT)
     assert (step["step"], step["form"]) == ("sin-cambio", "igual")
-    topics = step["topics"]
-    for form, title, first in (
+    topics = [t for t in step["topics"] if t["topic"] != assisted.SAME]      # sin etapas no hay «mismas etapas»
+    for form, title, first, ask in (
             ("igual", "la ruta sale igual", "Con estas respuestas la ruta sale igual a la versión 1, que la persona "
-                                            "rechazó."),
-            ("sin-etapas", "no queda ninguna etapa", "Con lo que la persona quitó no queda ninguna etapa.")):
+                                            "rechazó.", "qué salida elige"),
+            ("sin-etapas", "no queda ninguna etapa", "Con lo que la persona quitó no queda ninguna etapa.", "qué cambia")):
         text = step["text"] if form == "igual" else assisted._unchanged_step(form, None, topics)
         lines = text.splitlines()
         assert lines[0] == f"RUTA A LA MEDIDA · {title}"
-        # quién arma la secuencia con otros agentes, y que la lista de nombres internos no es para la persona
-        assert lines[1] == (f"PARA TI: no llames a propose. {first} Díselo y pregúntale qué cambia. No elijas por ella. "
+        # quién arma la secuencia con otro equipo, y que la lista de nombres internos no es para la persona
+        assert lines[1] == (f"PARA TI: no llames a propose. {first} Díselo y pregúntale {ask}. No elijas por ella. "
                             f"{OTHER_AGENTS_YOU}")
         (block,) = pasted(text)
-        assert "armarla con otros agentes" in block and "encore-" not in block and "--stages" not in block
+        assert "armarla con otro equipo" in block and "encore-" not in block and "--stages" not in block
+        assert "agentes" not in block.replace("los agentes trabajan", "")       # «agentes», solo en la salida nueva
         after = text[text.index("\nDESPUÉS: "):]
         assert "encorelab medida propose --stages <agente,agente>" in after and assisted.STAGE_AGENTS in after
 
@@ -8714,6 +8828,8 @@ def test_new_diff_beside_an_old_paper_is_named_as_such(tmp_path, capsys):
 
 
 COMMAND = re.compile(r"(?<![/$\w.-])encorelab +[a-z]")              # un comando de terminal; `/encorelab …` no lo es
+# vuelta 6: lo que ningún bloque trae. Un agente, el permiso y su archivo, un código de decisión suelto, un archivo de datos
+INTERNAL = re.compile(r"encore-[a-z]|allowLegacyEdits|\.encorelab/|\bD-\d{3}\b|\.jsonl?\b")
 
 
 def decide_now(root, agent, question="¿Sigo con lo que hay?"):
@@ -8748,14 +8864,16 @@ def test_no_block_for_the_person_carries_a_terminal_command(tmp_path, monkeypatc
         res = close(root, deliver(root, "encore-scout", [INVENTARIO], claims=True))
         report = decisions.report_path(root).relative_to(root).as_posix()
         (block,) = pasted(res["text"])
-        assert f"Decidió sin preguntarte: D-001 · El detalle: {report}" in block.splitlines()
+        at = block.splitlines().index("Decidió sin preguntarte:")               # B2: en palabras, sin código ni archivo
+        assert block.splitlines()[at + 1] == "  · ¿Sigo con lo que hay? → sí, sigo" and report not in block
         assert "encorelab decide list" in outside_blocks(res["text"])            # el comando va en el PARA TI
         start(root)
         decide_now(root, "encore-extract-soul")
         res = close(root, deliver(root, "encore-extract-soul", [ESENCIA]))
         (block,) = pasted(res["text"])
-        assert f"  Para revisarlas: {report}" in block.splitlines() and (root / report).is_file()
+        assert ASK_ME in block.splitlines() and report not in block and (root / report).is_file()        # B1
         assert "encorelab decide list" in outside_blocks(res["text"])
+        assert 'encorelab decide review <id> --change "<lo que ella dijo>" --by human' in outside_blocks(res["text"])
     # sin decisiones, el PARA TI no nombra ese comando
     calm = sub(tmp_path, "sin-decisiones")
     two_stages_done(calm)
@@ -8806,6 +8924,12 @@ def test_no_block_for_the_person_carries_a_terminal_command(tmp_path, monkeypatc
     for title, blocks in seen.items():
         for block in blocks:
             assert COMMAND.search(block) is None, (title, COMMAND.search(block).group(0), block)
+    # vuelta 6: ni nombres internos. Tampoco en lo que el agente escribió en su resumen: el ayudante `deliver` deja
+    # «Trabajo de encore-… hecho…» y el bloque lo muestra con el alias
+    for title, blocks in seen.items():
+        for block in blocks:
+            found = INTERNAL.search(block)
+            assert found is None, (title, found.group(0), block)
     everything = "\n".join(block for blocks in seen.values() for block in blocks)
     assert assisted.SLASH_BOTH in everything and "«continuar»" in everything
     assert set(seen) >= {
@@ -8844,17 +8968,48 @@ def test_route_files_of_the_previous_version_bring_no_command_into_a_block(tmp_p
     del route["stages"][0]["card"]["decisions_file"]
     assisted.save(root, route)
     route = assisted.load(root)                                      # sigue cargando
-    assert "Decidió sin preguntarte: D-001" in assisted.render_stage_summary(route, route["stages"][0]).splitlines()
+    lines = assisted.render_stage_summary(root, route, route["stages"][0]).splitlines()
+    at = lines.index("Decidió sin preguntarte:")                     # se dicen en palabras, sin su código (B2)
+    assert lines[at + 1] == "  · ¿Sigo con lo que hay? → sí, sigo" and "D-001" not in "\n".join(lines)
     assert COMMAND.search(pasted(assisted.next_step(root, AGENTS_ROOT)["text"])[0]) is None
+    # una propuesta de antes, con el aviso de cambios que nombraba el permiso y su archivo: se muestra con el de hoy
+    before = {
+        assisted.N_CAMBIOS: "los cambios quedan preparados y sin aplicar: tú decides después si se aplican. Un agente "
+                            "solo puede aplicarlos si tú pones a mano allowLegacyEdits en true en .encorelab/config.json "
+                            "antes de que empiece la etapa que los hace: el permiso se lee al empezar esa etapa y otra "
+                            "vez al cerrarla",
+        assisted.N_APLICA: "este proyecto ya permite que un agente toque tu código (.encorelab/config.json): los cambios "
+                           "que pasen sus pruebas se aplican. Si prefieres que queden solo preparados, pon "
+                           "allowLegacyEdits en false antes de que empiece la etapa que los hace"}
+    for allowed, today in ((False, assisted.N_CAMBIOS), (True, assisted.N_APLICA)):
+        fix = sub(tmp_path, f"aviso-{allowed}")
+        allow_edits(fix, allowed)
+        interview(fix, NEUTRAL, necesitas="arreglar", resultado="cambios")
+        assisted.do_propose(fix, AGENTS_ROOT)
+        proposed = assisted.load(fix)
+        assert proposed["versions"][-1]["notices"] == [today]
+        proposed["versions"][-1]["notices"] = [before[today]]
+        assisted.save(fix, proposed)
+        step = assisted.next_step(fix, AGENTS_ROOT)
+        (block,) = pasted(step["text"])
+        assert f"Aviso: {today}" in block.splitlines() and INTERNAL.search(block) is None
+        assert lines_of(step["text"], "PARA TI")[0].endswith(assisted.PERMISSION_YOU[today])
+        assert assisted.load(fix)["versions"][-1]["notices"] == [before[today]]      # el archivo no se reescribe
+    # y si el registro de las decisiones ya no las trae, se dice cuántas fueron, también sin código
+    (root / ENCORE_DIR / "decisions.json").unlink()
+    lines = assisted.render_stage_summary(root, route, route["stages"][0]).splitlines()
+    assert "Decidió sin preguntarte: una decisión." in lines and "D-001" not in "\n".join(lines)
 
 
 def test_final_summary_names_the_codex_form_of_the_cycle_too(tmp_path, capsys):
     root = sub(tmp_path, "proyecto")
     route = two_stages_done(root)
-    last = "Para seguir con un ciclo completo: /encorelab (en Codex, $encorelab)"
+    last = LAST_LINE                                                 # B6: ofrece otra ruta a la medida y el ciclo
+    assert last.endswith(f"Para rehacer o renovar el sistema completo: {assisted.SLASH_CYCLE}.")
+    assert f"(por ejemplo, para trabajar lo que apareció aquí): {assisted.SLASH_BOTH}. " in last
     assert assisted.render_final(root, route).splitlines()[-1] == last
     (block,) = pasted(said(capsys, root, "next")[0])
-    assert last in block.splitlines()
+    assert last in block.splitlines() and "Para seguir con un ciclo completo" not in block
     # la misma forma que ya usa la ruta a la medida para nombrarse
     assert assisted.SLASH_BOTH == "/encorelab medida (en Codex, $encorelab medida)"
     assert assisted.SLASH_CYCLE == assisted.SLASH_BOTH.replace(" medida", "")
@@ -8893,15 +9048,17 @@ def test_status_ends_with_what_the_person_types_in_her_assistant(tmp_path, capsy
 
     root = sub(tmp_path, "proyecto")
     assisted.do_answer(root, AGENTS_ROOT, "objetivo", "saber si mi sistema de ventas es seguro")
-    assert last(root) == [f"{STATUS_NEXT} · {STATUS_LEAVE}"]         # a medio armar
+    step = STATUS_NEXT.split(" (", 1)[1]                             # «el paso que toca: …)», que no cambia
+    # a medio armar y con la propuesta a la vista falta una respuesta suya: se dice cuál (A9)
+    assert last(root) == [f"Falta tu respuesta a la pregunta: respóndela en tu asistente ({step} · {STATUS_LEAVE}"]
     answer_pending(root)
     assisted.do_propose(root, AGENTS_ROOT)
-    assert last(root) == [f"{STATUS_NEXT} · {STATUS_LEAVE}"]         # propuesta
+    assert last(root) == [f"Falta que aceptes la propuesta o pidas otra: díselo a tu asistente ({step} · {STATUS_LEAVE}"]
     assisted.do_accept(root, AGENTS_ROOT, by="human", via="asistente")
     start(root)
     assert last(root) == [f"{STATUS_NEXT} · {STATUS_LEAVE}"]         # en curso
     close(root, deliver(root, "encore-sereno", [SEGURIDAD], claims=True))
-    assert last(root) == [STATUS_NEXT]                               # terminada, falta decir si quedó bien
+    assert last(root) == [f"Falta que digas si quedó bien: díselo a tu asistente ({step}"]      # terminada
     assisted.do_answer(root, AGENTS_ROOT, "exito-final", "si", by="human", via="asistente")
     assert last(root) == [STATUS_ANOTHER]                            # terminada del todo
     sm = StateMachine(root)
@@ -8922,11 +9079,20 @@ WHEN_READ = "antes de que empiece la etapa que los hace"
 
 
 def test_changes_notices_say_what_to_set_and_when_it_is_read(tmp_path, capsys):
+    # B7: los avisos van en simple; el nombre del permiso y su archivo salen del bloque y pasan al PARA TI
     assert assisted.N_CAMBIOS == (
-        "los cambios quedan preparados y sin aplicar: tú decides después si se aplican. Un agente solo puede aplicarlos "
-        f"si tú pones a mano allowLegacyEdits en true en .encorelab/config.json {WHEN_READ}: el permiso se lee al "
-        "empezar esa etapa y otra vez al cerrarla")
-    assert assisted.N_APLICA.endswith(f"pon allowLegacyEdits en false {WHEN_READ}")
+        "tu código no se toca. Los cambios quedan preparados en archivos aparte y tu sistema sigue igual hasta que "
+        "alguien los aplique: eso lo hace quien mantiene tu sistema. Si prefieres que los aplique un agente, hay que "
+        "dar un permiso antes de empezar: pregúntame cómo.")
+    assert assisted.N_APLICA == ("este proyecto ya permite que un agente cambie tu código. Los cambios se aplican solo "
+                                 "si pasan sus pruebas.")
+    assert assisted.PERMISSION_YOU[assisted.N_CAMBIOS] == (
+        "Si pregunta cómo dar el permiso: lo da ella a mano, poniendo allowLegacyEdits en true en .encorelab/config.json "
+        "antes de que empiece la etapa que hace los cambios; tú no puedes editar ese archivo. Explícaselo en simple.")
+    assert ("poniendo allowLegacyEdits en false en .encorelab/config.json antes de que empiece la etapa que hace los "
+            "cambios; tú no puedes editar ese archivo.") in assisted.PERMISSION_YOU[assisted.N_APLICA]
+    for notice in (assisted.N_CAMBIOS, assisted.N_APLICA):
+        assert notice.endswith(".") and INTERNAL.search(notice) is None
     assert assisted._ABOUT_LIMITS[0] == ("Los cambios quedan preparados y sin aplicar, salvo que pongas a mano "
                                          f"allowLegacyEdits en true en .encorelab/config.json {WHEN_READ}.")
     capsys.readouterr()
@@ -8970,28 +9136,36 @@ def test_final_summary_always_names_the_prepared_change_file(tmp_path):
     last = route["stages"][1]
     assert res["result"] == "preparado" and last["card"]["prepared"] == [diff] and diff not in last["card"]["artifacts"]
     lines = assisted.render_final(root, route).splitlines()
-    at = lines.index("Los cambios quedaron preparados y sin aplicar: tú decides si se aplican.")
-    assert lines[at + 1] == f"El cambio preparado está en {diff}"   # las entregas son muchas, y el .diff se nombra
-    assert lines[-2].startswith("Las entregas quedaron en ") and (root / diff).is_file()
-    assert pasted(res["text"])[0].count(diff) == 1
-    # con pocas entregas, también; y si la última línea ya lo nombra, no se repite
+    kept = ("Los cambios quedaron preparados y tu código sigue igual: lo que pediste cambiar no cambia hasta que alguien "
+            "los aplique.")
+    show = "Muéstraselos a quien mantiene tu sistema."
+    # las entregas son muchas: cada etapa nombra las suyas, y la línea de los cambios dice su carpeta entera (B7), sin
+    # mandar a buscarla a la línea de una etapa; ninguna línea repite la carpeta
+    assert f"     Entregó, en {folder}/: transformation.md, notas-1.md, notas-2.md y notas-3.md" in lines
+    assert f"{kept} Están en {folder}/: CHG-001.diff. {show}" in lines
+    assert lines[-2] == DETAIL and (root / diff).is_file()
+    (block,) = pasted(res["text"])
+    assert block.count("CHG-001.diff") == 1 and all(line.count(f"{folder}/") <= 1 for line in block.splitlines())
+    assert "la carpeta de la etapa" not in block and "la carpeta de los cambios" not in block
+    # con pocas entregas, la carpeta se dice una sola vez: en la línea de los cambios, que trae también la entrega
     last["card"]["artifacts"] = [paper]
     route["stages"][0]["card"]["artifacts"] = []
     lines = assisted.render_final(root, route).splitlines()
-    assert f"El cambio preparado está en {diff}" in lines and lines[-2].startswith(f"Tu entrega quedó en {paper} · ")
-    last["card"]["artifacts"] = [paper, diff]
+    together = f"{kept} Están en {folder}/: CHG-001.diff. {show} En esa misma carpeta quedó tu entrega: transformation.md."
+    assert together in lines and lines[-2] == DETAIL and not [line for line in lines if line.startswith("Tu entrega")]
+    last["card"]["artifacts"] = [paper, diff]                        # la entrega nombra el .diff: no se repite
     text = assisted.render_final(root, route)
-    assert "El cambio preparado está en" not in text and text.count(diff) == 1
-    assert text.splitlines()[-2].startswith(f"Tus entregas quedaron en {paper} y {diff} · ")
+    assert text.count("CHG-001.diff") == 1 and text.count(f"{folder}/") == 1 and together in text.splitlines()
     # dos cambios preparados se nombran los dos
     last["card"].update(artifacts=[paper, *notes], prepared=[diff, f"{folder}/CHG-002.diff"])
-    assert f"Los cambios preparados están en {diff} y {folder}/CHG-002.diff" in assisted.render_final(root, route).splitlines()
+    assert (f"{kept} Están en {folder}/: CHG-001.diff y CHG-002.diff. {show}"
+            in assisted.render_final(root, route).splitlines())
     # una tarjeta de la versión anterior no anotó el cambio: vale el .diff que su entrega nombró, y el archivo carga
     del last["card"]["prepared"]
     last["card"]["artifacts"] = [paper, *notes, diff]
     assisted.save(root, route)
     route = assisted.load(root)
-    assert f"El cambio preparado está en {diff}" in assisted.render_final(root, route).splitlines()
+    assert f"{kept} Están en {folder}/: CHG-001.diff. {show}" in assisted.render_final(root, route).splitlines()
     # cambios aplicados: no hay cambio preparado que nombrar
     last["result"] = last["card"]["result"] = "aplicado"
     route["stages"][1].update(result="aplicado")
@@ -9077,3 +9251,2060 @@ def test_each_part_of_a_question_has_its_own_step_name(tmp_path, capsys):
     assisted.do_answer(root, AGENTS_ROOT, "tienes-aqui", "si")
     step = assisted.next_step(root, AGENTS_ROOT)
     assert step["question"]["form"] == "confirmar" and title(root) == "pregunta 3 de 10"
+
+
+# ------------------------------------------------------------------ vuelta 6, parte A: lógica del kernel
+# ---- A7: un `resume.json` tocado a mano no deja la ruta «dañada»
+@pytest.mark.parametrize("text", ['{"progress": {"encore-scout": 7, "encore-archaeologist": "x"}}', '{"progress": [1]}',
+                                  '{"progress": "tres de siete"}'], ids=["valor", "lista", "texto"])
+def test_start_takes_a_progress_that_is_not_an_object_as_absent(tmp_path, capsys, text):
+    root = sub(tmp_path, "proyecto")
+    accepted(root, NEUTRAL, necesitas="entender", alcance="parte")
+    (root / ENCORE_DIR / "resume.json").write_text(text, encoding="utf-8")
+    # la etapa 1 (El Sapo) no siembra nada; la 2 (El Viejo) siembra su cola, que también anota avance
+    for n, agent in ((1, "encore-scout"), (2, "encore-archaeologist")):
+        res = told(capsys, root, "start")
+        assert (res["ok"], res["step"], res["stage"]) == (True, "etapa", n)
+        assert stage_of(root, n)["before"]["progress"] == [{"agent": agent, "existed": False, "value": None}]
+        assert assisted.shape_problems(assisted.load(root)) == []
+        assert told(capsys, root, "next")["step"] == "etapa"          # la ruta se sigue leyendo: no quedó «dañada»
+        if n == 1:
+            read_inventory(root)
+            assert close(root, deliver(root, "encore-scout", [INVENTARIO], claims=True))["closed"]
+    # y dejarla tampoco tropieza: lo que no era un avance no vuelve
+    leave(root)
+    assert assisted.load(root)["status"] == "abandonada"
+    assert "encore-archaeologist" not in progress_of(root)
+
+
+# ---- A10: los dos huecos que dejaron los mutantes de la vuelta 5 (M53 y M49)
+def test_with_three_stages_in_a_row_each_close_shows_the_card_of_the_stage_just_closed(tmp_path, capsys):
+    root = sub(tmp_path, "proyecto")
+    route = accepted(root, NEUTRAL, necesitas="entender", alcance="parte", modo="seguidas")
+    aliases = [stage["alias"] for stage in route["stages"]]
+    assert len(aliases) == 3 and route["mode"] == "seguidas"
+    for n in (1, 2):
+        start(root)
+        done = f"Trabajo de la etapa {n}, hecho y entregado."
+        handoff = fulfil(root, stage_of(root, n))
+        write_json(handoff, {**json.loads(handoff.read_text(encoding="utf-8")), "summary": done})
+        res = close(root, handoff)
+        assert (res["step"], res["next"]["closed"], res["next"]["stage"]) == ("empezar", n, n + 1)
+        (block,) = pasted(res["text"])
+        # la tarjeta es la de la etapa que se acaba de cerrar, no la de la primera que se hizo
+        assert block.splitlines()[0] == f"Etapa {n} de 3 cerrada · {aliases[n - 1]}"
+        assert f"Hizo: {done}" in block.splitlines()
+        assert block.splitlines()[-1] == f"Ahora sigue la etapa {n + 1} de 3: {aliases[n]}."
+        assert said(capsys, root, "next")[0] == res["next"]["text"] + "\n"
+    assert "Trabajo de la etapa 1" not in pasted(assisted.next_step(root, AGENTS_ROOT)["text"])[0]
+
+
+def test_readable_copy_keeps_risks_and_open_items_of_the_same_stage(tmp_path):
+    root = sub(tmp_path, "proyecto")
+    two_stages_done(root, {"risks": [RISK], "open_questions": [OPEN]}, {"open_questions": ["¿Se usa el módulo viejo?"]})
+    section = readable_text(root).split("## Riesgos y lo que quedó abierto\n", 1)[1].split("\n## ", 1)[0]
+    first = [line for line in section.splitlines() if line.startswith("- Etapa 1 (El Sapo)")]
+    # la etapa 1 dejó las dos cosas: van las dos, cada una en su línea
+    assert len(first) == 2 and RISK in first[0] and "Riesgos" in first[0]
+    assert OPEN in first[1] and "Quedó abierto" in first[1]
+    assert [line for line in section.splitlines() if line.startswith("- Etapa 2")] == [
+        f"- Etapa 2 ({SOUL}) · Quedó abierto: ¿Se usa el módulo viejo?"]
+
+
+# ---- A11: la ayuda de `--by` nombra todo lo que firma la persona
+def test_help_of_by_names_every_signed_answer(capsys):
+    with pytest.raises(SystemExit) as stop:
+        cli.main(["medida", "--help"])
+    assert stop.value.code == 0
+    text = "".join(capsys.readouterr().out.split())                  # la ayuda se parte según el ancho de la terminal
+    assert "".join("accept, redo, leave, mode, answer modo, answer exito-final: quién firma; solo vale human".split()) in text
+    for qid in assisted._SIGNED:                                     # las respuestas que exigen la firma de la persona
+        assert f"answer{qid}" in text.split("--by")[-1], qid
+
+
+# ---- A12: los rechazos nombran el paso por el título que el agente ve en `next`
+def test_rejections_name_the_step_by_its_real_title(tmp_path):
+    def title(root):
+        step = assisted.next_step(root, AGENTS_ROOT)
+        assert step["step"] == "sin-cambio"
+        return step["text"].splitlines()[0].replace("RUTA A LA MEDIDA · ", "")
+
+    same = sub(tmp_path, "igual")                                    # T7: sale igual a la que rechazó
+    interview(same, "saber si mi sistema de ventas es seguro")
+    assisted.do_propose(same, AGENTS_ROOT)
+    redo(same)
+    answer_pending(same)
+    assert title(same) == "la ruta sale igual"
+    with rejected(1, "esta propuesta es igual a la versión 1", "devuelve el paso «la ruta sale igual», con lo que") as info:
+        assisted.do_propose(same, AGENTS_ROOT)
+    assert "sin-cambio" not in info.value.message
+    empty = sub(tmp_path, "sin-etapas")                              # T33: con lo que quitó no queda nada
+    interview(empty, NEUTRAL, necesitas="entender", alcance="parte")
+    assisted.do_propose(empty, AGENTS_ROOT)
+    redo(empty, "no quiero el reconocimiento")
+    assisted.do_answer(empty, AGENTS_ROOT, "quitar", "encore-scout")
+    answer_pending(empty)
+    assert title(empty) == "no queda ninguna etapa"
+    with rejected(1, "con esas respuestas no queda ninguna etapa", "devuelve el paso «no queda ninguna etapa», con lo "
+                                                                   "que") as info:
+        assisted.do_propose(empty, AGENTS_ROOT)
+    assert "sin-cambio" not in info.value.message
+    assert not [n for n, (_, text) in assisted.T.items() if "sin-cambio" in text]
+
+
+# ---- A13: quitar la etapa que hacía los cambios se dice con su causa
+def test_removing_the_stage_that_made_the_changes_says_why_there_are_none(tmp_path):
+    root = sub(tmp_path, "proyecto")
+    interview(root, NEUTRAL, necesitas="arreglar", resultado="cambios")
+    first = assisted.do_propose(root, AGENTS_ROOT)
+    assert first["stages"] == ["encore-debugger", "encore-debugger-fix"] and assisted.N_CAMBIOS in first["notices"]
+    redo(root, "no quiero que nadie cambie nada todavía")
+    assisted.do_answer(root, AGENTS_ROOT, "quitar", "encore-debugger-fix")
+    answer_pending(root)
+    res = assisted.do_propose(root, AGENTS_ROOT)
+    notice = "te entrego un informe, no cambios: quitaste la etapa que los hacía"
+    assert (res["stages"], res["outcome"], res["notices"]) == (["encore-debugger"], "ruta-con-aviso", [notice])
+    (block,) = pasted(res["text"])
+    assert f"Aviso: {notice}." in block.splitlines()
+    assert "en esta versión ese trabajo no entrega" not in block     # eso se dice cuando el trabajo nunca los entrega
+    # el aviso de siempre sigue para el trabajo que no entrega cambios, se quite o no una etapa
+    other = sub(tmp_path, "seguridad")
+    interview(other, "quiero que me arregles la seguridad", necesitas="seguridad")
+    assisted.do_answer(other, AGENTS_ROOT, "resultado", "cambios", deduced=True)
+    assert assisted.do_propose(other, AGENTS_ROOT)["notices"] == [
+        "te entrego un informe, no cambios: en esta versión ese trabajo no entrega cambios"]
+
+
+# ---- A6: `status --json` no nombra una pregunta en una ruta que ya terminó
+def test_status_of_a_finished_route_names_its_real_step_or_none(tmp_path, capsys):
+    root = sub(tmp_path, "proyecto")
+    accepted(root, "saber si mi sistema de ventas es seguro")
+    assert security_done(root)["finished"]
+    view = told(capsys, root, "status")
+    step = told(capsys, root, "next")
+    # falta decir si quedó bien: el paso es ese, el mismo que dicta `next`
+    assert (view["status"], view["step"]) == ("terminada", "confirmar") and step["step"] == "confirmar"
+    assert step["text"].splitlines()[0] == "RUTA A LA MEDIDA · ruta terminada, falta la confirmación"
+    assert medida(root, "answer", "exito-final", "si", "--by", "human") == 0
+    view = told(capsys, root, "status")
+    assert (view["status"], view["step"], view["route"]["success"]["met"]) == ("terminada", None, "si")
+    assert '"step": null' in said(capsys, root, "status", "--json")[0]
+    # las rutas que terminaron sin etapas conservan su paso, que `next` sigue mostrando
+    for name, need, expected in (("una-de-las-seis", "documentar", "recomendacion"), ("sin-ficha", "ninguna", "sin-ruta")):
+        other = sub(tmp_path, name)
+        assisted.do_answer(other, AGENTS_ROOT, "objetivo", NEUTRAL)
+        assisted.do_answer(other, AGENTS_ROOT, "tienes-aqui", "si")
+        if need == "ninguna":
+            assisted.do_answer(other, AGENTS_ROOT, "necesitas", "otra-cosa")
+        assisted.do_answer(other, AGENTS_ROOT, "necesitas", need)
+        view = told(capsys, other, "status")
+        assert (view["status"], view["step"]) == ("terminada", expected), name
+        assert told(capsys, other, "next")["step"] == expected, name
+
+
+# ---- A9: la línea de estado dice «continuar» solo cuando lo que sigue es trabajo del agente
+def test_status_line_says_what_is_missing_when_the_route_waits_for_the_person(tmp_path, capsys):
+    step, leave = "(el paso que toca: encorelab medida next)", f" · {STATUS_LEAVE}"
+    go_on = f"Para seguir: escribe «continuar» en tu asistente {step}"
+    seen = []
+
+    def last(root, expected):
+        view = assisted.status_view(root, AGENTS_ROOT)
+        assert view["step"] == assisted.next_step(root, AGENTS_ROOT)["step"] == expected
+        line = said(capsys, root)[0].splitlines()[-1]
+        seen.append(line)
+        return line
+
+    root = sub(tmp_path, "proyecto")
+    assisted.do_answer(root, AGENTS_ROOT, "objetivo", "quiero entender qué hace mi sistema")
+    assert last(root, "pregunta") == f"Falta tu respuesta a la pregunta: respóndela en tu asistente {step}{leave}"
+    answer_pending(root, limites="nada", modo="por-etapas")
+    assert last(root, "entendido") == f"Falta que digas si lo que entendí está bien: díselo a tu asistente {step}{leave}"
+    assisted.do_propose(root, AGENTS_ROOT)
+    proposal = f"Falta que aceptes la propuesta o pidas otra: díselo a tu asistente {step}{leave}"
+    assert last(root, "propuesta") == proposal
+    redo(root)
+    assert last(root, "pregunta").startswith("Falta tu respuesta a la pregunta: ")       # la segunda vuelta
+    answer_pending(root)
+    assert last(root, "sin-cambio") == f"Falta que digas qué cambiamos en la ruta: díselo a tu asistente {step}{leave}"
+    assisted.do_answer(root, AGENTS_ROOT, "tamano", "mas")
+    answer_pending(root)
+    assisted.do_propose(root, AGENTS_ROOT)
+    assert last(root, "propuesta") == proposal
+    # aceptada, con una etapa en curso o entre dos etapas: lo que sigue es trabajo, y ahí sí vale «continuar»
+    other = sub(tmp_path, "por-etapas")
+    accepted(other, "quiero entender qué hace mi sistema", limites="nada", modo="por-etapas")
+    assert last(other, "empezar") == go_on + leave
+    start(other)
+    assert last(other, "etapa") == go_on + leave
+    blocked = deliver(other, "encore-scout", [], status="blocked", open_questions=["¿Cuál carpeta está en uso?"])
+    assert medida(other, "close", "--handoff", str(blocked)) == 1
+    assert last(other, "detenida") == ("Falta que decidas cómo seguimos con la ruta detenida: díselo a tu asistente "
+                                       f"{step}{leave}")
+    start(other)
+    read_inventory(other)
+    close(other, deliver(other, "encore-scout", [INVENTARIO], claims=True))
+    assert last(other, "resumen") == go_on + leave
+    start(other)
+    close(other, deliver(other, "encore-extract-soul", [ESENCIA]))
+    assert last(other, "confirmar") == f"Falta que digas si quedó bien: díselo a tu asistente {step}"
+    # «escribe continuar» sale solo en los tres pasos donde el agente sigue con su trabajo
+    assert sum("escribe «continuar»" in line for line in seen) == 3
+
+
+# ---- A8: un error inesperado al preparar no es algo que la persona deba resolver
+def test_route_stopped_by_an_unexpected_error_offers_the_two_real_ways_out(tmp_path, capsys, monkeypatch):
+    from encorelab import security
+    root = sub(tmp_path, "proyecto")
+    accepted(root, "saber si mi sistema de ventas es seguro")
+    monkeypatch.setattr(security, "run", lambda *a, **k: (_ for _ in ()).throw(TypeError("falta un dato")))
+    out, err = said(capsys, root, "start", code=1)
+    step = assisted.next_step(root, AGENTS_ROOT)
+    why = stage_of(root)["stopped"]["why"]
+    assert why.startswith("EncoreLab tuvo un error inesperado al preparar ") and why.endswith("TypeError: falta un dato")
+    assert out == f"RUTA DETENIDA antes de empezar la etapa 1 de 1 (El Sereno): {why}\n\n{step['text']}\n" and err == ""
+    (block,) = pasted(out)
+    assert block.splitlines() == [
+        "La etapa 1 (El Sereno) no pudo empezar: EncoreLab tuvo un error inesperado al preparar el escaneo de "
+        "seguridad.",
+        "Fue un error de EncoreLab al preparar la etapa: no es algo que tengas que resolver tú. Hay dos caminos: "
+        "intentarlo de nuevo, o dejar la ruta aquí. Lo que ya se hizo no se pierde. ¿Qué prefieres?"]
+    assert "TypeError" not in block and "detalle técnico" not in block      # el mensaje técnico no va en el bloque
+    assert "resolver lo que falta" not in out and "Cuando se resuelva" not in out
+    assert after_line(out) == ("DESPUÉS: Si quiere intentarlo de nuevo: encorelab medida start. Para dejar la ruta: "
+                               "encorelab medida leave --by human")
+    assert labels_of(step["text"]) == ["PARA TI", "PEGA ESTO", "DESPUÉS", "REGLA"]
+    assert step["text"].splitlines()[1] == (
+        f"{STOPPED_YOU} El mensaje técnico del error no va en el bloque. Si alguien lo pide para revisarlo, es este: "
+        "TypeError: falta un dato.")
+    assert COMMAND.search(block) is None and step["why"] == why      # el motivo guardado sigue entero
+    # las dos salidas son de verdad: el mismo comando lo intenta de nuevo, y la ruta se puede dejar
+    assert medida(root, "start") == 1 and stage_of(root)["status"] == "pendiente"
+    monkeypatch.undo()
+    assert start(root)["ok"] and stage_of(root)["status"] == "en-curso"
+    other = sub(tmp_path, "se-deja")
+    accepted(other, "saber si mi sistema de ventas es seguro")
+    monkeypatch.setattr(security, "run", lambda *a, **k: (_ for _ in ()).throw(TypeError("falta un dato")))
+    assert medida(other, "start") == 1 and leave(other)["ok"]
+    # lo que la persona sí puede resolver (un disco lleno, por ejemplo) se sigue diciendo como antes
+    third = sub(tmp_path, "disco")
+    accepted(third, "saber si mi sistema de ventas es seguro")
+    monkeypatch.setattr(security, "run", lambda *a, **k: (_ for _ in ()).throw(OSError("disco lleno")))
+    out, _ = said(capsys, third, "start", code=1)
+    assert pasted(out) == ["La etapa 1 (El Sereno) no pudo empezar: la preparación «security» falló: disco lleno.\n"
+                           f"{assisted._STOPPED_WAYS}"]
+    assert "El mensaje técnico del error" not in out                 # ahí no hay detalle que apartar
+    assert "Cuando se resuelva: encorelab medida start (lo intenta de nuevo)." in after_line(out)
+
+
+# ---- A2: cambiar el objetivo no anula el `modo` que la persona firmó
+ASK_AGAIN = ("  Si el programa vuelve a preguntar alguna, pregúntasela a ella aunque ya la haya respondido: no repitas "
+             "su respuesta anterior con --by human.")
+
+
+def signed_mode(root):
+    """La respuesta `modo` como está guardada: su valor, quién la firmó y cuándo."""
+    found = assisted.answer_of(assisted.load(root), "modo")
+    return found and (found["value"], found["signed"], found["at"])
+
+
+def wrong_goal(root):
+    """Segunda vuelta: responde lo neutro hasta «¿entendí mal?» y ahí dice que sí. Devuelve lo que respondió `answer`."""
+    for _ in range(6):
+        q = assisted.next_step(root, AGENTS_ROOT)["question"]
+        if q["id"] == "objetivo-mal":
+            return assisted.do_answer(root, AGENTS_ROOT, "objetivo-mal", "si")
+        assisted.do_answer(root, AGENTS_ROOT, q["id"], q["options"][-1]["value"])
+    raise AssertionError("la segunda vuelta no llegó a «objetivo-mal»")
+
+
+def test_rewriting_the_objective_keeps_the_signed_mode(tmp_path, capsys):
+    # el caso de la corrida real: qué necesita y qué recibe se habían deducido, y el objetivo nuevo los anula a los dos
+    root = sub(tmp_path, "corrida-real")
+    assisted.do_answer(root, AGENTS_ROOT, "objetivo", "mi tienda tiene una falla y quiero arreglarla")
+    assisted.do_answer(root, AGENTS_ROOT, "tienes-aqui", "si")
+    assisted.do_answer(root, AGENTS_ROOT, "resultado", "cambios", deduced=True)
+    route = answer_pending(root, modo="seguidas")
+    assert assisted.answer_of(route, "necesitas")["source"] == "deducida" and len(stages_now(root)) == 2
+    signed = signed_mode(root)
+    assert signed[:2] == ("seguidas", {"by": "human", "via": "asistente"})
+    assisted.do_propose(root, AGENTS_ROOT)
+    redo(root, "prefiero que además me expliques por qué pasó")
+    answer_pending(root)
+    assert assisted.next_step(root, AGENTS_ROOT)["step"] == "sin-cambio"
+    out, _ = said(capsys, root, "answer", "objetivo", "que las entradas vencidas queden en cero y saber por qué pasó")
+    # el aviso nombra solo lo que de verdad se anuló: `modo` no está, y tampoco la frase de las firmadas
+    assert out.splitlines()[1] == "  Dejaron de valer estas respuestas, porque dependían de esta: necesitas, resultado."
+    assert ASK_AGAIN not in out and "pregúntasela a ella" not in out and out.splitlines()[2] == ""
+    assert signed_mode(root) == signed                               # la misma respuesta, con su firma y su hora
+    route = assisted.load(root)
+    assert assisted.answer_of(route, "modo")["kept"] is True and assisted.shape_problems(route) == []
+    assert assisted.next_step(root, AGENTS_ROOT)["question"]["id"] == "necesitas"
+    # a medio camino la ruta se ve con una sola etapa («arreglar» entrega un informe mientras no se diga otra cosa)
+    res = assisted.do_answer(root, AGENTS_ROOT, "necesitas", "arreglar", deduced=True)
+    assert stages_now(root) == ["encore-debugger"] and res["cleared"] == [] and signed_mode(root) == signed
+    res = assisted.do_answer(root, AGENTS_ROOT, "resultado", "cambios", deduced=True)
+    assert len(stages_now(root)) == 2 and res["cleared"] == [] and signed_mode(root) == signed
+    assert res["next"]["step"] == "entendido"                        # dos etapas otra vez, y `modo` no se pregunta de nuevo
+    assert assisted.MODE_SAYS["seguidas"] in res["next"]["text"]
+    assert "kept" not in assisted.answer_of(assisted.load(root), "modo")
+    res = assisted.do_propose(root, AGENTS_ROOT)
+    assert res["version"] == 2 and assisted.MODE_SAYS["seguidas"] in pasted(res["text"])[0]
+    assert assisted.do_accept(root, AGENTS_ROOT, by="human", via="asistente")["mode"] == "seguidas"
+    # el camino «entendí mal» de la segunda vuelta: lo mismo
+    other = sub(tmp_path, "entendi-mal")
+    interview(other, "quiero entender qué hace mi sistema", limites="nada", modo="seguidas")
+    signed = signed_mode(other)
+    assisted.do_propose(other, AGENTS_ROOT)
+    redo(other)
+    res = wrong_goal(other)
+    assert "modo" not in res["cleared"] and "objetivo" in res["cleared"] and ASK_AGAIN not in res["text"]
+    assert signed_mode(other) == signed and res["next"]["question"]["id"] == "objetivo"
+    asked = []
+    assisted.do_answer(other, AGENTS_ROOT, "objetivo", NEUTRAL)
+    # a medio camino («ordenar» sin decir todavía qué se recibe) la ruta se ve con una etapa: eso no anula nada
+    route = answer_pending(other, asked, necesitas="ordenar", resultado="cambios", limites="nada")
+    assert asked[:2] == ["necesitas", "resultado"] and "modo" not in asked and signed_mode(other) == signed
+    assert len(stages_now(other)) == 2 and "kept" not in assisted.answer_of(route, "modo")
+    assert assisted.MODE_SAYS["seguidas"] in assisted.understood_text(route)
+    assert assisted.shape_problems(route) == []
+
+
+def test_kept_mode_is_dropped_when_the_new_route_has_a_single_stage(tmp_path):
+    root = sub(tmp_path, "proyecto")
+    interview(root, "quiero entender qué hace mi sistema", limites="nada", modo="seguidas")
+    assisted.do_propose(root, AGENTS_ROOT)
+    redo(root)
+    wrong_goal(root)
+    # mientras falte una respuesta de las que deciden las etapas, todavía no se sabe cuántas tendrá: se conserva
+    for qid, value in (("objetivo", NEUTRAL), ("necesitas", "seguridad")):
+        res = assisted.do_answer(root, AGENTS_ROOT, qid, value)
+        assert res["cleared"] == [] and signed_mode(root)[0] == "seguidas", qid
+    assert res["next"]["question"]["id"] == "alcance"
+    # ya se sabe: la ruta nueva tiene una sola etapa. Ahí deja de valer, y el aviso lo dice con la frase de las firmadas
+    res = assisted.do_answer(root, AGENTS_ROOT, "alcance", "completo")
+    assert stages_now(root) == ["encore-sereno"]
+    assert res["cleared"] == ["modo"] == says_cleared(res) and signed_mode(root) is None
+    assert res["text"].splitlines()[1:3] == [
+        "  Dejaron de valer estas respuestas, porque dependían de esta: modo.", ASK_AGAIN]
+    # con una sola etapa el modo no vuelve a preguntarse: el aviso no manda preguntarlo, dice qué hacer si vuelve
+    assert "Pregúntalas de nuevo" not in res["text"] and "Si el programa vuelve a preguntar alguna" in res["text"]
+    asked = []
+    route = answer_pending(root, asked)
+    assert "modo" not in asked and "modo" not in assisted.correctable(route)
+    step = assisted.next_step(root, AGENTS_ROOT)
+    assert step["step"] == "entendido"
+    for says in assisted.MODE_SAYS.values():                         # ni se usa ni se muestra
+        assert says not in step["text"]
+    assisted.do_propose(root, AGENTS_ROOT)
+    route = assisted.load(root)
+    assert assisted.MODE_SAYS["seguidas"] not in assisted.render_proposal(route)
+    assert assisted.do_accept(root, AGENTS_ROOT, by="human", via="asistente")["mode"] == "por-etapas"
+
+
+def test_mode_is_asked_as_always_when_there_was_none_before(tmp_path):
+    root = sub(tmp_path, "proyecto")
+    interview(root, "saber si mi sistema de ventas es seguro")
+    assert signed_mode(root) is None                                 # una etapa: nunca se preguntó
+    assisted.do_propose(root, AGENTS_ROOT)
+    redo(root)
+    wrong_goal(root)
+    assisted.do_answer(root, AGENTS_ROOT, "objetivo", "quiero entender qué hace mi sistema")
+    asked = []
+    answer_pending(root, asked, limites="nada")
+    assert asked[-1] == "modo" and signed_mode(root)[0] == "por-etapas"
+    with rejected(2, "elegir cómo se recorre la ruta es solo de la persona (--by human)"):      # y sigue siendo suya
+        assisted.do_answer(root, AGENTS_ROOT, "modo", "seguidas")
+
+
+def test_notice_asks_again_only_when_a_signed_answer_stopped_counting(tmp_path, capsys):
+    root = sub(tmp_path, "proyecto")
+    interview(root, NEUTRAL, necesitas="ordenar", resultado="cambios", limites="nada")
+    out, _ = said(capsys, root, "answer", "resultado", "informe")    # una sola etapa: `modo` deja de valer
+    assert out.splitlines()[1:3] == [
+        "  Dejaron de valer estas respuestas, porque dependían de esta: alcance, limites, exito, modo.", ASK_AGAIN]
+    res = told(capsys, root, "answer", "alcance", "completo")
+    assert res["cleared"] == [] and "Dejaron de valer" not in res["text"]
+    answer_pending(root)
+    out, _ = said(capsys, root, "answer", "alcance", "parte")        # se anulan otras, ninguna firmada
+    assert "  Dejaron de valer estas respuestas, porque dependían de esta: " in out and ASK_AGAIN not in out
+    assert assisted._ASK_AGAIN == ASK_AGAIN.strip() and set(assisted._SIGNED) == {"modo", "exito-final"}
+
+
+FINISHED_YOU = ("Si la persona pregunta por ella, cuéntasela desde ese archivo, sin comandos. El modo de trabajo y el "
+                "Preflight son del ciclo completo: se preguntan cuando ella pida el ciclo, no por esta línea.")
+SUMMARY_YOU = ("PARA TI: Muéstrale esto y termina el turno. Si la etapa se cerró en este mismo turno, no sigas: espera su "
+               "«continuar». Cuando la persona escriba «continuar» después de ver este resumen: encorelab medida start.")
+
+
+def test_stage_summary_waits_for_a_continue_written_after_it(tmp_path, capsys):
+    # A15: el «continuar» que empezó la etapa no vale para la siguiente; vale el que se escribe después del resumen
+    root = sub(tmp_path, "proyecto")
+    accepted(root, "quiero entender qué hace mi sistema", limites="nada")
+    start(root)
+    read_inventory(root)
+    out, _ = said(capsys, root, "close", "--handoff", str(deliver(root, "encore-scout", [INVENTARIO], claims=True)))
+    step = assisted.next_step(root, AGENTS_ROOT)
+    assert step["step"] == "resumen" and out == f"✓ etapa 1 de 2 cerrada: El Sapo\n\n{step['text']}\n"
+    assert labels_of(step["text"]) == ["PARA TI", "PEGA ESTO", "DESPUÉS", "REGLA"]
+    lines = step["text"].splitlines()
+    assert lines[:2] == ["RUTA A LA MEDIDA · etapa 1 de 2 cerrada", SUMMARY_YOU]
+    for gone in ("acaba de escribir", "en este turno pidió seguir", "no esperes"):
+        assert gone not in step["text"], gone
+    assert pasted(step["text"])[0].splitlines()[-1] == ("Sigue la etapa 2 de 2: El que saca la esencia. Escribe "
+                                                         "«continuar» cuando quieras seguir.")
+    assert after_line(step["text"]) == "DESPUÉS: Cuando diga «continuar»: encorelab medida start"
+    assert lines[-1] == "REGLA: " + assisted.MODE_RULE["por-etapas"]
+
+
+def test_stage_summary_with_decisions_keeps_how_to_show_them(tmp_path):
+    root = sub(tmp_path, "proyecto")
+    accepted(root, "quiero entender qué hace mi sistema", limites="nada")
+    start(root)
+    read_inventory(root)
+    assert run_cli(root, "decide", "add", "--question", "¿Cuál carpeta leo?", "--chosen", "la de ventas", "--why",
+                   "es la que está en uso", "--agent", "encore-scout") == 0
+    res = close(root, deliver(root, "encore-scout", [INVENTARIO], claims=True))
+    assert res["step"] == "resumen" and assisted.load(root)["stages"][0]["card"]["decisions"]
+    assert assisted.next_step(root, AGENTS_ROOT)["text"].splitlines()[1] == f"{SUMMARY_YOU} {assisted._DECISIONS_YOU}"
+    assert assisted._DECISIONS_YOU == (                              # B1: cómo se cambia una, y solo si ella lo pide
+        "Las decisiones que se tomaron sin preguntarle, con su id, se ven con: encorelab decide list. Una se cambia solo "
+        "si ella lo pide: encorelab decide review <id> --change \"<lo que ella dijo>\" --by human.")
+
+
+def test_in_a_row_the_next_stage_still_starts_without_waiting(tmp_path):
+    root = sub(tmp_path, "proyecto")
+    accepted(root, "quiero entender qué hace mi sistema", limites="nada", modo="seguidas")
+    res = close_scout(root)
+    assert res["step"] == "empezar"
+    lines = assisted.next_step(root, AGENTS_ROOT)["text"].splitlines()
+    assert lines[:2] == ["RUTA A LA MEDIDA · sigue la etapa 2 de 2", NEXT_YOU]
+    assert "termina el turno" not in "\n".join(lines) and lines[-1] == "REGLA: " + assisted.MODE_RULE["seguidas"]
+
+
+EXITO_APART = ("Ojo: los cambios quedan preparados en archivos aparte. Tu sistema sigue igual hasta que alguien los "
+               "aplique.")
+GOAL_FIX = "mi tienda tiene una falla y quiero arreglarla"
+
+
+def until(root, wanted, **respuestas):
+    """Responde la entrevista hasta que la pregunta pendiente sea `wanted`. Devuelve ese paso."""
+    given = {key.replace("_", "-"): value for key, value in respuestas.items()}
+    step = assisted.next_step(root, AGENTS_ROOT)
+    for _ in range(40):
+        q = step.get("question") or {}
+        if step["step"] != "pregunta" or q.get("id") == wanted:
+            break
+        value = given.get(q["id"], q["options"][0]["value"] if q["options"] else TEXTS.get(q["id"]))
+        step = assisted.do_answer(root, AGENTS_ROOT, q["id"], value)["next"]
+    assert step["step"] == "pregunta" and step["question"]["id"] == wanted, step["text"]
+    return step
+
+
+def fix_interview(root, wanted="exito"):
+    """Una ruta que arregla una falla y entrega cambios, respondida hasta la pregunta 7."""
+    assisted.do_answer(root, AGENTS_ROOT, "objetivo", GOAL_FIX)
+    return until(root, wanted, necesitas="arreglar", resultado="cambios", limites="nada")
+
+
+def test_success_question_is_always_asked_when_the_changes_stay_unapplied(tmp_path):
+    root = sub(tmp_path, "sin-permiso")
+    step = fix_interview(root)
+    route = assisted.load(root)
+    assert assisted.preview(route)["kind"] == "cambios" and assisted.changes_kept_apart(route, False)
+    you = step["text"].splitlines()[1]
+    assert you == "PARA TI: hazle esta pregunta a la persona. Puedes usar el menú de preguntas de tu asistente."
+    assert "--deduced" not in step["text"].split("\nREGLA: ")[0]     # el paso no la ofrece: se pregunta siempre
+    (block,) = pasted(step["text"])
+    assert block.splitlines() == [
+        "¿Cómo vas a saber que quedó bien? Te propongo: «tener la falla explicada y el arreglo preparado para revisarlo»",
+        EXITO_APART, " 1. Sí, ese", " 2. Prefiero otro", " 3. No sé todavía: pregúntame al final"]
+    assert assisted.EXITO_APART == EXITO_APART and step["question"]["text"] == block.splitlines()[0]
+    # la segunda parte de la pregunta 7 tampoco la ofrece, y el aviso va una sola vez: en la parte que trae opciones
+    step = assisted.do_answer(root, AGENTS_ROOT, "exito", "otro")["next"]
+    assert step["question"]["id"] == "exito-texto" and "--deduced" not in step["text"].split("\nREGLA: ")[0]
+    assert pasted(step["text"]) == ["¿Cuál sería? Dilo con tus palabras."]
+    # las demás preguntas siguen como estaban
+    step = assisted.do_answer(root, AGENTS_ROOT, "exito-texto", "que el total salga bien")["next"]
+    assert step["question"]["id"] == "explicacion" and EXITO_APART not in step["text"]
+    assert "encorelab medida answer explicacion <valor> --deduced" in step["text"]
+
+
+@pytest.mark.parametrize("name, allowed, answers", [
+    ("con-permiso", True, {"necesitas": "arreglar", "resultado": "cambios"}),        # los cambios sí se aplican
+    ("informe", False, {"necesitas": "arreglar", "resultado": "informe"}),           # no se reciben cambios
+])
+def test_success_question_stays_the_same_when_no_change_stays_unapplied(tmp_path, name, allowed, answers):
+    root = sub(tmp_path, name)
+    allow_edits(root, allowed)
+    assisted.do_answer(root, AGENTS_ROOT, "objetivo", GOAL_FIX)
+    step = until(root, "exito", limites="nada", **answers)
+    assert not assisted.changes_kept_apart(assisted.load(root), allowed)
+    assert step["text"].splitlines()[1].endswith(
+        'Si la persona ya dijo cómo va a saber que quedó bien, no preguntes: encorelab medida answer exito-texto '
+        '"<lo que dijo>" --deduced')
+    (block,) = pasted(step["text"])
+    assert "Ojo" not in step["text"] and block.splitlines()[1] == " 1. Sí, ese"
+    step = assisted.do_answer(root, AGENTS_ROOT, "exito", "otro")["next"]
+    assert "encorelab medida answer exito-texto <valor> --deduced" in step["text"]
+
+
+@pytest.mark.parametrize("how, opens", [
+    ("deducido", "Al empezar anoté cómo ibas a saber que quedó bien: «que no me roben». ¿Se cumplió?"),
+    ("suyo", "Al empezar dijimos cómo ibas a saber que quedó bien: «que no me roben». ¿Se cumplió?"),
+    ("propuesto", "Al empezar dijimos cómo ibas a saber que quedó bien: «"),
+    ("al-final", "Al empezar dejamos para el final cómo saber si quedó bien. ¿Te sirvió lo que recibiste?"),
+])
+def test_final_question_says_who_wrote_the_criterion(tmp_path, how, opens):
+    root = sub(tmp_path, how)
+    assisted.do_answer(root, AGENTS_ROOT, "objetivo", "saber si mi sistema de ventas es seguro")
+    if how == "deducido":
+        until(root, "alcance")
+        assisted.do_answer(root, AGENTS_ROOT, "exito-texto", "que no me roben", deduced=True)
+        answer_pending(root)
+    else:
+        answer_pending(root, exito={"suyo": "otro", "propuesto": "si"}.get(how, how), exito_texto="que no me roben")
+    route = assisted.load(root)
+    assert assisted._criterion_deduced(route) is (how == "deducido")
+    assisted.do_propose(root, AGENTS_ROOT)
+    assisted.do_accept(root, AGENTS_ROOT, by="human", via="asistente")
+    assert security_done(root)["step"] == "confirmar"
+    step = assisted.next_step(root, AGENTS_ROOT)
+    question = step["question"]["text"]
+    assert question.startswith(opens) and pasted(step["text"])[0].splitlines()[-1] == question
+    assert ("anoté" in question) is (how == "deducido") and question.count("«") == question.count("»")
+
+
+def table_of(text):
+    """Las filas de la tabla de una propuesta, sin el encabezado."""
+    return [line for line in text.splitlines() if line.startswith("| ") and not line.startswith("| Etapa")]
+
+
+@pytest.mark.parametrize("need, last_row, ends", [
+    ("arreglar", "| 2 | El que corrige la falla | busca la causa y aplica el arreglo si pasa sus pruebas | el registro de "
+                 "la falla | el arreglo aplicado en tu código, con sus pruebas |",
+     "después El que corrige la falla busca la causa y aplica el arreglo si pasa sus pruebas. Al final recibes el "
+     "arreglo aplicado en tu código, con sus pruebas."),
+    ("ordenar", "| 2 | El especialista que indique el inventario | aplica el primer cambio de la lista si pasa sus "
+                "pruebas | la oportunidad número 1 del inventario | el cambio aplicado en tu código, con su plan y sus "
+                "pruebas |",
+     "después El especialista que indique el inventario aplica el primer cambio de la lista si pasa sus pruebas. Al "
+     "final recibes el cambio aplicado en tu código, con su plan y sus pruebas."),
+    ("rapido", "| 2 | El especialista en velocidad | aplica una mejora de velocidad si pasa sus pruebas | el inventario y "
+               "las medidas de calidad | la mejora aplicada en tu código |",
+     "después El especialista en velocidad aplica una mejora de velocidad si pasa sus pruebas. Al final recibes la "
+     "mejora aplicada en tu código."),
+])
+def test_with_permission_already_given_summary_and_table_say_applies(tmp_path, capsys, need, last_row, ends):
+    root = sub(tmp_path, "con-permiso")
+    allow_edits(root, True)
+    interview(root, NEUTRAL, necesitas=need, resultado="cambios", limites="nada")
+    res = told(capsys, root, "propose")
+    route = assisted.load(root)
+    version = route["versions"][-1]
+    assert version["applies"] is True and assisted.shape_problems(route) == []
+    assert version["summary"].endswith(ends) and "prepar" not in version["summary"]
+    block = pasted(res["text"])[0]
+    assert block.splitlines()[1] == version["summary"]
+    rows = table_of(block)
+    assert rows[-1] == last_row and all("prepar" not in row for row in rows)
+    shown = res["next"]["rows"][-1]                                   # lo mismo en la respuesta para programas
+    assert f"| {shown['n']} | {shown['alias']} | {shown['why']} | {shown['receives']} | {shown['delivers']} |" == last_row
+    assisted.do_accept(root, AGENTS_ROOT, by="human", via="asistente")
+    readable = readable_text(root)                                   # y en la copia para leer
+    assert last_row in readable and version["summary"] in readable
+
+
+def test_without_permission_summary_and_table_still_say_prepared(tmp_path, capsys):
+    root = sub(tmp_path, "sin-permiso")
+    interview(root, NEUTRAL, necesitas="arreglar", resultado="cambios", limites="nada")
+    res = told(capsys, root, "propose")
+    version = assisted.load(root)["versions"][-1]
+    assert "applies" not in version                                  # la clave es opcional: solo va cuando vale
+    assert version["summary"].endswith("después El que corrige la falla busca la causa y prepara el arreglo. Al final "
+                                       "recibes el arreglo preparado, con sus pruebas.")
+    row = ("| 2 | El que corrige la falla | busca la causa y prepara el arreglo | el registro de la falla | el arreglo "
+           "preparado, con sus pruebas |")
+    assert table_of(pasted(res["text"])[0])[-1] == row
+    # Una propuesta guardada sin la clave (así las escribía la versión anterior) se lee igual aunque el permiso llegue
+    # después: lo que cuenta es el permiso que había al armarla, y su resumen ya quedó escrito.
+    allow_edits(root, True)
+    route = assisted.load(root)
+    assert assisted.shape_problems(route) == [] and table_of(assisted.render_proposal(route))[-1] == row
+    assert assisted.next_step(root, AGENTS_ROOT)["rows"][-1]["why"] == "busca la causa y prepara el arreglo"
+
+
+def test_report_routes_are_proposed_the_same_with_or_without_permission(tmp_path):
+    texts = []
+    for name, allowed in (("sin", False), ("con", True)):
+        root = sub(tmp_path, name)
+        allow_edits(root, allowed)
+        interview(root, "quiero entender qué hace mi sistema", limites="nada")
+        assisted.do_propose(root, AGENTS_ROOT)
+        route = assisted.load(root)
+        assert "applies" not in route["versions"][-1]
+        texts.append(assisted.render_proposal(route))
+    assert texts[0] == texts[1]
+    # quien tiene un texto para «aplica» es quien cambia código, y ninguno de esos textos habla de «preparar»
+    assert set(assisted.APPLY_TEXT) == {a for a, f in assisted.FICHA_TEXT.items() if "prepar" in f["why"] + f["delivers"]}
+    assert all("prepar" not in text for over in assisted.APPLY_TEXT.values() for text in over.values())
+
+
+FIX_FOLDER = "_encore_bugs/ventas/bugs/BUG-001/fix"
+STILL_PREPARED = "Los cambios siguen preparados en {donde}. Tu código sigue igual hasta que alguien los aplique."
+
+
+def fix_done(root, **respuestas):
+    """La ruta que arregla una falla, recorrida entera sin permiso para aplicar: el arreglo queda preparado."""
+    accepted(root, GOAL_FIX, necesitas="arreglar", resultado="cambios", limites="nada", modo="seguidas", **respuestas)
+    for _ in range(2):
+        stage = start(root)
+        res = close(root, fulfil(root, stage_of(root, stage["stage"])))
+    assert res["step"] == "confirmar" and stage_of(root, 2)["result"] == "preparado"
+    return assisted.load(root)
+
+
+def final_answer(root, met):
+    return assisted.do_answer(root, AGENTS_ROOT, "exito-final", met, by="human", via="asistente")
+
+
+@pytest.mark.parametrize("met, first, last", [
+    ("si", "Anotado: se cumplió. La ruta quedó cerrada.", AGAIN),
+    ("en-parte", "Anotado: se cumplió en parte.", MISSING),
+    ("no", "Anotado: no se cumplió.", MISSING)])
+def test_farewell_says_where_the_prepared_changes_still_are(tmp_path, capsys, met, first, last):
+    root = sub(tmp_path, "arreglo")
+    fix_done(root)
+    out, err = said(capsys, root, "answer", "exito-final", met, "--by", "human")
+    assert out.splitlines()[:4] == [f"✓ anotado: {dict(assisted.QUESTIONS['exito-final']['options'])[met]}", "",
+                                    "RUTA A LA MEDIDA · ruta cerrada", CLOSED_YOU]
+    (block,) = pasted(out)
+    assert block.splitlines() == [first, STILL_PREPARED.format(donde=f"{FIX_FOLDER}/: CHG-001.diff"), last]
+    assert labels_of(out) == ["PARA TI", "PEGA ESTO"] and err == ""
+    for inside in ("encore-", ".encorelab", "allowLegacyEdits", ".jsonl", "D-0"):
+        assert inside not in block, inside
+    assert not COMMAND.search(block) and (root / FIX_FOLDER / "CHG-001.diff").is_file()
+
+
+def test_farewell_names_every_prepared_file_under_their_common_folder(tmp_path):
+    root = sub(tmp_path, "arreglo")
+    route = fix_done(root)
+    card = route["stages"][1]["card"]
+    assert card["prepared"] == [f"{FIX_FOLDER}/CHG-001.diff"]
+    assert assisted.prepared_where(route) == f"{FIX_FOLDER}/: CHG-001.diff"
+    card["prepared"] = [f"{FIX_FOLDER}/CHG-001.diff", f"{FIX_FOLDER}/CHG-002.diff", f"{FIX_FOLDER}/CHG-003.diff"]
+    assert assisted.prepared_where(route) == f"{FIX_FOLDER}/: CHG-001.diff, CHG-002.diff y CHG-003.diff"
+    card["prepared"] = [f"{FIX_FOLDER}/CHG-001.diff", "_encore_bugs/ventas/bugs/BUG-002/fix/CHG-001.diff"]
+    assert assisted.prepared_where(route) == ("_encore_bugs/ventas/bugs/: BUG-001/fix/CHG-001.diff y "
+                                              "BUG-002/fix/CHG-001.diff")
+    card["prepared"] = ["CHG-001.diff", f"{FIX_FOLDER}/CHG-002.diff"]             # sin carpeta en común
+    assert assisted.prepared_where(route) == f"la carpeta del proyecto: CHG-001.diff y {FIX_FOLDER}/CHG-002.diff"
+    # sin cambios preparados (se aplicaron, o la ruta no cambia código) la despedida no habla de ellos
+    route["stages"][1].update(result="aplicado")
+    assert assisted.prepared_where(route) is None
+    assert "preparados" not in assisted.farewell_step(route, "si") and "preparados" not in assisted.farewell_step(route, "no")
+    other = sub(tmp_path, "informe")
+    accepted(other, "saber si es seguro")
+    security_done(other)
+    assert assisted.prepared_where(assisted.load(other)) is None
+    assert pasted(final_answer(other, "si")["text"]) == [f"Anotado: se cumplió. La ruta quedó cerrada.\n{AGAIN}"]
+
+
+@pytest.mark.parametrize("met, noted", [("si", "Anotado: te sirvió. La ruta quedó cerrada."),
+                                        ("en-parte", "Anotado: te sirvió en parte."), ("no", "Anotado: no te sirvió.")])
+def test_farewell_uses_the_words_of_the_question_that_was_asked(tmp_path, met, noted):
+    root = sub(tmp_path, "al-final")
+    accepted(root, "saber si es seguro", exito="al-final")
+    security_done(root)
+    assert assisted.next_step(root, AGENTS_ROOT)["question"]["text"].endswith("¿Te sirvió lo que recibiste?")
+    block = pasted(final_answer(root, met)["text"])[0].splitlines()
+    assert block == [noted, AGAIN if met == "si" else MISSING]
+
+
+def test_resume_tells_the_finished_route_before_the_cycle(tmp_path, capsys):
+    from encorelab import memory
+    root = sub(tmp_path, "proyecto")                                 # `setup.json` con `mode_chosen: false`
+    plain = resume(capsys, root)                                     # antes de la ruta: el `resume` de un proyecto sin ruta
+    assert assisted.resume_info(root, StateMachine(root).state) is None and "Ruta a la medida" not in plain
+    route = fix_done(root)
+    on = assisted.when(route["finished_at"])[:10]
+    pending = "La ruta a tu medida terminó. Falta que digas si quedó bien: `encorelab medida next`."
+    left = f"Quedaron cambios preparados y sin aplicar en {FIX_FOLDER}/: CHG-001.diff."
+
+    def first(said_):
+        return (f"Ruta a la medida: terminó el {on}. Pediste: «{GOAL_FIX}». {said_}. El detalle: "
+                "_encore_sdd/ruta-a-la-medida.md.")
+
+    # terminada y sin confirmar: lo mismo, y además la línea de siempre, una sola vez
+    lines = resume(capsys, root).splitlines()
+    assert lines[2:8] == ["", first("Falta decir si quedó bien"), left, FINISHED_YOU, pending, ""]
+    assert lines.count(pending) == 1 and lines.index(pending) < lines.index(memory.ASK_MODE)
+    info = assisted.resume_info(root, StateMachine(root).state)
+    assert info == {"open": False, "status": "terminada", "label": "terminada", "confirm": True, "lead": True,
+                    "lines": [first("Falta decir si quedó bien"), left, FINISHED_YOU, pending]}
+    # confirmada: `resume` la sigue contando, antes del mapa y de las órdenes del ciclo
+    final_answer(root, "en-parte")
+    lines = resume(capsys, root).splitlines()
+    assert lines[:2] == plain.splitlines()[:2]
+    assert lines[2:7] == ["", first("Se cumplió en parte"), left, FINISHED_YOU, ""]
+    log = "Bitácora completa: _encore_sdd/memoria/bitacora.md"       # la ruta dejó su bitácora: es lo único nuevo
+    assert lines[7:] == [*plain.splitlines()[3:], log]               # todo lo del ciclo sigue igual, después
+    order = [next(i for i, line in enumerate(lines) if line.startswith(head))
+             for head in ("Ruta a la medida: terminó", "  ▶ init", "Ahora: ", "PASO A PASO: ", "Falta saber cómo prefiere")]
+    assert order == sorted(order) and pending not in lines
+    seen = json.loads(resume(capsys, root, "--json"))["assisted"]
+    assert seen == {"open": False, "status": "terminada", "label": "terminada", "lead": True,
+                    "lines": [first("Se cumplió en parte"), left, FINISHED_YOU]}
+    assert not any(COMMAND.search(line) for line in seen["lines"])   # ni un comando: se cuenta desde el archivo
+    # el ciclo empezó: la línea ya no va
+    assert run_cli(root, "state", "advance", "--force") == 0         # preflight sin fases cerradas: todavía vale
+    assert first("Se cumplió en parte") in resume(capsys, root).splitlines()
+    assert run_cli(root, "state", "advance", "--force") == 0
+    assert assisted.resume_info(root, StateMachine(root).state) is None
+    assert "Ruta a la medida" not in resume(capsys, root)
+
+
+@pytest.mark.parametrize("met, exito, said_", [
+    ("si", "si", "Se cumplió"), ("no", "si", "No se cumplió"), ("en-parte", "si", "Se cumplió en parte"),
+    ("si", "al-final", "Te sirvió"), ("no", "al-final", "No te sirvió")])
+def test_resume_says_how_the_finished_route_ended(tmp_path, capsys, met, exito, said_):
+    root = sub(tmp_path, "proyecto")
+    accepted(root, "saber si mi sistema de ventas es seguro", exito=exito)
+    security_done(root)
+    final_answer(root, met)
+    lines = assisted.resume_info(root, StateMachine(root).state)["lines"]
+    assert len(lines) == 2 and lines[1] == FINISHED_YOU              # sin cambios preparados no hay línea de cambios
+    assert lines[0].endswith(f". Pediste: «saber si mi sistema de ventas es seguro». {said_}. El detalle: "
+                             "_encore_sdd/ruta-a-la-medida.md.")
+    assert resume(capsys, root).splitlines()[3:5] == lines
+
+
+def test_resume_stops_telling_the_route_when_the_file_no_longer_has_it(tmp_path, capsys):
+    root = sub(tmp_path, "proyecto")
+    before = resume(capsys, root)
+    accepted(root, "saber si es seguro")
+    security_done(root)
+    final_answer(root, "si")
+    assert "Ruta a la medida: terminó el " in resume(capsys, root)
+    # una ruta nueva archiva la anterior: desde ahí `resume` habla de la nueva
+    assisted.do_answer(root, AGENTS_ROOT, "objetivo", "quiero entender qué hace mi sistema")
+    assert "Ruta a la medida: terminó" not in resume(capsys, root)
+    # y una ruta que se dejó no se cuenta: el `resume` vuelve a empezar como el de un proyecto sin ruta
+    leave(root)
+    assert assisted.resume_info(root, StateMachine(root).state) is None
+    after = resume(capsys, root)
+    assert "Ruta a la medida" not in after and after.splitlines()[:4] == before.splitlines()[:4]
+    assert after.splitlines()[3].startswith("  ▶ init ")
+
+
+# ---- A1: «la ruta sale igual» tiene una salida más: las mismas etapas, con el pedido de la persona
+ASKED = "prefiero que además me expliques por qué pasó"
+SAME_OFFER = ("La dejo con las mismas etapas, y los agentes trabajan tomando en cuenta lo que pediste: "
+              f"«{ASKED}».")
+SAME_CHANGED = ("Cambió respecto de la anterior: las etapas son las mismas; ahora los agentes reciben tu pedido: "
+                f"«{ASKED}».")
+REJECTED_BRIEF = ("- La persona rechazó una propuesta anterior con este motivo: «{motivo}». Tenlo en cuenta en tu "
+                  "trabajo y en lo que le expliques.")
+# Las claves con que el commit 3a1f5e2 escribía una versión y una respuesta: lo que se sumó después es opcional
+VERSION_KEYS = {"accepted_by", "accepted_via", "decided_at", "inputs", "n", "notices", "origin", "outcome", "proposed_at",
+                "reason", "rejected_by", "rejected_via", "rule", "stages", "status", "summary", "terms"}
+ANSWER_KEYS = {"at", "by", "from", "id", "signed", "source", "value"}
+
+
+def same_again(root, reason=ASKED, **respuestas):
+    """Ruta de arreglar una falla, propuesta, rechazada con ese motivo y con la segunda vuelta respondida sin cambiar
+    nada: queda en el paso «la ruta sale igual». Devuelve ese paso."""
+    interview(root, GOAL_FIX, necesitas="arreglar", resultado="cambios", limites="nada", **respuestas)
+    assisted.do_propose(root, AGENTS_ROOT)
+    redo(root, reason)
+    answer_pending(root)
+    step = assisted.next_step(root, AGENTS_ROOT)
+    assert (step["step"], step["form"], step["version"]) == ("sin-cambio", "igual", 1)
+    return step
+
+
+def test_same_stages_with_the_request_is_the_first_way_out_of_an_unchanged_route(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("CLAUDECODE", "1")                            # dentro de un asistente: lo firmado pide --by human
+    root = sub(tmp_path, "proyecto")
+    step = same_again(root)
+    # el paso muestra el motivo del rechazo y ofrece, primera en la lista, la salida nueva
+    (block,) = pasted(step["text"])
+    assert block.splitlines() == [
+        "Con lo que me dices, la ruta me sale igual a la que no te sirvió.",
+        "¿Qué hacemos? Estas son las salidas:",
+        f"1. {SAME_OFFER}",
+        "2. Cambiamos algo. Puedo: quitar una etapa, entregarte otro tipo de resultado, partir de nuevo desde lo que "
+        "quieres lograr o armarla con otro equipo.",
+        "3. La dejamos."]
+    assert "otros agentes" not in step["text"] and "encore-" not in block and not COMMAND.search(block)
+    after = step["text"][step["text"].index("\nDESPUÉS: "):].splitlines()
+    assert after[1:3] == ["DESPUÉS: según lo que diga:", "  encorelab medida answer mismas si"]
+    assert "  Para armarla con otro equipo: encorelab medida propose --stages <agente,agente> (revísala antes con " \
+           "encorelab medida check --stages <agente,agente>)" in after
+    assert next(line for line in after if line.startswith("TEMAS: ")).startswith("TEMAS: mismas = si · quitar = ")
+    assert step["topics"][0] == {"topic": "mismas", "values": ["si"], "can": SAME_OFFER[:-1]}
+    with rejected(1, "esta propuesta es igual a la versión 1, que la persona rechazó"):      # todavía no la eligió
+        assisted.do_propose(root, AGENTS_ROOT)
+    # la elige: es una respuesta de la vuelta, no pide --by human y no anula ninguna otra
+    before = assisted.load(root)
+    out, err = said(capsys, root, "answer", "mismas", "si")
+    assert out.splitlines()[:3] == ["✓ mismas: Sí, con las mismas etapas", "", "RUTA A LA MEDIDA · esto entendí"]
+    assert "Dejaron de valer" not in out and err == ""
+    route = assisted.load(root)
+    assert route["interview"]["answers"] == before["interview"]["answers"]
+    assert route["interview"]["base"] == before["interview"]["base"]
+    chosen = route["interview"]["followups"][-1]
+    assert {k: chosen[k] for k in ("round", "topic", "value", "source")} == {
+        "round": 2, "topic": "mismas", "value": "si", "source": "persona"}
+    assert chosen["question"] == SAME_OFFER[:-1] and route["interview"]["followups"][:-1] == before["interview"]["followups"]
+    assert assisted.shape_problems(route) == [] and assisted._step_of(route) == "entendido"
+    # con ella, `propose` arma la versión siguiente con las mismas etapas, y la propuesta dice qué cambió
+    res = told(capsys, root, "propose")
+    assert (res["version"], res["stages"]) == (2, ["encore-debugger", "encore-debugger-fix"])
+    lines = pasted(res["text"])[0].splitlines()
+    assert lines[2:4] == [f"Objetivo: «{GOAL_FIX}».", SAME_CHANGED] and lines[4].startswith("Aviso: ")
+    # aceptar, empezar: el encargo de cada etapa lleva el motivo
+    said(capsys, root, "accept", "--by", "human")
+    for n in (1, 2):
+        brief = start(root)["brief"].splitlines()
+        assert REJECTED_BRIEF.format(motivo=ASKED) in brief[brief.index("ENCARGO:"):], n
+        if n == 1:
+            close(root, fulfil(root, stage_of(root, 1)))
+    # el archivo de ruta guarda la versión 1 rechazada con su motivo y la 2 aceptada
+    route = assisted.load(root)
+    assert [(v["n"], v["status"], v["reason"]) for v in route["versions"]] == [(1, "rechazada", ASKED), (2, "aceptada", None)]
+    assert route["versions"][0]["inputs"]["stages"] == route["versions"][1]["inputs"]["stages"]
+    assert assisted.shape_problems(route) == [] and "mismas etapas" in readable_text(root)       # y la bitácora lo cuenta
+
+
+def test_same_stages_is_only_an_answer_of_the_unchanged_step(tmp_path, capsys):
+    root = sub(tmp_path, "proyecto")
+    # en la primera vuelta no toca: ni a medio entrevistar, ni con la entrevista completa, ni con la propuesta armada
+    assisted.do_answer(root, AGENTS_ROOT, "objetivo", GOAL_FIX)
+    with rejected(1, "la pregunta «mismas» no toca ahora. La que toca es «tienes-aqui»: encorelab medida next"):
+        assisted.do_answer(root, AGENTS_ROOT, "mismas", "si")
+    answer_pending(root, necesitas="arreglar", resultado="cambios", limites="nada")
+    with rejected(1, "la pregunta «mismas» no toca ahora. Mira el paso que toca con: encorelab medida next"):
+        assisted.do_answer(root, AGENTS_ROOT, "mismas", "si")
+    assisted.do_propose(root, AGENTS_ROOT)
+    with rejected(1, "la propuesta ya está armada"):                 # T2, como cualquier otra respuesta
+        assisted.do_answer(root, AGENTS_ROOT, "mismas", "si")
+    # ni mientras falta una pregunta de la segunda vuelta
+    redo(root, ASKED)
+    assert assisted.next_step(root, AGENTS_ROOT)["question"]["num"] is None
+    with rejected(1, "la pregunta «mismas» no toca ahora. La que toca es «quitar»"):
+        assisted.do_answer(root, AGENTS_ROOT, "mismas", "si")
+    answer_pending(root)
+    # en el paso: solo «si», y la responde la persona (no se deduce)
+    with rejected(2, "'no' no es una respuesta de «mismas». Vale: si"):
+        assisted.do_answer(root, AGENTS_ROOT, "mismas", "no")
+    with rejected(2, "«mismas» no se deduce: la responde la persona"):
+        assisted.do_answer(root, AGENTS_ROOT, "mismas", "si", deduced=True)
+    with rejected(2, "falta la respuesta: encorelab medida answer mismas <valor>"):
+        assisted.do_answer(root, AGENTS_ROOT, "mismas", " ")
+    assert assisted._same_stages(assisted.load(root)) is False
+    res = assisted.do_answer(root, AGENTS_ROOT, "mismas", "Sí, con las mismas etapas")      # por su etiqueta también
+    assert (res["value"], res["cleared"], res["step"]) == ("si", [], "entendido")
+    assert assisted.do_answer(root, AGENTS_ROOT, "mismas", "1")["value"] == "si"            # repetirla no la duplica
+    route = assisted.load(root)
+    assert [f["topic"] for f in route["interview"]["followups"]].count("mismas") == 1
+    assert "mismas" not in assisted.correctable(route) and "mismas" in assisted._all_ids()
+    # sin etapas esa salida no existe
+    other = sub(tmp_path, "sin-etapas")
+    interview(other, "saber si es seguro")
+    assisted.do_propose(other, AGENTS_ROOT)
+    redo(other)
+    answer_pending(other)
+    route = assisted.load(other)
+    assisted._put(route, "excluir", ["encore-sereno"])
+    assisted.save(other, route)
+    step = assisted.next_step(other, AGENTS_ROOT)
+    assert (step["step"], step["form"]) == ("sin-cambio", "sin-etapas")
+    assert "mismas" not in [t["topic"] for t in step["topics"]] and "mismas" not in step["text"]
+    assert pasted(step["text"])[0].splitlines()[1].startswith("¿Qué cambiamos? Puedo: ")
+    assert pasted(step["text"])[0].endswith(" o armarla con otro equipo. Si prefieres, la dejamos.")
+    with rejected(1, "la pregunta «mismas» no toca ahora"):
+        assisted.do_answer(other, AGENTS_ROOT, "mismas", "si")
+
+
+def test_a_later_redo_leaves_the_same_stages_answer_behind(tmp_path):
+    root = sub(tmp_path, "proyecto")
+    same_again(root)
+    assisted.do_answer(root, AGENTS_ROOT, "mismas", "si")
+    assert assisted.do_propose(root, AGENTS_ROOT)["version"] == 2
+    redo(root, "ahora quiero además un resumen corto")
+    route = assisted.load(root)
+    assert route["round"] == 3 and assisted._same_stages(route) is False     # como las demás respuestas de la vuelta
+    answer_pending(root)
+    step = assisted.next_step(root, AGENTS_ROOT)                     # sale igual otra vez, y ofrece la salida con el motivo nuevo
+    assert (step["step"], step["form"]) == ("sin-cambio", "igual")
+    assert "1. La dejo con las mismas etapas, y los agentes trabajan tomando en cuenta lo que pediste: «ahora quiero " \
+           "además un resumen corto»." in pasted(step["text"])[0].splitlines()
+    with rejected(1, "esta propuesta es igual a la versión"):
+        assisted.do_propose(root, AGENTS_ROOT)
+    assisted.do_answer(root, AGENTS_ROOT, "mismas", "si")
+    assisted.do_propose(root, AGENTS_ROOT)
+    route = assisted.load(root)
+    assert "ahora los agentes reciben tu pedido: «ahora quiero además un resumen corto»." in assisted.render_proposal(route)
+    assert [v["status"] for v in route["versions"]] == ["rechazada", "rechazada", "propuesta"]
+    assert [f["round"] for f in route["interview"]["followups"] if f["topic"] == "mismas"] == [2, 3]
+    assert assisted.shape_problems(route) == []
+
+
+def changed_of(root):
+    """La línea «Cambió respecto de la anterior» de la propuesta que está armada, o `None` si no la trae."""
+    lines = [line for line in assisted.render_proposal(assisted.load(root)).splitlines() if line.startswith("Cambió ")]
+    assert len(lines) <= 1
+    return lines[0] if lines else None
+
+
+def test_every_proposal_after_a_rejection_says_what_changed(tmp_path):
+    lead = "Cambió respecto de la anterior: "
+    # sale una etapa
+    root = sub(tmp_path, "quitar")
+    interview(root, "quiero entender qué hace mi sistema", limites="nada")
+    assisted.do_propose(root, AGENTS_ROOT)
+    assert changed_of(root) is None                                  # la primera no sigue a ningún rechazo
+    redo(root, "es mucho")
+    answer_pending(root, quitar="encore-extract-soul")
+    assisted.do_propose(root, AGENTS_ROOT)
+    assert changed_of(root) == lead + "sale El que saca la esencia."
+    lines = assisted.render_proposal(assisted.load(root)).splitlines()
+    assert lines.index(changed_of(root)) == lines.index("Objetivo: «quiero entender qué hace mi sistema».") + 2
+    # entra una etapa (algo que se suma)
+    root = sub(tmp_path, "sumar", db=True)
+    interview(root, "saber si mi sistema de ventas es seguro")
+    assisted.do_propose(root, AGENTS_ROOT)
+    redo(root, "falta la base de datos")
+    answer_pending(root, agregar="base-de-datos")
+    assisted.do_propose(root, AGENTS_ROOT)
+    assert changed_of(root) == lead + "entra El Bodeguero."
+    # otro tipo de resultado: cambia lo que se recibe y, con eso, las etapas
+    root = sub(tmp_path, "resultado")
+    interview(root, GOAL_FIX, necesitas="arreglar", resultado="cambios", limites="nada")
+    assisted.do_propose(root, AGENTS_ROOT)
+    redo(root, "solo quiero saber qué pasa")
+    answer_pending(root, otro_resultado="informe")
+    assisted.do_propose(root, AGENTS_ROOT)
+    assert changed_of(root) == lead + "sale El que corrige la falla; ahora recibes un informe."
+    # el objetivo dicho de nuevo, con las mismas etapas (la corrida real): se dice las dos cosas
+    root = sub(tmp_path, "objetivo")
+    same_again(root)
+    assisted.do_answer(root, AGENTS_ROOT, "objetivo", "que mi tienda cobre bien y saber por qué falló")
+    answer_pending(root, necesitas="arreglar", resultado="cambios")
+    assisted.do_propose(root, AGENTS_ROOT)
+    assert changed_of(root) == lead + "el objetivo es otro; las etapas son las mismas."
+    # el alcance
+    root = sub(tmp_path, "alcance")
+    interview(root, "saber si es seguro")
+    assisted.do_propose(root, AGENTS_ROOT)
+    redo(root, "solo me importan los cobros")
+    answer_pending(root)
+    assisted.do_answer(root, AGENTS_ROOT, "alcance", "parte")
+    answer_pending(root, alcance_parte="los cobros")
+    assisted.do_propose(root, AGENTS_ROOT)
+    assert changed_of(root) == lead + "las etapas son las mismas; ahora se ve solo una parte."
+    assert "Alcance: solo «los cobros»." in assisted.render_proposal(assisted.load(root)).splitlines()
+    for text in (changed_of(root),):                                 # lo lee la persona: sin nombres internos
+        assert "encore-" not in text and not COMMAND.search(text)
+
+
+def test_stage_brief_carries_the_three_latest_rejection_reasons(tmp_path):
+    root = sub(tmp_path, "sin-rechazos")
+    accepted(root, "saber si es seguro")
+    assert "rechazó" not in start(root)["brief"]                      # sin rechazos, el encargo no cambia
+    # cuatro rechazos, de cualquier tipo: van los tres más recientes, del último hacia atrás
+    root = sub(tmp_path, "cuatro", db=True)
+    interview(root, "saber si mi sistema de ventas es seguro")
+    assisted.do_propose(root, AGENTS_ROOT)
+    redo(root, "motivo uno")
+    answer_pending(root, agregar="base-de-datos")
+    assisted.do_propose(root, AGENTS_ROOT)
+    redo(root, "motivo dos")
+    answer_pending(root)
+    assisted.do_answer(root, AGENTS_ROOT, "mismas", "si")
+    assisted.do_propose(root, AGENTS_ROOT)
+    redo(root, "motivo tres")
+    answer_pending(root)
+    assisted.do_answer(root, AGENTS_ROOT, "alcance", "parte")
+    answer_pending(root, alcance_parte="los cobros")
+    assisted.do_propose(root, AGENTS_ROOT)
+    redo(root, "motivo cuatro")
+    answer_pending(root)
+    assisted.do_answer(root, AGENTS_ROOT, "mismas", "si")
+    assisted.do_propose(root, AGENTS_ROOT)
+    assisted.do_accept(root, AGENTS_ROOT, by="human", via="asistente")
+    route = assisted.load(root)
+    assert assisted.rejection_reasons(route) == ["motivo cuatro", "motivo tres", "motivo dos"]
+    brief = start(root)["brief"].splitlines()
+    told_ = [line for line in brief if "rechazó" in line]
+    assert told_ == [REJECTED_BRIEF.format(motivo=m) for m in ("motivo cuatro", "motivo tres", "motivo dos")]
+    at = brief.index(told_[0])
+    assert brief.index("ENCARGO:") < at < brief.index(next(line for line in brief if line.startswith("- Explícale")))
+    assert assisted.next_step(root, AGENTS_ROOT)["brief"] == "\n".join(brief)        # una sesión nueva lee lo mismo
+
+
+def test_route_file_written_before_these_keys_still_loads_and_gets_the_new_way_out(tmp_path):
+    # Las claves nuevas son opcionales (`kept` en la respuesta `modo`, `applies` en una versión) y la salida nueva es
+    # una respuesta más de la vuelta: un archivo como los que escribía el commit 3a1f5e2 no trae nada de eso.
+    root = sub(tmp_path, "proyecto")
+    same_again(root, modo="seguidas")
+    route = assisted.load(root)
+    assert set(route["versions"][0]) == VERSION_KEYS
+    assert all(set(answer) == ANSWER_KEYS for answer in route["interview"]["answers"])
+    assert {f["topic"] for f in route["interview"]["followups"]} <= set(assisted.FOLLOWUPS)
+    assert set(route["interview"]) == {"answers", "skipped", "followups", "base"}
+    # ese archivo carga, y desde ahí el camino nuevo se recorre entero
+    assert assisted.shape_problems(route) == [] and assisted.next_step(root, AGENTS_ROOT)["topics"][0]["topic"] == "mismas"
+    assisted.do_answer(root, AGENTS_ROOT, "mismas", "si")
+    assisted.do_propose(root, AGENTS_ROOT)
+    assert assisted.do_accept(root, AGENTS_ROOT, by="human", via="asistente")["mode"] == "seguidas"
+    route = assisted.load(root)
+    assert set(route["versions"][1]) == VERSION_KEYS and assisted.shape_problems(route) == []
+    # con las claves nuevas puestas tampoco hay nada que objetar a su forma
+    route["versions"][1]["applies"] = True
+    assisted.answer_of(route, "modo")["kept"] = True
+    assert assisted.shape_problems(route) == []
+
+
+# ------------------------------------------------------------------ vuelta 6, Parte B: los textos que ve la persona
+def with_primary(root, name):
+    """Anota en `setup.json` el asistente principal del proyecto, como lo deja `encorelab init --primary <nombre>`."""
+    path = root / ENCORE_DIR / "setup.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["models"] = {"primary": name}
+    write_json(path, data)
+    return root
+
+
+DID = "Leí el sistema y dejé escrito lo que hace."     # un «Hizo» sin nombres internos, para mirar el bloque entero
+
+
+# ---- B1: las decisiones del resumen final, en palabras y con quién hacía la etapa
+def test_final_summary_tells_each_decision_with_the_alias_of_its_stage(tmp_path, capsys):
+    from encorelab import decisions
+    root = sub(tmp_path, "proyecto")
+    accepted(root, "quiero entender qué hace mi sistema", limites="nada", modo="seguidas")
+    start(root)
+    decide_now(root, "encore-scout", "¿Leo también las pruebas?")
+    read_inventory(root)
+    close(root, deliver(root, "encore-scout", [INVENTARIO], claims=True, summary=DID))
+    start(root)
+    assert "encore-challenger" not in assisted.FICHA_TEXT            # un subagente sin ficha: se nombra la etapa
+    decide_now(root, "encore-challenger", "¿Dejo fuera los reportes?")
+    out, _ = said(capsys, root, "close", "--handoff", str(deliver(root, "encore-extract-soul", [ESENCIA], summary=DID)))
+    (block,) = pasted(out)
+    lines = block.splitlines()
+    at = lines.index("Se tomaron 2 decisiones sin preguntarte:")
+    assert lines[at + 1:at + 4] == ["  · El Sapo: ¿Leo también las pruebas? → sí, sigo",
+                                    f"  · {SOUL}: ¿Dejo fuera los reportes? → sí, sigo", ASK_ME]
+    ids = [d["id"] for d in decisions.load(root)]
+    assert ids == ["D-001", "D-002"] and INTERNAL.search(block) is None          # ni códigos ni nombres internos
+    assert "decisiones-piloto" not in block and "Para revisar" not in block      # la última línea no manda a un archivo
+    # cómo se cambia una va en el PARA TI, para el asistente, y solo si ella lo pide
+    you = lines_of(out, "PARA TI")[0]
+    assert you.endswith("se ven con: encorelab decide list. Una se cambia solo si ella lo pide: encorelab decide review "
+                        "<id> --change \"<lo que ella dijo>\" --by human.")
+    assert run_cli(root, "decide", "review", ids[1], "--change", "no, los reportes sí van", "--by", "human") == 0
+    assert decisions.load(root)[1]["review"]["value"] == "no, los reportes sí van"   # ese comando existe tal cual
+    # una sola decisión se dice en singular
+    one = sub(tmp_path, "una")
+    accepted(one, "saber si mi sistema de ventas es seguro")
+    start(one)
+    decide_now(one, "encore-sereno")
+    lines = pasted(close(one, deliver(one, "encore-sereno", [SEGURIDAD], claims=True, summary=DID))["text"])[0].splitlines()
+    at = lines.index("Se tomó 1 decisión sin preguntarte:")
+    assert lines[at + 1:at + 3] == ["  · El Sereno: ¿Sigo con lo que hay? → sí, sigo", ASK_ME]
+    # y sin ninguna, el PARA TI no nombra esos comandos
+    calm = sub(tmp_path, "sin-decisiones")
+    accepted(calm, "saber si mi sistema de ventas es seguro")
+    start(calm)
+    text = close(calm, deliver(calm, "encore-sereno", [SEGURIDAD], claims=True))["text"]
+    assert "decide" not in text and "sin preguntarte" not in text
+
+
+# ---- B2: las decisiones de la tarjeta de una etapa, hasta tres y sin archivo
+def test_stage_card_tells_up_to_three_decisions_in_words(tmp_path, capsys):
+    root = sub(tmp_path, "proyecto")
+    accepted(root, "quiero entender qué hace mi sistema", limites="nada")
+    start(root)
+    for i in range(1, 5):
+        decide_now(root, "encore-scout", f"¿Pregunta {i}?")
+    read_inventory(root)
+    out, _ = said(capsys, root, "close", "--handoff",
+                  str(deliver(root, "encore-scout", [INVENTARIO], claims=True, summary=DID)))
+    (block,) = pasted(out)
+    lines = block.splitlines()
+    at = lines.index("Decidió sin preguntarte:")
+    assert lines[at + 1:at + 5] == ["  · ¿Pregunta 1? → sí, sigo", "  · ¿Pregunta 2? → sí, sigo",
+                                    "  · ¿Pregunta 3? → sí, sigo", "  · y 1 más"]
+    assert INTERNAL.search(block) is None and "El detalle:" not in block and "decisiones-piloto" not in block
+    card = stage_of(root)["card"]
+    assert card["decisions"] == ["D-001", "D-002", "D-003", "D-004"]             # el dato de la tarjeta sigue entero
+    assert card["decisions_file"] == "_encore_sdd/memoria/decisiones-piloto.md"
+    # con tres o menos se dicen todas, sin «y N más»
+    route = assisted.load(root)
+    route["stages"][0]["card"]["decisions"] = card["decisions"][:3]
+    lines = assisted.render_stage_summary(root, route, route["stages"][0]).splitlines()
+    at = lines.index("Decidió sin preguntarte:")
+    assert lines[at + 1:at + 4] == [f"  · ¿Pregunta {i}? → sí, sigo" for i in (1, 2, 3)]
+    assert not any(line.startswith("  · y ") for line in lines)
+    # sin decisiones no hay línea
+    route["stages"][0]["card"]["decisions"] = []
+    assert "Decidió" not in assisted.render_stage_summary(root, route, route["stages"][0])
+
+
+# ---- B3: las entregas nombran una vez la carpeta que comparten, y los archivos de datos no van en los bloques
+def test_deliveries_name_the_shared_folder_once_and_leave_data_files_out(tmp_path):
+    root = sub(tmp_path, "proyecto")
+    accepted(root, "saber si mi sistema de ventas es seguro")
+    start(root)
+    folder = "_encore_sdd/seguridad"
+    files = [SEGURIDAD, *(f"{folder}/parte-{i}.md" for i in range(1, 7))]        # siete, en una misma carpeta
+    data = ["_encore_sdd/claims/encore-sereno.jsonl", ".encorelab/security-legacy.json"]
+    assert (root / data[1]).is_file()
+    res = close(root, deliver(root, "encore-sereno", files, claims=True, summary=DID, artifacts=[*files, *data]))
+    route = assisted.load(root)
+    card = route["stages"][0]["card"]
+    assert card["artifacts"] == [*files, *data]                      # el archivo de ruta los trae todos
+    said_ = f"Entregó, en {folder}/: legado.md, parte-1.md, parte-2.md, parte-3.md, parte-4.md, parte-5.md y 1 más"
+    assert assisted.render_stage_summary(root, route, route["stages"][0]).splitlines()[2] == said_
+    (block,) = pasted(res["text"])
+    assert f"     {said_}" in block.splitlines()                     # el tope y el «y N más» de siempre
+    assert block.count(f"{folder}/") == 1 and INTERNAL.search(block) is None
+    assert block.splitlines()[-4] == DETAIL
+    assert f"{len(card['artifacts']) - 3} más" in readable_text(root)            # la copia para leer los cuenta todos
+    # pocos archivos: van en la última línea, con la carpeta una vez; el de datos no se nombra, y la copia sí lo trae
+    card["artifacts"] = [SEGURIDAD, f"{folder}/resumen.md", data[0]]
+    assisted.save(root, route)
+    final = assisted.render_final(root, route)
+    assert final.splitlines()[-3:-1] == [f"Tus entregas quedaron en {folder}/: legado.md y resumen.md.", DETAIL]
+    assert ".jsonl" not in final and data[0] in readable_text(root)
+    assert assisted.render_stage_summary(root, route, route["stages"][0]).splitlines()[2] == (
+        f"Entregó, en {folder}/: legado.md y resumen.md")
+    # uno solo se nombra entero; sin carpeta común, cada uno con la suya; y solo datos, no hay línea
+    card["artifacts"] = [SEGURIDAD, data[0]]
+    assert assisted.render_stage_summary(root, route, route["stages"][0]).splitlines()[2] == f"Entregó: {SEGURIDAD}"
+    card["artifacts"] = ["docs/a.md", "b.md"]
+    assert assisted.render_stage_summary(root, route, route["stages"][0]).splitlines()[2] == "Entregó: docs/a.md y b.md"
+    card["artifacts"] = data
+    assert "Entregó" not in assisted.render_stage_summary(root, route, route["stages"][0])
+    assert assisted._for_person(["a.md", "b.JSON", "c.jsonl", "d.json.md"]) == ["a.md", "d.json.md"]
+    # en el resumen final, la etapa siguiente que entrega en la misma carpeta lo dice así y no la repite
+    two = sub(tmp_path, "dos")
+    route = two_stages_done(two, {"summary": DID}, {"summary": DID})
+    route["stages"][0]["card"]["artifacts"] = [f"_encore_sdd/lectura/parte-{i}.md" for i in range(1, 4)]
+    route["stages"][1]["card"]["artifacts"] = ["_encore_sdd/lectura/esencia.md", "_encore_sdd/lectura/notas/uno.md"]
+    lines = assisted.render_final(two, route).splitlines()
+    assert lines[3] == "     Entregó, en _encore_sdd/lectura/: parte-1.md, parte-2.md y parte-3.md"
+    assert lines[5] == "     Entregó, en la misma carpeta: esencia.md y notas/uno.md"
+    assert "\n".join(lines).count("_encore_sdd/lectura/") == 1
+
+
+# ---- B4: lo que hizo una etapa no se corta a mitad de frase
+def test_what_a_stage_did_is_cut_at_the_end_of_a_sentence():
+    cut = assisted._cut_whole
+    text = "Revisé los cobros. ¿Hay claves a la vista? No encontré ninguna. Quedó «todo en orden». Falta la base."
+    assert cut(text, 200) == text                                    # lo que cabe queda tal cual
+    assert cut(text, 60) == "Revisé los cobros. ¿Hay claves a la vista?"         # una pregunta también cierra oración
+    assert cut(text, 70) == "Revisé los cobros. ¿Hay claves a la vista? No encontré ninguna."
+    assert cut(text, 90) == "Revisé los cobros. ¿Hay claves a la vista? No encontré ninguna. Quedó «todo en orden»."
+    assert cut("Revisé la versión 3.5 del sistema, etc. y no hay fallas. Fin del informe.", 60) == (
+        "Revisé la versión 3.5 del sistema, etc. y no hay fallas.")    # ni un decimal ni una abreviatura cierran oración
+    for top in range(20, 100):
+        shown = cut(text, top)
+        assert len(shown) <= top and (shown.endswith((".", "?", "».")) or shown.endswith("…"))
+    # ni la primera oración cabe: en una etapa anterior del resumen final va entera; en lo demás, el corte entre palabras
+    assert cut(text, 10, True) == "Revisé los cobros." and cut(text, 10) == assisted._cut(text, 10) == "Revisé…"
+    assert cut("  varias   líneas\n en una. ", 80) == "varias líneas en una." and cut(None, 80) == ""
+
+
+def test_final_summary_shortens_what_earlier_stages_did_by_whole_sentences(tmp_path):
+    root = sub(tmp_path, "proyecto")
+    sentence = "Leí cada parte del sistema y anoté qué hace con palabras del negocio."
+    long = " ".join([sentence] * 7)
+    assert len(long) > 400
+    route = two_stages_done(root, {"summary": long}, {"summary": long})
+    first, last = (stage["summary"] for stage in route["stages"])
+    assert first == last == " ".join([sentence] * 5) and len(first) <= 400       # lo que se guarda: oraciones enteras
+    lines = assisted.render_final(root, route).splitlines()
+    assert lines[2] == f"  1. El Sapo: {sentence} {sentence}" and len(f"{sentence} {sentence}") <= 160
+    assert lines[3] == f"  2. {SOUL}: {last}"                         # la última va entera: su tarjeta no se mostró
+    assert "…" not in lines[2] + lines[3]
+
+
+# ---- B5: los riesgos y lo abierto que no se muestran están en la copia para leer, y el resumen final los pone por línea
+def test_risks_beyond_the_ones_shown_point_to_the_readable_copy(tmp_path):
+    root = sub(tmp_path, "proyecto")
+    accepted(root, "quiero entender qué hace mi sistema", limites="nada")
+    start(root)
+    read_inventory(root)
+    risks, opens = [f"Riesgo número {i}" for i in range(1, 6)], [f"¿Duda {i}?" for i in range(1, 5)]
+    res = close(root, deliver(root, "encore-scout", [INVENTARIO], claims=True, summary=DID, risks=risks,
+                              open_questions=opens))
+    card = stage_of(root)["card"]
+    assert (card["risks"], card["open_questions"]) == (risks, opens)             # la tarjeta los guarda todos
+    (block,) = pasted(res["text"])
+    where = "_encore_sdd/ruta-a-la-medida.md"
+    # el archivo se nombra una vez en el bloque: la segunda línea dice «el mismo archivo»; las dos terminan en punto
+    assert f"Riesgos: Riesgo número 1 · Riesgo número 2 · Riesgo número 3 · y 2 más, en {where}." in block.splitlines()
+    assert "Quedó abierto: ¿Duda 1? · ¿Duda 2? · ¿Duda 3? · y 1 más, en el mismo archivo." in block.splitlines()
+    assert block.count(where) == 1
+    readable = readable_text(root)
+    assert all(item in readable for item in (*risks, *opens))        # y ese archivo los trae todos
+    assert f"- Etapa 1 (El Sapo) · Riesgos: {' · '.join(risks)}\n" in readable
+    # en el resumen final van uno por línea, no encadenados con «·»
+    start(root)
+    res = close(root, deliver(root, "encore-extract-soul", [ESENCIA], summary=DID, risks=risks[:2], open_questions=opens[:1]))
+    lines = pasted(res["text"])[0].splitlines()
+    at = lines.index("     Riesgos:")
+    # ahí el archivo se nombra una sola vez, en la línea «El detalle de la ruta está en…»: lo demás manda a ese detalle
+    more = "más, en el detalle de la ruta."
+    assert lines[at + 1:at + 5] == [*(f"       · Riesgo número {i}." for i in (1, 2, 3)), f"       · y 2 {more}"]
+    at = lines.index("     Quedó abierto:")
+    assert lines[at + 1:at + 5] == [*(f"       · ¿Duda {i}?" for i in (1, 2, 3)), f"       · y 1 {more}"]
+    assert lines[at + 6:at + 10] == ["     Riesgos:", "       · Riesgo número 1.", "       · Riesgo número 2.",
+                                     "     Quedó abierto: ¿Duda 1?"]              # uno solo va en su misma línea
+    assert pasted(res["text"])[0].count(where) == 1 and f"El detalle de la ruta está en {where}." in lines
+    assert not any(" · Riesgo" in line or " · ¿Duda" in line for line in lines if not line.startswith("       · "))
+    # con otra carpeta de salida, se nombra esa
+    other = sub(tmp_path, "otra-salida")
+    sm = StateMachine(other)
+    sm.state["output_folder"] = "salida"
+    sm.save()
+    accepted(other, "quiero entender qué hace mi sistema", limites="nada")
+    start(other)
+    (other / "salida" / "inventory.md").write_text(
+        (other / "salida" / "inventory.md").read_text(encoding="utf-8") + "\n## Lectura del Scout\n\nVende.\n",
+        encoding="utf-8")
+    res = close(other, deliver(other, "encore-scout", ["salida/inventory.md"], claims=True, risks=risks))
+    assert "y 2 más, en salida/ruta-a-la-medida.md" in pasted(res["text"])[0]
+    assert all(item in (other / "salida" / "ruta-a-la-medida.md").read_text(encoding="utf-8") for item in risks)
+    # una tarjeta de la versión anterior, que guardaba solo tres: carga y se muestra sin inventar más
+    route = assisted.load(root)
+    route["stages"][0]["card"]["risks"] = risks[:3]
+    assisted.save(root, route)
+    assert assisted.shape_problems(assisted.load(root)) == []
+    assert "más, en" not in assisted.render_stage_summary(root, route, route["stages"][0]).split("Quedó abierto")[0]
+
+
+# ---- B6: el comando para volver, según el asistente principal del proyecto
+@pytest.mark.parametrize("primary, sign", [("claude", "/"), ("gemini", "/"), ("codex", "$")])
+def test_slash_command_follows_the_primary_assistant_of_the_project(tmp_path, capsys, primary, sign):
+    route_cmd, cycle_cmd = f"{sign}encorelab medida", f"{sign}encorelab"
+    other = "$encorelab" if sign == "/" else "/encorelab"            # la forma del otro asistente: no se nombra
+    root = with_primary(sub(tmp_path, "proyecto"), primary)
+    assert (assisted.primary_of(root), assisted.slash_route(root), assisted.slash_cycle(root)) == (
+        primary, route_cmd, cycle_cmd)
+    text = assisted.status_view(root, AGENTS_ROOT)["text"]
+    assert f"Para armar una, escribe {route_cmd} en tu asistente." in text and other not in text
+    capsys.readouterr()
+    assert run_cli(root, "rutas", "medida") == 0
+    about = capsys.readouterr().out
+    assert f"  Cómo empezar: escribe {route_cmd} en tu asistente.\n" in about and other not in about
+    # el resumen final y la despedida
+    accepted(root, "saber si mi sistema de ventas es seguro")
+    start(root)
+    (block,) = pasted(close(root, deliver(root, "encore-sereno", [SEGURIDAD], claims=True))["text"])
+    assert block.split("\n\n")[0].splitlines()[-1] == (
+        f"Si quieres otra ruta a tu medida (por ejemplo, para trabajar lo que apareció aquí): {route_cmd}. Para rehacer "
+        f"o renovar el sistema completo: {cycle_cmd}.")
+    assert other not in block and "Codex" not in block
+    res = assisted.do_answer(root, AGENTS_ROOT, "exito-final", "si", by="human", via="asistente")
+    assert pasted(res["text"]) == ["Anotado: se cumplió. La ruta quedó cerrada.\n"
+                                   f"Si quieres otra ruta a tu medida, escribe {route_cmd}."]
+    text = assisted.status_view(root, AGENTS_ROOT)["text"]
+    assert f"Para armar otra: escribe {route_cmd} en tu asistente" in text and other not in text
+    # si faltó algo, la despedida ofrece otra ruta con el mismo comando
+    partly = with_primary(sub(tmp_path, "en-parte"), primary)
+    accepted(partly, "saber si mi sistema de ventas es seguro")
+    security_done(partly)
+    res = assisted.do_answer(partly, AGENTS_ROOT, "exito-final", "en-parte", by="human", via="asistente")
+    assert f"te armo otra ruta con lo que faltó: escribe {route_cmd} y cuéntame." in pasted(res["text"])[0]
+    assert other not in res["text"]
+    # la pregunta de copiar los archivos y el desenlace sin ruta
+    away = with_primary(sub(tmp_path, "fuera", code=False), primary)
+    assisted.do_answer(away, AGENTS_ROOT, "objetivo", "mejorar el sistema de la bodega")
+    step = assisted.do_answer(away, AGENTS_ROOT, "tienes", "sistema-fuera")["next"]
+    assert f"Cuando los copies, escribe {route_cmd} y partimos de nuevo." in pasted(step["text"])[0]
+    assert other not in step["text"] and assisted.next_step(away, AGENTS_ROOT)["text"] == step["text"]
+    step = assisted.do_answer(away, AGENTS_ROOT, "copiar", "esperar")["next"]
+    assert f"Cópialos aquí y escribe {route_cmd}: partimos de nuevo." in pasted(step["text"])[0]
+    assert other not in pasted(step["text"])[0] and assisted.next_step(away, AGENTS_ROOT)["text"] == step["text"]
+
+
+def test_slash_command_names_both_forms_only_when_the_assistant_is_unknown(tmp_path):
+    root = sub(tmp_path, "proyecto")
+    both = (assisted.SLASH_BOTH, assisted.SLASH_CYCLE)
+    assert both == ("/encorelab medida (en Codex, $encorelab medida)", "/encorelab (en Codex, $encorelab)")
+    assert (assisted.slash_route(root), assisted.slash_cycle(root)) == both      # `setup.json` no lo anota
+    for setup in ({"models": {"primary": "otro"}}, {"models": {"primary": 3}}, {"models": "claude"}, {"models": {}}):
+        write_json(root / ENCORE_DIR / "setup.json", setup)
+        assert assisted.primary_of(root) is None and (assisted.slash_route(root), assisted.slash_cycle(root)) == both
+    (root / ENCORE_DIR / "setup.json").write_text("{ esto no es JSON", encoding="utf-8")
+    assert assisted.primary_of(root) is None and assisted.slash_route(root) == both[0]
+    (root / ENCORE_DIR / "setup.json").unlink()
+    assert assisted.primary_of(root) is None and assisted.slash_cycle(root) == both[1]
+    assert (assisted.slash_route(), assisted.slash_cycle()) == both              # sin proyecto, también
+    # con el ciclo completo ya empezado no se puede armar otra ruta: la última línea solo ofrece seguir el ciclo
+    done = with_primary(sub(tmp_path, "con-ciclo"), "codex")
+    accepted(done, "saber si mi sistema de ventas es seguro")
+    security_done(done)
+    sm = StateMachine(done)
+    sm.state.update(phase="preflight", completed=["init"])
+    sm.save()
+    last = assisted.render_final(done, assisted.load(done)).splitlines()[-1]
+    assert last == "Para seguir con el ciclo completo: $encorelab." and "medida" not in last
+
+
+# ---- B7: los avisos de cambios, en simple; el permiso y su archivo van al asistente
+@pytest.mark.parametrize("allowed", [False, True], ids=["sin-permiso", "con-permiso"])
+def test_change_notices_speak_plainly_and_the_permission_goes_to_the_assistant(tmp_path, allowed):
+    root = sub(tmp_path, "proyecto")
+    allow_edits(root, allowed)
+    interview(root, NEUTRAL, necesitas="arreglar", resultado="cambios")
+    notice = assisted.N_APLICA if allowed else assisted.N_CAMBIOS
+    assert assisted.do_propose(root, AGENTS_ROOT)["notices"] == [notice]
+    step = assisted.next_step(root, AGENTS_ROOT)
+    (block,) = pasted(step["text"])
+    assert f"Aviso: {notice}" in block.splitlines() and INTERNAL.search(block) is None
+    assert all(line.endswith(".") for line in block.splitlines() if line.startswith("Aviso: "))
+    you = lines_of(step["text"], "PARA TI")
+    assert you == ["muéstrale la propuesta completa, con la tabla. No la aceptes por ella. "
+                   + assisted.PERMISSION_YOU[notice]]
+    assert f"allowLegacyEdits en {'false' if allowed else 'true'} en .encorelab/config.json" in you[0]
+    assert "antes de que empiece la etapa que hace los cambios; tú no puedes editar ese archivo." in you[0]
+    # una ruta que no cambia código no lleva ese aviso ni esa indicación
+    other = sub(tmp_path, "seguridad")
+    allow_edits(other, allowed)
+    interview(other, "saber si mi sistema de ventas es seguro")
+    assisted.do_propose(other, AGENTS_ROOT)
+    step = assisted.next_step(other, AGENTS_ROOT)
+    assert "Aviso:" not in step["text"] and "allowLegacyEdits" not in step["text"]
+
+
+def test_every_notice_of_a_proposal_ends_with_a_period():
+    notices = [value for name, value in vars(assisted).items() if name.startswith("N_") and isinstance(value, str)]
+    assert len(notices) >= 3 and assisted.N_CAMBIOS in notices and assisted.N_MEDIR in notices
+    for notice in notices:
+        assert assisted._sentence(notice).endswith(".") and not assisted._sentence(notice).endswith("..")
+
+
+def test_final_summary_says_in_plain_words_that_the_prepared_changes_change_nothing_yet(tmp_path):
+    root = sub(tmp_path, "proyecto")
+    route = walk(root, NEUTRAL, [], necesitas="arreglar", resultado="cambios")
+    assert [s["result"] for s in route["stages"]] == [None, "preparado"]
+    lines = assisted.render_final(root, route).splitlines()
+    said_ = next(line for line in lines if line.startswith("Los cambios quedaron preparados"))
+    assert said_ == ("Los cambios quedaron preparados y tu código sigue igual: lo que pediste cambiar no cambia hasta "
+                     "que alguien los aplique. Están en _encore_bugs/ventas/bugs/BUG-001/: fix/CHG-001.diff. "
+                     "Muéstraselos a quien mantiene tu sistema. En esa misma carpeta quedó tu entrega: bug.md.")
+    assert INTERNAL.search("\n".join(lines).replace(route["stages"][0]["summary"], "").replace(
+        route["stages"][1]["summary"], "")) is None
+    assert "sin aplicar: tú decides" not in "\n".join(lines)
+
+
+# ---- B8: la cita de la persona se rotula «Pediste»
+def test_the_words_of_the_person_are_labelled_as_what_she_asked(tmp_path):
+    root = sub(tmp_path, "proyecto")
+    goal = "saber si mi sistema de ventas es seguro"
+    route = interview(root, goal)
+    assert assisted.understood_text(route).splitlines()[1] == f"1. Pediste: «{goal}»."
+    assisted.do_propose(root, AGENTS_ROOT)
+    assert f"Objetivo: «{goal}»." in assisted.render_proposal(assisted.load(root)).splitlines()      # «Objetivo» queda
+    assisted.do_accept(root, AGENTS_ROOT, by="human", via="asistente")
+    res = security_done(root)
+    assert pasted(res["text"])[0].splitlines()[1] == f"Pediste: «{goal}»"
+    everything = "\n".join([res["text"], assisted.understood_text(route), readable_text(root),
+                            assisted.status_view(root, AGENTS_ROOT)["text"],
+                            *assisted.resume_info(root, StateMachine(root).state)["lines"]])
+    assert "Quieres: «" not in everything and "Querías: «" not in everything
+    assert f"Objetivo: «{goal}»" in assisted.status_view(root, AGENTS_ROOT)["text"]
+
+
+# ---- B9: lo que se dedujo sin preguntar se dice con su valor, también lo de la segunda vuelta
+def test_understood_says_what_was_deduced_with_its_value(tmp_path):
+    root = sub(tmp_path, "proyecto")
+    assisted.do_answer(root, AGENTS_ROOT, "objetivo", "tengo código fuente y solo quiero revisar la seguridad")
+    assisted.do_answer(root, AGENTS_ROOT, "tienes-aqui", "si")
+    assisted.do_answer(root, AGENTS_ROOT, "alcance", "completo")                 # esta la respondió ella: no se cuenta
+    assisted.do_answer(root, AGENTS_ROOT, "resultado", "informe", deduced=True)
+    route = answer_pending(root)
+    lines = assisted.understood_text(route).splitlines()
+    assert lines[4] == ("No te pregunté esto, lo deduje de lo que dijiste: necesitas revisar si es seguro; recibes un "
+                        "informe.")
+    assert lines[5] == "¿Está bien así, o cambio algo?" and "sin preguntártelo" not in "\n".join(lines)
+    # cada cosa deducida, con sus palabras
+    other = sub(tmp_path, "todo")
+    assisted.do_answer(other, AGENTS_ROOT, "objetivo", "saber si mi sistema de ventas es seguro")
+    assisted.do_answer(other, AGENTS_ROOT, "tienes", "sistema-aqui", deduced=True)
+    assisted.do_answer(other, AGENTS_ROOT, "alcance", "parte", deduced=True)
+    assisted.do_answer(other, AGENTS_ROOT, "alcance-parte", "los cobros", deduced=True)
+    assisted.do_answer(other, AGENTS_ROOT, "limites", "nada", deduced=True)
+    assisted.do_answer(other, AGENTS_ROOT, "exito-texto", "que no me roben", deduced=True)
+    assisted.do_answer(other, AGENTS_ROOT, "explicacion", "terminos", deduced=True)
+    route = answer_pending(other)
+    assert assisted.understood_text(route).splitlines()[4] == (
+        "No te pregunté esto, lo deduje de lo que dijiste: tienes un sistema en esta carpeta; necesitas revisar si es "
+        "seguro; vemos solo esta parte: «los cobros»; no hay nada especial que respetar; vas a saber que quedó bien "
+        "así: «que no me roben»; te lo explico con algunos términos técnicos.")
+    # sin nada deducido no hay línea
+    none = sub(tmp_path, "nada")
+    route = interview(none, NEUTRAL, necesitas="seguridad")
+    assert "lo deduje" not in assisted.understood_text(route)
+    # la segunda vuelta: lo que se deduce de su motivo también se dice, después de lo de la entrevista
+    again = sub(tmp_path, "segunda")
+    interview(again, "quiero entender qué hace mi sistema", limites="nada")
+    assisted.do_propose(again, AGENTS_ROOT)
+    redo(again, "es mucho para mí")
+    assisted.do_answer(again, AGENTS_ROOT, "tamano", "mas", deduced=True)
+    route = answer_pending(again)
+    said_ = next(line for line in assisted.understood_text(route).splitlines() if line.startswith("No te pregunté"))
+    assert said_ == "No te pregunté esto, lo deduje de lo que dijiste: necesitas entender qué hace; la quieres más corta."
+    assert said_ in pasted(assisted.next_step(again, AGENTS_ROOT)["text"])[0].splitlines()
+
+
+# ---- B10: la preparación sin IA, en palabras simples y con «y»
+def test_proposal_says_what_the_program_does_before_starting_in_plain_words(tmp_path):
+    assert set(assisted.PREP_SAYS) == set(assisted.PREP_WORDS)       # cada paso de preparación tiene su frase simple
+    lead = "Antes de empezar, EncoreLab revisa tu sistema con un programa, sin IA: "
+    expected = [
+        ("seguridad", "saber si mi sistema de ventas es seguro", {},
+         "hace la lista de lo que hay y busca riesgos de seguridad conocidos."),
+        ("velocidad", "el sistema está muy lento", {"limites": "nada"},
+         "hace la lista de lo que hay y mide qué tan complejo es el código y cuánto está probado."),
+    ]
+    for name, goal, answers, words in expected:
+        root = sub(tmp_path, name)
+        interview(root, goal, **answers)
+        assisted.do_propose(root, AGENTS_ROOT)
+        shown = assisted.render_proposal(assisted.load(root))
+        assert f"{lead}{words}" in shown.splitlines(), shown
+        assert "prepara sin IA" not in shown and "(inventario)" not in shown and "escaneo de seguridad." not in shown
+    root = sub(tmp_path, "base", db=True)
+    interview(root, NEUTRAL, necesitas="base-de-datos")
+    assisted.do_propose(root, AGENTS_ROOT)
+    line = next(line for line in assisted.render_proposal(assisted.load(root)).splitlines() if line.startswith(lead))
+    assert "lee cómo está armada la base de datos" in line and " y " in line and line.endswith(".")
+    # sin preparación no hay línea
+    idea = sub(tmp_path, "idea", code=False)
+    interview(idea, "tengo una idea y quiero aclararla", tienes="idea")
+    assisted.do_propose(idea, AGENTS_ROOT)
+    assert "Antes de empezar" not in assisted.render_proposal(assisted.load(idea))
+
+
+# ---- B11: la pregunta de cómo se recorre la ruta
+def test_mode_question_says_how_many_stages_and_what_each_way_means(tmp_path):
+    assert [value for value, _ in assisted.QUESTIONS["modo"]["options"]] == ["por-etapas", "seguidas"]   # no cambian
+    root = sub(tmp_path, "proyecto")
+    assisted.do_answer(root, AGENTS_ROOT, "objetivo", "quiero entender qué hace mi sistema")
+    step = until(root, "modo", limites="nada")
+    assert pasted(step["text"]) == [
+        "Tu ruta va a tener 2 etapas (te la muestro enseguida). ¿Cómo las recorremos?\n"
+        " 1. Por etapas: al terminar cada una te muestro un resumen y espero a que escribas «continuar» (recomendado)\n"
+        " 2. Todas las etapas seguidas: las hago una tras otra sin detenerme y tú revisas todo al final"]
+    assert "VALORES: 1 = por-etapas · 2 = seguidas" in step["text"].splitlines()
+    assert after_line(step["text"]) == "DESPUÉS: encorelab medida answer modo <valor> --by human"
+
+
+# ---- B12: «Puedes elegir más de una»
+def test_questions_with_several_answers_say_choose_more_than_one(tmp_path):
+    assert assisted.QUESTIONS["limites"]["text"] == "¿Hay algo que debamos respetar? Puedes elegir más de una."
+    texts = [q["text"] for q in (*assisted.QUESTIONS.values(), *assisted.FOLLOWUPS.values())]
+    assert not any("marcar" in text for text in texts)
+    assert [text for text in texts if "más de una" in text] == [assisted.QUESTIONS["limites"]["text"]]
+    root = sub(tmp_path, "proyecto")
+    assisted.do_answer(root, AGENTS_ROOT, "objetivo", "quiero entender qué hace mi sistema")
+    step = until(root, "limites")
+    assert pasted(step["text"])[0].splitlines()[0] == "¿Hay algo que debamos respetar? Puedes elegir más de una."
+    assert after_line(step["text"]) == "DESPUÉS: encorelab medida answer limites <valor,valor>"
+
+
+# ---- B13: la pregunta de segunda vuelta, en positivo y con los mismos valores
+def test_second_round_asks_in_positive_whether_to_change_the_goal(tmp_path):
+    spec = assisted.FOLLOWUPS["objetivo-mal"]
+    assert (spec["text"], spec["neutral"]) == ("¿Quieres cambiar lo que quieres lograr?", "no")
+    assert list(spec["options"]) == [("si", "Sí, quiero cambiarlo"), ("no", "No, está bien así")]
+    root = sub(tmp_path, "proyecto")
+    interview(root, "saber si mi sistema de ventas es seguro")
+    assisted.do_propose(root, AGENTS_ROOT)
+    step = redo(root, "quiero que mire con más cuidado las claves")["next"]
+    assert step["question"]["id"] == "objetivo-mal"
+    assert pasted(step["text"]) == ["¿Quieres cambiar lo que quieres lograr?\n 1. Sí, quiero cambiarlo\n 2. No, está bien así"]
+    assert "VALORES: 1 = si · 2 = no" in step["text"].splitlines() and "Entendí mal" not in step["text"]
+    # «sí» sigue llevando a escribir de nuevo lo que quiere lograr, como antes
+    res = assisted.do_answer(root, AGENTS_ROOT, "objetivo-mal", "si")
+    assert res["next"]["question"]["id"] == "objetivo"
+    assert assisted.QUESTION_WORDS["objetivo-mal"] == "si quieres cambiar lo que quieres lograr"
+
+
+# ---- B14: el PARA TI de «sigue la etapa N de M» termina en punto y fija el orden
+def test_next_stage_notice_ends_with_a_period_and_fixes_the_order(tmp_path):
+    root = sub(tmp_path, "proyecto")
+    accepted(root, "quiero entender qué hace mi sistema", limites="nada", modo="seguidas")
+    start(root)
+    decide_now(root, "encore-scout")
+    read_inventory(root)
+    close(root, deliver(root, "encore-scout", [INVENTARIO], claims=True))
+    lines = assisted.next_step(root, AGENTS_ROOT)["text"].splitlines()
+    assert lines[0] == "RUTA A LA MEDIDA · sigue la etapa 2 de 2"
+    assert lines[1] == f"{NEXT_YOU} {assisted._DECISIONS_YOU}" and lines[1].endswith(".") and ".." not in lines[1]
+    assert "Primero escribe el bloque en el chat; después corre encorelab medida start." in lines[1]
+    assert "Empieza la etapa siguiente ahora" not in lines[1]
+
+
+# ---- B15: la ruta detenida: un motivo técnico se dice en simple
+def test_stopped_route_tells_the_assistant_to_say_a_technical_reason_in_plain_words(tmp_path):
+    assert assisted._STOPPED_YOU.endswith("Muéstrale esto (si el motivo es un mensaje técnico, dilo en simple) y termina "
+                                          "el turno: no elijas por ella.")
+    assert "tal cual" not in assisted._STOPPED_YOU
+    root = sub(tmp_path, "proyecto")
+    accepted(root, "saber si mi sistema de ventas es seguro")
+    start(root)
+    blocked = deliver(root, "encore-sereno", [], status="blocked", open_questions=[OPEN])
+    with rejected(1):
+        raise assisted.Rejected(close(root, blocked)["text"], 1)
+    step = assisted.next_step(root, AGENTS_ROOT)
+    assert step["step"] == "detenida" and step["text"].splitlines()[1] == STOPPED_YOU
+
+
+# ---- B16: las líneas que se suman al encargo
+def test_briefs_carry_the_lines_for_plain_words_unapplied_changes_and_two_agents(tmp_path):
+    assert assisted.PLAIN_BRIEF == (
+        "Lo que ella va a leer (el documento principal, los riesgos y cada decisión que anotes con `encorelab decide "
+        "add`) va en palabras simples: sin comandos, sin siglas y sin palabras en inglés. Los detalles técnicos "
+        "(comandos, citas ruta:línea, identificadores) van al final del documento, en una sección «Para quien lo "
+        "arregle».")
+    assert assisted.APART_BRIEF == (
+        "Prueba el cambio en una copia temporal fuera del proyecto y bórrala al cerrar. No le des a la persona comandos "
+        "para aplicarlo: el resumen final le dice dónde quedó.")
+    assert assisted.AGENT_BRIEF == {
+        "encore-sereno": "Si una duda cambia la gravedad (por ejemplo, si el sistema recibe datos de fuera): en una "
+                         "ruta por etapas, pregúntasela a la persona en una frase simple; en una ruta seguida, toma el "
+                         "peor caso y dilo en el informe.",
+        "encore-brainstorm": "Tus partes van seguidas, sin pedir «continuar» entre una y otra: detente solo para "
+                             "preguntar lo decisivo."}
+    # en simple, y El Sereno
+    root = sub(tmp_path, "simple")
+    accepted(root, "saber si mi sistema de ventas es seguro", explicacion="simple")
+    brief = start(root)["brief"]
+    assert f"\n- Explícale a la persona en simple.\n- {assisted.PLAIN_BRIEF}\n" in brief
+    assert f"\n- {assisted.AGENT_BRIEF['encore-sereno']}\n" in brief
+    assert assisted.APART_BRIEF not in brief and assisted.AGENT_BRIEF["encore-brainstorm"] not in brief
+    assert brief.index("ENCARGO:") < brief.index(assisted.AGENT_BRIEF["encore-sereno"]) < brief.index("\nCIERRE: ")
+    assert assisted.next_step(root, AGENTS_ROOT)["brief"] == brief   # una sesión nueva lee el mismo encargo
+    for explained in ("terminos", "detalle"):                        # quien no pidió «en simple» no lleva esa línea
+        other = sub(tmp_path, explained)
+        accepted(other, "saber si mi sistema de ventas es seguro", explicacion=explained)
+        assert assisted.PLAIN_BRIEF not in start(other)["brief"]
+    # las etapas que preparan cambios: solo sin permiso para aplicarlos, y solo la etapa que los prepara
+    for allowed in (False, True):
+        fix = sub(tmp_path, f"arreglar-{allowed}")
+        allow_edits(fix, allowed)
+        accepted(fix, NEUTRAL, necesitas="arreglar", resultado="cambios")
+        assert assisted.APART_BRIEF not in start(fix)["brief"]       # la etapa 1 registra la falla: no prepara cambios
+        close(fix, fulfil(fix, stage_of(fix, 1)))
+        brief = start(fix)["brief"]
+        assert (f"\n- {assisted.APART_BRIEF}\n" in brief) is (not allowed)
+        assert (assisted.PERMISO_TEXT[False] in brief) is (not allowed)
+    # el equipo de ideas
+    idea = sub(tmp_path, "idea", code=False)
+    accepted(idea, "tengo una idea y quiero aclararla", tienes="idea")
+    brief = start(idea)["brief"]
+    assert f"\n- {assisted.AGENT_BRIEF['encore-brainstorm']}\n" in brief and assisted.AGENT_BRIEF["encore-sereno"] not in brief
+
+
+# ---- B17: la primera pregunta lleva una sola indicación, en el PARA TI y en la REGLA
+def test_first_question_gives_one_instruction_about_what_she_already_said(tmp_path):
+    assert assisted._FIRST_SAID == (
+        "Si ya lo dijo (junto al comando o al pedirte la ruta), no se lo preguntes de nuevo: guárdalo con sus palabras, "
+        "solo la parte que dice qué quiere lograr. «Esto entendí» se lo muestra para que lo corrija.")
+    root = sub(tmp_path, "proyecto")
+    step = assisted.next_step(root, AGENTS_ROOT)
+    assert lines_of(step["text"], "PARA TI") == [f"hazle esta pregunta a la persona. {assisted._FIRST_SAID}"]
+    rule = lines_of(step["text"], "REGLA")
+    assert rule == [assisted.FIRST_RULE] and assisted.FIRST_RULE != assisted.INTERVIEW_RULE
+    assert ("Si la persona ya dijo qué quiere lograr, guárdalo con sus palabras y no se lo preguntes de nuevo."
+            in assisted.FIRST_RULE)
+    for old_words in ("propónselo", "para confirmar", "--deduced"):   # ni la indicación de antes ni otra que la cruce
+        assert old_words not in step["text"], old_words
+    assert step["text"].count("no se lo preguntes de nuevo") == 2    # la misma, una vez en cada parte
+    # las demás preguntas siguen con la regla de la entrevista
+    assisted.do_answer(root, AGENTS_ROOT, "objetivo", "saber si mi sistema de ventas es seguro")
+    step = assisted.next_step(root, AGENTS_ROOT)
+    assert lines_of(step["text"], "REGLA") == [assisted.INTERVIEW_RULE] and assisted._FIRST_SAID not in step["text"]
+    # y una ruta nueva después de otra: la primera pregunta vuelve con la misma indicación
+    again = sub(tmp_path, "otra-vez")
+    accepted(again, "saber si mi sistema de ventas es seguro")
+    assisted.do_leave(again, AGENTS_ROOT, None, by="human", via="asistente")
+    step = assisted.next_step(again, AGENTS_ROOT)
+    assert step["question"]["id"] == "objetivo" and assisted._FIRST_SAID in step["text"]
+    assert lines_of(step["text"], "REGLA") == [assisted.FIRST_RULE]
+
+
+# ---- lo de la Parte A, mirado con el principio nuevo: sus bloques tampoco traen nombres internos ni comandos
+def test_blocks_of_the_new_ways_out_carry_no_internal_names(tmp_path):
+    # A1: «la ruta sale igual», con la salida de las mismas etapas
+    root = sub(tmp_path, "igual")
+    interview(root, "saber si mi sistema de ventas es seguro")
+    assisted.do_propose(root, AGENTS_ROOT)
+    redo(root, "quiero que mire con más cuidado las claves")
+    answer_pending(root)
+    step = assisted.next_step(root, AGENTS_ROOT)
+    (block,) = pasted(step["text"])
+    assert step["step"] == "sin-cambio" and INTERNAL.search(block) is None and COMMAND.search(block) is None
+    assert "encore-sereno" in outside_blocks(step["text"])           # la lista de agentes es para el asistente
+    # A4: la despedida con cambios preparados nombra su carpeta una sola vez
+    fix = sub(tmp_path, "arreglar")
+    walk(fix, NEUTRAL, [], necesitas="arreglar", resultado="cambios")
+    route = assisted.load(fix)
+    for met in ("si", "en-parte", "no"):
+        (block,) = pasted(assisted.farewell_step(route, met, slash="/encorelab medida"))
+        assert INTERNAL.search(block) is None and COMMAND.search(block) is None, block
+        assert block.count("_encore_bugs/ventas/bugs/BUG-001/") <= 1 and "Codex" not in block
+
+
+# ------------------------------------------------------------------ vuelta 6, reparación: lo que encontró el revisor
+# ---- B9: lo deducido no dice dos veces lo mismo, y un límite escrito a mano no rompe «esto entendí»
+def test_deduced_limits_say_the_untouched_parts_only_once(tmp_path):
+    root = sub(tmp_path, "proyecto")
+    assisted.do_answer(root, AGENTS_ROOT, "objetivo", "quiero arreglar una falla: el cobro se cae")
+    assisted.do_answer(root, AGENTS_ROOT, "tienes-aqui", "si")
+    assisted.do_answer(root, AGENTS_ROOT, "resultado", "cambios", deduced=True)
+    assisted.do_answer(root, AGENTS_ROOT, "limites", "no-tocar,tecnologia", deduced=True)
+    assisted.do_answer(root, AGENTS_ROOT, "no-tocar-cuales", "la facturación", deduced=True)
+    route = answer_pending(root)
+    line = next(x for x in assisted.understood_text(route).splitlines() if x.startswith("No te pregunté"))
+    assert line == ("No te pregunté esto, lo deduje de lo que dijiste: necesitas arreglar algo que falla; recibes los "
+                    "cambios para tu código; no se toca: la facturación y la tecnología no se cambia.")
+    assert line.count("no se toca") == 1
+    # si los límites los dijo ella y solo se dedujo cuáles partes no se tocan, eso sí se dice
+    other = sub(tmp_path, "solo-cuales")
+    assisted.do_answer(other, AGENTS_ROOT, "objetivo", "quiero arreglar una falla: el cobro se cae")
+    assisted.do_answer(other, AGENTS_ROOT, "tienes-aqui", "si")
+    assisted.do_answer(other, AGENTS_ROOT, "resultado", "cambios")
+    assisted.do_answer(other, AGENTS_ROOT, "limites", "no-tocar,tecnologia")
+    assisted.do_answer(other, AGENTS_ROOT, "no-tocar-cuales", "la facturación", deduced=True)
+    route = answer_pending(other)
+    line = next(x for x in assisted.understood_text(route).splitlines() if x.startswith("No te pregunté"))
+    assert line == ("No te pregunté esto, lo deduje de lo que dijiste: necesitas arreglar algo que falla; no se toca: "
+                    "la facturación.")
+
+
+def test_a_limit_written_by_hand_does_not_break_what_was_understood(tmp_path, capsys):
+    root = sub(tmp_path, "proyecto")
+    assisted.do_answer(root, AGENTS_ROOT, "objetivo", "quiero arreglar una falla: el cobro se cae")
+    assisted.do_answer(root, AGENTS_ROOT, "tienes-aqui", "si")
+    assisted.do_answer(root, AGENTS_ROOT, "resultado", "cambios", deduced=True)
+    assisted.do_answer(root, AGENTS_ROOT, "limites", "tecnologia", deduced=True)
+    answer_pending(root)
+    data = json.loads(route_file(root).read_text(encoding="utf-8"))
+    for answer in data["interview"]["answers"]:
+        if answer["id"] == "limites":
+            answer["value"] = ["x"]                 # un valor que el kernel no conoce: solo llega editando el archivo
+    write_json(route_file(root), data)
+    assert assisted._and(["a"]) == "a" and assisted._and(["a", "b", "c"]) == "a, b y c"
+    step = assisted.next_step(root, AGENTS_ROOT)
+    (block,) = pasted(step["text"])
+    assert step["step"] == "entendido"
+    assert ("No te pregunté esto, lo deduje de lo que dijiste: necesitas arreglar algo que falla; recibes los cambios "
+            "para tu código.") in block.splitlines()
+    out, err = said(capsys, root, "next")           # y por la terminal, sin traceback
+    assert "RUTA A LA MEDIDA · esto entendí" in out and "Traceback" not in out + err
+
+
+# ---- la pantalla de `encorelab medida`: lo que falta se dice una sola vez, y las etapas van sin nombres internos
+def test_status_screen_says_what_is_missing_once_and_names_no_agent(tmp_path, capsys):
+    def screen(root):
+        return said(capsys, root)[0].splitlines()
+
+    root = sub(tmp_path, "proyecto")
+    interview(root, "quiero entender qué hace mi sistema", limites="nada", modo="por-etapas")
+    lines = screen(root)                                            # «esto entendí»
+    assert [line for line in lines if line.startswith("Falta")] == [lines[-1]]
+    assert lines[-1].startswith("Falta que digas si lo que entendí está bien: díselo a tu asistente ")
+    assisted.do_propose(root, AGENTS_ROOT)
+    redo(root)
+    answer_pending(root)
+    lines = screen(root)                                            # «la ruta sale igual»: antes salían dos «Falta…»
+    assert assisted.next_step(root, AGENTS_ROOT)["step"] == "sin-cambio"
+    assert [line for line in lines if line.startswith("Falta")] == [lines[-1]]
+    assert lines[-1].startswith("Falta que digas qué cambiamos en la ruta: díselo a tu asistente ")
+    assert "Falta revisar lo que entendí" not in lines
+    # con el ciclo ya empezado la última línea no dice qué falta: ahí sí va «Falta revisar lo que entendí»
+    sm = StateMachine(root)
+    sm.state.update(phase="preflight", completed=["init"])
+    sm.save()
+    lines = screen(root)
+    assert [line for line in lines if line.startswith("Falta")] == ["Falta revisar lo que entendí"]
+    # las etapas de una ruta que se recorre: quién las hace, como se le dice a la persona
+    other = sub(tmp_path, "arreglar")
+    accepted(other, NEUTRAL, necesitas="arreglar", resultado="cambios", modo="por-etapas")
+    start(other)
+    text = "\n".join(screen(other))
+    assert "  ▶ 1. El que registra la falla · en curso desde " in text
+    assert "  ○ 2. El que corrige la falla · pendiente" in text
+    assert "encore-" not in text
+
+
+# ---- A2 (mutante V19): si el objetivo nuevo termina en una recomendación, el modo firmado no queda en el archivo
+def test_kept_mode_is_dropped_when_the_new_goal_ends_in_a_recommendation(tmp_path):
+    root = sub(tmp_path, "proyecto")
+    interview(root, "quiero entender qué hace mi sistema", limites="nada", modo="seguidas")
+    assert signed_mode(root)[0] == "seguidas"
+    assisted.do_propose(root, AGENTS_ROOT)
+    redo(root)
+    wrong_goal(root)
+    res = assisted.do_answer(root, AGENTS_ROOT, "objetivo", NEUTRAL)
+    assert res["cleared"] == [] and assisted.answer_of(assisted.load(root), "modo")["kept"] is True
+    res = assisted.do_answer(root, AGENTS_ROOT, "necesitas", "documentar")       # lleva a una de las seis rutas
+    route = assisted.load(root)
+    assert (route["status"], route["outcome"]) == ("terminada", "recomendacion") and res["final"] == "recomendacion"
+    assert signed_mode(root) is None and "modo" not in [a["id"] for a in route["interview"]["answers"]]
+    assert res["cleared"] == ["modo"] == says_cleared(res)
+    assert "kept" not in route_file(root).read_text(encoding="utf-8") and assisted.shape_problems(route) == []
+
+
+# ---- A1: «esto entendí», después de elegir las mismas etapas, dice que ella lo eligió y nombra su pedido
+def test_understood_after_same_stages_says_she_chose_it_and_names_her_request(tmp_path):
+    reason = "prefiero que además me expliques por qué pasó"
+    root = sub(tmp_path, "proyecto")
+    interview(root, GOAL_FIX, necesitas="arreglar", resultado="cambios", limites="nada", modo="seguidas")
+    before = assisted.understood_text(assisted.load(root))
+    assert "Elegiste" not in before
+    assisted.do_propose(root, AGENTS_ROOT)
+    redo(root, reason)
+    answer_pending(root)
+    assert assisted.next_step(root, AGENTS_ROOT)["step"] == "sin-cambio"
+    assert "Elegiste" not in assisted.understood_text(assisted.load(root))       # todavía no eligió nada
+    step = assisted.do_answer(root, AGENTS_ROOT, "mismas", "si")["next"]
+    (block,) = pasted(step["text"])
+    chosen = f"Elegiste dejar las mismas etapas. Los agentes van a trabajar tomando en cuenta lo que pediste: «{reason}»."
+    assert step["step"] == "entendido" and block != before
+    assert block.splitlines() == [*before.splitlines()[:4], chosen, *before.splitlines()[4:]]
+    assert block.splitlines()[-1] == "¿Está bien así, o cambio algo?"
+    assert INTERNAL.search(block) is None and COMMAND.search(block) is None
+    # si después corrige algo y la ruta ya no sale igual, la frase no va: esa propuesta ya no es «las mismas etapas»
+    step = assisted.do_answer(root, AGENTS_ROOT, "otro-resultado", "informe")["next"]
+    assert step["step"] == "entendido" and "Elegiste" not in pasted(step["text"])[0]
+    # y con la propuesta de las mismas etapas rechazada otra vez, la vuelta nueva parte sin esa respuesta
+    other = sub(tmp_path, "otra-vuelta")
+    interview(other, GOAL_FIX, necesitas="arreglar", resultado="cambios", limites="nada", modo="seguidas")
+    assisted.do_propose(other, AGENTS_ROOT)
+    redo(other, reason)
+    answer_pending(other)
+    assisted.do_answer(other, AGENTS_ROOT, "mismas", "si")
+    assisted.do_propose(other, AGENTS_ROOT)
+    redo(other, "todavía no")
+    route = answer_pending(other)
+    assert assisted.next_step(other, AGENTS_ROOT)["step"] == "sin-cambio"
+    assert "Elegiste" not in assisted.understood_text(route)
+
+
+# ---- A14: con el permiso para aplicar ya dado, el criterio que se propone tampoco habla de un cambio «preparado»
+APPLIED = "tener la falla explicada y el arreglo aplicado en mi código, con sus pruebas"
+PREPARED = "tener la falla explicada y el arreglo preparado para revisarlo"
+
+
+def test_suggested_criterion_says_applied_when_the_permission_is_already_given(tmp_path):
+    root = sub(tmp_path, "con-permiso")
+    allow_edits(root, True)
+    step = fix_interview(root)
+    (block,) = pasted(step["text"])
+    assert block.splitlines()[0] == f"¿Cómo vas a saber que quedó bien? Te propongo: «{APPLIED}»"
+    assert step["question"]["text"] == block.splitlines()[0] and "preparado" not in block
+    assisted.do_answer(root, AGENTS_ROOT, "exito", "si")
+    answer_pending(root, modo="seguidas")
+    step = assisted.next_step(root, AGENTS_ROOT)
+    assert step["step"] == "entendido"
+    assert f"3. Cómo vas a saber que quedó bien: «{APPLIED}»." in pasted(step["text"])[0]
+    shown = pasted(assisted.do_propose(root, AGENTS_ROOT)["text"])[0]
+    assert "aplica el arreglo si pasa sus pruebas" in shown and "prepara" not in shown
+    route = assisted.load(root)
+    assert assisted._applies(route["versions"][-1])
+    readable = (assisted.output_dir(root) / assisted.READABLE_NAME).read_text(encoding="utf-8")
+    assert f"- Cómo sabremos que quedó bien: {APPLIED}" in readable and PREPARED not in readable
+    assisted.do_accept(root, AGENTS_ROOT, by="human", via="asistente")
+    route = assisted.load(root)
+    assert route["success"]["criterion"] == APPLIED                  # el que calza con la propuesta que aceptó
+    readable = (assisted.output_dir(root) / assisted.READABLE_NAME).read_text(encoding="utf-8")
+    assert readable.count(APPLIED) == 2 and PREPARED not in readable
+    for n in (1, 2):
+        start(root)
+        res = close(root, fulfil(root, stage_of(root, n)))
+    assert pasted(res["text"])[0].splitlines()[-1] == (
+        f"Al empezar dijimos cómo ibas a saber que quedó bien: «{APPLIED}». ¿Se cumplió?")
+    assert f"Criterio: «{APPLIED}» · falta tu respuesta" in assisted.status_view(root, AGENTS_ROOT)["text"]
+    # los otros dos trabajos que entregan cambios, y el criterio que ella escribe, que no cambia
+    for need, applied, prepared in (
+            ("ordenar", "tener aplicado el primer cambio de orden, con pruebas que muestren que nada se rompe",
+             "tener preparado el primer cambio de orden, con pruebas que muestren que nada se rompe"),
+            ("rapido", "saber qué lo hace lento y tener aplicada una mejora",
+             "saber qué lo hace lento y tener preparada una mejora")):
+        other = sub(tmp_path, need)
+        route = interview(other, NEUTRAL, necesitas=need, resultado="cambios", limites="nada")
+        assert assisted.preview(route)["kind"] == "cambios"
+        assert assisted.criterion_of(route, True) == assisted.chosen_criterion(route, True) == applied
+        assert assisted.criterion_of(route) == assisted.chosen_criterion(route) == prepared
+    own = sub(tmp_path, "el-suyo")
+    allow_edits(own, True)
+    route = interview(own, GOAL_FIX, necesitas="arreglar", resultado="cambios", limites="nada", exito="otro")
+    assert assisted.chosen_criterion(route, True) == TEXTS["exito-texto"]
+    # un informe no cambia con el permiso
+    report = sub(tmp_path, "informe")
+    allow_edits(report, True)
+    route = interview(report, "saber si mi sistema de ventas es seguro")
+    assert assisted.criterion_of(route, True) == assisted.criterion_of(route) == (
+        "saber qué riesgos graves hay y cómo se arreglan")
+    assert set(assisted.APPLIED_CRITERIA) == {key for key in assisted.CRITERIA if key[1] == "cambios"}
+
+
+def test_suggested_criterion_still_says_prepared_without_the_permission(tmp_path):
+    root = sub(tmp_path, "sin-permiso")
+    step = fix_interview(root)
+    assert pasted(step["text"])[0].splitlines()[0] == f"¿Cómo vas a saber que quedó bien? Te propongo: «{PREPARED}»"
+    assisted.do_answer(root, AGENTS_ROOT, "exito", "si")
+    answer_pending(root, modo="seguidas")
+    assert f"3. Cómo vas a saber que quedó bien: «{PREPARED}»." in pasted(assisted.next_step(root, AGENTS_ROOT)["text"])[0]
+    assisted.do_propose(root, AGENTS_ROOT)
+    # el permiso llega después de armada la propuesta: el criterio guardado es el que decía esa propuesta
+    allow_edits(root, True)
+    assisted.do_accept(root, AGENTS_ROOT, by="human", via="asistente")
+    route = assisted.load(root)
+    assert route["success"]["criterion"] == PREPARED and not assisted._applies(route["versions"][-1])
+    readable = (assisted.output_dir(root) / assisted.READABLE_NAME).read_text(encoding="utf-8")
+    assert readable.count(PREPARED) == 2 and APPLIED not in readable
+
+
+# ---- dos textos que no terminaban en punto: la segunda parte de la pregunta 6 y el rechazo T33
+def test_question_six_part_two_and_the_no_stage_rejection_end_with_a_period(tmp_path, capsys):
+    root = sub(tmp_path, "proyecto")
+    assisted.do_answer(root, AGENTS_ROOT, "objetivo", GOAL_FIX)
+    step = until(root, "no-tocar-cuales", necesitas="arreglar", resultado="cambios", limites="no-tocar")
+    assert step["text"].splitlines()[0] == "RUTA A LA MEDIDA · pregunta 6 de 10, segunda parte"
+    assert pasted(step["text"]) == ["¿Cuáles? Dilas como las conoces."]
+    empty = sub(tmp_path, "sin-etapas")                              # T33: con lo que quitó no queda ninguna etapa
+    interview(empty, NEUTRAL, necesitas="entender", alcance="parte")
+    assisted.do_propose(empty, AGENTS_ROOT)
+    redo(empty, "no quiero el reconocimiento")
+    assisted.do_answer(empty, AGENTS_ROOT, "quitar", "encore-scout")
+    answer_pending(empty)
+    out, err = said(capsys, empty, "propose", code=1)
+    assert out == "" and err == ("✗ con esas respuestas no queda ninguna etapa. encorelab medida next devuelve el paso "
+                                 "«no queda ninguna etapa», con lo que se puede cambiar y el texto para decírselo a la "
+                                 "persona.\n")
+    # y el bloque de ese paso: una frase para lo que se puede cambiar y otra para dejarla
+    (block,) = pasted(assisted.next_step(empty, AGENTS_ROOT)["text"])
+    assert block.splitlines() == [
+        "Con lo que quitaste no me queda ninguna etapa.",
+        "¿Qué cambiamos? Puedo: quitar una etapa o devolver la que quité, verlo completo, partir de nuevo desde lo que "
+        "quieres lograr o armarla con otro equipo. Si prefieres, la dejamos."]
+    assert ", o la dejamos" not in block
+
+
+# ---- lo que escribió un agente llega a la persona sin nombres internos y con su punto final
+def test_agent_words_reach_the_person_without_internal_names(tmp_path):
+    words = assisted._person_words
+    assert words("Revisé con encore-scout y `encore-sereno` lo que dejó encore-no-existe") == (
+        "Revisé con El Sapo y El Sereno lo que dejó un agente")
+    assert words("Lo hizo encore-scout.") == "Lo hizo El Sapo."
+    # un archivo o una carpeta del sistema de ella que se llama parecido no se toca
+    for own in ("Dejé notas en docs/encore-scout/notas.md", "Está en encore-scout.md y en mi-encore-scout",
+                "El producto D-001 está en package.json y en datos.jsonl"):
+        assert words(own) == own
+    assert words("Dijo que allowLegacyEdits está en false en .encorelab/config.json") == (
+        "Dijo que el permiso para aplicar cambios está en false en la configuración de EncoreLab")
+    # si lo cambiado abría la frase, parte con mayúscula
+    assert words("allowLegacyEdits está en false") == "El permiso para aplicar cambios está en false"
+    assert words("`encore-no-existe` no respondió") == "Un agente no respondió"
+    assert words(".encorelab/config.json no se pudo leer") == "La configuración de EncoreLab no se pudo leer"
+    assert words("Leí `.encorelab/security-legacy.json` y  .encorelab/state.json\nentero") == (
+        "Leí un archivo interno de EncoreLab y un archivo interno de EncoreLab entero")
+    assert words(None) == words("") == "" and assisted._agent_said(None) == "" and assisted._chained(None) == ""
+    assert assisted._agent_said("Falta revisar los cobros") == "Falta revisar los cobros."
+    assert assisted._agent_said("¿Quién revisa lo de encore-sereno?") == "¿Quién revisa lo de El Sereno?"
+    assert assisted._chained("Uno.") == "Uno" and assisted._chained("Y así...") == "Y así..."
+    # en la tarjeta de la etapa
+    root = sub(tmp_path, "proyecto")
+    accepted(root, "quiero entender qué hace mi sistema", limites="nada")
+    start(root)
+    read_inventory(root)
+    did = "Leí el sistema con encore-scout y dejé escrito lo que hace"                 # sin punto, con un nombre interno
+    risks = ["encore-sereno no pudo leer .encorelab/config.json.", "allowLegacyEdits no está dado"]
+    opens = ["¿Quién revisa lo que dejó encore-refactor?"]
+    res = close(root, deliver(root, "encore-scout", [INVENTARIO], claims=True, summary=did, risks=risks,
+                              open_questions=opens))
+    (block,) = pasted(res["text"])
+    assert block.splitlines()[1:5] == [
+        "Hizo: Leí el sistema con El Sapo y dejé escrito lo que hace.", f"Entregó: {INVENTARIO}",
+        "Riesgos: El Sereno no pudo leer la configuración de EncoreLab · El permiso para aplicar cambios no está dado.",
+        "Quedó abierto: ¿Quién revisa lo que dejó El que hace el inventario de calidad?"]
+    assert INTERNAL.search(block) is None
+    card = stage_of(root)["card"]
+    assert (card["summary"], card["risks"], card["open_questions"]) == (did, risks, opens)      # se guarda como llegó
+    # y en el resumen final: la etapa anterior y la última, cada frase con su punto
+    start(root)
+    res = close(root, deliver(root, "encore-extract-soul", [ESENCIA], summary="Escribí la esencia con encore-extract-soul",
+                              risks=["Uno.", "Dos", "Lo dijo encore-scout"]))
+    (block,) = pasted(res["text"])
+    assert block.splitlines()[2:10] == [
+        "  1. El Sapo: Leí el sistema con El Sapo y dejé escrito lo que hace.",
+        "     Riesgos:",
+        "       · El Sereno no pudo leer la configuración de EncoreLab.",
+        "       · El permiso para aplicar cambios no está dado.",
+        "     Quedó abierto: ¿Quién revisa lo que dejó El que hace el inventario de calidad?",
+        f"  2. {SOUL}: Escribí la esencia con {SOUL}.",
+        "     Riesgos:", "       · Uno."]
+    assert block.splitlines()[10:12] == ["       · Dos.", "       · Lo dijo El Sapo."]
+    assert INTERNAL.search(block) is None and ".." not in block
+    route = assisted.load(root)
+    assert assisted.render_stage_summary(root, route, route["stages"][1]).splitlines()[3] == (
+        "Riesgos: Uno · Dos · Lo dijo El Sapo.")                     # encadenados: un solo punto, al final de la línea
+    # la copia para leer y el archivo de ruta guardan lo que escribió el agente, entero
+    assert "Riesgos: Uno. · Dos · Lo dijo encore-scout\n" in readable_text(root)
+
+
+# ---- el resumen final: cada frase termina en punto y el archivo del detalle se nombra una sola vez
+def test_final_summary_ends_every_sentence_and_names_the_detail_file_once(tmp_path):
+    sentence = re.compile(r"^(  \d+\. |Tu entrega |Tus entregas |Las entregas |El detalle |Los cambios |Si quieres )")
+    for name, respuestas in (("seguridad", {"necesitas": "seguridad"}),
+                             ("arreglar", {"necesitas": "arreglar", "resultado": "cambios"}),
+                             ("ordenar", {"necesitas": "ordenar", "resultado": "cambios", "limites": "nada"})):
+        root = sub(tmp_path, name)
+        route = walk(root, NEUTRAL, [], **respuestas)
+        for stage in route["stages"]:                                # con más riesgos y dudas de los que se muestran
+            stage["card"].update(risks=[f"Riesgo {i}" for i in range(1, 6)], open_questions=["¿Uno?", "¿Dos?"])
+        text = assisted.render_final(root, route)
+        lines = text.splitlines()
+        assert lines[-2:] == [DETAIL, LAST_LINE] and text.count("_encore_sdd/ruta-a-la-medida.md") == 1, name
+        for line in lines:
+            if sentence.match(line) or line.startswith("       · "):
+                assert line.endswith((".", "?")) and not line.endswith(".."), (name, line)
+        assert lines.count("       · y 2 más, en el detalle de la ruta.") == len(route["stages"]), name
+        assert " · El detalle" not in text and "la carpeta de" not in text, name
+
+
+# ---- los cambios preparados dicen su carpeta entera; la entrega va con ellos solo si comparten una carpeta larga
+def test_prepared_changes_name_their_own_folder_and_take_the_delivery_only_from_a_shared_long_folder(tmp_path):
+    root = sub(tmp_path, "proyecto")
+    route = walk(root, NEUTRAL, [], necesitas="arreglar", resultado="cambios")
+    kept, show = assisted._KEPT_APART, assisted._SHOW_THEM
+    first, last = (stage["card"] for stage in route["stages"])
+    assert last["prepared"] == ["_encore_bugs/ventas/bugs/BUG-001/fix/CHG-001.diff"]
+
+    def final():
+        return assisted.render_final(root, route).splitlines()
+
+    # la entrega está en otra carpeta: cada línea dice la suya, entera
+    first["artifacts"] = last["artifacts"] = ["_encore_sdd/informe.md"]
+    lines = final()
+    assert f"{kept} Están en _encore_bugs/ventas/bugs/BUG-001/fix/: CHG-001.diff. {show}" in lines
+    assert lines[-3:-1] == ["Tu entrega quedó en _encore_sdd/informe.md.", DETAIL]
+    # comparten solo la carpeta de arriba, que es corta: no se juntan
+    first["artifacts"] = last["artifacts"] = ["_encore_bugs/resumen.md"]
+    lines = final()
+    assert f"{kept} Están en _encore_bugs/ventas/bugs/BUG-001/fix/: CHG-001.diff. {show}" in lines
+    assert lines[-3:-1] == ["Tu entrega quedó en _encore_bugs/resumen.md.", DETAIL]
+    # dos entregas en la carpeta larga de los cambios: van en su línea, y la carpeta se nombra una sola vez
+    first["artifacts"] = ["_encore_bugs/ventas/bugs/BUG-001/bug.md"]
+    last["artifacts"] = ["_encore_bugs/ventas/bugs/BUG-001/bug.md", "_encore_bugs/ventas/bugs/BUG-001/fix/fix.md"]
+    lines = final()
+    assert (f"{kept} Están en _encore_bugs/ventas/bugs/BUG-001/: fix/CHG-001.diff. {show} En esa misma carpeta quedaron "
+            "tus entregas: bug.md y fix/fix.md.") in lines
+    assert "\n".join(lines).count("_encore_bugs/") == 1 and lines[-2] == DETAIL
+    assert not [line for line in lines if line.startswith(("Tu entrega", "Tus entregas"))]
+    # unas etapas aplicaron y otras prepararon: la línea de los cambios preparados también las trae
+    route["stages"][0].update(result="aplicado")
+    first["result"] = "aplicado"
+    assert ("Los cambios preparados están en _encore_bugs/ventas/bugs/BUG-001/: fix/CHG-001.diff. "
+            f"{show} En esa misma carpeta quedaron tus entregas: bug.md y fix/fix.md.") in final()
+    # con los cambios aplicados no hay carpeta de cambios que nombrar: las entregas van en su línea
+    route["stages"][1].update(result="aplicado")
+    last["result"] = "aplicado"
+    lines = final()
+    assert "Los cambios quedaron aplicados." in lines
+    assert lines[-3] == "Tus entregas quedaron en _encore_bugs/ventas/bugs/BUG-001/: bug.md y fix/fix.md."
+
+
+# ---- mutantes que el revisor encontró vivos: cada uno con su prueba
+def test_exactly_ten_decisions_are_all_listed_without_a_zero_more_line(tmp_path):
+    root = sub(tmp_path, "proyecto")                                 # V47: «más de 10», no «10 o más»
+    route = two_stages_done(root)
+    assert assisted.FINAL_DECISIONS == 10
+    for i in range(1, 11):
+        assert run_cli(root, "decide", "add", "--question", f"¿Pregunta {i}?", "--chosen", f"opción {i}", "--why",
+                       "es lo que pide el encargo", "--agent", "encore-extract-soul") == 0
+    lines = assisted.render_final(root, route).splitlines()
+    at = lines.index("Se tomaron 10 decisiones sin preguntarte:")
+    assert lines[at + 1:at + 12] == [*(f"  · {SOUL}: ¿Pregunta {i}? → opción {i}" for i in range(1, 11)), ASK_ME]
+    assert not [line for line in lines if line.startswith("  · y ")]
+
+
+def test_stage_card_counts_the_decisions_the_log_no_longer_brings(tmp_path):
+    from encorelab import decisions
+    root = sub(tmp_path, "proyecto")                                 # V49: «y N más» cuenta las que anotó la tarjeta
+    accepted(root, "quiero entender qué hace mi sistema", limites="nada")
+    start(root)
+    for i in (1, 2, 3):
+        decide_now(root, "encore-scout", f"¿Pregunta {i}?")
+    read_inventory(root)
+    close(root, deliver(root, "encore-scout", [INVENTARIO], claims=True))
+    route = assisted.load(root)
+    card = route["stages"][0]["card"]
+    known = [d["id"] for d in decisions.load(root)]
+    assert card["decisions"] == known and len(known) == 3
+    card["decisions"] = [*known, "D-998", "D-999"]                   # la tarjeta anotó cinco; el registro trae tres
+    lines = assisted.render_stage_summary(root, route, route["stages"][0]).splitlines()
+    at = lines.index("Decidió sin preguntarte:")
+    assert lines[at + 1:at + 5] == [*(f"  · ¿Pregunta {i}? → sí, sigo" for i in (1, 2, 3)), "  · y 2 más"]
+    card["decisions"] = [known[0], "D-999"]                          # y con menos de tres a la vista también cuenta
+    lines = assisted.render_stage_summary(root, route, route["stages"][0]).splitlines()
+    at = lines.index("Decidió sin preguntarte:")
+    assert lines[at + 1:at + 3] == ["  · ¿Pregunta 1? → sí, sigo", "  · y 1 más"]
+
+
+def test_leaving_names_no_folder_that_only_holds_data_files(tmp_path):
+    root = sub(tmp_path, "proyecto")                                 # V54: una carpeta solo de datos no se nombra
+    files = [f"_encore_sdd/parte-{i}.md" for i in range(1, 5)]
+    data = ["datos/claims.jsonl", ".encorelab/security-legacy.json", "_encore_bugs/registro.JSON"]
+    stages = [{"agent": "encore-sereno", "alias": "Etapa 1", "status": "hecha", "summary": "Hecho.",
+               "delivers": [SEGURIDAD, "datos/otro.json"], "card": {"artifacts": [*files, *data]}},
+              {"agent": "encore-scout", "alias": "Etapa 2", "status": "en-curso", "summary": None,
+               "delivers": [INVENTARIO], "card": None}]
+    route = write_route(root, "en-curso", stages=stages, outcome="ruta")
+    assert assisted._delivery_folders(route) == ["_encore_sdd"]
+    assert assisted._delivery_places(route, "_encore_sdd") == (["_encore_sdd/"], False)
+    res = assisted.do_leave(root, AGENTS_ROOT, None, by="human", via="asistente")
+    assert res["text"].splitlines()[1] == "  Lo que ya se hizo sigue en _encore_sdd/ (etapas hechas: 1. Etapa 1)"
+    assert "datos" not in res["text"] and ".encorelab" not in res["text"] and "_encore_bugs" not in res["text"]
+
+
+def test_exactly_three_risks_are_all_shown_without_a_zero_more_line(tmp_path):
+    root = sub(tmp_path, "proyecto")                                 # V62: «más de 3», no «3 o más»
+    assert assisted.PENDING_TOP == 3
+    risks, opens = [f"Riesgo número {i}" for i in (1, 2, 3)], [f"¿Duda {i}?" for i in (1, 2, 3)]
+    route = two_stages_done(root, {"summary": DID, "risks": risks, "open_questions": opens},
+                            {"summary": DID, "risks": risks, "open_questions": opens})
+    lines = assisted.render_final(root, route).splitlines()
+    assert lines[2:11] == ["  1. El Sapo: " + DID, "     Riesgos:", *(f"       · {risk}." for risk in risks),
+                           "     Quedó abierto:", *(f"       · {q}" for q in opens)]
+    assert lines[11] == f"  2. {SOUL}: {DID}" and " más" not in "\n".join(lines[:20])
+    card = assisted.render_stage_summary(root, route, route["stages"][0]).splitlines()
+    assert card[3:5] == ["Riesgos: Riesgo número 1 · Riesgo número 2 · Riesgo número 3.",
+                         "Quedó abierto: ¿Duda 1? · ¿Duda 2? · ¿Duda 3?"]
+    assert " más" not in "\n".join(card)
+
+
+def test_brief_asks_for_plain_words_when_the_route_file_has_no_explanation_answer(tmp_path):
+    root = sub(tmp_path, "proyecto")                                 # V76: sin esa respuesta, se explica en simple
+    accepted(root, "saber si mi sistema de ventas es seguro")
+    route = assisted.load(root)
+    plain_lines = f"\n- Explícale a la persona en simple.\n- {assisted.PLAIN_BRIEF}\n"
+    answers = route["interview"]["answers"]
+    assert [a for a in answers if a["id"] == "explicacion"]
+    route["interview"]["answers"] = [a for a in answers if a["id"] != "explicacion"]
+    assert assisted.value_of(route, "explicacion") is None
+    assert plain_lines in assisted.stage_brief(route, route["stages"][0])
+    # un valor que el kernel no conoce (archivo editado a mano) se lee igual: en simple
+    route["interview"]["answers"] = [dict(a, value="x") if a["id"] == "explicacion" else a for a in answers]
+    assert plain_lines in assisted.stage_brief(route, route["stages"][0])

@@ -119,7 +119,7 @@ def record_checkpoint(sm, agent: str, data: dict) -> None:
     kv = " · ".join(f"{k}={v}" for k, v in data.items() if k != "updated_at") or "sin datos"
     with bit.open("a", encoding="utf-8") as fh:
         fh.write(f"\n- _{_now()[:16].replace('T', ' ')} · avance en «{sm.phase}» · {agent}: {kv}_\n")
-    progress = (_read_json(Path(sm.root) / ENCORE_DIR / "resume.json") or {}).get("progress") or {}
+    progress = saved_progress(sm.root)              # un `progress` que no es un objeto vale como si no hubiera avance
     progress[agent] = {"phase": sm.phase, **{k: v for k, v in data.items()}, "at": _now()}
     _update_resume(sm.root, progress=progress)
 
@@ -406,6 +406,11 @@ def render_resume(v: dict) -> str:
         return _render_assisted(v)
     out = [f"Proyecto: {v['project'] or '—'} · ciclo {v['cycle']}",
            f"Ruta: {v['route'] or '—'} · {v['route_label']}", ""]
+    # Una ruta a la medida que terminó, con el ciclo sin empezar: va antes del mapa y de las órdenes del ciclo, para
+    # que quien retoma no pregunte el modo ni corra el Preflight por una ruta que ya se cerró.
+    lead = bool(a) and not a.get("open") and bool(a.get("lead"))
+    if lead:
+        out.extend([*a["lines"], ""])
     for s in v["steps"]:
         who = f"{s['alias']} ({s['agent']})" if s["agent"] else (s["alias"] or "")
         out.append(f"  {s['mark']} {s['phase']:<15} {who:<44} {s['command'] or ''}")
@@ -481,7 +486,7 @@ def render_resume(v: dict) -> str:
         out.append(f"Bloqueo de Claude Code pendiente: {v['hook_pending']}")
     # Una ruta a la medida que terminó y espera que la persona diga si quedó bien: esa línea va antes de preguntarle
     # cómo prefiere trabajar, que es lo primero que se le pide con el ciclo sin empezar.
-    early = bool(a) and not a.get("open") and bool(a.get("confirm")) and v["phase"] != "concluido"
+    early = bool(a) and not a.get("open") and bool(a.get("confirm")) and v["phase"] != "concluido" and not lead
     if v["phase"] == "concluido":
         from .cards import next_step_line
         out.append(next_step_line({"route": v.get("route"), "next_folder": v.get("next_folder")}))
@@ -513,7 +518,7 @@ def render_resume(v: dict) -> str:
                        "aplícalo en este: " + " · ".join(f"{k}: {x[0] or 'sin dato'} → {x[1] or 'sin dato'}" for k, x in v["setup_changes"].items()))
         if v.get("mode") != "paso":
             out.append(goal_line(v.get("goal")))
-    if a and not a.get("open") and not early:
+    if a and not a.get("open") and not early and not lead:
         out.extend(a["lines"])
     if v.get("bitacora"):
         out.append(f"Bitácora completa: {v['bitacora']}")

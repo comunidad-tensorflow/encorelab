@@ -1720,7 +1720,7 @@ def cmd_recap(a):
         _out(data, True)
         return 0
     if route and route_governs(root, sm.state) is not None:     # manda la ruta: el ciclo todavía no tiene tarjetas
-        print(assisted.render_cards(route))
+        print(assisted.render_cards(root, route))
         return 0
     print(cards.recap(sm, "cycle" if a.cycle else "stage" if a.stage is not None else "last", stage))
     if route:
@@ -1762,7 +1762,7 @@ def cmd_rutas(a):
         if a.json:
             _out(assisted.about_data(AGENTS_ROOT), True)
         else:
-            print(assisted.render_about(bool(assisted.registry_names(AGENTS_ROOT))))
+            print(assisted.render_about(bool(assisted.registry_names(AGENTS_ROOT)), assisted.slash_route(root)))
         return 0
     if route and route not in routes.SCENARIOS:
         print(f"✗ no existe la ruta '{a.route}'. Las rutas son: {', '.join(routes.ORDER)} · además: medida", file=sys.stderr)
@@ -2092,7 +2092,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--handoff", help="close, check: archivo del handoff de la etapa")
     s.add_argument("--reason", help="redo, leave: motivo, con las palabras de la persona")
     s.add_argument("--units", help="start: carpetas de la parte, separadas por comas")
-    s.add_argument("--by", default=None, help="accept, redo, leave, mode, answer modo: quién firma; solo vale human")
+    s.add_argument("--by", default=None,
+                   help="accept, redo, leave, mode, answer modo, answer exito-final: quién firma; solo vale human")
     s.add_argument("--json", action="store_true")
     s.add_argument("--agents-root", default=str(AGENTS_ROOT))
 
