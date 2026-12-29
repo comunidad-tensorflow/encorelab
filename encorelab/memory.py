@@ -103,7 +103,9 @@ def _ensure_bitacora(root: Path, st: dict) -> Path:
 
 def _update_resume(root: Path, **fields) -> None:
     p = Path(root) / ENCORE_DIR / "resume.json"
-    data = _read_json(p) or {"schema": "encorelab.resume/1"}
+    data = _read_json(p)
+    if not isinstance(data, dict) or not data:      # sin archivo, o con uno que no es un objeto: se empieza de nuevo
+        data = {"schema": "encorelab.resume/1"}
     data.update(fields)
     data["updated_at"] = _now()
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -122,13 +124,33 @@ def record_checkpoint(sm, agent: str, data: dict) -> None:
     _update_resume(sm.root, progress=progress)
 
 
+def saved_progress(root: Path) -> dict:
+    """El avance a mitad de trabajo que guarda ``resume.json`` → ``progress``, por agente. Sin archivo, o con uno que no
+    se puede leer o no trae esa forma: ``{}``."""
+    data = _read_json(Path(root) / ENCORE_DIR / "resume.json")
+    progress = data.get("progress") if isinstance(data, dict) else None
+    return dict(progress) if isinstance(progress, dict) else {}
+
+
+def put_progress(root: Path, entries: dict) -> None:
+    """Deja en ``resume.json`` → ``progress`` el avance de cada agente como dice ``entries``: su entrada, o ``None`` para
+    quitarla. Lo usa la ruta a la medida al terminar o al dejarse, para reponer el avance que había antes de ella y
+    quitar el que nació mientras se recorría. Si nada cambia, no escribe nada."""
+    progress = saved_progress(root)
+    after = dict(progress)
+    for agent, entry in entries.items():
+        if isinstance(entry, dict):
+            after[agent] = entry
+        else:
+            after.pop(agent, None)
+    if after != progress:
+        _update_resume(root, progress=after)
+
+
 def forget_progress(root: Path, agents) -> None:
-    """Quita de ``resume.json`` → ``progress`` el avance de esos agentes: su trabajo ya no está en curso. Lo usa la ruta
-    a la medida al terminar o al dejarse. Sin archivo, o sin avance de esos agentes, no escribe nada."""
-    progress = (_read_json(Path(root) / ENCORE_DIR / "resume.json") or {}).get("progress") or {}
-    kept = {a: p for a, p in progress.items() if a not in set(agents)}
-    if len(kept) != len(progress):
-        _update_resume(root, progress=kept)
+    """Quita de ``resume.json`` → ``progress`` el avance de esos agentes: su trabajo ya no está en curso. Sin archivo, o
+    sin avance de esos agentes, no escribe nada."""
+    put_progress(root, {agent: None for agent in agents})
 
 
 def record_answer(root: Path, st: dict, claim_id: str, question: str | None, note: str, confidence: str, by: str) -> None:
@@ -457,6 +479,9 @@ def render_resume(v: dict) -> str:
                    "corre `encorelab update` para ponerlos al día (no toca tu trabajo ni lo que hayas modificado).")
     if v.get("hook_pending"):
         out.append(f"Bloqueo de Claude Code pendiente: {v['hook_pending']}")
+    # Una ruta a la medida que terminó y espera que la persona diga si quedó bien: esa línea va antes de preguntarle
+    # cómo prefiere trabajar, que es lo primero que se le pide con el ciclo sin empezar.
+    early = bool(a) and not a.get("open") and bool(a.get("confirm")) and v["phase"] != "concluido"
     if v["phase"] == "concluido":
         from .cards import next_step_line
         out.append(next_step_line({"route": v.get("route"), "next_folder": v.get("next_folder")}))
@@ -479,6 +504,8 @@ def render_resume(v: dict) -> str:
                 out.append(CLOSED_RULE.format(closed=v["stage_closed"], stage=stage, command=STAGES[stage][0]))
             out.append((STAGE_RULE if v.get("mode") == "etapa" else STEP_RULE).format(
                 stage=stage, command=STAGES[stage][0], close=STEP_CLOSE_BRIEF if stage == "Preflight" else STEP_CLOSE, report=d.get("report") or "memoria/decisiones-piloto.md"))
+        if early:
+            out.extend(a["lines"])
         if v.get("ask_mode"):
             out.append(ASK_MODE)
         if v.get("setup_changes") and v["phase"] in ("init", "preflight"):
@@ -486,7 +513,7 @@ def render_resume(v: dict) -> str:
                        "aplícalo en este: " + " · ".join(f"{k}: {x[0] or 'sin dato'} → {x[1] or 'sin dato'}" for k, x in v["setup_changes"].items()))
         if v.get("mode") != "paso":
             out.append(goal_line(v.get("goal")))
-    if a and not a.get("open"):
+    if a and not a.get("open") and not early:
         out.extend(a["lines"])
     if v.get("bitacora"):
         out.append(f"Bitácora completa: {v['bitacora']}")

@@ -192,6 +192,7 @@ _NEED_WITHOUT = (   # y cuando todavía no hay sistema
 _NONE_FITS = "ninguna"                         # valor interno de «necesitas», nunca visible: nada de la lista le sirve
 # Cómo se le dice a la persona el comando que abre la ruta en su asistente: Codex no usa la barra, usa el signo `$`.
 SLASH_BOTH = "/encorelab medida (en Codex, $encorelab medida)"
+SLASH_CYCLE = "/encorelab (en Codex, $encorelab)"   # el ciclo completo, dicho igual para los dos asistentes
 
 QUESTIONS = {
     "objetivo": {"num": 1, "kind": "texto", "deducible": False, "options": (),
@@ -254,6 +255,8 @@ QUESTIONS = {
                     "text": "Al empezar dijimos cómo ibas a saber que quedó bien: «{criterio}». ¿Se cumplió?",
                     "options": (("si", "Sí"), ("en-parte", "En parte"), ("no", "No"))},
 }
+# La opción «cambios» cuando el proyecto ya permite que un agente toque el código (`allowLegacyEdits` en true)
+RESULT_APPLIED = "Los cambios para tu código: este proyecto ya permite aplicarlos"
 _FINAL_WITHOUT_CRITERION = "Al empezar dejamos para el final cómo saber si quedó bien. ¿Te sirvió lo que recibiste?"
 _SIGNED = ("modo", "exito-final")              # respuestas que exigen la firma de la persona
 _TEXT_LENGTH = {"objetivo": (3, 600), "alcance-parte": (2, 300), "no-tocar-cuales": (2, 300), "exito-texto": (2, 300),
@@ -581,11 +584,14 @@ NOT_ELIGIBLE = {    # no pueden ser una etapa por sí solos
 
 # ------------------------------------------------------------------ avisos del motor (sección 4.3)
 N_TIPO = "te entrego {dado}, no {pedido}: en esta versión ese trabajo no entrega {pedido}"
+# El permiso para tocar el código (`allowLegacyEdits`) no se lee al aceptar: se lee al empezar la etapa que cambia
+# código (`_prepare_stage`, que lo deja dicho en el encargo) y otra vez al cerrarla (`code_result`).
+_WHEN_READ = "antes de que empiece la etapa que los hace"
 N_CAMBIOS = ("los cambios quedan preparados y sin aplicar: tú decides después si se aplican. Un agente solo puede "
-             "aplicarlos si tú lo permites a mano en .encorelab/config.json")
+             f"aplicarlos si tú pones a mano allowLegacyEdits en true en .encorelab/config.json {_WHEN_READ}: el "
+             "permiso se lee al empezar esa etapa y otra vez al cerrarla")
 N_APLICA = ("este proyecto ya permite que un agente toque tu código (.encorelab/config.json): los cambios que pasen "
-            "sus pruebas se aplican. Si prefieres que queden solo preparados, pon allowLegacyEdits en false antes de "
-            "aceptar")
+            f"sus pruebas se aplican. Si prefieres que queden solo preparados, pon allowLegacyEdits en false {_WHEN_READ}")
 N_MEDIR = "la mejora se mide solo si tu proyecto se puede ejecutar aquí; si no, queda declarada, sin medir"
 N_IDEA = "trabajo con tu idea, no con el sistema: sus archivos no están en esta carpeta"
 N_SINBASE = "no encontré una base de datos en esta carpeta, así que esa parte no entra en la ruta"
@@ -606,6 +612,8 @@ CHOICE_LINE = "La etapa 2 la hace el especialista que indique el inventario de l
 M_NOINIT = ("Este proyecto aún no tiene EncoreLab. Prepáralo con: encorelab init --yes --primary <claude, codex o "
             "gemini>\nSi eres un agente: no le muestres a la persona la línea «Tu ruta: …» que imprime init. Es la "
             "ruta por defecto del ciclo, no la suya.")
+# `encorelab medida` y `medida status` los mira la persona: ahí va solo lo que ella escribe en su asistente
+M_NOINIT_STATUS = f"Este proyecto aún no tiene EncoreLab. Escribe {SLASH_BOTH} en tu asistente y él lo prepara."
 M_NOCAT = ("La ruta a la medida no está disponible aquí: este paquete no trae el catálogo de agentes. Usa una de las "
            "seis rutas. Para este proyecto te recomiendo «{ruta}»: {por_que}. Detalle: encorelab rutas {ruta}")
 M_CICLO = ("el ciclo de este proyecto ya empezó (fase «{fase}»). La ruta a la medida se arma antes de empezar un ciclo "
@@ -743,6 +751,11 @@ def output_dir(root) -> Path:
     return Path(root) / str(_state(root).get("output_folder") or DEFAULT_OUTPUT)
 
 
+def readable_name(root) -> str:
+    """Dónde queda la copia para leer, como se le nombra a la persona: `<salida>/ruta-a-la-medida.md`."""
+    return f"{_out_name(root)}/{READABLE_NAME}"
+
+
 def _read_bytes(path) -> bytes:
     """Los bytes del archivo. En Windows abrirlo falla un instante mientras otro proceso lo reemplaza: se reintenta."""
     for _ in range(READ_TRIES - 1):
@@ -834,11 +847,15 @@ _SHAPE_STAGE = {"n": _is_int, "agent": _opt_str, "alias": _is_str, "why": _is_st
 _SHAPE_BEFORE = {"forward": _is_bool, "files": _map_of(_opt_str)}
 _SHAPE_WAS = {"existed": _is_bool}                  # lo que había antes de que la ruta lo cambiara; `value` es libre
 _SHAPE_SEED = {"agent": _is_str, "key": _is_str, **_SHAPE_WAS}
+_SHAPE_PROGRESS = {"agent": _is_str, **_SHAPE_WAS,              # el avance que `resume.json` guardaba de un agente
+                   "value": lambda x: x is None or isinstance(x, dict)}
 _SHAPE_STOPPED = {"at": _is_str, "status": _is_str, "handoff": _opt_str, "why": _opt_str}
 _SHAPE_CHOICE = {"from": _strs, "decided_at_close_of": _is_int}
 _SHAPE_DECIDED = {"opportunity": _is_str, "verb": _is_str, "at": _is_str}
 _SHAPE_CARD = {"summary": _opt_str, "result": _opt_str, "artifacts": _strs, "risks": _strs, "open_questions": _strs,
-               "decisions": _strs, "notes": _strs}             # la tarjeta puede traer menos: se mira lo que trae
+               "decisions": _strs, "decisions_file": _opt_str, "prepared": _strs, "notes": _strs}
+# La tarjeta puede traer menos: se mira lo que trae. `decisions_file` y `prepared` los anotan las tarjetas desde la
+# quinta corrección.
 _SHAPE_SUCCESS = {"criterion": _opt_str, "met": _one_of(None, "si", "en-parte", "no"), "confirmed_by": _opt_str,
                   "confirmed_via": _opt_str, "at": _opt_str}
 _SHAPE_ROOT = {"type": _is_str, "n": _is_int, "created_at": _is_str, "updated_at": _is_str, "round": _is_int,
@@ -877,6 +894,12 @@ def _stage_misfits(where, stage) -> list[str]:
             wrong.append(f"{where}.before.seeds")
         for i, row in enumerate(seeds if isinstance(seeds, list) else []):
             wrong += _misfits(f"{where}.before.seeds[{i}]", row, _SHAPE_SEED)
+    if "progress" in (stage.get("before") if isinstance(stage.get("before"), dict) else {}):
+        rows = stage["before"]["progress"]          # el avance anterior solo lo traen las etapas que ya empezaron
+        if not isinstance(rows, list):
+            wrong.append(f"{where}.before.progress")
+        for i, row in enumerate(rows if isinstance(rows, list) else []):
+            wrong += _misfits(f"{where}.before.progress[{i}]", row, _SHAPE_PROGRESS)
     if stage.get("stopped") is not None:
         wrong += _misfits(f"{where}.stopped", stage["stopped"], _SHAPE_STOPPED)
     if stage.get("card") is not None:
@@ -955,6 +978,9 @@ def shape_problems(route) -> list[str]:
         status == "terminada" and isinstance(outcome, str) and outcome in ("ruta", "ruta-con-aviso")))
     if walked and route.get("stages") == []:
         wrong.append("stages")                      # dice que se recorre, o que se recorrió, y no trae ninguna etapa
+    elif isinstance(status, str) and status in ROUTE_BLOCKING and isinstance(route.get("stages"), list) and not any(
+            isinstance(s, dict) and s.get("status") in ("en-curso", "pendiente") for s in route["stages"]):
+        wrong.append("stages")                      # dice que se recorre, y no le queda etapa en curso ni pendiente
     return wrong
 
 
@@ -1924,8 +1950,25 @@ def _question(route, qid) -> dict:
     return {"id": qid, "num": spec["num"], "kind": spec["kind"], "text": text, "options": options, "form": form}
 
 
-def pending_question(route) -> dict | None:
-    """La pregunta que falta, lista para mostrar, o `None` si la entrevista está completa."""
+def pending_question(route, edits=False) -> dict | None:
+    """La pregunta que falta, lista para mostrar, o `None` si la entrevista está completa.
+
+    `edits`: el proyecto ya permite que un agente toque el código. Solo cambia cómo se dice la opción «cambios» de
+    lo que se recibe al final (pregunta 4 y su par de la segunda vuelta): ahí «preparados y sin aplicar» no sería cierto.
+    """
+    q = _pending(route)
+    if edits and q is not None and q["id"] in _RESULT_ASKED:
+        for option in q["options"]:
+            if option["value"] == "cambios":
+                option["label"] = RESULT_APPLIED
+    return q
+
+
+_RESULT_ASKED = ("resultado", "otro-resultado")     # las dos preguntas que ofrecen «cambios»
+
+
+def _pending(route) -> dict | None:
+    """La pregunta que falta, con las etiquetas del catálogo."""
     if route["status"] == "propuesta":
         return _question(route, "modo") if _asks(route, "modo") else None
     if route["status"] != "entrevista":
@@ -1945,7 +1988,7 @@ def pending_question(route) -> dict | None:
 # ------------------------------------------------------------------ entrevista: guardar una respuesta (3.4 a 3.6)
 NO_ROUTE_TEXT = {      # «para esto todavía no tengo una ruta», según el motivo
     "sin-ficha": ("Para esto todavía no tengo una ruta. Lo que pides no calza con ninguno de los trabajos que hoy puedo "
-                  "armar a la medida. Las seis rutas completas están en: encorelab rutas"),
+                  "armar a la medida. Si quieres ver las seis rutas completas, pídemelo."),
     "faltan-archivos": ("Para esto todavía no tengo una ruta: necesito los archivos de tu sistema en esta carpeta. "
                         f"Cópialos aquí y escribe {SLASH_BOTH}: partimos de nuevo."),
     "sin-base": ("Para esto todavía no tengo una ruta: no encontré una base de datos en esta carpeta. Si tienes su "
@@ -2070,6 +2113,11 @@ def _all_ids() -> list[str]:
     return [*QUESTIONS, "extras", *FOLLOWUPS]
 
 
+def _question_order(qid) -> int:
+    """El lugar de esa pregunta en la entrevista. Un id que el kernel no conoce (un archivo escrito a mano) va al final."""
+    return QUESTION_ORDER.index(qid) if qid in QUESTION_ORDER else len(QUESTION_ORDER)
+
+
 def _no_turn(route, qid) -> Rejected:
     pending = pending_question(route)
     return _t(29, id=qid, falta=pending["id"]) if pending else _t("29n", id=qid)
@@ -2091,6 +2139,9 @@ def _pick(route, qid, raw, deduced) -> object:
         return _limits(picked)
     value = _match(options, raw)
     plain = normalize(raw)
+    if value is None and qid in _RESULT_ASKED and plain == normalize(RESULT_APPLIED) \
+            and any(v == "cambios" for v, _ in options):
+        value = "cambios"                           # la etiqueta que se muestra cuando el proyecto ya permite aplicarlos
     if qid == "tienes":
         if deduced and value != "sistema-aqui":
             raise _t("31t")
@@ -2113,6 +2164,7 @@ def _pick(route, qid, raw, deduced) -> object:
 def record_answer(route, qid, raw, deduced=False, by=None, via=None) -> dict:
     """Valida y guarda una respuesta, y recalcula lo que depende de ella. No escribe en disco."""
     interview = route["interview"]
+    stored = [a.get("id") for a in interview["answers"]]       # lo guardado antes de esta respuesta (ver `cleared`)
     raw, qid = writable(raw).strip(), writable(qid)
     if qid not in QUESTIONS and qid not in FOLLOWUPS and qid != "extras":
         raise _t(27, id=qid, ids=", ".join(_all_ids()))
@@ -2156,7 +2208,7 @@ def record_answer(route, qid, raw, deduced=False, by=None, via=None) -> dict:
             raise Rejected(M_SOLO_PERSONA.format(acto=ACTO[qid]), 2)
         signed = {"by": "human", "via": via}
 
-    dropped: list[str] = []
+    dropped: list[str] = []                         # lo que se borra por venir después de la pregunta que se corrige
     if followup:
         apply_followup(route, qid, value, followup_text(qid, [v for v, _ in options_for(route, qid)]))
         if deduced and _followup(route, qid) is not None:
@@ -2198,7 +2250,10 @@ def record_answer(route, qid, raw, deduced=False, by=None, via=None) -> dict:
         add_event(route, "confirmed", met=value, by="human", via=via)
     refresh(route)
     final = route.get("outcome") if status == "entrevista" and route["status"] == "terminada" else None
-    cleared = sorted((q for q in dict.fromkeys(dropped) if answer_of(route, q) is None), key=QUESTION_ORDER.index)
+    # Todo lo que esta respuesta borró del archivo: lo de arriba (`dropped`) y lo que borra `refresh` o el efecto de
+    # una respuesta de segunda vuelta (por ejemplo `modo`, cuando la ruta queda con menos de dos etapas).
+    left = {a.get("id") for a in route["interview"]["answers"]}
+    cleared = sorted((q for q in dict.fromkeys(stored) if isinstance(q, str) and q not in left), key=_question_order)
     return {"id": qid, "value": value, "cleared": cleared, "final": final}
 
 
@@ -2327,10 +2382,26 @@ def _values_line(q) -> str:
     return " · ".join(f"{o['n']} = {o['value']}" for o in q.get("options") or [])
 
 
+_PART_WORDS = {2: ", segunda parte", 3: ", tercera parte"}
+
+
+def _part_of(route, q) -> int:
+    """Qué parte de su pregunta es esa fila. Varias filas de la tabla 3.3 llevan el mismo número (la 5 pregunta el
+    alcance y, si es una parte, cuál): así el paso de cada una tiene su nombre. Cuenta las filas de ese número que
+    ya tienen respuesta y van antes; «Otra cosa» vuelve a preguntar la misma fila, y esa vuelta es otra parte."""
+    qid, num = q["id"], q.get("num")
+    if num is None or qid not in _ROWS:
+        return 1
+    earlier = _ROWS[:_ROWS.index(qid)]
+    part = 1 + sum(1 for row in earlier if QUESTIONS[row]["num"] == num and answer_of(route, row) is not None)
+    return part + 1 if q.get("form") == "otra-cosa" else part
+
+
 def _question_step(route, q, signed_open=False, lead=()) -> str:
     """El paso `pregunta` completo (9.2). `signed_open`: la respuesta abre una ruta y abrirla exige firma."""
     qid, options = q["id"], q.get("options") or []
-    title = f"segunda vuelta, pregunta {q['i']} de {q['k']}" if q.get("num") is None else f"pregunta {q['num']} de 10"
+    title = f"segunda vuelta, pregunta {q['i']} de {q['k']}" if q.get("num") is None else \
+        f"pregunta {q['num']} de 10" + _PART_WORDS.get(_part_of(route, q), "")
     rule = ("REGLA", INTERVIEW_RULE)
     if q.get("form") == "otra-cosa":
         visible = " · ".join(f"{o['value']} = {o['label']}" for o in options if o["value"] != "otra-cosa")
@@ -2447,7 +2518,9 @@ def _unchanged_step(form, version, topics) -> str:
         ("PARA TI", "no llames a propose. "
                     + (f"Con estas respuestas la ruta sale igual a la versión {version}, que la persona rechazó."
                        if same else "Con lo que la persona quitó no queda ninguna etapa.")
-                    + " Díselo y pregúntale qué cambia. No elijas por ella."),
+                    + " Díselo y pregúntale qué cambia. No elijas por ella. Si pide armarla con otros agentes, la "
+                      "secuencia la propones tú con los agentes de la lista de DESPUÉS, y ella decide si la acepta "
+                      "cuando la vea como propuesta. Esa lista trae nombres internos: no se la muestres."),
         ("PEGA ESTO", ("Con lo que me dices, la ruta me sale igual a la que no te sirvió." if same
                        else "Con lo que quitaste no me queda ninguna etapa.")
                       + f"\n¿Qué cambiamos? Puedo: {', '.join(t['can'] for t in topics if t['can'])}, armarla con "
@@ -2552,16 +2625,21 @@ def _outcome_step(route, signed_open=False) -> str:
         return _step(
             "te conviene una de las seis rutas",
             ("PARA TI", "la ruta a la medida termina aquí y no bloquea nada. Si la persona está de acuerdo, sigue con "
-                        f"el ciclo normal de /encorelab y dile a La Brújula que la ruta es «{name}»."),
+                        f"el ciclo normal de /encorelab y dile a La Brújula que la ruta es «{name}». Si pide el detalle "
+                        f"de esa ruta, se lo muestras con: encorelab rutas {name}"),
             ("PEGA ESTO", f"Para {need} no armo una ruta a la medida: ya hay una ruta completa que lo hace mejor.\n"
                           f"Te recomiendo la ruta «{name}»: {routes.SCENARIOS[name]['title']}. "
                           f"{why[:1].upper()}{why[1:]}.\n"
-                          f"Se empieza con {rec.get('command') or routes.start_command(name)}. El detalle: encorelab "
-                          f"rutas {name}"),
+                          f"Se empieza con {rec.get('command') or routes.start_command(name)}. Si quieres ver el "
+                          "detalle de esa ruta, pídemelo."),
             after)
+    no_route = route.get("no_route") or {}
+    # «sin-ficha» se dice con el texto de hoy: el que guardó una versión anterior traía un comando de terminal
+    said = NO_ROUTE_TEXT["sin-ficha"] if no_route.get("why") == "sin-ficha" else no_route.get("text")
     return _step("todavía no tengo una ruta",
-                 ("PARA TI", "díselo tal cual y no improvises una ruta por tu cuenta."),
-                 ("PEGA ESTO", (route.get("no_route") or {}).get("text")),
+                 ("PARA TI", "díselo tal cual y no improvises una ruta por tu cuenta. Si pide ver las seis rutas "
+                             "completas, se las muestras con: encorelab rutas"),
+                 ("PEGA ESTO", said),
                  after)
 
 
@@ -2658,7 +2736,8 @@ def _blocking_step(route) -> str | None:
     """El paso de una ruta `aceptada` o `en-curso` (tabla 5.6): `detenida`, `etapa`, `resumen` o `empezar`.
 
     Es la única función que lo decide: la usan `next` (que arma el texto) y `status`, `check` y `mode` (que solo lo
-    nombran). `None`: no hay etapa en curso ni pendiente, que es un archivo escrito a mano.
+    nombran). `None`: no hay etapa en curso ni pendiente. Esa forma es un archivo escrito a mano, que `load` ya da
+    por dañado (`shape_problems`): aquí solo llega una ruta que no pasó por `load`.
     """
     stages = route.get("stages") or []
     running = next((s for s in stages if s.get("status") == "en-curso"), None)
@@ -2698,6 +2777,10 @@ def _step_of(route) -> str | None:
 _LEAVE_HINT = "Para dejar la ruta: encorelab medida leave --by human"
 _STOPPED_WAYS = ("Hay dos caminos: resolver lo que falta y seguir desde donde quedó, o dejar la ruta aquí. Lo que ya se "
                  "hizo no se pierde. ¿Qué prefieres?")      # se suma a lo que se le pega a la persona con la ruta detenida
+_DECISIONS_YOU = ("Si quiere ver las decisiones que se tomaron sin preguntarle, se las muestras con: encorelab decide "
+                  "list")      # el comando es del agente: en lo que lee la persona va solo el archivo
+_STOPPED_YOU = ("la ruta quedó detenida y lo que sigue lo decide la persona, también cuando las etapas iban seguidas. "
+                "Muéstrale esto tal cual y termina el turno: no elijas por ella.")
 
 
 def _next_blocking(root, agents_root, route, state) -> dict:
@@ -2718,10 +2801,13 @@ def _next_blocking(root, agents_root, route, state) -> dict:
         halt = () if route.get("mode") == "seguidas" else (rule,)
         if running is not None:
             text = _step(f"ruta detenida en la etapa {n} de {total}",
+                         ("PARA TI", _STOPPED_YOU),
                          ("PEGA ESTO", f"La etapa {n} ({alias}) quedó detenida: {_sentence(why)}\n{_STOPPED_WAYS}"),
-                         ("DESPUÉS", f"Cuando se resuelva: encorelab medida start. {_LEAVE_HINT}"), *halt)
+                         ("DESPUÉS", f"Cuando se resuelva: encorelab medida start (retoma la etapa). {_LEAVE_HINT}"),
+                         *halt)
         else:
             text = _step(f"ruta detenida antes de la etapa {n} de {total}",
+                         ("PARA TI", _STOPPED_YOU),
                          ("PEGA ESTO", f"La etapa {n} ({alias}) no pudo empezar: {_sentence(why)}\n{_STOPPED_WAYS}"),
                          ("DESPUÉS", f"Cuando se resuelva: encorelab medida start (lo intenta de nuevo). {_LEAVE_HINT}"),
                          *halt)
@@ -2731,28 +2817,40 @@ def _next_blocking(root, agents_root, route, state) -> dict:
         return {"step": "etapa", "text": brief, "stage": n, "total": total, "agent": running.get("agent"), "brief": brief}
     if step == "resumen":
         last = [s for s in stages if s.get("status") == "hecha"][-1]
+        decided = f" {_DECISIONS_YOU}." if (last.get("card") or {}).get("decisions") else ""
         text = _step(f"etapa {last.get('n')} de {total} cerrada",
                      ("PARA TI", "si la persona acaba de escribir «continuar», o en este turno pidió seguir, no esperes "
-                                 "otra vez: encorelab medida start. Si no, muéstrale el resumen y espera."),
+                                 f"otra vez: encorelab medida start. Si no, muéstrale el resumen y espera.{decided}"),
                      ("PEGA ESTO", f"{render_stage_summary(route, last)}\nSigue la etapa {n} de {total}: {alias}. "
                                    "Escribe «continuar» cuando quieras seguir."),
                      ("DESPUÉS", "Cuando diga «continuar»: encorelab medida start"), rule)
         return {"step": "resumen", "text": text, "stage": last.get("n"), "next_stage": n, "total": total}
-    if route["status"] == "en-curso":
+    done = [s for s in stages if s.get("status") == "hecha"]
+    closed = done[-1] if done and route["status"] == "en-curso" else None
+    if closed is not None:                          # etapas seguidas: la tarjeta de la que se cerró va como aviso
+        decided = f". {_DECISIONS_YOU}" if (closed.get("card") or {}).get("decisions") else ""
+        text = _step(f"sigue la etapa {n} de {total}",
+                     ("PARA TI", "muéstrale esto a la persona como un aviso y no esperes su respuesta. Empieza la "
+                                 f"etapa siguiente ahora: encorelab medida start{decided}"),
+                     ("PEGA ESTO", f"{render_stage_summary(route, closed)}\nAhora sigue la etapa {n} de {total}: "
+                                   f"{alias}."), rule)
+    elif route["status"] == "en-curso":             # en curso y sin etapa hecha: no hay tarjeta que mostrar
         text = _step(f"sigue la etapa {n} de {total}",
                      ("PARA TI", "no esperes a la persona. Empieza la etapa siguiente ahora: encorelab medida start"), rule)
     else:
         text = _step("ruta aceptada, falta empezar",
                      ("PARA TI", f"la persona ya aceptó. Empieza la etapa {n} de {total} ahora: encorelab medida start"),
                      rule)
-    return {"step": "empezar", "text": text, "stage": n, "total": total}
+    return {"step": "empezar", "text": text, "stage": n, "total": total,
+            "closed": closed.get("n") if closed is not None else None}
 
 
 def _next_confirm(root, agents_root, route, state) -> dict:
     """El paso `confirmar`: resumen final y la pregunta `exito-final` (9.8)."""
     q = _question(route, "exito-final")
+    decided = f" {_DECISIONS_YOU}." if route_decisions(root, route) else ""
     text = _step("ruta terminada, falta la confirmación",
-                 ("PARA TI", "muéstrale el resumen y hazle la pregunta final. La respuesta es de ella."),
+                 ("PARA TI", f"muéstrale el resumen y hazle la pregunta final. La respuesta es de ella.{decided}"),
                  ("PEGA ESTO", f"{render_final(root, route)}\n\n{q['text']}"),
                  ("DESPUÉS", "encorelab medida answer exito-final <si, en-parte o no> --by human"))
     return {"step": "confirmar", "text": text, "question": q}
@@ -2788,7 +2886,8 @@ def guard(root, agents_root, action, qid=None) -> None:
     root = Path(root)
     if not (root / ENCORE_DIR / "state.json").is_file():
         from .agents.installer import location_problem
-        raise Rejected(location_problem(root) or M_NOINIT, 1, {"initialized": False})
+        missing = M_NOINIT_STATUS if action == "status" else M_NOINIT
+        raise Rejected(location_problem(root) or missing, 1, {"initialized": False})
     if action == "status":
         return
     if not registry_names(agents_root):
@@ -2821,7 +2920,7 @@ def next_step(root, agents_root) -> dict:
     status = route["status"] if route else None
     signed_open = decides_alone(state)
     if status == "entrevista":
-        q = pending_question(route)
+        q = pending_question(route, edits_allowed(root))
         if q is not None:
             extra = {"step": "pregunta", "text": _question_step(route, q), "question": q}
         else:
@@ -2865,8 +2964,11 @@ def next_step(root, agents_root) -> dict:
     return {"ok": True, "action": "next", "status": status, **extra}
 
 
-def _shown(route, qid, value) -> str:
-    """Cómo se le repite al agente lo que quedó guardado: la etiqueta de la opción, o el texto."""
+def _shown(route, qid, value, edits=False) -> str:
+    """Cómo se le repite al agente lo que quedó guardado: la etiqueta de la opción, o el texto. `edits`: como en
+    `pending_question`."""
+    if edits and value == "cambios" and qid in _RESULT_ASKED:
+        return RESULT_APPLIED
     if isinstance(value, list):
         if qid == "extras":
             return ", ".join(_label([(e[0], e[1]) for e in ADDABLE.get(value_of(route, "necesitas"), ())], v)
@@ -2924,7 +3026,7 @@ def do_answer(root, agents_root, qid, raw, deduced=False, by=None, via=None) -> 
         return {"ok": True, "action": "answer", "status": route["status"], "step": "terminada", "text": text,
                 "id": qid, "value": res["value"], "cleared": res["cleared"], "final": res["final"], "next": None}
     nxt = next_step(root, agents_root)
-    text = f"✓ {qid}: {_shown(route, qid, res['value'])}"
+    text = f"✓ {qid}: {_shown(route, qid, res['value'], edits_allowed(root))}"
     # Todo lo que se borró, se vuelva a preguntar o no: qué se pregunta ahora lo dice el paso que sigue.
     if res["cleared"]:
         text += f"\n  Dejaron de valer estas respuestas, porque dependían de esta: {', '.join(res['cleared'])}."
@@ -3063,6 +3165,7 @@ def do_check(root, agents_root, stages=None, handoff=None) -> dict:
 
 REASON_MAX = 600                                # el motivo de `redo` y de `leave`: el mismo tope que el objetivo
 SUMMARY_MAX = 400                               # lo que hizo una etapa, en su resumen: se corta con `_cut`
+PREP_ERROR_MAX = 200                            # el detalle técnico de un error inesperado al preparar una etapa
 
 
 def _reason(raw) -> str:
@@ -3220,11 +3323,13 @@ def _prepare_stage(root, agents_root, route, stage, units) -> str | None:
         kind = found.rsplit("/", 1)[-1] if found else None
         brief = brief.replace("{bug}", BUG_WORK[kind].replace("{archivo}", found or ""))
     stage["brief"] = brief.replace("{permiso}", PERMISO_TEXT[edits_allowed(root)])
+    had = progress_was(root, stage)                 # antes de sembrar: la siembra ya anota avance en `resume.json`
     seeded = seed(root, route, stage, stage["units"])
     state, out = _state(root), _out_name(root)
     changed = [_fill_path(data, out) for what, data in ficha["closes_with"] if what == "changed"]
     stage["before"] = {"forward": (root / str(state.get("forward_folder") or DEFAULT_FORWARD)).exists(),
-                       "files": {rel: sha256_of(root / rel) for rel in changed}}
+                       "files": {rel: sha256_of(root / rel) for rel in changed},
+                       "progress": had}             # lo que `resume` mostraba de sus agentes: se repone igual que lo sembrado
     if seeded:
         stage["before"]["seeds"] = seeded           # lo que había en `state.json`: se repone al terminar o al dejarla
     if any(what == "result" for what, _ in ficha["closes_with"]):
@@ -3270,10 +3375,9 @@ def do_start(root, agents_root, units=None) -> dict:
     res = {"ok": why is None, "action": "start", "status": route["status"], "step": nxt["step"], "text": "",
            "stage": stage["n"], "total": total, "agent": stage["agent"], "prep_done": list(stage.get("prep_done") or []),
            "repeated": repeated, "brief": None, "stopped": why is not None, "why": why, "next": nxt}
-    if why is not None:
+    if why is not None:                             # el paso «ruta detenida» va entero: el agente lo tiene a mano
         res.update(code=1, text=f"RUTA DETENIDA antes de empezar la etapa {stage['n']} de {total} ({stage['alias']}): "
-                                f"{why}\nCuéntaselo a la persona y termina el turno. Cuando se resuelva: encorelab "
-                                f"medida start (lo intenta de nuevo). {_LEAVE_HINT}")
+                                f"{why}\n\n{nxt['text']}")
         return res
     prep = ", ".join(PREP_WORDS[step] for step in res["prep_done"] if step in PREP_WORDS)
     first = "Etapa ya empezada: este es el mismo encargo." if repeated else f"Preparación sin IA: {prep or 'ninguna'}"
@@ -3306,11 +3410,13 @@ def do_close(root, agents_root, handoff) -> dict:
             stage["stopped"] = {"at": now(), "status": h["status"], "handoff": where, "why": why}
             add_event(route, "stage-stopped", n=n, status=h["status"], handoff=where)
         else:
-            result = code_result(root, stage, h, _bug_to_fix(route, stage))[0]
+            bug = _bug_to_fix(route, stage)
+            result = code_result(root, stage, h, bug)[0]
             stage.update(status="hecha", finished_at=now(), handoff=where, stopped=None, result=result,
                          summary=_cut(h.get("summary"), SUMMARY_MAX))
             add_event(route, "stage-done", n=n, agent=stage["agent"], result=result)
-            stage["card"] = _card(root, stage, h, resolve_choice(root, route, n)["notes"])
+            prepared = prepared_files(root, stage, h, bug) if result == "preparado" else []
+            stage["card"] = _card(root, stage, h, resolve_choice(root, route, n)["notes"], prepared)
             if not any(s.get("status") == "pendiente" for s in route["stages"]):
                 route.update(status="terminada", finished_at=now())
                 add_event(route, "finished")
@@ -3318,24 +3424,22 @@ def do_close(root, agents_root, handoff) -> dict:
         total = len(route["stages"])
         save(root, route)
         if route["status"] == "terminada":
-            _forget_progress(root, route)
             _give_back(root, route)
         if why is None:
             decisions._log(root, f"ruta a la medida: etapa {n} de {total} cerrada ({stage['agent']})")
     nxt = next_step(root, agents_root)
     res = {"ok": why is None, "action": "close", "status": route["status"], "step": nxt["step"], "text": "",
            "stage": n, "total": total, "closed": why is None, "stopped": why is not None, "result": result,
-           "reasons": [], "finished": route["status"] == "terminada", "next": nxt}
-    if why is not None:
+           "reasons": [], "finished": route["status"] == "terminada", "card": stage.get("card") if why is None else None,
+           "next": nxt}
+    if why is not None:                             # el paso «ruta detenida» va entero: el agente lo tiene a mano
         res.update(code=1, why=why,
-                   text=f"RUTA DETENIDA en la etapa {n} de {total} ({stage['alias']}): {why}\nCuéntaselo a la persona "
-                        f"y termina el turno. Cuando se resuelva: encorelab medida start (retoma la etapa). {_LEAVE_HINT}")
+                   text=f"RUTA DETENIDA en la etapa {n} de {total} ({stage['alias']}): {why}\n\n{nxt['text']}")
         return res
-    summary = render_stage_summary(route, stage)
-    if summary in nxt["text"]:                      # el paso que sigue ya lo trae en su PEGA ESTO: va una sola vez
-        res["text"] = f"✓ etapa {n} de {total} cerrada: {stage['alias']}\n\n{nxt['text']}"
-    else:
-        res["text"] = f"✓ etapa {n} de {total} cerrada: {stage['alias']}\n{summary}\n\n{nxt['text']}"
+    # La tarjeta de la etapa no va suelta: lo que la persona tiene que ver va una sola vez y dentro del PEGA ESTO del
+    # paso que sigue. Es el resumen de la etapa («etapa cerrada» por etapas, «sigue la etapa» con las etapas seguidas)
+    # o, si era la última, el resumen final, que trae lo que su tarjeta decía. Como dato, la tarjeta va en `card`.
+    res["text"] = f"✓ etapa {n} de {total} cerrada: {stage['alias']}\n\n{nxt['text']}"
     return res
 
 
@@ -3371,15 +3475,6 @@ def do_mode(root, agents_root, value, by, via) -> dict:
     return {"ok": True, "action": "mode", "status": route["status"], "step": nxt["step"],
             "text": f"✓ desde ahora la ruta se recorre así: {MODE_LABEL[value]}\n{MODE_RULE[value]}", "mode": value,
             "changed": changed, "next": nxt}
-
-
-def _forget_progress(root, route) -> None:
-    """La ruta ya no se recorre: el avance que anotaron sus agentes deja de mostrarse como «en curso» en `resume`."""
-    from . import memory
-    names = [name for stage in route.get("stages") or [] if stage.get("agent")
-             for name in (stage["agent"], *(FICHAS.get(stage["agent"]) or {}).get("includes", ()))]
-    with contextlib.suppress(OSError, ValueError):  # es una ayuda para quien retoma: si falla, la ruta ya quedó escrita
-        memory.forget_progress(root, names)
 
 
 def _and(items) -> str:
@@ -3418,7 +3513,6 @@ def do_leave(root, agents_root, reason, by, via) -> dict:
         save(root, route)
         if was in ROUTE_BLOCKING:                   # después de guardar: si el guardado falla, nada queda a medias
             remove_context_block(root)
-            _forget_progress(root, route)
             _give_back(root, route)
         nxt = next_step(root, agents_root)
     text = _LEFT
@@ -3472,6 +3566,7 @@ _ANSWER_WORDS = {"persona": "respondiste", "deducida": "anoté sin preguntarte"}
 _RESULT_WORDS = {"aplicado": "cambios aplicados",
                  "preparado": "cambios preparados, sin aplicar: tú decides si se aplican"}
 _NO_ANSWER = "falta tu respuesta"
+_STATUS_STEP = "(el paso que toca: encorelab medida next)"      # el comando, después de lo que escribe la persona
 
 
 def status_view(root, agents_root) -> dict:
@@ -3564,17 +3659,20 @@ def render_status(view) -> str:
         if versions:
             rejected = sum(1 for v in versions if v.get("status") == "rechazada")
             lines.append(f"Propuestas: {len(versions)}, rechazadas: {rejected}")
-        leave = "Para dejarla: encorelab medida leave --by human"
+        # Las líneas finales le hablan a la persona, que es quien mira el estado: primero lo que escribe en su
+        # asistente y, entre paréntesis, el comando que muestra el paso que toca.
+        leave = "Para dejarla: pídeselo a tu asistente (en la terminal: encorelab medida leave --by human)"
         if view.get("cycle_started") and not _confirm_pending(route):
             if status in ROUTE_OPEN:                # con el ciclo empezado `medida next` se rechaza: no se ofrece
                 lines.append(leave)
         elif status in ROUTE_OPEN or _confirm_pending(route):
-            lines.append("Para seguir: encorelab medida next" + (f" · {leave}" if status in ROUTE_OPEN else ""))
+            lines.append(f"Para seguir: escribe «continuar» en tu asistente {_STATUS_STEP}"
+                         + (f" · {leave}" if status in ROUTE_OPEN else ""))
         elif view.get("available"):                 # terminada o dejada: `next` ya no la sigue, abre otra
-            lines.append("Para armar otra: encorelab medida next")
+            lines.append(f"Para armar otra: escribe {SLASH_BOTH} en tu asistente {_STATUS_STEP}")
     if view.get("cycle_started"):
         lines.append("El ciclo de este proyecto ya empezó: la ruta a la medida vuelve a estar disponible cuando concluya.")
-        lines.append("Para seguir con el ciclo: encorelab resume")
+        lines.append("Para seguir con el ciclo: pídeselo a tu asistente (el paso que toca: encorelab resume)")
     if not view.get("available"):
         lines.append("La ruta a la medida no está disponible aquí: este paquete no trae el catálogo de agentes.")
     return "\n".join(lines)
@@ -3656,6 +3754,10 @@ def render_readable(route, project="") -> str:
         lines += [f"| {s.get('n')} | {s.get('alias')} | {state_of(s)} | {when(s.get('started_at'))} | "
                   f"{when(s.get('finished_at'))} | {_delivered_words(s)} |" for s in route["stages"]]
         lines.append("")
+        pending = [f"- Etapa {s.get('n')} ({s.get('alias')}) · {line}" for s in route["stages"]
+                   if s.get("status") == "hecha" for line in _pending_lines(s.get("card"))]
+        if pending:                                 # lo que cada etapa dejó dicho en su tarjeta, para volver a verlo
+            lines += ["## Riesgos y lo que quedó abierto", "", *pending, ""]
     events = route.get("events") or []
     if any(e.get("type") == "confirmed" for e in events):       # la confirmación final va en una sola línea: sobra
         events = [e for e in events                             # la de su respuesta, que diría lo mismo dos veces
@@ -3677,7 +3779,8 @@ _ABOUT_CAN = (       # lo que se puede armar hoy: (necesidad, quién lo hace)
     ("Dejar escrito qué debe hacer", "el equipo de proyecto nuevo"),
 )
 _ABOUT_LIMITS = (
-    "Los cambios quedan preparados y sin aplicar, salvo que lo permitas a mano en .encorelab/config.json.",
+    "Los cambios quedan preparados y sin aplicar, salvo que pongas a mano allowLegacyEdits en true en "
+    f".encorelab/config.json {_WHEN_READ}.",
     "«Qué tan probado está» es solo diagnóstico.",
     "«Que funcione más rápido» declara la mejora; solo la mide si el proyecto se puede ejecutar.",
     "Se arma antes de empezar un ciclo, o cuando el ciclo concluye.",
@@ -3834,10 +3937,19 @@ def run_prep(root, route, stage) -> dict:
                 quality.save(root, {"before": quality.measure(root)})
             else:
                 continue
+        except Rejected:
+            raise
         except UnicodeEncodeError:                  # un nombre de archivo que no se puede escribir en UTF-8
             raise Rejected(_odd_name_words(_odd_name(root)), 1) from None
         except (OSError, ValueError) as e:
             raise Rejected(f"la preparación «{step}» falló: {e}", 1) from None
+        except Exception as e:
+            # Red amplia, a propósito. Esta frontera llama a cuatro módulos que no son de la ruta (facts, security, db
+            # y quality) y a lo que ellos llaman: un error suyo que nadie previó no puede terminar en un traceback
+            # delante de la persona. La ruta se detiene con el motivo en simple y el detalle para quien lo revise.
+            detail = _cut(f"{type(e).__name__}: {e}", PREP_ERROR_MAX)
+            raise Rejected(f"EncoreLab tuvo un error inesperado al preparar {PREP_WORDS.get(step, step)}. El detalle "
+                           f"técnico, para quien lo revise: {detail}", 1) from None
         done.append(step)
         stage["scans"] = {**(stage.get("scans") or {}), **scans}
         stage["prep_done"] = list(dict.fromkeys([*(stage.get("prep_done") or []), step]))
@@ -3845,11 +3957,16 @@ def run_prep(root, route, stage) -> dict:
 
 
 def units_for(root, part, units) -> list[str]:
-    """Las unidades (módulos de `facts.json`) de esa parte, o las que vienen de `--units` ya comprobadas."""
+    """Las unidades (módulos de `facts.json`) de esa parte, o las que vienen de `--units` ya comprobadas.
+
+    Cuando la parte no calza con ninguna carpeta, el rechazo dice quién responde: las carpetas las elige el agente,
+    con el inventario a la vista; a la persona se le pregunta solo lo que es suyo, y con sus palabras.
+    """
     from .facts.scanner import load_facts
     modules = [m for m in load_facts(root).get("modules") or [] if isinstance(m, dict) and m.get("path")]
     listed = ", ".join("la carpeta principal (.)" if m["path"] == "(root)" else m["path"] for m in modules)
     say = "encorelab medida start --units <carpeta,carpeta>"
+    seen = f"con el inventario a la vista ({_out_name(root)}/inventory.md)"
     if units:
         picked = []
         for raw in units:
@@ -3864,13 +3981,16 @@ def units_for(root, part, units) -> list[str]:
         return [modules[0]["path"]]
     part = " ".join(str(part or "").split())
     if not part:
-        raise Rejected(f"falta saber qué parte analizar. Dímelo con: {say}. Las que hay: {listed}", 1)
+        raise Rejected("falta saber qué parte analizar. Pregúntale a la persona qué parte quiere ver, con sus "
+                       f"palabras. Las carpetas las eliges tú {seen} y me las dices con: {say}. Las que hay: {listed}", 1)
     words = [w for w in re.findall(r"[a-z0-9]+", normalize(part)) if len(w) >= 4]
     words += [w[:-1] for w in words if w.endswith("s")]
     picked = [m["path"] for m in modules
               if any(w in normalize(m["path"]) or w in normalize(m.get("name")) for w in words)]
     if not picked:
-        raise Rejected(f"no sé qué carpetas corresponden a «{part}». Dímelo con: {say}. Las que hay: {listed}", 1)
+        raise Rejected(f"no sé qué carpetas corresponden a «{part}». Elígelas tú {seen} y dímelas con: {say}. Las que "
+                       f"hay: {listed}. A la persona pregúntale solo si dos carpetas calzan igual de bien, y con sus "
+                       "palabras, no con nombres de carpetas.", 1)
     return picked
 
 
@@ -3926,6 +4046,46 @@ def unseed(root, route) -> None:
         if not set(own) - {"updated_at"}:
             del marks[row["agent"]]
     sm.save()
+
+
+def _stage_agents(stage) -> list[str]:
+    """El agente de la etapa y los que él conduce dentro de ella: los que anotan avance mientras la etapa corre."""
+    agent = stage.get("agent")
+    return [agent, *(FICHAS.get(agent) or {}).get("includes", ())] if agent else []
+
+
+def progress_was(root, stage) -> list[dict]:
+    """El avance que `resume.json` guarda hoy de los agentes de esa etapa, una fila por agente (`agent`, `existed`,
+    `value`): con eso `restore_progress` lo repone cuando la ruta termina o se deja. Se toma justo antes de sembrar."""
+    from . import memory
+    saved = memory.saved_progress(root)
+    return [{"agent": name, **_was(saved, name)} for name in _stage_agents(stage)]
+
+
+def restore_progress(root, route) -> None:
+    """Repone en `resume.json` el avance que tenían los agentes de la ruta antes de que empezara su etapa.
+
+    Así `encorelab resume` muestra de ellos lo mismo que mostraría si la ruta nunca hubiera existido: el avance que
+    había vuelve, y el que nació durante la ruta (lo sembrado y lo que anotó el agente) no queda como «en curso». Una
+    etapa que no llegó a empezar no tocó nada, y no se toca. Una etapa empezada que no guardó lo que había (un archivo
+    de ruta anterior a esta clave) olvida el avance de sus agentes, como hacía antes. Va de la última etapa a la
+    primera, para que gane el valor más antiguo.
+    """
+    from . import memory
+    entries: dict = {}
+    for stage in reversed(route.get("stages") or []):
+        if stage.get("status") == "pendiente":
+            continue
+        rows = (stage.get("before") or {}).get("progress")
+        if not isinstance(rows, list):
+            rows = [{"agent": name, "existed": False} for name in _stage_agents(stage)]
+        for row in reversed(rows):
+            if not isinstance(row, dict) or not isinstance(row.get("agent"), str):
+                continue
+            value = row.get("value")
+            entries[row["agent"]] = copy.deepcopy(value) if row.get("existed") and isinstance(value, dict) else None
+    if entries:
+        memory.put_progress(root, entries)
 
 
 def _refactor_checkpoint(root) -> dict:
@@ -3997,9 +4157,24 @@ def handoff_name(route, stage, out=DEFAULT_OUTPUT) -> str:
     return f"{out}/handoffs/ruta-{int(route.get('n') or 0):02d}-etapa-{stage.get('n')}-{stage.get('agent')}.json"
 
 
+# Lo que las comillas dobles no protegen en una terminal: `$`, el acento grave, las mismas comillas dobles, `!` (el
+# historial de una terminal abierta) y la barra invertida cuando va doble, antes de un salto de línea o al final.
+_UNSAFE_IN_DOUBLE_QUOTES = re.compile(r'[$`"!]|\\(?:[\\\n]|\Z)')
+
+
 def _command_word(text) -> str:
-    """Ese nombre como va en un comando: entre comillas dobles si trae un espacio u otro signo que la terminal parte."""
-    return text if re.fullmatch(r"[\w./-]+", text) else f'"{text}"'
+    """Ese nombre como va en un comando que se copia tal cual a la terminal.
+
+    Sin signos, va suelto. Con un espacio u otro signo que la terminal parte (también una barra invertida suelta), va
+    entre comillas dobles: es el caso simple, y sirve en toda terminal. Si trae algo que las comillas dobles no
+    protegen, va entre comillas simples, que no interpretan nada; una comilla simple del nombre se escribe `'\''`,
+    la forma de las terminales POSIX (sh, bash, zsh).
+    """
+    if re.fullmatch(r"[\w./-]+", text):
+        return text
+    if not _UNSAFE_IN_DOUBLE_QUOTES.search(text):
+        return f'"{text}"'
+    return "'" + text.replace("'", "'\\''") + "'"
 
 
 def stage_brief(route, stage, out=DEFAULT_OUTPUT) -> str:
@@ -4055,7 +4230,8 @@ def _rel(root, path) -> str:
 
 
 def _artifacts(root, h) -> list[str]:
-    """Las entregas que nombra el handoff, como rutas relativas al proyecto, ordenadas con `_tidy`."""
+    """Las entregas que nombra el handoff, como rutas relativas al proyecto, ordenadas con `_tidy` y sin repetir: un
+    archivo que el handoff lista dos veces con dos escrituras (`a/b.md` y `./a/b.md`) es una sola entrega."""
     listed = h.get("artifacts")
     found = []
     for item in listed if isinstance(listed, list) else []:
@@ -4068,7 +4244,7 @@ def _artifacts(root, h) -> list[str]:
         text = _tidy(text)
         if text != ".." and not text.startswith("../"):      # una ruta que sale del proyecto no es una entrega suya
             found.append(text)
-    return found
+    return list(dict.fromkeys(found))
 
 
 def _read_handoff(root, handoff):
@@ -4250,7 +4426,7 @@ def close_reasons(root, route, stage, h) -> list[str]:
     agent, status = stage.get("agent"), h.get("status")
     # un handoff que detiene la etapa no tiene por qué traer entregas ni verificación
     reasons = [] if status in _HALTING else list(validate_handoff(root, h))
-    if current_name(str(h.get("agent"))) != agent:  # seis SKILL.md guardan el handoff con su nombre antiguo
+    if current_name(str(h.get("agent"))) != agent:  # proyectos con handoffs guardados antes de la 1.7.0
         reasons.append(f"esta entrega es de {h.get('agent')} y la etapa {stage.get('n')} es de {agent}")
     if h.get("phase") != "assisted":
         reasons.append(f'el handoff tiene que decir "phase": "assisted" (trae "{h.get("phase")}")')
@@ -4318,34 +4494,44 @@ M_SIN_CAMBIO = ("la entrega dice que aplicó cambios, pero ningún archivo del p
                 "aplica el cambio o corrige la entrega para que diga que quedó preparado")
 
 
+def _code_papers(root, stage, h, only=None) -> tuple[str | None, list[Path]]:
+    """`(tipo, papeles)` de una etapa que cambia código. El papel es el `transformation.md` o el `bug.md` que su
+    entrega nombra y que calza con el patrón de su ficha, sea o no de esta etapa: no cualquier archivo con ese
+    nombre. Con `only`, de las entregas cuenta nada más que ese archivo. Una etapa que no cambia código: `(None, [])`.
+    """
+    root = Path(root)
+    checks = (FICHAS.get(stage.get("agent")) or {}).get("closes_with", ())
+    kind = next((data for what, data in checks if what == "result"), None)
+    if kind is None:
+        return None, []
+    name = "transformation.md" if kind == "transformation" else "bug.md"
+    patterns = [_fill_path(data, _out_name(root)) for what, data in checks if what == "glob"]
+    return kind, [root / a for a in _artifacts(root, h)
+                  if a.rsplit("/", 1)[-1] == name and any(fnmatch.fnmatch(a, pattern) for pattern in patterns)
+                  and only in (None, a)]
+
+
+def _new_diffs(kind, paper, since) -> list[Path]:
+    """El cambio propuesto que acompaña a ese papel: sus `.diff` de esta etapa y con contenido."""
+    found = paper.parent.glob("CHG-*.diff") if kind == "transformation" else (paper.parent / "fix").glob("*.diff")
+    return [d for d in sorted(found) if fresh(d, since) and d.stat().st_size > 0]
+
+
 def code_result(root, stage, h, only=None) -> tuple[str | None, list[str]]:
     """`(aplicado | preparado | None, razones)` de una etapa que cambia código. Se lee de los archivos de la entrega,
     no de lo que diga el handoff (8.4, punto 9). Con `only`, de las entregas cuenta nada más que ese archivo."""
     root = Path(root)
-    kind = next((data for what, data in (FICHAS.get(stage.get("agent")) or {}).get("closes_with", ())
-                 if what == "result"), None)
+    kind, papers = _code_papers(root, stage, h, only)
     if kind is None:
         return None, []
     since = _epoch(stage.get("started_at")) or 0.0
-    name = "transformation.md" if kind == "transformation" else "bug.md"
-    # solo cuentan las entregas de esta etapa: las que calzan con su patrón, no cualquier archivo con ese nombre
-    patterns = [_fill_path(data, _out_name(root)) for what, data in FICHAS[stage["agent"]]["closes_with"]
-                if what == "glob"]
-    files = [root / a for a in _artifacts(root, h)
-             if a.rsplit("/", 1)[-1] == name and any(fnmatch.fnmatch(a, pattern) for pattern in patterns)
-             and fresh(root / a, since) and only in (None, a)]
+    files = [p for p in papers if fresh(p, since)]  # solo cuentan los papeles de esta etapa
     heads = [{key: value.lower() for key, value in front_matter(p).items()} for p in files]
-
-    def written(diffs) -> bool:                     # un cambio propuesto nuevo: un .diff de esta etapa y con contenido
-        return any(fresh(d, since) and d.stat().st_size > 0 for d in diffs)
-
     if kind == "transformation":
         applied = any(fm.get("state") == "applied" and fm.get("green_after") == "true" for fm in heads)
-        proposed = written(d for p in files for d in p.parent.glob("CHG-*.diff"))
         sample = "CHG-NNN.diff"
     else:
         applied = any(fm.get("status") == "resolved" and fm.get("resolution_kind") == "fixed" for fm in heads)
-        proposed = written(d for p in files for d in (p.parent / "fix").glob("*.diff"))
         sample = "fix/CHG-NNN.diff"
     if applied:
         if not edits_allowed(root):
@@ -4355,9 +4541,25 @@ def code_result(root, stage, h, only=None) -> tuple[str | None, list[str]]:
         if before and before == tree_signature(root):
             return "aplicado", [M_SIN_CAMBIO]
         return "aplicado", []
-    if proposed:
+    if any(_new_diffs(kind, p, since) for p in files):
         return "preparado", []
+    # El cambio propuesto sí está y es nuevo, pero el papel de su carpeta no se tocó en esta etapa: se dice eso, y no
+    # que la etapa no dejó ningún cambio.
+    for paper in papers:
+        diffs = _new_diffs(kind, paper, since) if paper not in files and paper.is_file() else []
+        if diffs:
+            return "preparado", [f"hay un cambio propuesto nuevo ({_rel(root, diffs[0])}), pero el {paper.name} de su "
+                                 f"carpeta ({_rel(root, paper)}) es anterior al inicio de la etapa: actualízalo en esta "
+                                 "etapa (su estado y qué cambio propone) y vuelve a cerrar"]
     return "preparado", [f"la etapa no aplicó cambios y tampoco dejó un cambio propuesto ({sample})"]
+
+
+def prepared_files(root, stage, h, only=None) -> list[str]:
+    """Los archivos del cambio que una etapa dejó preparado y sin aplicar (sus `.diff`), para nombrárselos a la
+    persona. Son los mismos que `code_result` da por buenos."""
+    kind, papers = _code_papers(root, stage, h, only)
+    since = _epoch(stage.get("started_at")) or 0.0
+    return list(dict.fromkeys(_rel(root, d) for p in papers if fresh(p, since) for d in _new_diffs(kind, p, since)))
 
 
 _NOTE_EMPTY = "El inventario no encontró nada que ordenar: la ruta termina aquí."
@@ -4403,18 +4605,22 @@ def resolve_choice(root, route, n) -> dict:
     return {"notes": notes, "agent": name, "shortened": None}
 
 
-def _card(root, stage, h, notes) -> dict:
-    """La tarjeta de una etapa recién cerrada (9.7). Vive en el archivo de ruta, no en `cards.json`."""
+def _card(root, stage, h, notes, prepared=()) -> dict:
+    """La tarjeta de una etapa recién cerrada (9.7). Vive en el archivo de ruta, no en `cards.json`. `prepared` son
+    los archivos del cambio que la etapa dejó sin aplicar (sus `.diff`), nombre o no nombre alguno su entrega."""
     from . import decisions
     since = _epoch(stage.get("started_at")) or 0.0
 
     def some(key, top):
         return [" ".join(str(x).split()) for x in h[key]][:top] if isinstance(h.get(key), list) else []
     made = [d["id"] for d in decisions.load(root) if d.get("id") and (_epoch(d.get("at")) or 0.0) >= since]
+    # dónde se leen esas decisiones: el archivo que escribe `encorelab decide add`, para nombrárselo a la persona
+    report = _rel(root, decisions.report_path(root)) if made else None
     return {"n": stage.get("n"), "agent": stage.get("agent"), "alias": stage.get("alias"),
             "closed_at": stage.get("finished_at"), "summary": stage.get("summary"),
             "artifacts": _artifacts(root, h)[:12], "result": stage.get("result"), "risks": some("risks", 3),
-            "open_questions": some("open_questions", 3), "decisions": made, "notes": list(notes)}
+            "open_questions": some("open_questions", 3), "decisions": made, "decisions_file": report,
+            "prepared": list(prepared), "notes": list(notes)}
 
 
 # ------------------------------------------------------------------ contexto de la ruta (8.3)
@@ -4603,11 +4809,12 @@ def restore_objective_hint(root, route) -> None:
 def _give_back(root, route) -> None:
     """La ruta terminó o se dejó: lo que cambió en el proyecto para recorrerse vuelve a como estaba antes de ella.
 
-    Son dos cosas: el `objective_hint` de `setup.json`, que tomó al aceptarse, y los datos que sembró en `state.json`
-    para los agentes de sus etapas. Así el ciclo normal no hereda nada de una ruta que ya no se recorre. Es un favor:
-    si algo de esto falla, la ruta ya quedó guardada como terminada o dejada.
+    Son tres cosas: el `objective_hint` de `setup.json`, que tomó al aceptarse; los datos que sembró en `state.json`
+    para los agentes de sus etapas; y el avance de esos agentes en `resume.json`, que es lo que `encorelab resume`
+    muestra como «en curso». Así el ciclo normal no hereda nada de una ruta que ya no se recorre. Es un favor: si
+    algo de esto falla, la ruta ya quedó guardada como terminada o dejada.
     """
-    for undo in (restore_objective_hint, unseed):
+    for undo in (restore_objective_hint, unseed, restore_progress):
         with contextlib.suppress(OSError, ValueError):
             undo(root, route)
 
@@ -4616,20 +4823,33 @@ def _give_back(root, route) -> None:
 def render_stage_summary(route, stage) -> str:
     """El resumen de una etapa cerrada, a partir de su tarjeta (9.7)."""
     card = stage.get("card") or {}
-    artifacts = card.get("artifacts") or []
-    more = f" y {len(artifacts) - 6} más" if len(artifacts) > 6 else ""
     lines = [f"Etapa {stage.get('n')} de {len(route.get('stages') or [])} cerrada · {stage.get('alias')}",
-             f"Hizo: {_cut(card.get('summary') or stage.get('summary'), SUMMARY_MAX)}",
-             f"Entregó: {' · '.join(artifacts[:6])}{more}"]
+             f"Hizo: {_cut(card.get('summary') or stage.get('summary'), SUMMARY_MAX)}", _delivered_line(card)]
     if card.get("result"):
-        lines.append(f"Resultado: {_RESULT_WORDS.get(card['result'], _RESULT_WORDS['preparado'])}")
-    if card.get("decisions"):
-        lines.append(f"Decidió sin preguntarte: {', '.join(card['decisions'])} (encorelab decide list)")
-    if card.get("risks"):
-        lines.append(f"Riesgos: {' · '.join(card['risks'])}")
-    if card.get("open_questions"):
-        lines.append(f"Quedó abierto: {' · '.join(card['open_questions'])}")
-    return "\n".join([*lines, *(card.get("notes") or [])])
+        lines.append(_result_line(card["result"]))
+    if card.get("decisions"):                       # dentro de lo que lee la persona va el archivo, no un comando
+        where = f" · El detalle: {card['decisions_file']}" if card.get("decisions_file") else ""
+        lines.append(f"Decidió sin preguntarte: {', '.join(card['decisions'])}{where}")
+    return "\n".join([*lines, *_pending_lines(card), *(card.get("notes") or [])])
+
+
+def _delivered_line(card) -> str:
+    """La línea «Entregó» de una tarjeta: hasta seis archivos y, si son más, cuántos faltan."""
+    artifacts = _card_files(card)
+    more = f" y {len(artifacts) - 6} más" if len(artifacts) > 6 else ""
+    return f"Entregó: {' · '.join(artifacts[:6])}{more}"
+
+
+def _result_line(result) -> str:
+    """La línea «Resultado» de una etapa que cambia código."""
+    return f"Resultado: {_RESULT_WORDS.get(result, _RESULT_WORDS['preparado'])}"
+
+
+def _pending_lines(card) -> list[str]:
+    """Las líneas «Riesgos» y «Quedó abierto» de una tarjeta; la que no tiene nada que decir no sale."""
+    card = card or {}
+    return [f"{label}: {' · '.join(card[key])}" for label, key in (("Riesgos", "risks"), ("Quedó abierto", "open_questions"))
+            if card.get(key)]
 
 
 def _cut(text, top) -> str:
@@ -4656,12 +4876,29 @@ def _delivery_folders(route) -> list[str]:
     return seen
 
 
+def _card_files(card) -> list[str]:
+    """Los archivos que anotó una tarjeta, cada uno una vez: un archivo escrito de dos formas (`a/b.md` y `./a/b.md`)
+    es el mismo. Es la regla de la línea «Entregó» del resumen de etapa y de la columna «Qué entregó»."""
+    listed = (card or {}).get("artifacts") or []
+    return list(dict.fromkeys(_tidy(rel) for rel in listed if rel))
+
+
 def _delivered(stage) -> list[str]:
     """Los archivos que entregó una etapa hecha, como los anotó su tarjeta. Sin hacer o sin tarjeta: ninguno."""
     if stage.get("status") != "hecha":
         return []
-    listed = (stage.get("card") or {}).get("artifacts") or []       # un archivo escrito de dos formas va una vez
-    return list(dict.fromkeys(_tidy(rel) for rel in listed if rel))
+    return _card_files(stage.get("card"))
+
+
+def _prepared_of(stage) -> list[str]:
+    """Los archivos del cambio que una etapa dejó preparado y sin aplicar. Los anota su tarjeta; una tarjeta
+    anterior a la quinta corrección no los trae, y entonces valen los `.diff` que su entrega nombró."""
+    if stage.get("status") != "hecha" or stage.get("result") != "preparado":
+        return []
+    card = stage.get("card") or {}
+    if isinstance(card.get("prepared"), list):
+        return list(dict.fromkeys(_tidy(rel) for rel in card["prepared"] if rel))
+    return [rel for rel in _card_files(card) if rel.endswith(".diff")]
 
 
 def _delivery_places(route, out) -> tuple[list[str], bool]:
@@ -4676,33 +4913,67 @@ def _delivery_places(route, out) -> tuple[list[str], bool]:
     return [f"{name}/" for name in _delivery_folders(route)] or [f"{out}/"], False
 
 
+def route_decisions(root, route) -> list[dict]:
+    """Las decisiones que los agentes tomaron sin preguntar desde que la ruta se aceptó."""
+    from . import decisions
+    since = _epoch((_version(route, route.get("accepted")) or {}).get("decided_at")) or 0.0
+    return [d for d in decisions.load(root) if (_epoch(d.get("at")) or 0.0) >= since]
+
+
+FINAL_BRIEF = 160                                   # lo que hizo una etapa anterior, en el resumen final
+FINAL_DECISIONS = 10                                # las decisiones que el resumen final detalla
+
+
 def render_final(root, route) -> str:
-    """El resumen final de la ruta, para la persona (9.8)."""
+    """El resumen final de la ruta, para la persona (9.8).
+
+    Trae también lo que decía la tarjeta de la última etapa, porque esa tarjeta no se muestra aparte: qué hizo
+    (entero; el de las etapas anteriores va cortado, que su tarjeta ya se mostró), qué entregó, cómo quedaron los
+    cambios, qué se decidió sin preguntar y sus notas. Los riesgos y lo que quedó abierto van bajo cada etapa.
+    """
     from . import decisions
     root = Path(root)
     out, stages = _out_name(root), route.get("stages") or []
+    done = [s for s in stages if s.get("status") == "hecha"]
+    last = done[-1] if done else None
+    places, files = _delivery_places(route, out)
+    results = [s["result"] for s in stages if s.get("result")]
+    mixed = len(set(results)) > 1                   # unas etapas aplicaron y otras prepararon: cada una dice lo suyo
     lines = [f"Ruta a la medida terminada · {count(len(stages), 'una etapa', 'etapas')}",
              f"Querías: «{value_of(route, 'objetivo') or ''}»"]
-    lines += [f"  {s.get('n')}. {s.get('alias')}: {_cut(s.get('summary'), 160)}" for s in stages]
-    results = [s["result"] for s in stages if s.get("result")]
-    if results:
-        left = "aplicados" if all(r == "aplicado" for r in results) else \
-            "preparados y sin aplicar: tú decides si se aplican"
+    for s in stages:
+        card = s.get("card") or {}
+        lines.append(f"  {s.get('n')}. {s.get('alias')}: {_cut(s.get('summary'), SUMMARY_MAX if s is last else FINAL_BRIEF)}")
+        under = []
+        if not files and _delivered(s):             # son muchos para la última línea: cada etapa nombra los suyos
+            under.append(_delivered_line(card))
+        if mixed and s.get("result"):
+            under.append(_result_line(s["result"]))
+        lines += [f"     {line}" for line in (*under, *_pending_lines(card))]
+    if results and not mixed:
+        left = "aplicados" if results[0] == "aplicado" else "preparados y sin aplicar: tú decides si se aplican"
         lines.append(f"Los cambios quedaron {left}.")
-    if any(e.get("type") == "shortened" for e in route.get("events") or []):
-        lines += [note for s in stages for note in (s.get("card") or {}).get("notes") or []]
-    since = _epoch((_version(route, route.get("accepted")) or {}).get("decided_at")) or 0.0
-    made = [d for d in decisions.load(root) if (_epoch(d.get("at")) or 0.0) >= since]
+    diffs = list(dict.fromkeys(d for s in stages for d in _prepared_of(s)))
+    if diffs and not (files and all(d in places for d in diffs)):    # se nombra siempre, sean pocas o muchas las entregas
+        lines.append(("El cambio preparado está en " if len(diffs) == 1 else "Los cambios preparados están en ")
+                     + _and(diffs))
+    shortened = any(e.get("type") == "shortened" for e in route.get("events") or [])
+    noted = stages if shortened else [last] if last is not None else []
+    lines += [note for s in noted for note in (s.get("card") or {}).get("notes") or []]
+    made = route_decisions(root, route)
     if made:
         lines.append(f"Los agentes tomaron {count(len(made), 'una decisión', 'decisiones')} sin preguntarte:")
-        lines += [f"  {d.get('id')} ({d.get('agent')}): {d.get('question')} → {d.get('chosen')}" for d in made[:10]]
+        lines += [f"  {d.get('id')} ({d.get('agent')}): {d.get('question')} → {d.get('chosen')}"
+                  for d in made[:FINAL_DECISIONS]]
+        if len(made) > FINAL_DECISIONS:             # las últimas son las de la última etapa: se nombran igual
+            rest = made[FINAL_DECISIONS:]
+            lines.append(f"  y {len(rest)} más: {', '.join(str(d.get('id')) for d in rest)}")
         review = "Para revisarla" if len(made) == 1 else "Para revisarlas"
-        lines.append(f"  {review}: encorelab decide list · {_rel(root, decisions.report_path(root))}")
-    places, files = _delivery_places(route, out)
+        lines.append(f"  {review}: {_rel(root, decisions.report_path(root))}")
     where = "Las entregas quedaron en" if not files else \
         "Tu entrega quedó en" if len(places) == 1 else "Tus entregas quedaron en"
-    lines += [f"{where} {_and(places)} · El detalle de la ruta: {out}/{READABLE_NAME}",
-              "Para seguir con un ciclo completo: /encorelab"]
+    lines += [f"{where} {_and(places)} · El detalle de la ruta: {readable_name(root)}",
+              f"Para seguir con un ciclo completo: {SLASH_CYCLE}"]
     return "\n".join(lines)
 
 
@@ -4719,9 +4990,20 @@ _RESUME_LEAVE = "Para dejarla: `encorelab medida leave --by human`."
 
 
 def resume_info(root, state) -> dict | None:
-    """Lo que `encorelab resume` dice de la ruta (6.3 y 9.10), o `None` si no hay nada que decir."""
+    """Lo que `encorelab resume` dice de la ruta (6.3 y 9.10), o `None` si no hay nada que decir.
+
+    Un archivo de ruta que existe y no se puede leer, o que no tiene la forma de 2.1, se nombra siempre, mande o no:
+    es lo mismo que dicen `encorelab medida` y `medida next`. El hook lo sigue leyendo con manga ancha (para él un
+    archivo ilegible es «sin ruta»), así que el ciclo no se bloquea por eso.
+    """
     from .hooks.check_policy import route_governs
     root = Path(root)
+    try:
+        route = load(root)
+    except DamagedRoute:
+        seen = route_state(root) or {}
+        return {"open": False, "status": seen.get("status"), "label": "dañada",
+                "lines": [f"Ruta a la medida: {M_ROTA}"]}
     if route_governs(root, state) is None:          # no manda: a lo más, una línea que se suma al `resume` del ciclo
         seen = route_state(root)
         if seen is not None and seen["confirm"]:
@@ -4729,7 +5011,8 @@ def resume_info(root, state) -> dict | None:
                     if not cycle_started(state) else
                     "La ruta a tu medida terminó y quedó pendiente decir si quedó bien. Cuando quieras: `encorelab "
                     "medida answer exito-final <si, en-parte o no> --by human`.")
-            return {"open": False, "status": "terminada", "label": "terminada", "lines": [line]}
+            # `confirm`: quedó algo pendiente con la persona, y `resume` lo dice antes de preguntar cómo trabajar
+            return {"open": False, "status": "terminada", "label": "terminada", "lines": [line], "confirm": True}
         if seen is not None and seen["status"] in ROUTE_DRAFT and cycle_started(state):
             return {"open": False, "status": seen["status"], "label": "a medio armar",
                     "lines": ["Quedó una ruta a la medida a medio armar que ya no aplica. Para quitarla: `encorelab "
@@ -4737,12 +5020,6 @@ def resume_info(root, state) -> dict | None:
         if seen is not None and seen["status"] == "terminada" and not cycle_started(state):
             return _resume_recommended(root)
         return None
-    try:
-        route = load(root)
-    except DamagedRoute:                            # el hook la ve como ruta, pero no tiene la forma de 2.1
-        seen = route_state(root) or {}
-        return {"open": False, "status": seen.get("status"), "label": "dañada",
-                "lines": [f"Ruta a la medida: {M_ROTA}"]}
     return None if route is None else _resume_open(route)
 
 

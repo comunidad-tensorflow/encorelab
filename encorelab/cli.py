@@ -1724,7 +1724,10 @@ def cmd_recap(a):
         return 0
     print(cards.recap(sm, "cycle" if a.cycle else "stage" if a.stage is not None else "last", stage))
     if route:
-        print(f"Ruta a la medida · etapas hechas: {rs['done']} de {rs['total']}. Sus tarjetas: encorelab medida status")
+        # Lo que hizo la ruta se lee en su copia para leer: `encorelab medida status` no imprime las tarjetas.
+        copy = assisted.output_dir(root) / assisted.READABLE_NAME
+        detail = f" El detalle de la ruta: {assisted.readable_name(root)}" if copy.is_file() else ""
+        print(f"Ruta a la medida · etapas hechas: {rs['done']} de {rs['total']}.{detail}")
     return 0
 
 
