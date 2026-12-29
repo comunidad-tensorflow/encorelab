@@ -323,6 +323,103 @@ def test_the_new_texts_have_no_long_dashes_and_people_never_read_kernel():
         assert "ruta a la medida" in text.lower() or "ruta a tu medida" in text.lower(), name
 
 
+def test_the_instructions_follow_what_the_real_runs_and_the_reviewers_found(tmp_path, capsys, monkeypatch):
+    """Vuelta 6: lo que cambió en El Director, su referencia y EncoreResume, amarrado a lo que el programa hace."""
+    director = read(DIRECTOR / "SKILL.md")
+    part = section(director, "## Ruta a la medida\n", "## Bucle por fase")
+    reference, resume = read(REFERENCE), read(RESUME)
+    how = section(part, "**Cómo se lee un paso.**", "**Lo que el kernel no puede hacer por ti**")
+    walk = section(reference, "## El recorrido, paso por paso", "## Las necesidades")
+
+    def row(table, name):
+        return next(line for line in table.splitlines() if line.startswith(f"| `{name}`"))
+
+    # los rótulos que el programa imprime en la entrevista están en la tabla de El Director y en la lista de la
+    # referencia, también PREGUNTAS, de donde sale el <id> para corregir una respuesta de «Esto entendí»
+    root = sub(tmp_path, "rotulos")
+    said = [assisted.next_step(root, AGENTS_ROOT)["text"],
+            assisted.do_answer(root, AGENTS_ROOT, "objetivo", EXAMPLE)["next"]["text"]]
+    answer_pending(root)
+    understood = assisted.next_step(root, AGENTS_ROOT)
+    assert understood["step"] == "entendido"
+    said.append(understood["text"])
+    bare = [re.sub(r"<<<\n.*?\n>>>", "", text, flags=re.S) for text in said]    # sin lo que va dentro de los bloques
+    labels = {label for text in bare for label in re.findall(r"^([A-ZÁÉÍÓÚÑ]+(?: [A-ZÁÉÍÓÚÑ]+)*):", text, re.M)}
+    assert {"PARA TI", "PEGA ESTO", "VALORES", "DESPUÉS", "PREGUNTAS", "REGLA"} <= labels
+    intro = flat(reference[:reference.index("## El recorrido, paso por paso")])
+    for label in labels:
+        assert f"`{label}`" in how and f"`{label}`" in intro, label
+    ids = re.search(r"^PREGUNTAS: (.*)$", understood["text"], re.M).group(1)
+    assert "objetivo = " in ids and "encorelab medida answer <id> <valor>" in understood["text"]
+    assert "El `<id>` sale de la parte `PREGUNTAS`" in row(walk, "esto entendí")
+    # la regla 1 remite a la REGLA del paso, que es la que dice cuándo vale --deduced, y ocupa una sola línea
+    assert re.search(r"^REGLA: ENTREVISTA: .*--deduced", understood["text"], re.M)
+    one = "1. **Entrevista.** Manda la `REGLA` de cada paso; `--deduced`, solo como esa regla dice.\n"
+    assert one + "2. **`--by human`**" in part                        # ocupa una sola línea: la sección no creció
+    # el bloque se muestra tal cual, con cuatro excepciones: la cuarta es contar lo que se guardó con --deduced
+    paste = row(how, "PEGA ESTO")
+    assert "tal cual (en `chat_language`, si no es español, sin cambiar el sentido)" in paste
+    assert "decir en una línea, antes del bloque, lo que guardaste con `--deduced`" in paste
+    asks = row(walk, "pregunta N de 10")
+    assert "Si guardaste algo con `--deduced`, puedes decírselo en una línea, antes del bloque" in asks
+    # la frase que ofrece la ruta ya no nombra «el ciclo completo», que la persona no conoce
+    offer = "Para eso no hace falta rehacer todo el sistema: puedo armarte una ruta corta, a tu medida."
+    assert offer in flat(part) and "no hace falta el ciclo completo" not in flat(part)
+    # cuándo dejan de correr las otras viñetas, y cuándo se abre la referencia
+    assert "Desde que entras a esa sección (se la ofrezcas tú, la pida ella o la muestre `resume`)" in flat(director)
+    assert "Desde que le ofreces la ruta" not in flat(director)
+    assert ("Antes de seguir el primer paso de cada conversación, o si `resume` trae cualquier otra línea sobre la "
+            "ruta, también si retomas a mitad de ruta, lee `references/ruta-a-la-medida.md`") in flat(part)
+    # una ruta que terminó sin etapas repite su paso: la salida es el comando de DESPUÉS, no mostrarlo otra vez
+    six = sub(tmp_path, "una-de-las-seis")
+    interview(six, "quiero dejar documentado mi sistema")
+    none = sub(tmp_path, "sin-ruta")
+    interview(none, NEUTRAL, necesitas="otra-cosa")
+    assisted.do_answer(none, AGENTS_ROOT, "necesitas", "ninguna")
+    again = "Si ella vuelve a pedir una ruta y sale este mismo paso, no se lo repitas"
+    for project, title in ((six, "te conviene una de las seis rutas"), (none, "todavía no tengo una ruta")):
+        first, second = assisted.next_step(project, AGENTS_ROOT), assisted.next_step(project, AGENTS_ROOT)
+        assert first["text"] == second["text"] and first["text"].splitlines()[0].endswith(title), title
+        assert re.search(r"^DESPUÉS: .*encorelab medida answer objetivo", first["text"], re.M), title
+        assert again in row(walk, title) and "el comando de `DESPUÉS`" in row(walk, title), title
+    # preguntar por las carpetas, solo en una ruta por etapas
+    stage = flat(section(reference, "## La etapa", "## Ruta detenida"))
+    assert "con sus palabras y solo en una ruta por etapas" in stage
+    # la firma: el rechazo dice qué hacer en vez de firmar, y la referencia manda ahí en lugar de mandar a preguntar
+    signed = sub(tmp_path, "firma")
+    interview(signed, "saber si es seguro")
+    assisted.do_propose(signed, AGENTS_ROOT)
+    monkeypatch.setenv("CLAUDECODE", "1")
+    capsys.readouterr()
+    assert medida(signed, "accept") == 2
+    refused = capsys.readouterr().err
+    assert "indica quién firma" in refused and "Si decide el agente, " in refused
+    cannot = section(reference, "## Cuando un comando no puede", "## Al terminar o dejar la ruta")
+    sign = next(line for line in cannot.splitlines() if "indica quién firma" in line)
+    assert "no lo firmes" in sign and "después de «Si decide el agente»" in sign and "Pregúntale" not in sign
+    # el motivo técnico de una ruta detenida se traduce aunque el paso mande mostrarlo tal cual
+    assert "tradúcelo antes de mostrarlo, aunque `PARA TI` diga «tal cual»" in flat(
+        section(reference, "## Ruta detenida", "## Retomar"))
+    # «¿en qué vamos?»: `encorelab medida` responde en cualquier momento, también a media entrevista
+    back = flat(section(reference, "## Retomar", "## Borrador olvidado"))
+    assert "Si pregunta «¿en qué vamos?» en cualquier momento: corre `encorelab medida` y cuéntaselo" in back
+    assert "en hasta 5 líneas, sin comandos ni rutas de archivo" in back
+    capsys.readouterr()
+    assert medida(root) == 0 and capsys.readouterr().out.startswith("Ruta a la medida · ")
+    # al terminar o dejar la ruta no se abre el ciclo, tampoco si el asistente empuja al terminar el turno
+    ending = flat(section(reference, "## Al terminar o dejar la ruta"))
+    assert "o el asistente te empuje a seguir al terminar el turno" in ending
+    # EncoreResume no hace «lo que esa línea indica»: con el archivo dañado, esa línea dicta un comando firmado
+    (signed / ".encorelab" / "assisted-route.json").write_text("{ roto", encoding="utf-8")
+    capsys.readouterr()
+    assert run_cli(signed, "resume") == 0
+    assert "encorelab medida leave --by human" in capsys.readouterr().out
+    other = flat(section(resume, "## Si `resume` dice «Ruta: a la medida»", "## En piloto automático"))
+    assert "haz lo que esa línea indica" not in other
+    assert ("sigue `encorelab/references/ruta-a-la-medida.md` § *Retomar*: un comando con `--by human` lo corres solo "
+            "si ella lo pide") in other
+
+
 # ------------------------------------------------------------------ C · documentación
 def test_the_guides_list_what_the_tailored_route_can_build():
     rutas = can_table(read(REPO / "docs/RUTAS.md"))
@@ -330,12 +427,21 @@ def test_the_guides_list_what_the_tailored_route_can_build():
     assert {real for _, _, real in rutas} <= {"sí", "sin corrida real"}
     entry = first_entry(read(REPO / "CHANGELOG.md"))[2]
     assert rutas == can_table(entry)                                  # la misma tabla en las dos partes
-    # «sí» solo en las tres rutas que el plan compromete recorrer, y la frase del CHANGELOG cuenta las que dicen «sí».
-    # Mientras no haya corridas con agentes de verdad, ninguna lo dice y la frase empieza con «Ninguna ruta»
+    # «sí» solo en las tres rutas que el plan compromete recorrer. La frase del CHANGELOG y la del manual no cuentan
+    # las rutas recorridas: remiten a la columna, así valen igual con ninguna fila en «sí» y con las tres. Si alguna
+    # vuelve a contarlas, la cuenta tiene que calzar con la tabla
     real = {need for need, _, run in rutas if run == "sí"}
     assert real <= {"Revisar si es seguro", "Arreglar algo que falla", "Ordenar la idea"}
-    count = {0: "Ninguna ruta", 1: "Una ruta", 2: "Dos rutas", 3: "Tres rutas"}[len(real)]
-    assert f"{count} se recorri" in entry
+    manual = section(read(REPO / "docs/MANUAL.md"), "## 6a. Ruta a la medida", "## 7. Comandos de terminal")
+    assert "La columna «Corrida real» dice, ruta por ruta, si además ya se recorrió entera" in flat(entry)
+    assert "dice además, ruta por ruta, si ya se recorrió entera" in flat(manual)
+    counts = {"Ninguna ruta": 0, "Una ruta": 1, "Dos rutas": 2, "Tres rutas": 3, "Todas las rutas": len(rutas)}
+    for name, part in (("CHANGELOG.md", entry), ("docs/MANUAL.md", manual)):
+        for words in re.findall(r"(Ninguna ruta|Una ruta|Dos rutas|Tres rutas|Todas las rutas) se recorri", part):
+            assert counts[words] == len(real), (name, words)
+        # la marca está en la tabla de la guía: el programa no marca ninguna ruta
+        assert "salen marcadas" not in part and "rutas salen" not in part, name
+    assert "corrida real" not in assisted.render_about().lower()
     text = read(REPO / "docs/RUTAS.md")
     assert "«Sin corrida real» quiere decir" in text
     for name in ("forge", "mejora", "nuevo", "evoluciona", "rebuild", "shift"):   # a dónde deriva lo que no arma
@@ -368,6 +474,104 @@ def test_the_security_example_in_the_guide_is_what_the_program_says(tmp_path):
         for line in filter(str.strip, block.splitlines()):
             assert f"\n> {line}\n" in text, line
     assert f"`{SEGURIDAD}`" in text
+
+
+def test_the_guides_say_it_as_the_program_does_it(tmp_path, capsys, monkeypatch):
+    """Vuelta 6: lo que los revisores encontraron en las guías, amarrado a lo que el programa hace."""
+    rutas = section(read(REPO / "docs/RUTAS.md"), "## La ruta a la medida", "## Lo que ves en pantalla")
+    limits = section(rutas, "### Límites de esta versión")
+    manual, four = read(REPO / "docs/MANUAL.md"), read(REPO / "docs/EN-4-PASOS.md")
+    entry = first_entry(read(REPO / "CHANGELOG.md"))[2]
+    noticed = section(entry, "- **Cambios que puedes notar si ya usabas EncoreLab:**", "- **Seis agentes a pedido")
+    # el CHANGELOG nombra los dos cambios que faltaban: `facts` sin commits y la clave nueva de `state show`
+    root = sub(tmp_path, "proyecto")
+    capsys.readouterr()
+    assert run_cli(root, "state", "show") == 0
+    assert json.loads(capsys.readouterr().out)["answer_mode"] in ("chat", "file")
+    assert "`encorelab state show` trae una clave nueva, `answer_mode`" in noticed
+    assert "`encorelab facts` ya no termina con un error en un repositorio git que todavía no tiene commits" in noticed
+    # aceptar es de la persona: sin declararlo, el programa rechaza el paso; con la declaración pasa y queda anotado,
+    # no comprobado. Las guías dicen «no debe» y no «no puede», y no hablan de «la firma» sin explicarla
+    interview(root, "saber si es seguro")
+    assisted.do_propose(root, AGENTS_ROOT)
+    context = root / "_encore_sdd" / "inputs" / "contexto.md"
+
+    def blocks():
+        return context.read_text(encoding="utf-8").count(assisted.CONTEXT_BEGIN) if context.exists() else 0
+
+    monkeypatch.setenv("CLAUDECODE", "1")
+    assert medida(root, "accept") == 2 and blocks() == 0
+    assert medida(root, "accept", "--by", "human") == 0 and assisted.load(root)["status"] == "aceptada"
+    assert "Tu asistente no debe aceptar, pedir otra ni dejar la ruta por su cuenta" in flat(rutas)
+    assert "EncoreLab le rechaza ese paso si no declara que lo pediste tú." in flat(rutas)
+    assert "- **Que decidiste tú queda anotado, no comprobado.**" in limits and "lo anota tu asistente" in flat(limits)
+    for name, part in (("docs/RUTAS.md", rutas), ("CHANGELOG.md", entry)):
+        assert not re.search(r"\bfirmas?\b", part.lower()) and "no puede aceptar" not in part, name
+    # el bloque de contexto.md aparece al aceptar la ruta y se quita al dejarla
+    assert blocks() == 1
+    assert medida(root, "leave", "--by", "human") == 0 and blocks() == 0
+    assert "`_encore_sdd/inputs/contexto.md`. Aparece cuando aceptas la ruta y se quita si la dejas |" in rutas
+    # «continuar» se escribe solo entre dos etapas: una ruta de una etapa pasa directo al resumen final
+    monkeypatch.delenv("CLAUDECODE")
+    one = sub(tmp_path, "una-etapa")
+    accepted(one, "saber si es seguro")
+    start(one)
+    assert "continuar" not in pasted(close(one, deliver(one, "encore-sereno", [SEGURIDAD], claims=True))["text"])[0]
+    three = sub(tmp_path, "por-etapas")
+    accepted(three, NEUTRAL, necesitas="entender", alcance="parte")
+    assert "«continuar»" in pasted(close_scout(three)["text"])[0]
+    option = section(four, "### Opción 3: algo puntual", "## Después: cambiar de modo y retomar")
+    assert "Si la ruta tiene más de una etapa, al cerrar cada una ves un resumen y sigues con «continuar»" in flat(option)
+    assert "Sirve cuando no quieres rehacer el sistema y necesitas una sola cosa" in option
+    # la tabla de «Después» trae una sola fila para la ruta a la medida, y manda primero al asistente
+    later = section(four, "## Después: cambiar de modo y retomar", "## Actualizar EncoreLab")
+    after = [line for line in later.splitlines() if line.startswith("|") and "ruta a la medida" in line]
+    assert len(after) == 1 and "| Pídeselo a tu asistente. En la terminal: " in after[0]
+    for command in ("mode por-etapas", "mode seguidas", "leave"):
+        assert f"`encorelab medida {command} --by human`" in after[0], command
+    # el README no salta de «cinco caminos» a «séptima»
+    readme = read(REPO / "README.md")
+    readme = section(readme, "**¿Algo puntual, o no sabes por dónde empezar?**", "**¿Qué ruta y en qué")
+    assert "séptima" not in readme
+    assert "Va aparte de los caminos de la tabla y se llama [ruta a la medida](" in flat(readme)
+    # los límites no le piden a la persona editar un archivo: remiten a la sección del manual que lo explica
+    assert "allowLegacyEdits" not in limits and "config.json" not in limits and "el brief" not in limits
+    assert "(MANUAL.md#8-permitir-escribir-fuera-de-las-carpetas-de-encorelab) dice cómo" in flat(limits)
+    assert '"allowLegacyEdits": true' in section(manual, "## 8. Permitir escribir fuera de las carpetas de EncoreLab",
+                                                  "## 9. Problemas frecuentes")
+    # los detalles que no le cambian nada a la persona salieron, y los dos que quedan cierran los límites
+    for name in GUIDES:
+        assert "Detalles para quien administra" not in read(REPO / name), name
+    assert "\n### " not in limits[4:]                                 # «Límites» ya no tiene otra parte debajo
+    last_two = [line for line in limits.splitlines() if line.startswith("- **")][-2:]
+    assert [line.split("**")[1] for line in last_two] == ["«Aplicado» es una comprobación gruesa.",
+                                                         "La carpeta de salida va dentro del proyecto."]
+    for gone in ("hora universal", "20.000 archivos", "otro comando está escribiendo", "Después de terminar"):
+        assert gone not in rutas, gone
+    for target in re.findall(r"\]\((?!https?:)([^)\s]+)\)", entry):  # los enlaces del CHANGELOG llegan a un título
+        path, _, anchor = target.partition("#")
+        slugs = {re.sub(r"[^\w\- ]", "", head.strip().lower()).replace(" ", "-")
+                 for head in re.findall(r"^#{1,6} (.+)$", read(REPO / (path or "CHANGELOG.md")), re.M)}
+        assert not anchor or anchor in slugs, target
+    # palabras que no se explicaban
+    for name, part in (("docs/RUTAS.md", flat(rutas)), ("CHANGELOG.md", flat(entry))):
+        assert "declara la mejora" not in part and "inventario del sistema y los escaneos" not in part, name
+        assert part.count("paquete para claude.ai") == 1, name
+        assert part.count("paquete para claude.ai") == part.count("el que arma `encorelab export claude-ai`"), name
+    assert "hace la lista de lo que hay (el inventario) y busca riesgos conocidos (el escaneo)" in flat(rutas)
+    # «Para actualizar» dice qué cambia y qué no en un proyecto que ya existe, con la frase de `encorelab update`
+    updated = tmp_path / "actualizado"
+    updated.mkdir()
+    assert run_cli(updated, "init", "--yes", "--primary", "claude") == 0
+    capsys.readouterr()
+    assert run_cli(updated, "update") == 0
+    kept = "El estado del ciclo, la memoria y tus documentos no cambian."
+    how = flat(section(entry, "- **Para actualizar:**"))
+    assert kept in capsys.readouterr().out and kept in how
+    assert "| `/encorelab medida` | Ruta a la medida |" in read(updated / "CLAUDE.md")
+    assert "renueva los agentes y el bloque de EncoreLab en `CLAUDE.md` o `AGENTS.md`" in how
+    assert "Hasta entonces, el `/encorelab` de ese proyecto no conoce la ruta a la medida." in how
+    assert "la ruta a la medida queda disponible cuando el ciclo concluya" in how
 
 
 def test_the_version_is_the_same_everywhere():

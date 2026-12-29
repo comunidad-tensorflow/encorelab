@@ -226,7 +226,8 @@ comando de su etapa. Toda ruta que construye trabaja en una carpeta aparte; tu s
 
 **¿Algo puntual, o no sabes por dónde empezar?** Escribe `/encorelab` con lo que necesitas, por ejemplo «tengo código
 fuente y solo quiero revisar la seguridad», o `/encorelab medida`. EncoreLab te hace unas preguntas simples, te
-propone una ruta corta, de 1 a 3 etapas, con los agentes justos, y la recorre contigo. Es la séptima ruta: la
+propone una ruta corta, de 1 a 3 etapas, con los agentes justos, y la recorre contigo. Va aparte de los caminos de la
+tabla y se llama
 [ruta a la medida](https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/RUTAS.md#la-ruta-a-la-medida).
 
 **¿Qué ruta y en qué orden?** `encorelab rutas` lo muestra en la terminal, y la página de

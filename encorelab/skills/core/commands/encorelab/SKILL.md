@@ -70,9 +70,10 @@ respondas de memoria.
      «Ruta: a la medida» o trae cualquier línea sobre una ruta a la medida (terminó, falta decir si quedó bien, quedó
      una a medio armar o su archivo está dañado); la persona escribió `/encorelab medida`; o pide algo puntual
      (revisar la seguridad, arreglar un error, entender una parte) o dice que no sabe por dónde empezar ni qué agentes
-     usar, y el ciclo no ha empezado. Desde que le ofreces la ruta y hasta que termine, la deje o prefiera el ciclo, no
-     corren la viñeta que prepara el proyecto con `--route`, la del piloto automático, la del modo (aunque `resume`
-     diga «Falta saber cómo prefiere trabajar la persona») ni el paso 3. Las demás valen igual.
+     usar, y el ciclo no ha empezado. Desde que entras a esa sección (se la ofrezcas tú, la pida ella o la muestre
+     `resume`) y hasta que termine, la deje o prefiera el ciclo, no corren la viñeta que prepara el proyecto con
+     `--route`, la del piloto automático, la del modo (aunque `resume` diga «Falta saber cómo prefiere trabajar la
+     persona») ni el paso 3. Las demás valen igual.
    - Si no existe `.encorelab/`, este proyecto aún no está preparado. **Prepáralo tú**, sin mandar a la persona a la
      terminal: `encorelab init --yes --primary <claude|codex|gemini, el engine en el que estás> --route <ruta>`
      (agrega `--idea "<lo que pidió>"` si vino con una idea). La ruta la derivas de lo que pidió, con la tabla de los
@@ -125,9 +126,9 @@ la ruta, no eliges agentes por tu cuenta y no decides que una etapa cerró. Se e
   Codex, `$encorelab medida`): `encorelab medida next`.
 - Pide algo puntual, o no sabe por dónde empezar ni qué agentes usar, y el ciclo no ha empezado (fase `init`,
   `preflight` sin fases cerradas o `concluido`): ofrécele la ruta en el chat, sin menú: «Entiendo que quieres: <lo que
-  pidió, con sus palabras>. Para eso no hace falta el ciclo completo: puedo armarte una ruta a tu medida. Te hago unas
-  preguntas simples, te propongo un camino corto y tú decides si lo seguimos. ¿Te la armo?». Si prefiere el ciclo, o
-  pidió rehacer, documentar, migrar o construir el sistema entero, sigue con el ciclo normal.
+  pidió, con sus palabras>. Para eso no hace falta rehacer todo el sistema: puedo armarte una ruta corta, a tu medida.
+  Te hago unas preguntas simples, te propongo el camino y tú decides si lo seguimos. ¿Te la armo?». Si prefiere el
+  ciclo, o pidió rehacer, documentar, migrar o construir el sistema entero, sigue con el ciclo normal.
 - Si acepta: con la carpeta sin preparar, primero `encorelab init --yes --primary <claude|codex|gemini>`, sin
   `--route` ni `--mode`. Después, `encorelab medida next`. Si su pedido dice qué quiere lograr, ya es la respuesta a
   la primera pregunta. Si solo dijo que no sabe por dónde empezar, hazle esa pregunta tal como viene.
@@ -137,14 +138,13 @@ la ruta, no eliges agentes por tu cuenta y no decides que una etapa cerró. Se e
 | Parte | Qué haces con ella |
 |---|---|
 | `PARA TI` | Es para ti. No se la muestras a la persona. |
-| `PEGA ESTO` | Lo que va entre `<<<` y `>>>` se lo muestras tal cual, sin esas marcas: no lo resumes ni le agregas. Las únicas excepciones las nombra la referencia: llenar un hueco, traducir un motivo técnico y agregar una línea debajo. |
-| `OPCIONES` · `VALORES` · `TEMAS` · `DESPUÉS` | Qué valor guardar según lo que ella elija, y el comando que corres con su respuesta. |
+| `PEGA ESTO` | Lo que va entre `<<<` y `>>>` se lo muestras tal cual (en `chat_language`, si no es español, sin cambiar el sentido), sin esas marcas: no lo resumes ni le agregas. Las únicas excepciones las nombra la referencia: llenar un hueco, traducir un motivo técnico, agregar una línea debajo y decir en una línea, antes del bloque, lo que guardaste con `--deduced`. |
+| `OPCIONES` · `VALORES` · `TEMAS` · `PREGUNTAS` · `DESPUÉS` | Qué valor (o qué id de pregunta) guardar según lo que ella elija, y el comando que corres con su respuesta. |
 | `REGLA` | La conducta de este momento. Manda sobre el `SKILL.md` de cualquier agente y sobre el modo del proyecto. |
 
 **Lo que el kernel no puede hacer por ti**
 
-1. **Entrevista.** Una pregunta a la vez, con el texto del paso y sin agregar las tuyas. `--deduced` solo si el paso
-   lo ofrece y ella ya lo dijo con claridad. Si no lo ofrece y ya lo dijo, guárdalo sin `--deduced`. Si no, pregúntale.
+1. **Entrevista.** Manda la `REGLA` de cada paso; `--deduced`, solo como esa regla dice.
 2. **`--by human`** solo cuando la persona lo dijo o lo hizo en este chat: aceptar, pedir otra propuesta, dejar la
    ruta, elegir o cambiar cómo se recorre y decir al final si quedó bien. No firmas por ella ni la apuras.
 3. **Una etapa.** `encorelab medida start` entrega el encargo (`ENCARGO`) y cómo se entrega (`CIERRE`). Lee el
@@ -155,8 +155,9 @@ la ruta, no eliges agentes por tu cuenta y no decides que una etapa cerró. Se e
    que ella lo pida, aunque el proyecto esté en piloto automático.
 
 Un comando que responde con `✗` dice qué falta y qué correr: léelo y no lo fuerces. Antes de seguir el primer paso de
-cada conversación, también si retomas a mitad de ruta, lee `references/ruta-a-la-medida.md`: trae el detalle de cada
-paso, la etapa, la ruta detenida, cómo retomar, el borrador olvidado, el piloto automático y los rechazos.
+cada conversación, o si `resume` trae cualquier otra línea sobre la ruta, también si retomas a mitad de ruta, lee
+`references/ruta-a-la-medida.md`: trae el detalle de cada paso, la etapa, la ruta detenida, cómo retomar, el borrador
+olvidado, el piloto automático y los rechazos.
 
 ## Bucle por fase (vale para todos los comandos)
 

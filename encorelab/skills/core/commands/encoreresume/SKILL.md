@@ -57,8 +57,9 @@ ni comando de etapa, y el paso que toca lo dice el kernel.
 
 Si `resume` muestra el mapa del ciclo y además una línea sobre una ruta a la medida (terminó y falta decir si quedó
 bien, terminó con una recomendación, quedó una a medio armar que ya no aplica o su archivo está dañado), díselo a la
-persona en una línea y haz lo que esa línea indica. Si falta decir si quedó bien, esa pregunta va primero
-(`encorelab medida next`): el modo del proyecto se pregunta después. Lo demás es el ciclo de siempre.
+persona en una línea y sigue `encorelab/references/ruta-a-la-medida.md` § *Retomar*: un comando con `--by human` lo
+corres solo si ella lo pide. Si falta decir si quedó bien, esa pregunta va primero (`encorelab medida next`): el modo
+del proyecto se pregunta después. Lo demás es el ciclo de siempre.
 
 ## En piloto automático
 

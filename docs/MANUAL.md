@@ -365,8 +365,9 @@ Sereno, con el inventario y el escaneo preparados antes y sin IA.
   etapa que los hace, con `"allowLegacyEdits": true` en `.encorelab/config.json`
   ([sección 8](#8-permitir-escribir-fuera-de-las-carpetas-de-encorelab)).
 
-Qué puede armar, cuáles rutas salen «sin corrida real», las dos formas de recorrerla y los límites de esta versión
-están en [Rutas recomendadas](RUTAS.md#la-ruta-a-la-medida).
+Qué puede armar, las dos formas de recorrerla y los límites de esta versión están en
+[Rutas recomendadas](RUTAS.md#la-ruta-a-la-medida). Esa guía dice además, ruta por ruta, si ya se recorrió entera con
+agentes de IA de verdad o si todavía figura «sin corrida real».
 
 ## 7. Comandos de terminal (sin agente)
 

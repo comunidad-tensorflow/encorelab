@@ -247,7 +247,7 @@ escribiste la idea, o si queda un riesgo grave que no pudo corregir. Lo resuelve
 
 ### Opción 3: algo puntual, una ruta a tu medida
 
-Sirve cuando no quieres rehacer el sistema, sino una sola cosa, o cuando no sabes por dónde empezar.
+Sirve cuando no quieres rehacer el sistema y necesitas una sola cosa, o cuando no sabes por dónde empezar.
 
 1. Escribe `/encorelab` con lo que necesitas, o `/encorelab medida`. Ejemplo:
    `/encorelab tengo código fuente y solo quiero revisar la seguridad`.
@@ -255,8 +255,8 @@ Sirve cuando no quieres rehacer el sistema, sino una sola cosa, o cuando no sabe
 3. Te muestra lo que entendió y te propone una ruta corta, de 1 a 3 etapas. En el ejemplo es una sola: El Sereno
    revisa la seguridad y te deja un informe.
 4. Tú la aceptas, pides otra o la dejas. Nada se ejecuta antes de que aceptes.
-5. Al cerrar cada etapa ves un resumen. Para seguir, escribes «continuar». Al final te pregunta si se cumplió lo que
-   querías.
+5. Si la ruta tiene más de una etapa, al cerrar cada una ves un resumen y sigues con «continuar». Al final ves el
+   resumen de la ruta y te pregunta si se cumplió lo que querías.
 
 Si se interrumpe, `/encorelab` o «continuar» retoman donde quedó. Qué puede armar y sus límites están en
 [la ruta a la medida](RUTAS.md#la-ruta-a-la-medida).
@@ -273,9 +273,7 @@ Si se interrumpe, `/encorelab` o «continuar» retoman donde quedó. Qué puede 
 | Ver qué se hizo y qué sigue | `encorelab resume` en la terminal |
 | Volver a ver el resumen de una etapa o del ciclo | `encorelab recap` en la terminal (`--cycle` para el ciclo completo) |
 | Ver qué ruta conviene y en qué orden van los comandos | `encorelab rutas` en la terminal |
-| Ver en qué va tu ruta a la medida | `encorelab medida` en la terminal |
-| Cambiar cómo se recorre tu ruta a la medida | `encorelab medida mode por-etapas --by human` o `encorelab medida mode seguidas --by human` en la terminal, o pídeselo a tu asistente. `--by human` deja anotado que lo pediste tú |
-| Dejar tu ruta a la medida | `encorelab medida leave --by human` en la terminal, o pídeselo a tu asistente |
+| Cambiar cómo se recorre tu ruta a la medida, o dejarla | Pídeselo a tu asistente. En la terminal: `encorelab medida mode por-etapas --by human`, `encorelab medida mode seguidas --by human` o `encorelab medida leave --by human` |
 | Cambiar lo que respondiste en el paso 3 | `encorelab init --force` en la terminal. La forma de trabajar, con las filas de arriba |
 
 Los comandos de terminal de esta tabla se corren dentro de la carpeta del proyecto.

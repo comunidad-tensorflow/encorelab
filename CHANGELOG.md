@@ -19,8 +19,9 @@
     bien: desde un asistente esos comandos se rechazan si no llevan `--by human`.
   - **Cada etapa se comprueba al cerrar:** la entrega tiene que ser del agente esperado, ser nueva y traer sus
     archivos. Si una etapa no puede terminar, la ruta se detiene y decides tú.
-- **Lo que puede armar en esta versión.** Ninguna ruta se recorrió todavía entera con agentes de IA: todas pasaron
-  las pruebas automáticas y salen marcadas «sin corrida real».
+- **Lo que puede armar en esta versión.** Todas estas rutas pasaron las pruebas automáticas. La columna
+  «Corrida real» dice, ruta por ruta, si además ya se recorrió entera con agentes de IA de verdad. Las que figuran
+  «sin corrida real» todavía no, y pueden necesitar ajustes.
 
   | Necesitas | Lo arma con | Corrida real |
   |---|---|---|
@@ -55,19 +56,23 @@
     ese argumento nombra `medida`.
   - En Claude Code, el bloqueo protege un archivo más: `.encorelab/assisted-route.json`.
   - Después de una ruta terminada, `encorelab recap` agrega una línea con sus etapas hasta que empieces otra.
+  - `encorelab facts` ya no termina con un error en un repositorio git que todavía no tiene commits.
+  - `encorelab state show` trae una clave nueva, `answer_mode`: `file` en etapa autónoma y `chat` en los demás modos.
 - **Seis agentes a pedido guardan su entrega con su nombre actual.** `encore-greenfield`, `encore-performance`,
   `encore-persona-researcher`, `encore-migration-designer`, `encore-requirements-quality` y `encore-forward-resume`
   todavía mandaban guardar el handoff con el nombre anterior a la 1.6.
 - **Límites conocidos de la ruta a la medida.** Los cambios en tu código quedan preparados y sin aplicar, salvo que
   lo permitas tú, a mano y antes de que empiece la etapa que los hace, en `.encorelab/config.json`. Se lleva una
-  ruta a la vez. «Qué tan probado está» es solo diagnóstico. «Que funcione más rápido» declara la mejora y solo la
-  mide si el proyecto se puede ejecutar. No está en el paquete para claude.ai. Dentro de un asistente la firma es
-  una anotación: EncoreLab no puede comprobar quién escribió. La lista completa está en
-  [Rutas recomendadas](docs/RUTAS.md#límites-de-esta-versión). Lo que conviene saber sobre horas, proyectos grandes y
-  carpetas de salida está en la parte que sigue, «Detalles para quien administra el proyecto».
-- **Para actualizar:** `encorelab upgrade` y después `encorelab update` en cada proyecto. `encorelab resume` y
-  `encorelab doctor` avisan si falta. Si un equipo comparte el proyecto, conviene que todos pasen a la 1.7: una
-  versión anterior no conoce la ruta a la medida.
+  ruta a la vez. «Qué tan probado está» es solo diagnóstico. «Que funcione más rápido» mide la mejora solo si el
+  proyecto se puede ejecutar; si no, la deja dicha, sin medir. No está en el paquete para claude.ai, el que arma
+  `encorelab export claude-ai`. Dentro de un asistente, que decidiste tú queda anotado: EncoreLab no puede comprobar
+  quién escribió. La lista completa está en [Rutas recomendadas](docs/RUTAS.md#límites-de-esta-versión).
+- **Para actualizar:** `encorelab upgrade` y después `encorelab update` en cada proyecto. Hasta entonces, el
+  `/encorelab` de ese proyecto no conoce la ruta a la medida. `encorelab update` renueva los agentes y el bloque de
+  EncoreLab en `CLAUDE.md` o `AGENTS.md`. El estado del ciclo, la memoria y tus documentos no cambian. En un proyecto
+  con un ciclo a medio camino, la ruta a la medida queda disponible cuando el ciclo concluya. `encorelab resume` y
+  `encorelab doctor` avisan si falta actualizar. Si un equipo comparte el proyecto, conviene que todos pasen a la
+  1.7: una versión anterior no conoce la ruta a la medida.
 
 ## 1.6.0 · 2026-12-22
 
