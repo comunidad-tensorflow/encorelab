@@ -376,6 +376,9 @@ LAP_RULE = ("Vuelta {lap} de la idea: se trabaja sobre lo ya construido en {fold
 ASK_MODE = ("Falta saber cómo prefiere trabajar la persona. Pregúntaselo una sola vez, antes que lo demás, y guárdalo con "
             "`encorelab mode <valor>`: `paso` (por etapas, le preguntas solo lo decisivo) · `etapa` (por etapas, sin "
             "preguntas: guardas las dudas y las responde ella en el archivo) · `piloto` (todas las etapas seguidas, sin preguntas).")
+# Con una ruta a la medida que terminó y el ciclo sin empezar, `resume` sigue mostrando lo que el ciclo pediría ahora
+# (correr el Preflight, preguntar el modo). Esta línea va justo antes, para que quien retoma no lo tome como una orden.
+CYCLE_LATER = "Lo que sigue es del ciclo completo: vale solo cuando la persona lo pida."
 
 
 def _render_assisted(v: dict) -> str:
@@ -498,6 +501,8 @@ def render_resume(v: dict) -> str:
         mode = {"piloto": "piloto automático: sigue sin pausas con /encoreauto",
                 "etapa": "etapa autónoma: la etapa corre sola y se detiene al cerrar",
                 "paso": "paso a paso: pregunta solo lo decisivo y se detiene al cerrar la etapa"}[v.get("mode") or "paso"]
+        if lead:                                    # lo que el ciclo pide ahora no es una orden mientras ella no lo pida
+            out.append(CYCLE_LATER)
         out.append(f"Ahora: {v['alias']} con {v['command']} (fase «{v['phase']}») · modo {mode}")
         if v.get("autopilot"):
             out.append(AUTOPILOT_RULE)
