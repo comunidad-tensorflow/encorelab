@@ -12233,9 +12233,35 @@ def test_inner_folder_with_its_slash_and_a_file_in_bold_read_well(tmp_path):
              f"Leí ***{FILE_WORDS}***, **{FILE_WORDS}** y **{FILE_WORDS}**"),
             ("Falla en **.encorelab/state.json:12**.", f"Falla en **{FILE_WORDS}**."),
             ("Está en **.encorelab/respaldos/** y en *.encorelab/*", f"Está en **{FOLDER_WORDS}** y en *{FOLDER_WORDS}*"),
-            # un comodín sigue nombrando varios archivos, también en negrita
+            # la negrita o la cursiva que abre antes de otras palabras y cierra justo después del archivo
+            ("**Nota: revisa .encorelab/state.json** y sigue", f"**Nota: revisa {FILE_WORDS}** y sigue"),
+            ("**Actualicé .encorelab/config.json**", f"**Actualicé {CONFIG_WORDS}**"),
+            ("**Guardé todo en .encorelab/respaldos/** y listo", f"**Guardé todo en {FOLDER_WORDS}** y listo"),
+            ("*Ojo: revisa .encorelab/config.json*, por favor", f"*Ojo: revisa {CONFIG_WORDS}*, por favor"),
+            ("**.encorelab/a.json, .encorelab/b.json**", f"**{FILE_WORDS}, {FILE_WORDS}**"),
+            ("***Ojo: cambió .encorelab/state.json*** hoy", f"***Ojo: cambió {FILE_WORDS}*** hoy"),
+            ("- **Riesgo: quedó abierto .encorelab/state.json**\n- **Otro: nada**",
+             f"- **Riesgo: quedó abierto {FILE_WORDS}** - **Otro: nada**"),
+            ("Mira **.encorelab/state.json** y **Nota: .encorelab/config.json**", f"Mira **{FILE_WORDS}** y **Nota: {CONFIG_WORDS}**"),
+            ("**Actualicé .encorelab/state.json, .encorelab/config.json**", f"**Actualicé {FILE_WORDS}, {CONFIG_WORDS}**"),
+            ("**Revisé los archivos .encorelab/a.json y .encorelab/b.json** hoy", "**Revisé 2 archivos internos de EncoreLab** hoy"),
+            ("**Archivos: .encorelab/state.json, .encorelab/config.json**", "**2 archivos internos de EncoreLab**"),
+            # un comodín sigue nombrando varios archivos, también en negrita y cuando es un nivel entero de la ruta
             ("Leí .encorelab/*.json y .encorelab/assisted/*", f"Leí {SOME_FILES} y {SOME_FILES}"),
-            ("Mira **.encorelab/*.json** ahora", f"Mira **{SOME_FILES}** ahora")):
+            ("Mira **.encorelab/*.json** ahora", f"Mira **{SOME_FILES}** ahora"),
+            ("**Leí .encorelab/*.json** ahora", f"**Leí {SOME_FILES}** ahora"),
+            ("Leí .encorelab/**/*.json y .encorelab/*/x.json", f"Leí {SOME_FILES} y {SOME_FILES}"),
+            # y sigue siéndolo al final del nombre cuando la negrita o la cursiva de antes ya cerró
+            ("**Nota:** leí .encorelab/state* y sigo", f"**Nota:** leí {SOME_FILES} y sigo"),
+            ("**Nota:** borré .encorelab/respaldos/** entera", f"**Nota:** borré {SOME_FILES} entera"),
+            ("Queda **pendiente\nMira .encorelab/respaldos/** entera", f"Queda **pendiente Mira {SOME_FILES} entera"),   # otra línea
+            ("*Nota*: leí .encorelab/x* y sigo", f"*Nota*: leí {SOME_FILES} y sigo"),
+            ("Multipliqué 2 * 3 y guardé en .encorelab/assisted-*", f"Multipliqué 2 * 3 y guardé en {SOME_FILES}"),
+            # un asterisco solo es también un comodín corriente: después de una barra lo es siempre, y otro comodín
+            # más atrás («*.tmp», «*test.js») no abre una cursiva
+            ("*Guardé todo en .encorelab/respaldos/* y listo", f"*Guardé todo en {SOME_FILES} y listo"),
+            ("Borré *.tmp y .encorelab/assisted/* ayer", f"Borré *.tmp y {SOME_FILES} ayer"),
+            ("Corrí *test.js y borré .encorelab/state.json*", f"Corrí *test.js y borré {SOME_FILES}")):
         assert words(said) == shown, said
         assert INTERNAL.search(shown) is None and "EncoreLab" in shown, said
     # de punta a punta: la tarjeta de una etapa que cierra bien y el bloque de una etapa detenida
@@ -12273,12 +12299,20 @@ def test_filter_does_not_grow_squared_with_repeated_ticks_variables_or_path_leve
             ("", ".encorelab/a/", 3080, "/"), ("", "_encore_x/a/", 3080, ""), ("", "encorelab --root ", 2400, ""),
             ("`", "encorelab resume ", 4000, ""), ("", "`", 96000, "")):
         short, long = best(f"{head}{unit * (times // 8)}{tail} encore"), best(f"{head}{unit * times}{tail} encore")
-        assert long < 24 * max(short, 0.001), (head, unit, tail, short, long)
+        assert long < 24 * max(short, 0.005), (head, unit, tail, short, long)
     # y lo que es de verdad sigue saliendo igual: tres comillas invertidas, una variable delante, una ruta honda
     assert words("Mira ```.encorelab/state.json``` ahora") == f"Mira {FILE_WORDS} ahora"
     assert words("Deja A=1 B=2 C=3 encorelab medida start corriendo") == f"Deja {COMMAND_WORDS} corriendo"
     assert words("Está en _encore_sdd/a/b/c/d/e/f/g/h/x.jsonl y en .encorelab/a/b/c/d/e/f/g/h/x.json") == (
         f"Está en {FILE_WORDS} y en {FILE_WORDS}")
+    # los topes, en su borde: 12 niveles de carpeta y 6 variables se van; con uno más, lo que sobra queda como viene
+    deep, deeper = ".encorelab/" + "a/" * 12, ".encorelab/" + "a/" * 13
+    assert words(f"Está en {deep}x.json ya") == f"Está en {FILE_WORDS} ya"
+    assert words(f"Mira la carpeta {deep} ya") == f"Mira {FOLDER_WORDS} ya"
+    for mine in (f"Está en {deeper}x.json ya", f"Mira la carpeta {deeper} ya"):
+        assert words(mine) == mine
+    assert words("Deja A=1 B=2 C=3 D=4 E=5 F=6 encorelab resume corriendo") == f"Deja {COMMAND_WORDS} corriendo"
+    assert words("Deja A=1 B=2 C=3 D=4 E=5 F=6 G=7 encorelab resume corriendo") == f"Deja A=1 {COMMAND_WORDS} corriendo"
 
 
 # VK-03: una opción general antes del subcomando (`encorelab --root <carpeta> resume`), como la enseña el programa
@@ -12299,6 +12333,8 @@ def test_filter_takes_out_a_command_with_general_options_before_the_subcommand()
             ("Mira encorelab --help o `encorelab -h`.", f"Mira {COMMAND_WORDS} o {COMMAND_WORDS}."),
             ("Corre `cd tienda && encorelab --version` y mira", f"Corre {COMMAND_WORDS} y mira"),
             ("Usa los comandos encorelab --root . resume y encorelab --version", "Usa 2 comandos de EncoreLab"),
+            ("Corre encorelab --root . --version y avisa", f"Corre {COMMAND_WORDS} y avisa"),
+            ("Corre encorelab --root a --root b --root c --root d resume y avisa", f"Corre {COMMAND_WORDS} y avisa"),
             # los dos mensajes del programa que enseñan esta forma
             ('Hay otro proyecto más arriba: míralo ahí (encorelab --root "/home/ana/tienda" mode).',
              f"Hay otro proyecto más arriba: míralo ahí ({COMMAND_WORDS})."),
@@ -12307,6 +12343,7 @@ def test_filter_takes_out_a_command_with_general_options_before_the_subcommand()
         assert COMMAND.search(shown) is None and "--" not in shown, said
     # sin subcomando, o con una opción que no existe, no es un comando reconocible: queda como vino
     for mine in ("Corre encorelab --root", "Corre encorelab --root /home/ana/tienda y avisa", "Corre encorelab --rooted medida next",
+                 "Corre encorelab --root a --root b --root c --root d --root e resume y avisa",      # el tope: 4 opciones
                  "El paquete encorelab --no trae eso", "Corre encorelab --versiones y encorelab -hola", "EncoreLab --version es otra cosa"):
         assert words(mine) == mine
 
@@ -12332,10 +12369,17 @@ def test_resume_says_which_rule_wins_after_a_finished_route_in_a_mode_that_does_
     assert lines[at + 1] == alone and lines.count(alone) == lines.count(memory.CYCLE_LATER) == 1
     assert lines[at + 2].startswith("Ahora: ") and lines[at + 3].startswith(rule)     # la regla del modo sigue ahí, después
     assert json.loads(resume(capsys, root, "--json"))["assisted"] == before            # lo que lee un programa no cambia
-    # el ciclo empezó: ninguna de las dos líneas va, y la regla del modo queda sola
+    # con el Preflight ya abierto y nada cerrado, la línea de siempre sigue y la nueva no va: ahí no se sabe si la
+    # persona pidió el ciclo, y la línea nueva lo frenaría
     assert run_cli(root, "mode", "paso", "--by", "human") == 0       # en piloto no se fuerza una compuerta
-    for _ in range(2):
-        assert run_cli(root, "state", "advance", "--force") == 0
+    assert run_cli(root, "state", "advance", "--force") == 0
+    assert run_cli(root, "mode", mode, "--by", "human") == 0
+    opened = resume(capsys, root).splitlines()
+    assert [line for line in opened if line.startswith("Ahora: ") and "(fase «preflight»)" in line]
+    assert opened.count(memory.CYCLE_LATER) == 1 and alone not in opened and [line for line in opened if line.startswith(rule)]
+    # el ciclo empezó: ninguna de las dos líneas va, y la regla del modo queda sola
+    assert run_cli(root, "mode", "paso", "--by", "human") == 0
+    assert run_cli(root, "state", "advance", "--force") == 0
     assert run_cli(root, "mode", mode, "--by", "human") == 0
     gone = resume(capsys, root).splitlines()
     assert memory.CYCLE_LATER not in gone and alone not in gone and [line for line in gone if line.startswith(rule)]

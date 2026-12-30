@@ -5424,7 +5424,7 @@ _FILE_END = r"(?![\w-]|\.\w)" + _LINE               # ahí termina el nombre: «
 _DEEP = "{0,12}"
 _DATA_TAIL = rf"{_SEP}(?:[\w.-]+{_SEP}){_DEEP}[\w.*-]*?\.jsonl?{_FILE_END}"       # un archivo de datos dentro de esa carpeta
 # El nombre de un archivo de `.encorelab/` no termina a mitad de palabra: «.encorelab/respaldos/» es una carpeta
-_DOT_FILE = rf"\.encorelab{_SEP}(?:[\w.-]+{_SEP}){_DEEP}[\w*-]+(?:\.[\w*-]+)*(?![\w*-]|\.[\w*]|{_SEP}){_LINE}"
+_DOT_FILE = rf"\.encorelab{_SEP}(?:(?:[\w.-]+|\*\*?){_SEP}){_DEEP}[\w*-]+(?:\.[\w*-]+)*(?![\w*-]|\.[\w*]|{_SEP}){_LINE}"
 _DOT_FOLDER = rf"\.encorelab(?:(?:{_SEP}[\w.-]+){{1,12}}{_SEP}|{_SEP})?(?![\w*/\\-]|\.[\w*])"     # la carpeta, o una de adentro
 _DOT_NAMED = rf"\.encorelab(?:{_SEP}[\w.-]*[\w-]){_DEEP}{_SEP}?(?![\w*/\\-]|\.[\w*])"      # después de «la carpeta»: sin su barra final
 _IS_CONFIG = re.compile(rf"\.encorelab{_SEP}config\.json(?![\w-]|\.\w)")
@@ -5637,6 +5637,24 @@ def _listed(text, at, end, rules, item) -> tuple[int, int]:
         n, at = n + 1, more.end()
 
 
+def _closes_emphasis(text, at, item, marks) -> bool:
+    """Los asteriscos pegados al final de un archivo cierran una negrita o una cursiva, y no son un comodín: justo
+    antes del archivo hay otros tantos («**x**»), o más atrás en la misma línea quedó abierto un tramo con esos mismos
+    («**Nota: revisa x**»). `at`: dónde empieza el archivo; `item`: el archivo con sus asteriscos; `marks`: cuántos.
+
+    Con un solo asterisco se mira con más cuidado, porque también es un comodín corriente: después de una barra
+    («carpeta/*») lo es siempre, y lo que abre la cursiva tiene que ser una palabra, no otro comodín («*.json»)."""
+    if text[max(0, at - marks):at] == "*" * marks:
+        return True
+    if marks == 1 and not item[-2:-1].isalnum():
+        return False
+    line = text[max(text.rfind("\n", 0, at) + 1, at - 200):at]     # con tope: un texto largo no se mira entero cada vez
+    word = r"[^\W\d_][\w-]*[:,;]?(?:\s|$)" if marks == 1 else r"[\w.`(\[¿¡«\"']"
+    opened = len(re.findall(rf"(?<![*\w])\*{{{marks}}}(?={word})", line))
+    closed = len(re.findall(rf"(?<=[^\s*])\*{{{marks}}}(?![*\w])", line))
+    return opened > closed
+
+
 def _reworded(m, end, rules) -> tuple[str, int]:
     """Lo que va en lugar de ese calce del filtro, y hasta dónde llega lo reemplazado (una lista después de «los
     archivos» o «los comandos» se va entera). Si abre una oración, parte con mayúscula."""
@@ -5653,8 +5671,8 @@ def _reworded(m, end, rules) -> tuple[str, int]:
         more, stop = _listed(text, stop, end, rules, "item") if m.group("fpl") else (0, stop)
         at, item = m.start("fitem"), text[m.start("fitem"):stop]
         marks = len(item) - len(item.rstrip("*"))
-        if marks and not more and text[max(0, at - marks):at] == "*" * marks:
-            stop, item = stop - marks, item[:-marks]                # «**x**»: son de la negrita, no un comodín, y se quedan
+        if marks and _closes_emphasis(text, at, item, marks):
+            stop, item = stop - marks, item[:-marks]                # son de la negrita, no un comodín, y se quedan
         if "*" in item:
             new = head + _SOME_FILES
         elif not more and _IS_CONFIG.search(item):
