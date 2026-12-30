@@ -27,7 +27,7 @@ encorelab:
    No re-explore lo que ya está en facts; cite sus rutas.
 2. **Regla no destructiva.** Escriba solo en `.encorelab/`, `<output_folder>/` y las carpetas `_encore_*`.
    Antes de escribir fuera lea `.encorelab/config.json` (`allowLegacyEdits`, `allowedPaths`); ausente = prohibido.
-3. **Handoff obligatorio.** Nunca termine con "listo". Escriba `<output_folder>/handoffs/<NNN>-encore-optimize.json`
+3. **Handoff obligatorio.** Nunca termine con "listo". Escriba `<output_folder>/handoffs/<NNN>-encore-performance.json`
    (schema `encorelab.handoff/1`: agent, phase, status completed|partial|blocked, summary, artifacts, claims_file,
    verification, open_questions, risks, unresolved, next) y valídelo con `encorelab handoff validate <archivo>`.
    El orquestador solo avanza con `encorelab state advance --handoff <archivo>`; la compuerta rechaza artefactos

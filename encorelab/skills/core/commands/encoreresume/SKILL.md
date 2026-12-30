@@ -39,6 +39,44 @@ equipo está en disco, no en la conversación.
    cerrado. Si solo preguntó dónde quedó el trabajo o qué sigue, por etapas no empieces nada: termina el aviso con
    «escribe `continuar` para seguir». En piloto automático sigues igual.
 
+## Si `resume` dice «Ruta: a la medida»
+
+El proyecto lleva una ruta armada para la persona, fuera del ciclo. Los pasos 2 a 4 de más arriba no aplican: no hay
+mapa de fases ni comando de etapa, y el paso que toca lo dice el kernel. En su lugar:
+
+1. Lee `encorelab/SKILL.md` § *Ruta a la medida* y `encorelab/references/ruta-a-la-medida.md` (carpeta hermana; si no
+   están ahí, `encorelab agents show encorelab --path` dice dónde).
+2. Primero le cuentas dónde va, en hasta 5 líneas, con los alias y sin comandos ni rutas de archivo, y le muestras
+   el bloque del paso pendiente (`encorelab medida next`), si trae uno. `encorelab medida` trae en qué va.
+3. Después vale la misma regla de esa referencia (§ *Retomar*):
+   - **Ruta por etapas, entre dos etapas** (el paso es `etapa N de M cerrada`). Esperas su «continuar». Solo
+     «continuar» o «sigue», escritos después de ver ese resumen, empiezan la etapa siguiente: `/encoreresume` y
+     `/encorelab` no cuentan como «continuar».
+   - **Ruta con todas las etapas seguidas.** Se lo cuentas y sigues, sin esperar.
+   - **Cualquier otro paso** (una pregunta, la propuesta, una etapa a medio hacer). Haces lo que dice ese paso.
+
+   Si la conversación nueva empieza con «continuar» o «sigue», vale la misma regla, con una diferencia: entre dos
+   etapas ese mensaje sí es su «continuar», porque ella vio el resumen cuando la etapa cerró. Dile en una línea qué
+   etapa empieza y empiézala.
+4. No corres `encorelab state advance`, no pasas a `encoreauto` y no preguntas el modo del proyecto. Mientras dure la
+   ruta manda la `REGLA` que trae cada paso, también si el proyecto está en piloto automático.
+
+Si `resume` muestra el mapa del ciclo y además una línea sobre una ruta a la medida, mira cuál es antes de seguir con
+el ciclo:
+
+- **Trae la línea «Ruta a la medida: terminó…».** La ruta ya terminó. No preguntas el modo ni abres el ciclo, aunque
+  `resume` diga «Falta saber cómo prefiere trabajar la persona»: eso es del ciclo completo y se hace cuando ella lo
+  pida. Tampoco sigues los pasos 2 a 4 de más arriba, que son del ciclo.
+  - **Esa línea dice «Falta decir si quedó bien».** `encorelab medida next` trae el resumen final y esa pregunta: va
+    primero.
+  - **No lo dice.** Se la cuentas desde `<salida>/ruta-a-la-medida.md`, en hasta 5 líneas y sin comandos. No corras
+    `encorelab medida next`: empezaría una ruta nueva. Si ella no dijo qué necesita ahora, pregúntaselo: otra ruta a
+    su medida, o rehacer o renovar el sistema completo.
+- **Cualquier otra** (terminó con una recomendación, quedó una a medio armar que ya no aplica, su archivo está dañado,
+  o el ciclo ya empezó y quedó pendiente decir si quedó bien). Díselo a la persona en una línea y sigue
+  `encorelab/references/ruta-a-la-medida.md` § *Retomar*: un comando con `--by human` lo corres solo si ella lo pide.
+  Lo demás es el ciclo de siempre.
+
 ## En piloto automático
 
 Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no

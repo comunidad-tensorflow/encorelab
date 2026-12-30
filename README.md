@@ -224,6 +224,12 @@ El asistente `encorelab init` pregunta desde dónde partes y, si no sabes, te re
 Al terminar muestra tu ruta completa, y `encorelab resume` muestra el mapa exacto: cada fase con su agente y el
 comando de su etapa. Toda ruta que construye trabaja en una carpeta aparte; tu sistema original no se toca.
 
+**¿Algo puntual, o no sabes por dónde empezar?** Escribe `/encorelab` con lo que necesitas, por ejemplo «tengo código
+fuente y solo quiero revisar la seguridad», o `/encorelab medida`. EncoreLab te hace unas preguntas simples, te
+propone una ruta corta, de 1 a 3 etapas, con los agentes justos, y la recorre contigo. Va aparte de los caminos de la
+tabla y se llama
+[ruta a la medida](https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/RUTAS.md#la-ruta-a-la-medida).
+
 **¿Qué ruta y en qué orden?** `encorelab rutas` lo muestra en la terminal, y la página de
 [rutas recomendadas](https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/RUTAS.md) lo explica por
 escenario:
@@ -343,6 +349,13 @@ No. Usa las sesiones que ya tienes en Claude Code, Codex o Gemini CLI.
 Sí. Con un modelo, Los Fiscales trabajan en modo simple o contigo como segundo fiscal. Con dos, se complementan.
 </details>
 
+<details><summary><b>¿Y si solo quiero algo puntual, como revisar la seguridad?</b></summary>
+
+Escribe `/encorelab` con lo que necesitas. EncoreLab te hace unas preguntas simples y te propone una ruta a tu medida,
+de 1 a 3 etapas, sin recorrer el ciclo completo. Tú la aceptas, pides otra o la dejas. El detalle está en
+[la ruta a la medida](https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/RUTAS.md#la-ruta-a-la-medida).
+</details>
+
 <details><summary><b>¿Y si no tengo sistema, solo una idea?</b></summary>
 
 Ruta `nuevo` (`/encoreidea`): El Inventor convierte la idea en esencia y specs, y el resto del ciclo construye con el
@@ -438,6 +451,7 @@ encorelab/            kernel (CLI `encorelab`, solo biblioteca estándar)
   memory.py           bitácora compartida y `encorelab resume`
   cards.py            tarjetas de resumen al cerrar fase, etapa y ciclo · `encorelab recap`
   routes.py           rutas recomendadas · `encorelab rutas`
+  assisted.py         ruta a la medida · `encorelab medida`
   parity/ render/     paridad legado ↔ nuevo · specs Markdown desde claims
   skills/             96 agentes (core 30 · extended 64 · vendored 2)
 docs/                 manual en 4 pasos, manual de uso, rutas recomendadas, guía de los agentes, instalación y presentación

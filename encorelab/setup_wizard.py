@@ -65,6 +65,9 @@ ROUTES = {
 # cuando la persona dice que la versión nueva debe hacer exactamente lo mismo). Se ofrece en la lista a quien ya va por ahí.
 ROUTE_TEXT = {**ROUTES, "shift": "Un sistema → reconstruirlo con el mismo comportamiento exacto"}
 ASK_ME = "recomienda"                  # la opción «No sé»: tres preguntas cerradas y el kernel propone la ruta
+# Va bajo la opción «No sé», en letra tenue: la ruta a la medida no se elige en este menú, se arma en el asistente.
+ASSISTED_NOTE = ("¿Es algo puntual, o ninguna calza? Deja el camino propuesto: la ruta a la medida se arma después,\n"
+                 "      en tu asistente, con /encorelab medida. Detalle: encorelab rutas medida")
 MODES = {
     "paso": "Por etapas, preguntándome solo lo decisivo (más lento)",
     "etapa": "Por etapas, sin preguntas: guarda las dudas y las respondo juntas al final de cada etapa",
@@ -406,7 +409,8 @@ def _choose_route(ui: "UI", root: Path, routes: dict, current: str) -> str:
     """El paso 2 de la entrevista: elegir la ruta, o pedir una recomendación con tres preguntas cerradas."""
     while True:
         keys = list(routes)
-        options = [(k, f"{k:<11} {v}") for k, v in routes.items()] + [(ASK_ME, "No sé: recomiéndame una ruta")]
+        options = [(k, f"{k:<11} {v}") for k, v in routes.items()] + [
+            (ASK_ME, "No sé: recomiéndame una ruta\n" + ui.c(DIM, "      " + ASSISTED_NOTE))]
         picked = ui.choose("Elige el camino", options, default=keys.index(current) + 1 if current in keys else 1)
         if picked != ASK_ME:
             return picked
@@ -466,6 +470,15 @@ def _run_wizard(root: Path, args, writing: list) -> int:
     # Lo que fija el brief: «antes» es lo vigente y «ahora» lo que se propone (ver el principio de este archivo). Hay un
     # brief cerrado si el ciclo pasó del preflight, si ya concluyó o si es el segundo o uno posterior.
     phase0 = state0.get("phase") or "init"
+    # una ruta a la medida abierta: el cierre la nombra. Aceptada o en curso manda sobre el ciclo y el cierre manda a
+    # retomarla; a medio armar no lo frena, y el cierre solo avisa. Si el archivo de ruta está dañado, el cierre
+    # muestra la misma línea que `encorelab resume`, con el comando que lo guarda aparte
+    from . import assisted
+    from .hooks.check_policy import ROUTE_BLOCKING
+    assisted0 = assisted.resume_info(root, state0) if kept else None
+    damaged0 = list(assisted0["lines"]) if assisted0 and assisted0.get("label") == "dañada" else []
+    assisted0 = assisted0 if assisted0 and assisted0.get("open") else None
+    blocking0 = bool(assisted0) and assisted0.get("status") in ROUTE_BLOCKING
     noted, saved = _noted_changes(prev), _setup_answers(prev)
     closed = bool(noted) or (kept and (phase0 not in ("init", "preflight") or (state0.get("cycle") or 1) != 1))
     brief0 = _brief_answers(root, state0) if closed else {}
@@ -743,11 +756,24 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         ui.out(ui.c(RED, "   ! ") + ui.c(BOLD, res["hook"]["text"]))
         ui.out("     Mientras tanto, en Claude Code nada impide escribir fuera de las carpetas de EncoreLab.")
     ui.out()
-    if phase0 in ("init", "preflight"):         # la ruta completa, antes del primer comando: qué etapas vienen y con qué
+    if damaged0:                                # el archivo de ruta está dañado: lo mismo que dice `encorelab resume`
+        for line in damaged0:
+            ui.out(ui.c(RED, "   ! ") + ui.c(BOLD, line))
+        ui.out()
+    if assisted0:                               # hay una ruta a la medida abierta: decirlo antes del primer comando
+        ui.out(ui.c(RED, "   ! ") + ui.c(BOLD, f"Este proyecto lleva una ruta a la medida ({assisted0['label']})."))
+        if blocking0:
+            ui.out("     Tu asistente la retoma donde quedó, con el comando de abajo. Para verla: encorelab medida")
+            ui.out("     Para dejarla y usar el ciclo completo: encorelab medida leave --by human")
+        else:
+            typed = "$encorelab medida" if engines[:1] == ["codex"] else "/encorelab medida"
+            ui.out(f"     Para seguirla: {typed}. Si empiezas el ciclo, se archiva sola.")
+        ui.out()
+    if phase0 in ("init", "preflight") and not blocking0:   # la ruta completa, antes del primer comando: etapas y comandos
         for line in route_plan.plan_lines(a["route"], *_known(brief0), mode=a["mode"]):
             ui.out("   " + line)
         ui.out()
-    start = route_plan.start_command(a["route"], a["mode"])
+    start = "/encorelab" if blocking0 else route_plan.start_command(a["route"], a["mode"])
     # primero el asistente principal, con el comando para abrirlo; después, cómo se escribe en el otro
     how = {"claude-code": ("Claude Code", "claude", start), "codex": ("Codex", "codex", "$" + start.lstrip("/")),
            "gemini-cli": ("Gemini CLI", "gemini", start)}
@@ -760,7 +786,10 @@ def _run_wizard(root: Path, args, writing: list) -> int:
             ui.out(f"   En {label}: " + ui.c(AMBER, typed))
     if a["secondary"] != "none" and not det.get(a["secondary"]):
         ui.out(ui.c(RED, f"   ! {MODELS[a['secondary']]['label']} no está instalado: el segundo fiscal no podrá correr hasta que lo instales."))
-    if a["mode"] == "piloto":
+    if blocking0:                               # manda la ruta: el modo del proyecto no se cambia ahora
+        ui.out(ui.c(DIM, "   Mientras dure la ruta a la medida manda cómo se recorre la ruta, no el modo del proyecto."))
+        ui.out(ui.c(DIM, "   Para cambiarlo: encorelab medida mode por-etapas | seguidas --by human"))
+    elif a["mode"] == "piloto":
         if hook_pending and "claude-code" in engines:    # sin el bloqueo, en Claude Code la regla de no preguntar es solo una instrucción
             ui.out("   Piloto automático: los agentes tienen la instrucción de no preguntarte, pero sin el bloqueo Claude Code")
             ui.out("   no se lo impide. Lo que decidan queda en " + f"{out_folder}/memoria/decisiones-piloto.md")
