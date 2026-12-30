@@ -10,7 +10,7 @@ import json
 import re
 from pathlib import Path
 
-from encorelab import __version__, assisted, global_setup
+from encorelab import __version__, assisted, global_setup, memory
 from encorelab import setup_wizard as sw
 from encorelab.agents.installer import policy_block
 from encorelab.agents.registry import Registry
@@ -242,6 +242,10 @@ def test_the_reference_quotes_messages_the_program_really_gives(tmp_path, capsys
            "`PARA TI`" in halted
     for old_words in ("falló", "[Errno", "«tal cual»", "tradúcelo"):  # ni el bloque viejo ni la regla de antes
         assert old_words not in halted, old_words
+    # el mensaje del sistema por ese archivo ya no llega al bloque: va aparte, para quien lo pida. La referencia dejó de
+    # poner ese error como ejemplo de motivo técnico dentro del bloque
+    assert "facts.json" not in pasted(failed["text"])[0] and "facts.json" in outside(failed["text"])
+    assert assisted._DETAIL_YOU in outside(failed["text"]) and "no pudo leer o guardar un archivo" not in halted
     (odd / ".encorelab" / "facts.json").rmdir()
 
     def boom(root):
@@ -293,6 +297,22 @@ def test_the_director_and_resume_send_a_tailored_route_to_medida_next():
                   "`references/ruta-a-la-medida.md`", "no corres `encorelab state advance`"):
         assert words in part, words
     assert len(part.strip().splitlines()) <= 45                       # la sección es corta: el detalle va en la referencia
+    # las reglas 2 y 4 de «Lo que el kernel no puede hacer por ti»: firmar es de la persona, y al terminar o dejar la
+    # ruta el asistente se detiene
+    rules = flat(section(part, "**Lo que el kernel no puede hacer por ti**"))
+    for words in ("2. **`--by human`** solo cuando la persona lo dijo o lo hizo en este chat: aceptar, pedir otra "
+                  "propuesta, dejar la ruta, elegir o cambiar cómo se recorre y decir al final si quedó bien.",
+                  "No firmas por ella ni la apuras.",
+                  "4. **Al terminar o dejar la ruta, te detienes.** No corres otra vez `encorelab medida next` ni "
+                  "abres el ciclo, salvo que ella lo pida, aunque el proyecto esté en piloto automático."):
+        assert words in rules, words
+    # los actos de la regla 2 son los que el programa reserva a la persona, cada uno con su verbo (aceptar, pedir,
+    # dejar, elegir, cambiar, decir). Abrir una ruta, que pide la firma si el agente decide solo, va en la referencia
+    two = rules[rules.index("2. **`--by human`**"):rules.index("3. **Una etapa.**")]
+    verbs = {act: name.split()[0] for act, name in assisted.ACTO.items()}
+    assert verbs.pop("objetivo") == "abrir" and "abrir una ruta lo pide la persona" in flat(read(REFERENCE))
+    for act, verb in verbs.items():
+        assert re.search(rf"\b{verb}\b", two), (act, verb)
     # la viñeta de entrada va antes de preparar el proyecto con --route, del piloto automático, del modo y del paso 3
     entry = director.index("- **Ruta a la medida.**")
     for later in ("- Si no existe `.encorelab/`", "- Si `state.autopilot` es `true`",
@@ -615,6 +635,15 @@ def test_the_instructions_say_what_the_program_does_since_the_real_runs(tmp_path
     again = assisted.next_step(done, AGENTS_ROOT)
     assert again["step"] == "pregunta" and "Esta pregunta empieza una ruta nueva" in again["text"]
     assert "devuelve la primera pregunta de una ruta nueva" in ending
+    # por eso la regla 4 de El Director manda detenerse, también en piloto automático: ahí `resume` vuelve a mostrar la
+    # orden del piloto, y justo antes dice que lo del ciclo vale solo cuando la persona lo pida
+    assert "ni abres el ciclo, salvo que ella lo pida, aunque el proyecto esté en piloto automático." in flat(part)
+    sm = StateMachine(done)
+    sm.set_mode("piloto")
+    sm.save()
+    said = resume_says(done)
+    assert "cuando la persona lo pida" in memory.CYCLE_LATER
+    assert said.index(memory.CYCLE_LATER) < said.index(memory.AUTOPILOT_RULE)
     # dejarla no trae bloque, y después `next` también empezaría una ruta nueva
     left = sub(tmp_path, "dejada")
     accepted(left, "saber si es seguro")

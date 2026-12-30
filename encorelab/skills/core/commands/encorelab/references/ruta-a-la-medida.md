@@ -125,8 +125,7 @@ termina el turno y espera su decisión, también en una ruta con todas las etapa
   si ella lo pide.
 
 Si el motivo que trae el bloque es un mensaje técnico, dilo en simple antes de mostrarlo: lo pide `PARA TI` en ese
-paso. Por ejemplo, el error que da el sistema cuando no puede leer o guardar un archivo pasa a «EncoreLab no pudo
-leer o guardar un archivo», con el nombre del archivo si el mensaje lo trae.
+paso.
 
 Si el bloque dice «EncoreLab tuvo un error inesperado al preparar…», ya viene en simple y los caminos son otros:
 intentarlo de nuevo o dejar la ruta. No es algo que ella tenga que resolver.
