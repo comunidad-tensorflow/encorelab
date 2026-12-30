@@ -103,7 +103,9 @@ def _ensure_bitacora(root: Path, st: dict) -> Path:
 
 def _update_resume(root: Path, **fields) -> None:
     p = Path(root) / ENCORE_DIR / "resume.json"
-    data = _read_json(p) or {"schema": "encorelab.resume/1"}
+    data = _read_json(p)
+    if not isinstance(data, dict) or not data:      # sin archivo, o con uno que no es un objeto: se empieza de nuevo
+        data = {"schema": "encorelab.resume/1"}
     data.update(fields)
     data["updated_at"] = _now()
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -117,9 +119,38 @@ def record_checkpoint(sm, agent: str, data: dict) -> None:
     kv = " · ".join(f"{k}={v}" for k, v in data.items() if k != "updated_at") or "sin datos"
     with bit.open("a", encoding="utf-8") as fh:
         fh.write(f"\n- _{_now()[:16].replace('T', ' ')} · avance en «{sm.phase}» · {agent}: {kv}_\n")
-    progress = (_read_json(Path(sm.root) / ENCORE_DIR / "resume.json") or {}).get("progress") or {}
+    progress = saved_progress(sm.root)              # un `progress` que no es un objeto vale como si no hubiera avance
     progress[agent] = {"phase": sm.phase, **{k: v for k, v in data.items()}, "at": _now()}
     _update_resume(sm.root, progress=progress)
+
+
+def saved_progress(root: Path) -> dict:
+    """El avance a mitad de trabajo que guarda ``resume.json`` → ``progress``, por agente. Sin archivo, o con uno que no
+    se puede leer o no trae esa forma: ``{}``."""
+    data = _read_json(Path(root) / ENCORE_DIR / "resume.json")
+    progress = data.get("progress") if isinstance(data, dict) else None
+    return dict(progress) if isinstance(progress, dict) else {}
+
+
+def put_progress(root: Path, entries: dict) -> None:
+    """Deja en ``resume.json`` → ``progress`` el avance de cada agente como dice ``entries``: su entrada, o ``None`` para
+    quitarla. Lo usa la ruta a la medida al terminar o al dejarse, para reponer el avance que había antes de ella y
+    quitar el que nació mientras se recorría. Si nada cambia, no escribe nada."""
+    progress = saved_progress(root)
+    after = dict(progress)
+    for agent, entry in entries.items():
+        if isinstance(entry, dict):
+            after[agent] = entry
+        else:
+            after.pop(agent, None)
+    if after != progress:
+        _update_resume(root, progress=after)
+
+
+def forget_progress(root: Path, agents) -> None:
+    """Quita de ``resume.json`` → ``progress`` el avance de esos agentes: su trabajo ya no está en curso. Sin archivo, o
+    sin avance de esos agentes, no escribe nada."""
+    put_progress(root, {agent: None for agent in agents})
 
 
 def record_answer(root: Path, st: dict, claim_id: str, question: str | None, note: str, confidence: str, by: str) -> None:
@@ -211,9 +242,11 @@ def _proposed_route(sm):
 
 def resume_view(sm) -> dict:
     """Lo que necesita alguien (persona o agente) que llega en frío: dónde estamos y qué hacer ahora."""
+    from . import assisted
     from .hooks.check_policy import command_of, stage_closed
-    from .state.machine import PHASES, is_autopilot, stage_of, work_mode
+    from .state.machine import PHASES, effective_mode, stage_of
     st = sm.state
+    mode = effective_mode(Path(sm.root), st)            # el modo que rige: el de la ruta a la medida, si manda una
     seq = sm.plan()
     done = set(st.get("completed", []))
     steps = []
@@ -238,7 +271,8 @@ def resume_view(sm) -> dict:
             # `command`: el de la etapa, que es el que la persona escribe · `phase_command`: el propio de la fase, si lo tiene
             "command": command_of(sm.phase) or spec.get("command"), "phase_command": spec.get("command"),
             "steps": steps, "last": last, "progress": progress,
-            "autopilot": is_autopilot(st), "mode": work_mode(st), "stage": stage_of(sm.phase), "stage_closed": stage_closed(st),
+            "autopilot": mode == "piloto", "mode": mode, "stage": stage_of(sm.phase), "stage_closed": stage_closed(st),
+            "assisted": assisted.resume_info(sm.root, st),
             "ask_mode": _ask_mode(sm), "setup_changes": _setup_changes(sm), "goal": brief_goal(sm.root), "questions": questions_view(sm.root, st),
             "decisions": _decisions(sm.root), "manual_hypotheses": _manual_hypotheses(sm.root),
             "notes": list(getattr(sm, "notes", [])),
@@ -249,7 +283,9 @@ def resume_view(sm) -> dict:
 def _ask_mode(sm) -> bool:
     """¿Falta preguntarle a la persona cómo prefiere trabajar? Pasa cuando el proyecto se preparó solo (``init --yes``)
     y todavía no se cierra el brief: ``setup.json`` lo deja anotado con ``mode_chosen: false``."""
-    from .state.machine import work_mode
+    from .state.machine import route_governs, work_mode
+    if route_governs(Path(sm.root), sm.state) is not None:      # con una ruta a la medida abierta no se pide el modo
+        return False
     setup = _read_json(Path(sm.root) / ENCORE_DIR / "setup.json")
     return (sm.phase in ("init", "preflight") and work_mode(sm.state) == "paso"
             and isinstance(setup, dict) and setup.get("mode_chosen") is False)
@@ -340,11 +376,50 @@ LAP_RULE = ("Vuelta {lap} de la idea: se trabaja sobre lo ya construido en {fold
 ASK_MODE = ("Falta saber cómo prefiere trabajar la persona. Pregúntaselo una sola vez, antes que lo demás, y guárdalo con "
             "`encorelab mode <valor>`: `paso` (por etapas, le preguntas solo lo decisivo) · `etapa` (por etapas, sin "
             "preguntas: guardas las dudas y las responde ella en el archivo) · `piloto` (todas las etapas seguidas, sin preguntas).")
+# Con una ruta a la medida que terminó y el ciclo sin empezar, `resume` sigue mostrando lo que el ciclo pediría ahora
+# (correr el Preflight, preguntar el modo). Esta línea va justo antes, para que quien retoma no lo tome como una orden.
+CYCLE_LATER = "Lo que sigue es del ciclo completo: vale solo cuando la persona lo pida."
+# En piloto automático y en etapa autónoma, la regla del modo que viene después dice «sin esperar a la persona». Esta
+# otra línea dice cuál de las dos manda, para que no se lean como órdenes contrarias. Va solo en la fase `init`: con el
+# Preflight ya abierto no se sabe si ella pidió el ciclo, y ahí no se frena.
+CYCLE_LATER_ALONE = ("Eso manda también sobre {mode}: mientras ella no pida el ciclo, no lo abras ni corras el Preflight, "
+                     "aunque la regla de abajo diga que no la esperes.")
+ALONE_MODES = {"piloto": "el piloto automático", "etapa": "la etapa autónoma"}
+
+
+def _render_assisted(v: dict) -> str:
+    """``encorelab resume`` cuando manda una ruta a la medida: la ruta en lugar del mapa del ciclo."""
+    a = v["assisted"]
+    out = [f"Proyecto: {v['project'] or 'sin nombre'} · ciclo {v['cycle']}", f"Ruta: a la medida · {a['label']}", ""]
+    out.extend(a["lines"])
+    for note in v.get("notes") or []:
+        out.append(f"⚠ {note}")
+    if v.get("outdated") and v.get("kernel_older"):
+        from . import __version__
+        out.append(f"Este proyecto es de la versión {v['outdated']} de EncoreLab y tu kernel es la {__version__}: actualiza "
+                   "el kernel con `encorelab upgrade` antes de seguir. No corras `encorelab update`: bajaría el proyecto de versión.")
+    elif v.get("outdated"):
+        from . import __version__
+        out.append(f"Los agentes de este proyecto son de la versión {v['outdated']} y el kernel es {__version__}: "
+                   "corre `encorelab update` para ponerlos al día (no toca tu trabajo ni lo que hayas modificado).")
+    if v.get("hook_pending"):
+        out.append(f"Bloqueo de Claude Code pendiente: {v['hook_pending']}")
+    if v.get("bitacora"):
+        out.append(f"Bitácora completa: {v['bitacora']}")
+    return "\n".join(out)
 
 
 def render_resume(v: dict) -> str:
+    a = v.get("assisted")
+    if a and a.get("open"):
+        return _render_assisted(v)
     out = [f"Proyecto: {v['project'] or '—'} · ciclo {v['cycle']}",
            f"Ruta: {v['route'] or '—'} · {v['route_label']}", ""]
+    # Una ruta a la medida que terminó, con el ciclo sin empezar: va antes del mapa y de las órdenes del ciclo, para
+    # que quien retoma no pregunte el modo ni corra el Preflight por una ruta que ya se cerró.
+    lead = bool(a) and not a.get("open") and bool(a.get("lead"))
+    if lead:
+        out.extend([*a["lines"], ""])
     for s in v["steps"]:
         who = f"{s['alias']} ({s['agent']})" if s["agent"] else (s["alias"] or "")
         out.append(f"  {s['mark']} {s['phase']:<15} {who:<44} {s['command'] or ''}")
@@ -418,6 +493,9 @@ def render_resume(v: dict) -> str:
                    "corre `encorelab update` para ponerlos al día (no toca tu trabajo ni lo que hayas modificado).")
     if v.get("hook_pending"):
         out.append(f"Bloqueo de Claude Code pendiente: {v['hook_pending']}")
+    # Una ruta a la medida que terminó y espera que la persona diga si quedó bien: esa línea va antes de preguntarle
+    # cómo prefiere trabajar, que es lo primero que se le pide con el ciclo sin empezar.
+    early = bool(a) and not a.get("open") and bool(a.get("confirm")) and v["phase"] != "concluido" and not lead
     if v["phase"] == "concluido":
         from .cards import next_step_line
         out.append(next_step_line({"route": v.get("route"), "next_folder": v.get("next_folder")}))
@@ -429,6 +507,10 @@ def render_resume(v: dict) -> str:
         mode = {"piloto": "piloto automático: sigue sin pausas con /encoreauto",
                 "etapa": "etapa autónoma: la etapa corre sola y se detiene al cerrar",
                 "paso": "paso a paso: pregunta solo lo decisivo y se detiene al cerrar la etapa"}[v.get("mode") or "paso"]
+        if lead:                                    # lo que el ciclo pide ahora no es una orden mientras ella no lo pida
+            out.append(CYCLE_LATER)
+            if v.get("mode") in ALONE_MODES and v["phase"] == "init":    # con el Preflight ya abierto no se frena
+                out.append(CYCLE_LATER_ALONE.format(mode=ALONE_MODES[v["mode"]]))
         out.append(f"Ahora: {v['alias']} con {v['command']} (fase «{v['phase']}») · modo {mode}")
         if v.get("autopilot"):
             out.append(AUTOPILOT_RULE)
@@ -440,6 +522,8 @@ def render_resume(v: dict) -> str:
                 out.append(CLOSED_RULE.format(closed=v["stage_closed"], stage=stage, command=STAGES[stage][0]))
             out.append((STAGE_RULE if v.get("mode") == "etapa" else STEP_RULE).format(
                 stage=stage, command=STAGES[stage][0], close=STEP_CLOSE_BRIEF if stage == "Preflight" else STEP_CLOSE, report=d.get("report") or "memoria/decisiones-piloto.md"))
+        if early:
+            out.extend(a["lines"])
         if v.get("ask_mode"):
             out.append(ASK_MODE)
         if v.get("setup_changes") and v["phase"] in ("init", "preflight"):
@@ -447,6 +531,8 @@ def render_resume(v: dict) -> str:
                        "aplícalo en este: " + " · ".join(f"{k}: {x[0] or 'sin dato'} → {x[1] or 'sin dato'}" for k, x in v["setup_changes"].items()))
         if v.get("mode") != "paso":
             out.append(goal_line(v.get("goal")))
+    if a and not a.get("open") and not early and not lead:
+        out.extend(a["lines"])
     if v.get("bitacora"):
         out.append(f"Bitácora completa: {v['bitacora']}")
     return "\n".join(out)

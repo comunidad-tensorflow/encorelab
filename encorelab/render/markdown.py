@@ -359,8 +359,11 @@ def render_inventory(output_dir: Path, facts: dict) -> Path:
              f"- Archivos: {t['files']} · Código (sin tests): {t['code_files']} · Tests: {t['test_files']} · LOC: {t['loc']}",
              f"- Lenguaje principal: **{facts.get('primary_language') or 'n/d'}**"]
     g = facts.get("git")
-    if g:
-        lines.append(f"- Git: {g.get('commits')} commits · {g.get('authors')} autores · {g.get('first_commit', '')[:10]} → {g.get('last_commit', '')[:10]}")
+    if g and not g.get("commits") and not g.get("first_commit"):
+        # `git init` sin ningún commit, o git no respondió: el escáner guarda None en cada dato, no un texto vacío
+        lines.append("- Git: repositorio sin commits todavía, o con un historial que no se pudo leer")
+    elif g:
+        lines.append(f"- Git: {g.get('commits')} commits · {g.get('authors')} autores · {(g.get('first_commit') or '')[:10]} → {(g.get('last_commit') or '')[:10]}")
     lines += ["", "## Lenguajes", "", "| Lenguaje | Archivos | LOC | Tipo |", "|---|---:|---:|---|"]
     for l in facts["languages"][:25]:
         lines.append(f"| {l['name']} | {l['files']} | {l['loc']} | {l['kind']} |")

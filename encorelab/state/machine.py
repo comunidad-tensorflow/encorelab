@@ -46,7 +46,8 @@ from pathlib import Path
 from .. import DEFAULT_FORWARD, DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR, __version__
 # Una sola definición del modo de trabajo, de «ciclo en curso» y de las etapas para todo el kernel. Vive en el hook
 # porque ese archivo también se copia suelto a `.encorelab/hooks/` y tiene que decidir lo mismo sin el paquete a mano.
-from ..hooks.check_policy import cycle_running, decides_alone, is_autopilot, stage_of, work_mode
+from ..hooks.check_policy import (ROUTE_BLOCKING, ROUTE_DRAFT, cycle_running, cycle_started, decides_alone,
+                                  effective_mode, is_autopilot, route_governs, route_state, stage_of, work_mode)
 from .handoff import validate_handoff
 
 STATE_FILE = f"{ENCORE_DIR}/state.json"
@@ -104,6 +105,9 @@ PROFILE_FIELDS: dict[str, tuple | None] = {"project": None, "user_name": None, "
 NO_FORCE = "en piloto automático no se fuerza una compuerta: corrige lo que rechaza o aterriza con un handoff `blocked`"
 NO_FORCE_STAGE = ("en etapa autónoma un agente no fuerza una compuerta: corrige lo que rechaza o detente con un handoff "
                   "`blocked`. Forzarla es solo de la persona, desde su terminal")
+ROUTE_BLOCK = ("este proyecto lleva una ruta a la medida aceptada y el ciclo no se abre mientras siga en pie. La etapa "
+               "de la ruta se cierra con `encorelab medida close --handoff <archivo>` (lo hace el agente) y la ruta se "
+               "deja con `encorelab medida leave --by human` (lo decide la persona)")
 # Cómo se nombra cada modo en los mensajes a mitad de frase.
 MODE_NAME = {"paso": "en paso a paso", "etapa": "en etapa autónoma", "piloto": "en piloto automático"}
 # Variables que ponen los asistentes en los comandos que ejecutan: ahí quien teclea es un agente, no una persona,
@@ -487,7 +491,14 @@ class StateMachine:
         reasons += self._phase_checks(spec)
         return reasons
 
+    def _route_block(self) -> None:
+        """Con una ruta a la medida aceptada o en curso el ciclo no avanza ni se reabre. No se salta con --force."""
+        r = route_state(self.root)
+        if r is not None and r["status"] in ROUTE_BLOCKING:
+            raise GateError([ROUTE_BLOCK])
+
     def advance(self, handoff: dict | None = None, verification: dict | None = None, force: bool = False) -> str:
+        self._route_block()
         reasons = self.gate_report(handoff, verification)
         if force and is_autopilot(self.state) and cycle_running(self.state):
             raise GateError([NO_FORCE, *reasons])       # forzar una compuerta es solo de la persona, en paso a paso
@@ -511,7 +522,26 @@ class StateMachine:
         if prev != "init":
             from ..memory import record_advance
             record_advance(self, prev, nxt, handoff, forced=bool(reasons and force))
+        self._retire_draft()
         return nxt
+
+    def _retire_draft(self) -> None:
+        """El ciclo se abrió de verdad: la ruta a la medida que quedó a medio armar se archiva como dejada.
+
+        «De verdad» es con una fase ya cerrada o, en un modo sin preguntas (etapa autónoma o piloto), desde que el
+        ciclo está en curso: ahí un borrador olvidado dejaría preguntar y frenaría el empuje durante todo el preflight.
+        Va con el estado ya guardado y es un favor, no una condición: si no se puede, el avance vale igual y
+        ``resume`` sigue diciendo cómo quitarla."""
+        try:
+            seen = route_state(self.root)
+            opened = cycle_started(self.state) or (cycle_running(self.state) and decides_alone(self.state))
+            if seen is None or seen["status"] not in ROUTE_DRAFT or not opened:
+                return
+            self.save()
+            from .. import assisted                 # aquí y no arriba: `assisted` importa este módulo
+            assisted.retire_draft(self.root)
+        except Exception:
+            pass
 
     def _adopt_brief(self) -> None:
         brief = _read_json(self.encore_dir / "brief.json") or {}
@@ -534,6 +564,7 @@ class StateMachine:
         Las hipótesis del ciclo quedan archivadas y resumidas en ``memoria/aprendizajes.md``; el nuevo ciclo
         parte sin hipótesis y debe declarar las suyas antes de cerrar la arquitectura. Las decisiones del piloto
         que la persona cambió también quedan en ``aprendizajes.md``, para aplicarlas en el ciclo que se abre."""
+        self._route_block()
         if self.phase != "concluido":
             raise GateError([f"el ciclo actual está en '{self.phase}'; un encore parte desde 'concluido'"])
         cyc = int(self.state.get("cycle", 1))
@@ -560,6 +591,7 @@ class StateMachine:
 
     def status(self) -> dict:
         spec = PHASES[self.phase]
+        mode = effective_mode(self.root, self.state)     # el modo que rige: el de la ruta a la medida, si manda una
         return {
             "initialized": self.path.exists(),
             "phase": self.phase,
@@ -569,8 +601,9 @@ class StateMachine:
             "route": self.state.get("route"),
             "ui": self.state.get("ui"),
             "cycle": self.state.get("cycle", 1),
-            "autopilot": is_autopilot(self.state),
-            "mode": work_mode(self.state),
+            "autopilot": mode == "piloto",
+            "mode": mode,
+            "answer_mode": "file" if mode == "etapa" else "chat",
             "stage": stage_of(self.phase),
             "next_folder": self.state.get("next_folder"),
             "completed": self.state.get("completed", []),

@@ -190,6 +190,8 @@ PLUGIN_README = (
     "`/plugin marketplace add <repo>` y `/plugin install encorelab@<marketplace>`.\n\n"
     "Comandos: `/encorelab:encorelab` (entrada) · `/encorelab:encoreforge` · `/encorelab:encoreshift` · "
     "`/encorelab:encorecraft` · `/encorelab:encorebuild` · `/encorelab:encoreloop`.\n\n"
+    "Ruta a la medida: `/encorelab:encorelab medida`, para algo puntual o si no sabes qué ruta tomar. Te hace unas "
+    "preguntas simples y te propone una ruta corta, de 1 a 3 etapas.\n\n"
     "El ejecutable `encorelab` queda en el PATH del shell de Claude Code (`bin/`): `encorelab` para macOS, Linux y "
     "Git Bash, `encorelab.cmd` para PowerShell y cmd. El bloqueo de política solo actúa en proyectos con "
     "`.encorelab/`.\n\n"
@@ -240,6 +242,8 @@ Sigue `references/agents/encorelab.md` (el orquestador completo) con estos ajust
   fiscales: el primero eres tú (`review record --reviewer claude`) y el segundo es el usuario o un segundo pase tuyo
   *sin* leer tus veredictos (`--reviewer claude-b`), declarado así en el informe. No lo presentes como dos proveedores.
 - No hay hook de política: la regla no destructiva la cumples tú. Escribe solo en `.encorelab/`, `_encore_*`.
+- La ruta a la medida (`encorelab medida`) no viene en este paquete, porque aquí no está el catálogo de agentes:
+  usa una de las seis rutas (`$K --root <proyecto> rutas`).
 - Al cerrar cada fase entrega al usuario los artefactos: comprime `_encore_sdd/` en `/tmp/outputs/encorelab-<fase>.zip`
   (o la carpeta de salidas del entorno) y dile qué revisar.
 
