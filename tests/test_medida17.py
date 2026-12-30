@@ -12246,6 +12246,13 @@ def test_inner_folder_with_its_slash_and_a_file_in_bold_read_well(tmp_path):
             ("**Actualicé .encorelab/state.json, .encorelab/config.json**", f"**Actualicé {FILE_WORDS}, {CONFIG_WORDS}**"),
             ("**Revisé los archivos .encorelab/a.json y .encorelab/b.json** hoy", "**Revisé 2 archivos internos de EncoreLab** hoy"),
             ("**Archivos: .encorelab/state.json, .encorelab/config.json**", "**2 archivos internos de EncoreLab**"),
+            # también en un párrafo largo de una sola línea, con otras negritas ya cerradas más atrás
+            ("**Hecho:** probé el carrito con tres productos y sumó bien. **Ojo:** falta probar el pago con tarjeta en "
+             "producción. **Pendiente:** falta probar el pago con tarjeta en producción. **Guardé el avance en "
+             ".encorelab/assisted-route.json** y sigo mañana.",
+             "**Hecho:** probé el carrito con tres productos y sumó bien. **Ojo:** falta probar el pago con tarjeta en "
+             "producción. **Pendiente:** falta probar el pago con tarjeta en producción. **Guardé el avance en "
+             f"{FILE_WORDS}** y sigo mañana."),
             # un comodín sigue nombrando varios archivos, también en negrita y cuando es un nivel entero de la ruta
             ("Leí .encorelab/*.json y .encorelab/assisted/*", f"Leí {SOME_FILES} y {SOME_FILES}"),
             ("Mira **.encorelab/*.json** ahora", f"Mira **{SOME_FILES}** ahora"),
@@ -12255,6 +12262,19 @@ def test_inner_folder_with_its_slash_and_a_file_in_bold_read_well(tmp_path):
             ("**Nota:** leí .encorelab/state* y sigo", f"**Nota:** leí {SOME_FILES} y sigo"),
             ("**Nota:** borré .encorelab/respaldos/** entera", f"**Nota:** borré {SOME_FILES} entera"),
             ("Queda **pendiente\nMira .encorelab/respaldos/** entera", f"Queda **pendiente Mira {SOME_FILES} entera"),   # otra línea
+            # y en un párrafo largo de una sola línea, sin negrita o con todas las de antes ya cerradas
+            ("Revisé el inicio de sesión, el carrito, el pago con tarjeta, el envío de correos, la página de precios, "
+             "el buscador, el registro de clientes y el panel de administración, y dejé anotado qué partes no tienen "
+             "pruebas todavía. Al final borré .encorelab/respaldos/** entera",
+             "Revisé el inicio de sesión, el carrito, el pago con tarjeta, el envío de correos, la página de precios, "
+             "el buscador, el registro de clientes y el panel de administración, y dejé anotado qué partes no tienen "
+             f"pruebas todavía. Al final borré {SOME_FILES} entera"),
+            ("**Hecho:** probé el carrito con tres productos y sumó bien. **Ojo:** falta probar el pago con tarjeta en "
+             "producción. **Pendiente:** falta probar el pago con tarjeta en producción. **Nota:** al final borré "
+             ".encorelab/respaldos/** entera",
+             "**Hecho:** probé el carrito con tres productos y sumó bien. **Ojo:** falta probar el pago con tarjeta en "
+             "producción. **Pendiente:** falta probar el pago con tarjeta en producción. **Nota:** al final borré "
+             f"{SOME_FILES} entera"),
             ("*Nota*: leí .encorelab/x* y sigo", f"*Nota*: leí {SOME_FILES} y sigo"),
             ("Multipliqué 2 * 3 y guardé en .encorelab/assisted-*", f"Multipliqué 2 * 3 y guardé en {SOME_FILES}"),
             # un asterisco solo es también un comodín corriente: después de una barra lo es siempre, y otro comodín
@@ -12297,7 +12317,8 @@ def test_filter_does_not_grow_squared_with_repeated_ticks_variables_or_path_leve
     for head, unit, times, tail in (
             ("", "`", 3200, ""), ("", "A=b ", 5000, ""), ("", "A=", 16000, ""), ("", ".encorelab/a/", 3080, ""),
             ("", ".encorelab/a/", 3080, "/"), ("", "_encore_x/a/", 3080, ""), ("", "encorelab --root ", 2400, ""),
-            ("`", "encorelab resume ", 4000, ""), ("", "`", 96000, "")):
+            ("`", "encorelab resume ", 4000, ""), ("", "`", 96000, ""),
+            ("**Nota: ", "revisa .encorelab/a.json** ", 3600, "")):      # la negrita se busca hacia atrás con tope
         short, long = best(f"{head}{unit * (times // 8)}{tail} encore"), best(f"{head}{unit * times}{tail} encore")
         assert long < 24 * max(short, 0.005), (head, unit, tail, short, long)
     # y lo que es de verdad sigue saliendo igual: tres comillas invertidas, una variable delante, una ruta honda

@@ -5648,11 +5648,14 @@ def _closes_emphasis(text, at, item, marks) -> bool:
         return True
     if marks == 1 and not item[-2:-1].isalnum():
         return False
-    line = text[max(text.rfind("\n", 0, at) + 1, at - 200):at]     # con tope: un texto largo no se mira entero cada vez
+    start = text.rfind("\n", 0, at) + 1
+    line = text[max(start, at - 200):at]                           # con tope: un texto largo no se mira entero cada vez
     word = r"[^\W\d_][\w-]*[:,;]?(?:\s|$)" if marks == 1 else r"[\w.`(\[¿¡«\"']"
-    opened = len(re.findall(rf"(?<![*\w])\*{{{marks}}}(?={word})", line))
-    closed = len(re.findall(rf"(?<=[^\s*])\*{{{marks}}}(?![*\w])", line))
-    return opened > closed
+    opened = [m.start() for m in re.finditer(rf"(?<![*\w])\*{{{marks}}}(?={word})", line)]
+    closed = [m.start() for m in re.finditer(rf"(?<=[^\s*])\*{{{marks}}}(?![*\w])", line)]
+    if opened and at - 200 > start:              # el tope cortó la línea: un cierre de antes de la primera apertura es
+        closed = [c for c in closed if c >= opened[0]]               # de un tramo que quedó a medias, y no cuenta
+    return len(opened) > len(closed)
 
 
 def _reworded(m, end, rules) -> tuple[str, int]:
