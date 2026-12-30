@@ -833,8 +833,12 @@ def test_the_guides_say_it_as_the_program_does_it(tmp_path, capsys, monkeypatch)
     three = sub(tmp_path, "por-etapas")
     accepted(three, NEUTRAL, necesitas="entender", alcance="parte")
     assert "«continuar»" in pasted(close_scout(three)["text"])[0]
+    in_a_row = sub(tmp_path, "todas-seguidas")                       # y con todas las etapas seguidas avanza sola
+    accepted(in_a_row, NEUTRAL, necesitas="entender", alcance="parte", modo="seguidas")
+    assert "continuar" not in pasted(close_scout(in_a_row)["text"])[0]
     option = section(four, "### Opción 3: algo puntual", "## Después: cambiar de modo y retomar")
-    assert "Si la ruta tiene más de una etapa, al cerrar cada una ves un resumen y sigues con «continuar»" in flat(option)
+    assert ("Si la ruta tiene más de una etapa, eliges cómo recorrerla. Por etapas: al cerrar cada una ves un resumen y "
+            "sigues con «continuar». Todas seguidas: avanza sola hasta el final.") in flat(option)
     assert "Sirve cuando no quieres rehacer el sistema y necesitas una sola cosa" in option
     # la tabla de «Después» trae una sola fila para la ruta a la medida, y manda primero al asistente
     later = section(four, "## Después: cambiar de modo y retomar", "## Actualizar EncoreLab")
@@ -1162,6 +1166,34 @@ def test_the_project_policy_names_the_tailored_route():
         assert "Con la ruta aceptada o en curso manda esa ruta" in block and "Si está a medio armar" in block
         assert "séptima" not in block
         assert not any(dash in block for dash in LONG_DASHES)
+
+
+def test_the_reference_says_how_to_add_the_database_asked_from_the_start(tmp_path, capsys):
+    """Control final: quien pide de entrada la seguridad y también la base de datos no se queda sin la base de datos.
+    El kernel guarda una sola necesidad y no deduce la segunda: la suma el asistente, y la referencia le dice cómo."""
+    row = next(line for line in read(REFERENCE).splitlines() if line.startswith("| `esto entendí`, cuando pidió desde"))
+    command = ("answer", "extras", "base-de-datos", "--deduced")
+    assert f"`encorelab medida {' '.join(command)}`" in row and "es `seguridad`" in row
+    root = sub(tmp_path, "con-base", db=True)
+    interview(root, "revisar la seguridad y también la base de datos", necesitas="seguridad")
+    step = assisted.next_step(root, AGENTS_ROOT)["text"]
+    assert "· esto entendí" in step.splitlines()[0] and "base de datos».\n" in step     # solo en lo que ella pidió
+    assert "además" not in step and "extras" not in step                 # el paso no lo ofrece: por eso va en la referencia
+    assert medida(root, *command) == 0
+    # la ruta pasa a tener dos etapas: antes de «Esto entendí» viene la pregunta de cómo recorrerla, que es de ella
+    assert assisted.pending_question(assisted.load(root))["id"] == "modo" and "la pregunta de cómo recorrerla" in row
+    answer_pending(root)
+    understood = assisted.understood_text(assisted.load(root))
+    assert "y además la base de datos" in understood and "lo deduje de lo que dijiste" in understood
+    assert "además se revisa la base de datos" in row and "que lo dedujiste" in row
+    assert assisted.do_propose(root, AGENTS_ROOT)["stages"] == ["encore-dba", "encore-sereno"]
+    # sin una base de datos detectada el programa no acepta el valor, y la referencia dice qué hacer
+    bare = sub(tmp_path, "sin-base")
+    interview(bare, "revisar la seguridad y también la base de datos", necesitas="seguridad")
+    capsys.readouterr()
+    assert medida(bare, *command) == 2 and "no es una respuesta de «extras»" in capsys.readouterr().err
+    assert "Si el programa responde que ese valor no vale, es que no detectó una base de datos" in row
+    assert assisted.do_propose(bare, AGENTS_ROOT)["stages"] == ["encore-sereno"]
 
 
 # ------------------------------------------------------------------ lo que las instrucciones dan por cierto

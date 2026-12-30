@@ -255,8 +255,9 @@ Sirve cuando no quieres rehacer el sistema y necesitas una sola cosa, o cuando n
 3. Te muestra lo que entendió y te propone una ruta corta, de 1 a 3 etapas. En el ejemplo es una sola: El Sereno
    revisa la seguridad y te deja un informe.
 4. Tú la aceptas, pides otra o la dejas. Nada se ejecuta antes de que aceptes.
-5. Si la ruta tiene más de una etapa, al cerrar cada una ves un resumen y sigues con «continuar». Al final ves el
-   resumen de la ruta y te pregunta si se cumplió lo que querías.
+5. Si la ruta tiene más de una etapa, eliges cómo recorrerla. Por etapas: al cerrar cada una ves un resumen y sigues
+   con «continuar». Todas seguidas: avanza sola hasta el final. Al final ves el resumen de la ruta y te pregunta si
+   se cumplió lo que querías.
 
 Si se interrumpe, `/encorelab` o «continuar» retoman donde quedó. Qué puede armar y sus límites están en
 [la ruta a la medida](RUTAS.md#la-ruta-a-la-medida).

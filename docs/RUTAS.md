@@ -183,7 +183,8 @@ preguntas, esa línea es más larga. Cuando dices que está bien, llega la propu
 > ¿La aceptas, quieres que la cambie, o la dejamos?
 
 Si la aceptas, El Sereno hace su ronda y deja el informe en `_encore_sdd/seguridad/legado.md`. Es una sola etapa. La
-base de datos se revisa solo si la pides: en ese caso la ruta tiene dos etapas, El Bodeguero y después El Sereno.
+base de datos se revisa solo si la pides, al contar lo que quieres o al pedir otra propuesta: en ese caso la ruta
+tiene dos etapas, El Bodeguero y después El Sereno.
 
 Al terminar ves el resumen de la ruta: lo que hizo El Sereno, los riesgos que encontró, lo que quedó abierto, lo que
 decidió sin preguntarte y dónde quedó el informe. El resumen termina con esta pregunta:
