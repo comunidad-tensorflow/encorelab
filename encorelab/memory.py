@@ -379,6 +379,11 @@ ASK_MODE = ("Falta saber cómo prefiere trabajar la persona. Pregúntaselo una s
 # Con una ruta a la medida que terminó y el ciclo sin empezar, `resume` sigue mostrando lo que el ciclo pediría ahora
 # (correr el Preflight, preguntar el modo). Esta línea va justo antes, para que quien retoma no lo tome como una orden.
 CYCLE_LATER = "Lo que sigue es del ciclo completo: vale solo cuando la persona lo pida."
+# En piloto automático y en etapa autónoma, la regla del modo que viene después dice «sin esperar a la persona». Esta
+# otra línea dice cuál de las dos manda, para que no se lean como órdenes contrarias.
+CYCLE_LATER_ALONE = ("Eso manda también sobre {mode}: mientras ella no pida el ciclo, no lo abras ni corras el Preflight, "
+                     "aunque la regla de abajo diga que no la esperes.")
+ALONE_MODES = {"piloto": "el piloto automático", "etapa": "la etapa autónoma"}
 
 
 def _render_assisted(v: dict) -> str:
@@ -503,6 +508,8 @@ def render_resume(v: dict) -> str:
                 "paso": "paso a paso: pregunta solo lo decisivo y se detiene al cerrar la etapa"}[v.get("mode") or "paso"]
         if lead:                                    # lo que el ciclo pide ahora no es una orden mientras ella no lo pida
             out.append(CYCLE_LATER)
+            if v.get("mode") in ALONE_MODES:
+                out.append(CYCLE_LATER_ALONE.format(mode=ALONE_MODES[v["mode"]]))
         out.append(f"Ahora: {v['alias']} con {v['command']} (fase «{v['phase']}») · modo {mode}")
         if v.get("autopilot"):
             out.append(AUTOPILOT_RULE)

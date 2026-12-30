@@ -12205,3 +12205,222 @@ def test_lists_say_e_before_a_word_that_sounds_like_i(tmp_path):
     route["stages"][0]["card"]["artifacts"] = ["_encore_sdd/esencia.md"]
     route["stages"][1]["card"]["artifacts"] = ["_encore_sdd/esencia.md", "_encore_sdd/inventory.md"]
     assert "Tus entregas quedaron en _encore_sdd/: esencia.md e inventory.md." in assisted.render_final(root, route).splitlines()
+
+
+# ------------------------------------------------------------------ reparación final: lo que encontró el último revisor
+# VK-01: una carpeta de adentro de `.encorelab/` con su barra final, y un archivo de `.encorelab/` en negrita o cursiva
+BACKUP_DID = ("Registré la falla. Dejé un respaldo en .encorelab/respaldos/ por si acaso y actualicé "
+              "**.encorelab/state.json** al terminar.")
+BACKUP_RISK = "Las copias quedaron en .encorelab/assisted/ y no las toqué"
+BACKUP_WHY = ("No pude seguir: el respaldo que dejé en .encorelab/respaldos/ no se puede leer. Actualicé "
+              "**.encorelab/state.json** y me detuve.")
+
+
+def test_inner_folder_with_its_slash_and_a_file_in_bold_read_well(tmp_path):
+    words = assisted._person_words
+    for said, shown in (
+            (BACKUP_DID, f"Registré la falla. Dejé un respaldo en {FOLDER_WORDS} por si acaso y actualicé **{FILE_WORDS}** al terminar."),
+            (BACKUP_RISK, f"Las copias quedaron en {FOLDER_WORDS} y no las toqué"),
+            ("Revisa .encorelab/review/ antes de seguir", f"Revisa {FOLDER_WORDS} antes de seguir"),
+            (r"Mira .encorelab/cycles/ y .encorelab\respaldos\ ahora", f"Mira {FOLDER_WORDS} y {FOLDER_WORDS} ahora"),
+            ("Borré .encorelab/assisted/viejas/. Está en tienda/.encorelab/respaldos/ entera",
+             f"Borré {FOLDER_WORDS}. Está en {FOLDER_WORDS} entera"),
+            ("Mira .encorelab/x.json/ y sigue", f"Mira {FOLDER_WORDS} y sigue"),       # una carpeta con nombre de archivo
+            # en negrita o en cursiva, los asteriscos son del formato: no hacen un comodín y quedan de a par
+            ("Cambié **.encorelab/config.json**: ahora permite editar", f"Cambié **{CONFIG_WORDS}**: ahora permite editar"),
+            ("Mira *.encorelab/state.json* y *.encorelab/config.json*", f"Mira *{FILE_WORDS}* y *{CONFIG_WORDS}*"),
+            ("Leí ***.encorelab/x.json***, **_encore_sdd/facts.json** y **`.encorelab/y.json`**",
+             f"Leí ***{FILE_WORDS}***, **{FILE_WORDS}** y **{FILE_WORDS}**"),
+            ("Falla en **.encorelab/state.json:12**.", f"Falla en **{FILE_WORDS}**."),
+            ("Está en **.encorelab/respaldos/** y en *.encorelab/*", f"Está en **{FOLDER_WORDS}** y en *{FOLDER_WORDS}*"),
+            # un comodín sigue nombrando varios archivos, también en negrita
+            ("Leí .encorelab/*.json y .encorelab/assisted/*", f"Leí {SOME_FILES} y {SOME_FILES}"),
+            ("Mira **.encorelab/*.json** ahora", f"Mira **{SOME_FILES}** ahora")):
+        assert words(said) == shown, said
+        assert INTERNAL.search(shown) is None and "EncoreLab" in shown, said
+    # de punta a punta: la tarjeta de una etapa que cierra bien y el bloque de una etapa detenida
+    root = fix_route_running(sub(tmp_path, "proyecto"))
+    res = close(root, deliver(root, "encore-debugger", [], status="blocked", open_questions=[BACKUP_WHY]))
+    assert pasted(res["text"])[0].splitlines()[0] == (
+        f"La etapa 1 ({BUG_ALIAS}) quedó detenida: No pude seguir: el respaldo que dejé en {FOLDER_WORDS} no se puede "
+        f"leer. Actualicé **{FILE_WORDS}** y me detuve.")
+    start(root)
+    res = close(root, deliver(root, "encore-debugger", [bug_file(root)], summary=BACKUP_DID, risks=[BACKUP_RISK]))
+    card = pasted(res["text"])[0].splitlines()
+    assert card[1] == (f"Hizo: Registré la falla. Dejé un respaldo en {FOLDER_WORDS} por si acaso y actualicé "
+                       f"**{FILE_WORDS}** al terminar.")
+    assert f"Riesgos: Las copias quedaron en {FOLDER_WORDS} y no las toqué." in card
+    assert stage_of(root)["card"]["risks"] == [BACKUP_RISK]             # lo guardado sigue como llegó
+
+
+# VK-02: con comillas invertidas seguidas, con variables de entorno seguidas, con una ruta de muchos niveles y con muchos
+# comandos después de una comilla invertida que no cierra, el filtro miraba el resto del texto desde cada posición
+def test_filter_does_not_grow_squared_with_repeated_ticks_variables_or_path_levels():
+    words = assisted._person_words
+
+    def best(text):
+        took = []
+        for _ in range(3):
+            began = time.perf_counter()
+            assert isinstance(words(text), str)
+            took.append(time.perf_counter() - began)
+        return min(took)
+
+    words("encore")                                                  # los patrones se arman una vez: eso no se mide
+    # ocho veces más largo demora unas ocho veces más, no sesenta
+    for head, unit, times, tail in (
+            ("", "`", 3200, ""), ("", "A=b ", 5000, ""), ("", "A=", 16000, ""), ("", ".encorelab/a/", 3080, ""),
+            ("", ".encorelab/a/", 3080, "/"), ("", "_encore_x/a/", 3080, ""), ("", "encorelab --root ", 2400, ""),
+            ("`", "encorelab resume ", 4000, ""), ("", "`", 96000, "")):
+        short, long = best(f"{head}{unit * (times // 8)}{tail} encore"), best(f"{head}{unit * times}{tail} encore")
+        assert long < 24 * max(short, 0.001), (head, unit, tail, short, long)
+    # y lo que es de verdad sigue saliendo igual: tres comillas invertidas, una variable delante, una ruta honda
+    assert words("Mira ```.encorelab/state.json``` ahora") == f"Mira {FILE_WORDS} ahora"
+    assert words("Deja A=1 B=2 C=3 encorelab medida start corriendo") == f"Deja {COMMAND_WORDS} corriendo"
+    assert words("Está en _encore_sdd/a/b/c/d/e/f/g/h/x.jsonl y en .encorelab/a/b/c/d/e/f/g/h/x.json") == (
+        f"Está en {FILE_WORDS} y en {FILE_WORDS}")
+
+
+# VK-03: una opción general antes del subcomando (`encorelab --root <carpeta> resume`), como la enseña el programa
+def test_filter_takes_out_a_command_with_general_options_before_the_subcommand():
+    from encorelab import cli
+    words = assisted._person_words
+    assert cli.general_options() == (["-h", "--help", "--version"], ["--root"])        # salen del analizador
+    for said, shown in (
+            ("Corre encorelab --root /home/ana/tienda medida next", f"Corre {COMMAND_WORDS}"),
+            ('Corrí encorelab --root "/home/ana/tienda" resume y vi que hay otra ruta', f"Corrí {COMMAND_WORDS} y vi que hay otra ruta"),
+            ("Corrí `encorelab --root . medida status` para mirar", f"Corrí {COMMAND_WORDS} para mirar"),
+            ("Usé encorelab --root=/home/ana/tienda medida next", f"Usé {COMMAND_WORDS}"),
+            ("Corre python3 -m encorelab --root . agents doctor, y avisa", f"Corre {COMMAND_WORDS}, y avisa"),
+            ("Deja PYTHONPATH=. encorelab --root 'mi tienda' medida close --handoff _encore_sdd/handoffs/001.json listo",
+             f"Deja {COMMAND_WORDS} listo"),
+            # una opción general sin valor cierra el comando por sí sola
+            ("Mira la versión con encorelab --version", f"Mira la versión con {COMMAND_WORDS}"),
+            ("Mira encorelab --help o `encorelab -h`.", f"Mira {COMMAND_WORDS} o {COMMAND_WORDS}."),
+            ("Corre `cd tienda && encorelab --version` y mira", f"Corre {COMMAND_WORDS} y mira"),
+            ("Usa los comandos encorelab --root . resume y encorelab --version", "Usa 2 comandos de EncoreLab"),
+            # los dos mensajes del programa que enseñan esta forma
+            ('Hay otro proyecto más arriba: míralo ahí (encorelab --root "/home/ana/tienda" mode).',
+             f"Hay otro proyecto más arriba: míralo ahí ({COMMAND_WORDS})."),
+            ('Retómalo desde su carpeta (encorelab --root "/home/ana/tienda" resume).', f"Retómalo desde su carpeta ({COMMAND_WORDS}).")):
+        assert words(said) == shown, said
+        assert COMMAND.search(shown) is None and "--" not in shown, said
+    # sin subcomando, o con una opción que no existe, no es un comando reconocible: queda como vino
+    for mine in ("Corre encorelab --root", "Corre encorelab --root /home/ana/tienda y avisa", "Corre encorelab --rooted medida next",
+                 "El paquete encorelab --no trae eso", "Corre encorelab --versiones y encorelab -hola", "EncoreLab --version es otra cosa"):
+        assert words(mine) == mine
+
+
+# VK-04: con una ruta terminada, el ciclo sin empezar y el proyecto en piloto automático o en etapa autónoma, `resume`
+# dice cuál manda: la regla del modo («no esperes a la persona») vale cuando ella pida el ciclo
+@pytest.mark.parametrize("mode, named, rule", [("piloto", "el piloto automático", "PILOTO AUTOMÁTICO: "),
+                                               ("etapa", "la etapa autónoma", "ETAPA AUTÓNOMA: ")])
+def test_resume_says_which_rule_wins_after_a_finished_route_in_a_mode_that_does_not_wait(tmp_path, capsys, mode, named, rule):
+    from encorelab import memory
+    alone = (f"Eso manda también sobre {named}: mientras ella no pida el ciclo, no lo abras ni corras el Preflight, aunque "
+             "la regla de abajo diga que no la esperes.")
+    assert memory.CYCLE_LATER_ALONE.format(mode=memory.ALONE_MODES[mode]) == alone and set(memory.ALONE_MODES) == {"piloto", "etapa"}
+    root = sub(tmp_path, "proyecto")
+    two_stages_done(root)
+    final_answer(root, "si")
+    by_step = resume(capsys, root).splitlines()                      # paso a paso: la línea de siempre, sola
+    assert by_step.count(memory.CYCLE_LATER) == 1 and not [line for line in by_step if line.startswith("Eso manda también")]
+    before = json.loads(resume(capsys, root, "--json"))["assisted"]
+    assert run_cli(root, "mode", mode, "--by", "human") == 0
+    lines = resume(capsys, root).splitlines()
+    at = lines.index(memory.CYCLE_LATER)
+    assert lines[at + 1] == alone and lines.count(alone) == lines.count(memory.CYCLE_LATER) == 1
+    assert lines[at + 2].startswith("Ahora: ") and lines[at + 3].startswith(rule)     # la regla del modo sigue ahí, después
+    assert json.loads(resume(capsys, root, "--json"))["assisted"] == before            # lo que lee un programa no cambia
+    # el ciclo empezó: ninguna de las dos líneas va, y la regla del modo queda sola
+    assert run_cli(root, "mode", "paso", "--by", "human") == 0       # en piloto no se fuerza una compuerta
+    for _ in range(2):
+        assert run_cli(root, "state", "advance", "--force") == 0
+    assert run_cli(root, "mode", mode, "--by", "human") == 0
+    gone = resume(capsys, root).splitlines()
+    assert memory.CYCLE_LATER not in gone and alone not in gone and [line for line in gone if line.startswith(rule)]
+    # sin ruta, o con una que terminó en una recomendación y no se recorrió, tampoco van
+    plain, advised = sub(tmp_path, "sin-ruta"), sub(tmp_path, "recomendada")
+    interview(advised, "necesito ayuda con esto", necesitas="renovar", renovar_final="mismo")
+    assert assisted.load(advised)["status"] == "terminada"
+    for other in (plain, advised):
+        assert run_cli(other, "mode", mode, "--by", "human") == 0
+        lines = resume(capsys, other).splitlines()
+        assert memory.CYCLE_LATER not in lines and alone not in lines and [line for line in lines if line.startswith(rule)]
+
+
+# VK-05: el corte de lo guardado cae dentro de un nombre interno; el bloque lee el motivo entero y no muestra el pedazo
+WHY_HEAD = ("No pude terminar de registrar la falla. Corrí encorelab medida close --handoff "
+            "_encore_sdd/handoffs/ruta-01-etapa-1-encore-debugger.json y no pasó. Faltan los datos de las ventas de mayo y "
+            "nadie supo decirme dónde quedaron guardados. Sin estos no repito el error.")
+WHY_SHOWN = ("No pude terminar de registrar la falla. Corrí un comando de EncoreLab y no pasó. Faltan los datos de las "
+             "ventas de mayo y nadie supo decirme dónde quedaron guardados. Sin estos no repito el error.")
+
+
+def test_stop_reason_cut_inside_an_internal_name_shows_no_piece_of_that_name(tmp_path):
+    top = assisted.STOP_REASON_MAX
+    root = fix_route_running(sub(tmp_path, "proyecto"))
+    detained = f"La etapa 1 ({BUG_ALIAS}) quedó detenida: "
+    for tail, piece, shown in (
+            ("Tampoco pude seguir porque allowLegacyEdits está en false.", "porque allowLega",
+             f"Tampoco pude seguir porque {PERMISSION_WORDS} está en false."),
+            ("Eso lo tiene que revisar hoy encore-debugger-fix, no yo.", "hoy encore-",
+             f"Eso lo tiene que revisar hoy {FIX_ALIAS}, no yo.")):
+        why = f"{WHY_HEAD} {tail}"
+        assert len(why) > top and why[:top].endswith(piece)          # lo guardado se corta a mitad del nombre
+        res = close(root, deliver(root, "encore-debugger", [], status="blocked", open_questions=[why]))
+        stopped = stage_of(root)["stopped"]
+        assert stopped["why"] == why[:top] and stopped["why_full"] == why
+        for text in (res["text"], assisted.next_step(root, AGENTS_ROOT)["text"]):
+            (block,) = pasted(text)
+            assert block.splitlines()[0] == f"{detained}{WHY_SHOWN} {shown}"
+            assert "allowLeg" not in block and "encore" not in block and INTERNAL.search(block) is None
+        # un archivo de ruta donde el motivo entero no es un texto (escrito a mano): vale el motivo guardado
+        route = assisted.load(root)
+        for odd in (5, ["x"], {"a": 1}, ""):
+            route["stages"][0]["stopped"]["why_full"] = odd
+            assisted.save(root, route)
+            (block,) = pasted(assisted.next_step(root, AGENTS_ROOT)["text"])
+            assert block.splitlines()[0].startswith(f"{detained}{WHY_SHOWN} {shown.split()[0]} "), odd
+        start(root)
+
+
+# VK-06 (K4, segunda vuelta): el criterio que el agente dedujo cuando la ruta entregaba un informe deja de valer cuando
+# la persona, al rechazar la propuesta, pide cambios que van a quedar sin aplicar
+def test_criterion_deduced_in_the_first_round_is_asked_again_when_the_second_round_asks_for_changes(tmp_path):
+    def second_round(name, deduced):
+        """Una ruta que entregaba un informe, propuesta y rechazada: en la segunda vuelta la persona pide cambios."""
+        root = sub(tmp_path, name)
+        assisted.do_answer(root, AGENTS_ROOT, "objetivo", GOAL_FIX)
+        assert until(root, "exito", necesitas="arreglar", resultado="informe", limites="nada")["question"]["id"] == "exito"
+        if deduced:
+            assisted.do_answer(root, AGENTS_ROOT, "exito-texto", "saber la causa", deduced=True)
+        else:
+            assisted.do_answer(root, AGENTS_ROOT, "exito", "otro")
+            assisted.do_answer(root, AGENTS_ROOT, "exito-texto", "saber la causa")
+        answer_pending(root)
+        assert assisted._criterion_deduced(assisted.load(root)) is deduced
+        assisted.do_propose(root, AGENTS_ROOT)
+        redo(root, "quiero que lo arregles, no un informe")
+        assert assisted.do_answer(root, AGENTS_ROOT, "objetivo-mal", "no")["next"]["question"]["id"] == "otro-resultado"
+        assert not assisted.changes_kept_apart(assisted.load(root), False)
+        return root, assisted.do_answer(root, AGENTS_ROOT, "otro-resultado", "cambios")
+
+    root, res = second_round("deducido", True)
+    assert res["cleared"] == ["exito", "exito-texto"]
+    route = assisted.load(root)
+    assert assisted.changes_kept_apart(route, False) and not assisted._criterion_deduced(route)
+    assert assisted.answer_of(route, "exito") is None and assisted.answer_of(route, "exito-texto") is None
+    step = until(root, "exito")                                      # la pregunta 7 vuelve, y se le hace a la persona
+    assert step["step"] == "pregunta" and (step["question"]["id"], step["question"]["num"]) == ("exito", 7)
+    assert EXITO_APART in pasted(step["text"])[0].splitlines()
+    with rejected(2, "«exito-texto» no se deduce en esta ruta"):
+        assisted.do_answer(root, AGENTS_ROOT, "exito-texto", "saber la causa", deduced=True)
+    # lo que ella dijo con sus palabras se conserva
+    root, res = second_round("dicho", False)
+    route = assisted.load(root)
+    assert res["cleared"] == [] and assisted.changes_kept_apart(route, False)
+    assert assisted.value_of(route, "exito-texto") == "saber la causa" and assisted.answer_of(route, "exito")["source"] == "persona"
+    asked = []
+    answer_pending(root, asked)                                      # y la pregunta 7 no se le hace de nuevo
+    assert "exito" not in asked and "exito-texto" not in asked and "modo" in asked
