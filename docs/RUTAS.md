@@ -202,15 +202,15 @@ Si respondes «en parte» o «no», también queda anotado, y te ofrece armar ot
 
 | Necesitas | Lo arma con | Corrida real |
 |---|---|---|
-| Revisar si es seguro | El Sereno | sin corrida real |
+| Revisar si es seguro | El Sereno | sí |
 | Revisar la base de datos | El Bodeguero (si hay una base de datos) | sin corrida real |
 | Entender qué hace | El Sapo y la esencia del sistema | sin corrida real |
 | Entender una parte | El Sapo, El Viejo y El Sabueso, solo en esa parte | sin corrida real |
 | Ordenar el código por dentro | el inventario de calidad, y un especialista si pides los cambios | sin corrida real |
 | Que funcione más rápido | el inventario de calidad y el especialista en velocidad | sin corrida real |
-| Arreglar algo que falla | el registro de la falla, y su arreglo si pides los cambios | sin corrida real |
+| Arreglar algo que falla | el registro de la falla, y su arreglo si pides los cambios | sí |
 | Saber qué tan probado está (solo diagnóstico) | El Sapo, y una inspección a fondo si es una parte | sin corrida real |
-| Ordenar la idea | el equipo de ideas | sin corrida real |
+| Ordenar la idea | el equipo de ideas | sí |
 | Dejar escrito qué debe hacer | el equipo de proyecto nuevo | sin corrida real |
 
 «Sin corrida real» quiere decir que esa ruta pasó las pruebas automáticas de EncoreLab, pero todavía no se recorrió
