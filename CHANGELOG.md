@@ -1,6 +1,6 @@
 # Cambios
 
-## 1.7.0 · 2026-12-29
+## 1.7.0 · 2026-12-30
 
 - **Ruta a la medida, la séptima ruta.** Para algo puntual, o cuando no sabes qué ruta tomar ni qué agentes usar.
   Escribes `/encorelab` con lo que necesitas, o `/encorelab medida`. EncoreLab te hace hasta 10 preguntas simples, de

@@ -6,7 +6,7 @@ authors:
   - family-names: "Santiago"
     given-names: "André"
 version: "1.7.0"
-date-released: "2026-12-29"
+date-released: "2026-12-30"
 license: MIT
 repository-code: "https://github.com/comunidad-tensorflow/encorelab"
 keywords: ["legacy modernization", "AI agents", "reverse engineering", "spec-driven development"]
