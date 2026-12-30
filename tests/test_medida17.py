@@ -12299,6 +12299,51 @@ def test_inner_folder_with_its_slash_and_a_file_in_bold_read_well(tmp_path):
     assert stage_of(root)["card"]["risks"] == [BACKUP_RISK]             # lo guardado sigue como llegó
 
 
+# VA-01: cuando el tope de 200 letras corta la línea, las aperturas y los cierres se cuentan en orden, y un cierre sin
+# nada abierto (de un tramo que quedó a medias) no cuenta. Sin corte, la cuenta sigue siendo la de siempre
+LONG_DID = ("Revisé el inicio de sesión, el carrito, el pago con tarjeta, el envío de correos, la página de precios, "
+            "el buscador y el registro de clientes, y")
+SHORT_STAR = "Borré build/** y usé **kwargs en la función; al final limpié .encorelab/respaldos/** entera."
+
+
+def test_emphasis_past_the_200_letter_cap_counts_in_order_and_only_when_the_cap_cut_the_line():
+    words = assisted._person_words
+    for at, said, shown in (
+            # una sola apertura a la vista y, antes, un cierre que quedó a medias: en negrita, en cursiva y en triple
+            (201, f"**Hecho:** {LONG_DID} anoté qué partes no ti **Guardé el avance en .encorelab/state.json** y sigo.",
+             f"**Hecho:** {LONG_DID} anoté qué partes no ti **Guardé el avance en {FILE_WORDS}** y sigo."),
+            (203, f"*Hecho:* {LONG_DID} anoté qué partes no tienen pruebas *Nota: revisa .encorelab/state.json* y sigue.",
+             f"*Hecho:* {LONG_DID} anoté qué partes no tienen pruebas *Nota: revisa {FILE_WORDS}* y sigue."),
+            (204, f"***Hecho:*** {LONG_DID} anoté qué partes no tienen pru ***Ojo: cambió .encorelab/state.json*** hoy.",
+             f"***Hecho:*** {LONG_DID} anoté qué partes no tienen pru ***Ojo: cambió {FILE_WORDS}*** hoy."),
+            # dos cierres sueltos antes de la primera apertura
+            (206, f"**Hecho: listo** y el precio** sube. {LONG_DID} a **Guardé el avance en .encorelab/state.json** y sigo.",
+             f"**Hecho: listo** y el precio** sube. {LONG_DID} a **Guardé el avance en {FILE_WORDS}** y sigo."),
+            # una negrita dentro de otra que sigue abierta: se cuenta igual que en una línea corta
+            (208, f"**Hecho:** {LONG_DID} anoté **Nota: revisa **todo** y guarda el avance en .encorelab/state.json** hoy.",
+             f"**Hecho:** {LONG_DID} anoté **Nota: revisa **todo** y guarda el avance en {FILE_WORDS}** hoy."),
+            # un comodín de verdad después de una negrita que cerró pegada a un punto: ese cierre no abre otra
+            (201, "**Hecho:** El despacho a regiones quedó como pediste. El menú ya se ve bien en el teléfono. También revisé "
+                  "el pago con tarjeta y funciona. **Guardé una copia en .encorelab/respaldos/**. Al final borré "
+                  ".encorelab/assisted/** entera.",
+             "**Hecho:** El despacho a regiones quedó como pediste. El menú ya se ve bien en el teléfono. También revisé "
+             f"el pago con tarjeta y funciona. **Guardé una copia en {FOLDER_WORDS}**. Al final borré {SOME_FILES} entera."),
+            (220, f"**Hecho:** probé todo y quedó listo.**(nota) {LONG_DID} anoté qué par **Nota:** borré "
+                  ".encorelab/respaldos/** entera.",
+             f"**Hecho:** probé todo y quedó listo.**(nota) {LONG_DID} anoté qué par **Nota:** borré {SOME_FILES} entera."),
+            # sin corte no cambia nada: en una línea corta, con el archivo en la letra 200 justa y en la segunda línea
+            # de un texto largo, un cierre de antes de la primera apertura sí cuenta y el comodín sigue siéndolo
+            (61, SHORT_STAR, f"Borré build/** y usé **kwargs en la función; al final limpié {SOME_FILES} entera."),
+            (200, f"Borré build/** y usé **kwargs en la función. {LONG_DID[:-6]} Al final limpié .encorelab/respaldos/** entera.",
+             f"Borré build/** y usé **kwargs en la función. {LONG_DID[:-6]} Al final limpié {SOME_FILES} entera."),
+            (61, f"**Hecho:** {LONG_DID} anoté qué partes no tienen pruebas todavía; mañana sigo con los informes.\n{SHORT_STAR}",
+             f"**Hecho:** {LONG_DID} anoté qué partes no tienen pruebas todavía; mañana sigo con los informes. "
+             f"Borré build/** y usé **kwargs en la función; al final limpié {SOME_FILES} entera.")):
+        assert said.rindex(".encorelab") - said.rfind("\n") - 1 == at, said          # dónde cae el archivo en su línea
+        assert words(said) == shown, said
+        assert INTERNAL.search(shown) is None and "EncoreLab" in shown, said
+
+
 # VK-02: con comillas invertidas seguidas, con variables de entorno seguidas, con una ruta de muchos niveles y con muchos
 # comandos después de una comilla invertida que no cierra, el filtro miraba el resto del texto desde cada posición
 def test_filter_does_not_grow_squared_with_repeated_ticks_variables_or_path_levels():
@@ -12318,7 +12363,9 @@ def test_filter_does_not_grow_squared_with_repeated_ticks_variables_or_path_leve
             ("", "`", 3200, ""), ("", "A=b ", 5000, ""), ("", "A=", 16000, ""), ("", ".encorelab/a/", 3080, ""),
             ("", ".encorelab/a/", 3080, "/"), ("", "_encore_x/a/", 3080, ""), ("", "encorelab --root ", 2400, ""),
             ("`", "encorelab resume ", 4000, ""), ("", "`", 96000, ""),
-            ("**Nota: ", "revisa .encorelab/a.json** ", 3600, "")):      # la negrita se busca hacia atrás con tope
+            ("**Nota: ", "revisa .encorelab/a.json** ", 3600, ""),       # la negrita se busca hacia atrás con tope,
+            ("*Nota: ", "revisa .encorelab/a.json* ", 3600, ""),         # y también la cursiva
+            ("***Nota: ", "revisa .encorelab/a.json*** ", 3600, "")):    # y la de tres asteriscos
         short, long = best(f"{head}{unit * (times // 8)}{tail} encore"), best(f"{head}{unit * times}{tail} encore")
         assert long < 24 * max(short, 0.005), (head, unit, tail, short, long)
     # y lo que es de verdad sigue saliendo igual: tres comillas invertidas, una variable delante, una ruta honda

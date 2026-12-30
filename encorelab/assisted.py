@@ -5653,8 +5653,14 @@ def _closes_emphasis(text, at, item, marks) -> bool:
     word = r"[^\W\d_][\w-]*[:,;]?(?:\s|$)" if marks == 1 else r"[\w.`(\[¿¡«\"']"
     opened = [m.start() for m in re.finditer(rf"(?<![*\w])\*{{{marks}}}(?={word})", line)]
     closed = [m.start() for m in re.finditer(rf"(?<=[^\s*])\*{{{marks}}}(?![*\w])", line)]
-    if opened and at - 200 > start:              # el tope cortó la línea: un cierre de antes de la primera apertura es
-        closed = [c for c in closed if c >= opened[0]]               # de un tramo que quedó a medias, y no cuenta
+    if at - 200 > start:                         # el tope cortó la línea: se cuenta en orden, y un cierre sin nada
+        depth, closes = 0, set(closed)           # abierto (de un tramo que quedó a medias) no cuenta
+        for p in sorted(closes.union(opened)):
+            if p not in closes:
+                depth += 1
+            elif depth:
+                depth -= 1
+        return depth > 0
     return len(opened) > len(closed)
 
 
