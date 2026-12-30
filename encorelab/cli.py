@@ -2206,6 +2206,14 @@ def command_shapes() -> dict[str, tuple[list[str], list[str]]]:
     return shapes
 
 
+def general_options() -> tuple[list[str], list[str]]:
+    """Las opciones de ``encorelab`` que van antes del subcomando (``encorelab --root <carpeta> resume``), leídas del
+    analizador de argumentos: ``(las que van solas, las que llevan un valor)``."""
+    options = [a for a in build_parser()._actions if a.option_strings]
+    return ([flag for a in options if a.nargs == 0 for flag in a.option_strings],
+            [flag for a in options if a.nargs != 0 for flag in a.option_strings])
+
+
 def _utf8_streams() -> None:
     """La salida lleva ✓, 🟢 y tildes. En Windows, cuando no va a una consola (un agente o un `|` la capturan), Python
     usa la página de códigos del sistema y un solo carácter fuera de ella detiene el comando. Se fija UTF-8, que es

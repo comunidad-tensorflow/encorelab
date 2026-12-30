@@ -5420,12 +5420,16 @@ _PATH_START = r"(?<![\w/.\\~-])"                    # ahí empieza una ruta: no 
 _PATH_HEAD = _PATH_START + rf"(?:[A-Za-z]:)?(?:[\w.~-]*{_SEP})*?"  # lo que trae antes de la carpeta interna (`./`, `C:\`)
 _LINE = r"(?::\d+(?:[-:]\d+)?)?"                    # «x.json:12»: el número de línea se va con el archivo
 _FILE_END = r"(?![\w-]|\.\w)" + _LINE               # ahí termina el nombre: «x.json5» y «x.jsonl.bak» son otra cosa
-_DATA_TAIL = rf"{_SEP}(?:[\w.-]+{_SEP})*[\w.*-]*?\.jsonl?{_FILE_END}"       # un archivo de datos dentro de esa carpeta
-_DOT_FILE = rf"\.encorelab{_SEP}(?:[\w.-]+{_SEP})*[\w*-]+(?:\.[\w*-]+)*(?!{_SEP}){_LINE}"
-_DOT_FOLDER = rf"\.encorelab(?:(?:{_SEP}[\w.-]+)+{_SEP}|{_SEP})?(?![\w*/\\-]|\.[\w*])"      # la carpeta, o una de adentro
-_DOT_NAMED = rf"\.encorelab(?:{_SEP}[\w.-]*[\w-])*{_SEP}?(?![\w*/\\-]|\.[\w*])"     # después de «la carpeta»: sin su barra final
+# Los niveles que se le miran a una ruta van con tope: sin él, una de miles de niveles se recorre entera desde cada uno
+_DEEP = "{0,12}"
+_DATA_TAIL = rf"{_SEP}(?:[\w.-]+{_SEP}){_DEEP}[\w.*-]*?\.jsonl?{_FILE_END}"       # un archivo de datos dentro de esa carpeta
+# El nombre de un archivo de `.encorelab/` no termina a mitad de palabra: «.encorelab/respaldos/» es una carpeta
+_DOT_FILE = rf"\.encorelab{_SEP}(?:[\w.-]+{_SEP}){_DEEP}[\w*-]+(?:\.[\w*-]+)*(?![\w*-]|\.[\w*]|{_SEP}){_LINE}"
+_DOT_FOLDER = rf"\.encorelab(?:(?:{_SEP}[\w.-]+){{1,12}}{_SEP}|{_SEP})?(?![\w*/\\-]|\.[\w*])"     # la carpeta, o una de adentro
+_DOT_NAMED = rf"\.encorelab(?:{_SEP}[\w.-]*[\w-]){_DEEP}{_SEP}?(?![\w*/\\-]|\.[\w*])"      # después de «la carpeta»: sin su barra final
 _IS_CONFIG = re.compile(rf"\.encorelab{_SEP}config\.json(?![\w-]|\.\w)")
 _AGENT = r"encore-[a-z0-9]+(?:-[a-z0-9]+)*"
+_TICKS = r"(?<!`)`+"                                # las comillas invertidas que abren un tramo, desde la primera
 _BARE = r"[^\s`\"'<>«»]*[^\s`\"'<>«».,;:!?)]"       # un argumento suelto de un comando, sin el signo que cierra la frase
 _VALUE = rf"(?:\"[^\"]*\"|'[^']*'|«[^»]*»|<[^<>]*>|{_BARE})"
 # Lo que suele ir antes de algo interno y se va con ello, para que no queden dos artículos: «un», «este», «sus»…
@@ -5459,7 +5463,7 @@ def _lead(p, nouns, before, after) -> str:
 def _ticked(name, pattern) -> str:
     """Eso mismo, entre comillas invertidas o sin ellas. Las comillas se van solo si vienen de a par: en `x: false` la
     que abre no es de `x`, y el tramo entero se mira por dentro (regla «tick» de `_filter`)."""
-    return rf"(?P<{name}>`+)?{pattern}(?({name})(?P={name})(?!`))"
+    return rf"(?P<{name}>{_TICKS})?{pattern}(?({name})(?P={name})(?!`))"
 
 
 def _command(p) -> tuple[str, str]:
@@ -5471,8 +5475,10 @@ def _command(p) -> tuple[str, str]:
     Suelto, el comando llega hasta su último argumento reconocible: una acción, una opción con su valor, un texto
     entre comillas, una redirección, o algo que no es una palabra corriente (una ruta, `clave=valor`, un código, un
     agente). Una palabra corriente se va con el comando solo si justo después viene una opción o una redirección.
+    Antes del subcomando pueden ir las opciones generales (`encorelab --root <carpeta> resume`), y una sin valor
+    cierra el comando por sí sola (`encorelab --version`); también salen del analizador (`cli.general_options`).
     `p`: el prefijo de los grupos del patrón (uno por subcomando, para que cada uno acepte solo lo suyo)."""
-    from .cli import command_shapes
+    from .cli import command_shapes, general_options
     ahead = rf"(?=(?:\s+{_STOP_WORD}[^\W_][\w-]*)?\s+(?:--?[A-Za-z]|[\d&]?>|\|\s*[\w./]))"
     loose = [rf"--?[A-Za-z][\w-]*(?:={_VALUE})?(?![\w-])", r"-\d+(?![\w.-])", r"\"[^\"]*\"|'[^']*'|«[^»]*»|<[^<>]*>",
              rf"[\d&]?>>?(?:&\d|\s*{_BARE})", r"\|\s*[\w./-]+(?![\w-])", rf"(?=[^\s`]*[/_=\\]){_BARE}",
@@ -5492,9 +5498,16 @@ def _command(p) -> tuple[str, str]:
         args += [rf"(?:{'|'.join(map(re.escape, actions))})(?![\w-])"] if actions else []
         if args:                                    # lo que es de ese subcomando vale solo después de él
             theirs.append(rf"(?({p}{i})(?:{'|'.join(args)})|(?!))")
-    start = r"(?<![\w/$.\\@-])(?:[A-Za-z_][A-Za-z0-9_]*=[^\s`]*\s+)*(?:python3?(?:\.\d+)?\s+-m\s+)?encorelab\s+"
-    return (rf"{start}(?:{'|'.join(names)})(?![\w-])(?:\s+(?:{'|'.join([*theirs, *loose])}))*",
-            rf"{start}(?:{'|'.join(map(re.escape, shapes))})(?![\w-])")
+    # Lo que puede ir antes de `encorelab` y entre él y el subcomando va con tope: sin él, un texto que lo repite
+    # miles de veces se mira entero desde cada repetición
+    start = r"(?<![\w/$.\\@-])(?:[A-Za-z_][A-Za-z0-9_]*=[^\s`]{0,120}\s+){0,6}(?:python3?(?:\.\d+)?\s+-m\s+)?encorelab\s+"
+    flags, options = general_options()
+    flag = rf"(?:{'|'.join(map(re.escape, sorted(flags, key=len, reverse=True)))})(?![\w-])"
+    option = rf"(?:{'|'.join(map(re.escape, options))})(?:=|\s+)(?:\"[^\"`]*\"|'[^'`]*'|[^\s`]+)"
+    general = rf"(?:(?:{option}|{flag})\s+){{0,4}}"
+    alone = rf"(?:{option}\s+){{0,4}}{flag}"             # `encorelab --version` no lleva subcomando
+    return (rf"{start}(?:{general}(?:{'|'.join(names)})(?![\w-])(?:\s+(?:{'|'.join([*theirs, *loose])}))*|{alone})",
+            rf"{start}(?:{general}(?:{'|'.join(map(re.escape, shapes))})(?![\w-])|{alone})")
 
 
 def _command_item(p) -> str:
@@ -5503,7 +5516,8 @@ def _command_item(p) -> str:
     (`git commit -m "encorelab medida start"`)."""
     loose, begins = _command(p)
     before = r"(?:[^`\"']|\"[^\"`]*\"|'[^'`]*')*?"
-    return rf"(?:(?P<{p}q>`+){before}{begins}[^`]*(?P={p}q)(?!`)|`*{loose}`*)"
+    closes = rf"(?=[^`]+(?P={p}q)(?!`))"            # el tramo cierra: se mira una vez, antes de buscarle el comando
+    return rf"(?:(?P<{p}q>{_TICKS}){closes}{before}{begins}[^`]*(?P={p}q)(?!`)|(?:{_TICKS})?{loose}`*)"
 
 
 def _filter(own=()) -> dict:
@@ -5546,7 +5560,7 @@ def _filter(own=()) -> dict:
     if not _COMMANDS:                               # lo de los comandos no depende del proyecto: se arma una vez
         _COMMANDS.update(first=_command_item("c"), more=re.compile(_command_item("n")))
     full = [inner[0], ("cmd", rf"(?:{command_lead})?{_COMMANDS['first']}"), *inner[1:],
-            ("tick", r"(?P<tk>`+)(?P<tin>[^`]+)(?P=tk)(?!`)")]
+            ("tick", rf"(?P<tk>{_TICKS})(?P<tin>[^`]+)(?P=tk)(?!`)")]
     if len(_FILTERS) >= 16:                         # un proceso largo con muchos proyectos: no se guardan todos
         _FILTERS.clear()
     found = _FILTERS[(out, ids)] = {
@@ -5637,10 +5651,16 @@ def _reworded(m, end, rules) -> tuple[str, int]:
     elif kind == "file":
         det, head = m.group("fdet") or "", _CONTRACTED.get((m.group("fdet") or "").lower(), "")
         more, stop = _listed(text, stop, end, rules, "item") if m.group("fpl") else (0, stop)
-        if "*" in text[m.start("fitem"):stop]:
+        at, item = m.start("fitem"), text[m.start("fitem"):stop]
+        marks = len(item) - len(item.rstrip("*"))
+        if marks and not more and text[max(0, at - marks):at] == "*" * marks:
+            stop, item = stop - marks, item[:-marks]                # «**x**»: son de la negrita, no un comodín, y se quedan
+        if "*" in item:
             new = head + _SOME_FILES
-        elif not more and _IS_CONFIG.search(m.group("fitem")):
+        elif not more and _IS_CONFIG.search(item):
             new = head + _CONFIG_WORDS
+        elif item.endswith(("/", "\\")):            # «**.encorelab/respaldos/**»: sin los asteriscos, es una carpeta
+            new = head + _FOLDER_WORDS
         else:
             new = _phrase(_FILE_WORDS, _MANY["file"], 1 + more, det, (m.group("fnoun") or "").lower() == "archivo")
     elif kind == "dir":
