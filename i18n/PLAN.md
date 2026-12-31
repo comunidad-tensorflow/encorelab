@@ -19,7 +19,7 @@ encorelab/
   locales/
     es/
       mensajes/              un archivo por módulo: cli.json, assisted.json, routes.json…
-      lectura.json           lo que el programa entiende: sí, no, «no sé», rótulos, artículos
+      lectura/               lo que el programa entiende, un archivo por módulo: sí, no, «no sé», rótulos, artículos
       plantillas/            textos largos del programa: reglas del asistente, Los Fiscales, tareas…
       skills/                los 96 agentes y comandos, con sus referencias y plantillas
     en/                      lo mismo, con los mismos nombres de archivo
@@ -172,7 +172,7 @@ Con una ruta a la medida abierta, se rehacen los textos de las etapas que faltan
 1. **Se escribe en un idioma y se leen los tres.** Los rótulos donde responde la persona («Tu respuesta», «Your answer», «Sua resposta») y las palabras con que contesta (sí, no, «no sé») se entienden siempre en los tres idiomas. Así, un archivo escrito en español se lee bien después de cambiar a portugués. Si un archivo tiene decisiones pero no se reconoce ningún rótulo, no se vuelve a escribir: se avisa.
 2. **Las claves no se traducen.** Comandos, valores, campos, archivos y estados. La lista está en la sección 7 del inventario. Donde una persona o un agente escribiría naturalmente la palabra en su idioma (`accepts:`, `high`, `lacuna`), se acepta como sinónimo.
 3. **Lo que el programa necesita recordar se guarda sin depender del idioma.** Hoy varios lugares deciden comparando una frase guardada antes. Pasan a guardar un código. Lo escrito por la 1.7.0 se sigue entendiendo.
-4. **Cada idioma tiene sus propias reglas de gramática en un archivo aparte.** Artículos, contracciones, «y» y «o», y las palabras del objetivo, en `lectura.json`. El código es uno solo.
+4. **Cada idioma tiene sus propias reglas de gramática en un archivo aparte.** Artículos, contracciones, «y» y «o», y las palabras del objetivo, en `lectura/<módulo>.json`. El código es uno solo.
 5. **Las citas calzan.** Si una skill le dice al agente «cuando veas *Ruta: a la medida*», ese texto debe existir en los mensajes del mismo idioma. Lo revisa una prueba, que hoy ya existe para el español.
 6. **Cada frase se traduce completa,** una por caso (uno, varios), para que no suene armada por pedazos.
 
@@ -335,7 +335,28 @@ Decididas al ejecutar el paso 1.4 (textos fuera del código):
 | `lectura.json` | Es una carpeta, `lectura/<módulo>.json`, con la misma forma que `mensajes/` |
 | Textos largos | Siete van en `plantillas/` como archivos: las reglas del proyecto, las instrucciones para claude.ai, el README del plugin, los tres encargos de los Fiscales y la plantilla ODD |
 | Lanzadores del plugin (`sh` y `cmd`) | El código se queda en el programa. Al idioma van solo el comentario de cabecera y el aviso de «no encuentro Python». En el `.cmd`, solo letras sin tilde |
-| Listas con «y», «o» y «e» | Cada unión es un texto propio. La regla de «e» antes de «i» se queda en el código y se revisa en el paso 1.2 |
+| Listas con «y», «o» y «e» | Cada unión es un texto propio. La regla de «e» antes de «i» pasó en el paso 1.2 a la tabla de lectura de cada idioma |
+
+Decididas al ejecutar el paso 1.2 (lo que el programa lee):
+
+| Tema | Decisión |
+|---|---|
+| Vocabulario con que el programa lee | Sale del código a `locales/<idioma>/lectura/<módulo>.json`. La forma de cada expresión regular se queda en el código y se arma con esas listas |
+| Lo que responde la persona (sí, no, «no sé») | Vale el vocabulario de todos los idiomas a la vez, sea cual sea el activo |
+| Gramática (artículos, «y» y «e», palabras del objetivo) | Solo la del idioma activo. Si a un idioma le falta una tabla, vale la del español. No se mezclan dos idiomas |
+| Un informe o `questions.md` escrito en un idioma que el programa no tiene | No se reescribe y se avisa, para no borrar lo respondido |
+| Lo que la ruta a la medida guardaba como frase y después leía | Guarda además un código con sus datos (`notice_codes`, `stopped.cause`, `edits_allowed`, `code`). La frase se sigue guardando al lado: una 1.7.0 lee esos archivos igual |
+| Lo que la 1.7.0 guardó solo como frase | Se reconoce por el texto en español de hoy. Una prueba con las 12 frases copiadas de la 1.7.0 avisa si alguna cambia |
+| `pending_changes` de `setup.json` | Se guarda con la clave del campo (`route`, `objective`), no con el rótulo. Lo antiguo se lee y se reescribe con claves |
+| Nombres de las etapas | La clave guardada no cambia (Forja, Giro). El nombre que se ve es un texto aparte, y `recap --stage` acepta la clave o el nombre en cualquier idioma |
+| Textos que la ruta guarda para mostrar (alias, resumen, encargo) | Quedan en el idioma en que se escribieron. Si se cambia de idioma con una ruta abierta, siguen en el anterior hasta la próxima propuesta |
+| Etiquetas de las opciones de una pregunta | Se aceptan en el idioma activo. El número y el valor valen siempre |
+| Nombres de columnas sensibles, de dinero y de fecha | Una sola lista en el código con español, inglés y portugués. Los nombres son del sistema que se revisa, no del idioma de EncoreLab |
+| Números | Cada idioma tiene su tabla (decimal, miles, porcentaje). En español quedan como estaban: tokens con coma, medidas y miles con punto |
+| País que propone el instalador | Un dato por idioma (Chile en español). Puede ir vacío |
+| El nombre del modo al empezar una frase | Un solo texto por modo, que usan `state/machine.py` y `db.py` |
+| Comienzo de una pregunta | Se busca con «¿», que el inglés y el portugués no usan. Ahí una pregunta con texto antes no se reconoce como abierta y queda del lado seguro: se vuelve a preguntar. Se revisa en el paso 1.6 |
+| Texto en español que queda en el código | Solo claves, marcas de archivo y el código de los lanzadores. Están anotados uno por uno en `tests/datos/espanol_en_el_codigo.json`, y una prueba rechaza cualquier otro |
 
 ## 12. Riesgos
 

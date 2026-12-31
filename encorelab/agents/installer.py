@@ -494,7 +494,7 @@ def _hook_state(root: Path, wanted: bool, uses_claude: bool, recorded: str | Non
     paste = json.dumps(missing, ensure_ascii=False)
     mine = exists and (_matches(sp, recorded) or (doc is not None and doc in known_hook_settings()))
     locked = any(x["name"] == "policy" for x in have.get("PreToolUse", []))
-    head = (texto("agents_installer.hook_state.al_bloqueo_de_claude_code") + ", ".join(sorted(missing)) + ")" if locked
+    head = (texto("agents_installer.hook_state.al_bloqueo_de_claude_code", missing=", ".join(sorted(missing))) if locked
             else texto("agents_installer.hook_state.el_bloqueo_de_claude_code_2"))
     opt_out = texto("agents_installer.hook_state.si_no_quieres_el_bloqueo")
     if not exists:

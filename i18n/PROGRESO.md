@@ -22,7 +22,7 @@ Se ejecuta en este orden. Un paso se marca hecho cuando cumple su «Listo cuando
 | 1.1 Glosario cerrado y red de seguridad | hecho |
 | 1.3 Fallas que ya existen | hecho |
 | 1.4 Motor, textos a sus archivos y skills a `locales/es/` | hecho |
-| 1.2 Separar lo que el programa lee de lo que muestra | sin empezar |
+| 1.2 Separar lo que el programa lee de lo que muestra | hecho |
 | 1.5 Elegir y cambiar idioma | sin empezar |
 | 1.6 Mensajes en inglés y portugués | sin empezar |
 | 1.7 Revisión final | sin empezar |
@@ -118,7 +118,85 @@ Del programa, límites que se conocen y se dejan así:
   se anota en `CAMBIOS_APROBADOS` de `tests/test_idiomas18.py` con su motivo. Se retira al publicar la 1.8.0.
 - Por ahora el idioma sale solo de `ENCORELAB_LANG`, y la carpeta de agentes es siempre la del español. La elección
   completa llega en el paso 1.5.
-- Pendiente para el paso 1.2: la prueba que impide texto en español dentro del código, con su lista de excepciones
-  anotadas. Se agrega al final de ese paso, cuando la lista ya es corta.
 - Quedan 61 líneas nuevas de más de 125 caracteres, casi todas una condición larga sin comas donde cortar.
 
+## Paso 1.2: cómo quedó
+
+Se hizo en tres áreas a la vez (respuestas, ruta a la medida, pantalla), cada una programada y después revisada por
+separado, y al final se unieron. Un commit por área y uno de la unión.
+
+- **Lo que se lee en todos los idiomas** (`en_todos`, `lectura_todos`, `en_cada_idioma`): los rótulos de
+  `decisiones-piloto.md` y `questions.md`, lo que responde la persona, el sí del instalador, la cabecera de
+  `contexto.md`, el nombre de una etapa en `recap --stage`, los nombres de la guía del producto, los campos de una
+  tarea, `--confidence` y la severidad del segundo modelo.
+- **Lo que depende de la gramática de un idioma** (`lectura`): las palabras del objetivo, el filtro de nombres
+  internos (artículos, contracciones, números), «y» que pasa a «e», los números y el país que propone el instalador.
+- **Lo que se guardaba como frase** ahora lleva un código: avisos de una propuesta, motivo de una detención, permiso
+  de una etapa, ruta dañada, cambios para el brief siguiente, la fila de datos de una tarjeta.
+- **Frases enteras por caso** donde antes se armaban con pedazos: resumen de la propuesta, quién sale y quién entra,
+  cantidades con su nombre, nombre que no se puede leer, nombre del modo, signos de pregunta, lo que le falta al
+  bloqueo.
+- `encorelab/idioma.py` ganó dos funciones: `en_cada_idioma()` (un texto armado con varios mensajes, en cada idioma)
+  y `armado()` (guarda lo que un módulo arma con lo leído y lo pone al día solo).
+- **Comprobado:** 2.158 pruebas pasan (250 nuevas). La ayuda, el ejemplo completo, los archivos que deja y 103
+  comandos salen idénticos en español. Con un idioma inventado, los 103 comandos dan el mismo código de salida y las
+  mismas líneas, salvo tres tarjetas que cortan una línea más porque sus etiquetas son más anchas. El vocabulario
+  que salió del código se comparó contra el de antes con decenas de miles de respuestas, textos y nombres de
+  columna: lee lo mismo.
+- **Un proyecto de la 1.5.0 de verdad** quedó en `tests/datos/proyecto_1_5/` (lo escribió esa versión). Su informe
+  de decisiones no trae «Tu respuesta» y se reconoce igual.
+- **Texto en español en el código:** quedan 13 cadenas, todas claves, marcas o código de lanzadores. Están en
+  `tests/datos/espanol_en_el_codigo.json` con su motivo, y una prueba rechaza cualquier otra.
+- Los textos en español que cambiaron de forma (56, casi todos pedazos que pasaron a ser frases enteras) están en
+  `tests/datos/cambios_aprobados/`, cada uno con su motivo. Ninguno cambia lo que se ve.
+
+### Anotado para el paso 1.5 (elegir y cambiar idioma)
+
+- `contexto.md` solo se reescribe cuando cambian las respuestas. Si solo cambia el idioma, su cabecera queda en el
+  anterior: `encorelab lang` tiene que decidir si la reescribe.
+- Con una ruta a la medida abierta, los textos que guardó (alias, resumen, encargo) siguen en el idioma anterior.
+  `encorelab lang` lo tiene que decir.
+- `hooks/check_policy.py` no se tocó: lee las claves de las etapas, que no cambiaron.
+- El aviso de `upgrade` empieza con un comienzo que escribe el código (`global_setup.NOTICE`); el paso 1.5 toca esa
+  misma función.
+
+### Anotado para el paso 1.6 (mensajes en inglés y portugués)
+
+Las tablas de `lectura/` de cada idioma, con sus cuidados:
+
+- `decisions.json`: las listas de todos los idiomas valen a la vez. Una palabra por entrada en `ok`, `dato`, `si`,
+  `no`, `rechazo` y `relleno`. Las expresiones van sin grupos y sin marcas para toda la expresión. En portugués
+  «mas» (pero) choca con «mas tarde» del español: va como `mas(?! (?:tarde|adelante))`. Los interrogativos sin
+  tilde del portugués (que, como, quando, onde, quem, qual) van en `dudosa`, nunca en `segura`.
+- `odd.json`, `claims_model.json`, `review.json`: los sinónimos de cada idioma (accepts, evidence, risk, hypothesis;
+  firm, eyeballed; crítica, média, baixa). Una clave nunca pasa a ser sinónimo de otro campo.
+- `assisted.json`: las dos tablas de palabras del objetivo (con sistema y sin sistema), la gramática del filtro, la
+  regla de «y» (vacía donde no hay) y «nada más».
+- `setup_wizard.json` (el sí y el país), `cards.json` y `telemetry.json` (números), `agents_registry.json` (las
+  frases en inglés y portugués están hoy en la carpeta del español: se mueven a la suya).
+
+Lo que tiene que cuidar quien traduzca los mensajes:
+
+- `fiscal.md` conserva `{scope_mark}` y las claves fijas (supported, partial, alta, media, baja). La tarea de ejemplo
+  de `odd.md` usa las claves o sinónimos declarados.
+- Los avisos de `brief.py` sobre `target_path` conservan esa clave escrita tal cual: otro módulo la reemplaza por
+  el nombre de la opción.
+- Hay etiquetas que también se usan dentro de una oración, en minúscula o con mayúscula inicial: se escriben
+  pensando en los dos usos.
+- «Tu respuesta» y los demás rótulos que un mensaje cita entre comillas se escriben igual que el rótulo.
+
+Pruebas que faltan y van en ese paso: que cada mensaje de cada idioma traiga los mismos datos `{así}` que el del
+español (13 constantes se llenan con `.format()` y una llave suelta bota el programa); que cada tabla de lectura
+tenga la misma forma que la del español; que la letra del «S/n» de cada idioma sea una que el instalador entiende.
+
+### Límites conocidos que no se tocaron
+
+- En inglés y portugués, una pregunta con texto antes («The legacy doesn't refund. What do we do?») no se reconoce
+  como abierta, porque el comienzo se busca con «¿». Queda del lado seguro: se vuelve a preguntar.
+- Las etiquetas de las opciones de una pregunta se aceptan solo en el idioma activo; el número y el valor, siempre.
+- Nombres de columna con tilde, ñ o ç (`endereço`) no se reconocen; sin ellas sí (`endereco`).
+- `encorelab quality`, `metrics` y `review reconcile` imprimen números sin la tabla de cada idioma.
+- Las tres líneas de avance del instalador («Instalando agentes… [ OK ]») tienen ancho fijo.
+- `rutas --json` entrega la clave de cada etapa, sin el nombre que se muestra.
+- Cuatro uniones con « o » en la ruta a la medida no pasan por la lista del idioma: con tres elementos dicen «a o b
+  o c». Cambiarlas cambia el español.

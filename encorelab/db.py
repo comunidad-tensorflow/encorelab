@@ -22,6 +22,7 @@ from pathlib import Path
 
 from . import DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR
 from .brief import normalize_target_path
+from .state import machine
 from .state.machine import decides_alone, effective_mode, work_mode
 from .idioma import constantes, texto
 
@@ -545,7 +546,7 @@ def _no_tables_warning(p: Path, rel: str, text: str, part: dict, given: bool) ->
 
 def _mode_title(mode: str) -> str:
     """El nombre del modo sin preguntas como se escribe al empezar una frase: un texto entero por modo."""
-    return texto("db.mode_title.piloto") if mode == "piloto" else texto("db.mode_title.etapa")
+    return machine.MODE_TITLE["piloto" if mode == "piloto" else "etapa"]
 
 
 def run(root: str | os.PathLike, scope: str = "legacy") -> dict:

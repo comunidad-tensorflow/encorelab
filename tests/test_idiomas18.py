@@ -265,6 +265,86 @@ def test_nadie_guarda_una_copia_vieja_de_una_constante_de_otro_modulo(idioma_fal
     assert not viejas, "copias que quedaron en el idioma anterior:\n" + "\n".join(viejas)
 
 
+# ------------------------------------------------------------------ nada de texto en el código
+_PALABRA = re.compile(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{2,}")
+_COMUNES = set("""el la los las un una de del que en y o no se con por para es su tu te lo al ya más mas sin este esta esa ese
+hay si sí como cada todo toda todos todas nada solo sobre entre desde hasta cuando donde qué cuál cómo quién ni pero
+fue ser está están son tiene falta usa corre archivo archivos carpeta proyecto agente agentes ruta etapa fase
+versión nueva nuevo comando persona sistema código texto""".split())
+PERMITIDO = Path(__file__).parent / "datos" / "espanol_en_el_codigo.json"
+# Módulos que llevan sus textos adentro a propósito (sección 3 de i18n/PLAN.md): corren sin el paquete.
+CON_TEXTO_PROPIO = {"hooks/check_policy.py"}
+LARGO = 80          # de un texto largo (el código de un lanzador) se anota el comienzo
+
+
+def _parece_espanol(s: str) -> bool:
+    if re.search(r"[áéíóúñ¿¡Ñ]", s, re.I) and re.search(r"[A-Za-z]{2}", s):
+        return True
+    palabras = [w.lower() for w in _PALABRA.findall(s)]
+    return len(palabras) >= 2 and " " in s.strip() and any(w in _COMUNES for w in palabras)
+
+
+def _espanol_en(path: Path):
+    """Las cadenas de un módulo que parecen una frase en español y no son documentación: {(ámbito, texto)}."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    padre = {hijo: nodo for nodo in ast.walk(tree) for hijo in ast.iter_child_nodes(nodo)}
+    doc = set()
+    for n in ast.walk(tree):
+        if isinstance(n, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and n.body:
+            b = n.body[0]
+            if isinstance(b, ast.Expr) and isinstance(b.value, ast.Constant) and isinstance(b.value.value, str):
+                doc.add(b.value)
+
+    def ambito(n):
+        nombres, q = [], padre.get(n)
+        while q is not None:
+            if isinstance(q, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                nombres.append(q.name)
+            elif isinstance(q, (ast.Assign, ast.AnnAssign)) and isinstance(padre.get(q), ast.Module):
+                t = q.targets[0] if isinstance(q, ast.Assign) else q.target
+                nombres.append(t.id if isinstance(t, ast.Name) else "<módulo>")
+            q = padre.get(q)
+        return ".".join(reversed(nombres)) or "<módulo>"
+
+    out = set()
+    for n in ast.walk(tree):
+        if n in doc:
+            continue
+        if isinstance(n, ast.JoinedStr):
+            texto = "".join(v.value if isinstance(v, ast.Constant) else "{}" for v in n.values)
+        elif isinstance(n, ast.Constant) and isinstance(n.value, str) and not isinstance(padre.get(n), ast.JoinedStr):
+            texto = n.value
+        else:
+            continue
+        p = padre.get(n)
+        if isinstance(p, ast.FormattedValue) and p.format_spec is n:
+            continue
+        if _parece_espanol(texto):
+            out.add((ambito(n), texto))
+    return out
+
+
+def test_no_queda_texto_en_espanol_en_el_codigo_fuera_de_lo_anotado():
+    """Todo texto para la persona vive en locales/. Lo que el código conserva en español está anotado, con su motivo
+    (``tests/datos/espanol_en_el_codigo.json``): claves que se guardan o se comparan, marcas de archivo y el código
+    de los lanzadores. Un texto nuevo va a los mensajes; el vocabulario con que se lee, a ``lectura/``."""
+    anotado = json.loads(PERMITIDO.read_text(encoding="utf-8"))
+    assert all(len(x) == 4 and x[3].strip() for x in anotado), "cada anotación lleva módulo, ámbito, texto y motivo"
+    permitido = {(a, b, c) for a, b, c, _ in anotado}
+    hallado = set()
+    for path in _modulos():
+        rel = path.relative_to(PAQUETE).as_posix()
+        if rel in CON_TEXTO_PROPIO or rel == "idioma.py":
+            continue
+        hallado |= {(rel, ambito, texto[:LARGO]) for ambito, texto in _espanol_en(path)}
+    nuevos = sorted(hallado - permitido)
+    assert not nuevos, ("texto en español en el código (pásalo a locales/es/mensajes con texto(), o anótalo en "
+                        f"{PERMITIDO.name} con su motivo):\n" + "\n".join(f"{a} · {b} · {c!r}" for a, b, c in nuevos[:25]))
+    viejos = sorted(permitido - hallado)
+    assert not viejos, (f"anotaciones de {PERMITIDO.name} que ya no existen en el código (bórralas):\n"
+                        + "\n".join(f"{a} · {b} · {c!r}" for a, b, c in viejos[:25]))
+
+
 # ------------------------------------------------------------------ el español no cambia sin querer
 FOTO = Path(__file__).parent / "datos" / "textos_es_1_7.json"
 # Textos en español que cambiaron a propósito desde que salieron del código: clave -> motivo. Van en archivos

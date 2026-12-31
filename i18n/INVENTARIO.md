@@ -388,6 +388,11 @@ La columna «Remedio» usa las reglas de la sección 6 de `PLAN.md`:
 
 «Comprobado» quiere decir que se ejecutó y se vio la falla. Lo demás sale de leer el código.
 
+**Las secciones 8.1, 8.2, 8.3 y 8.5 quedaron resueltas en el paso 1.2**, cada punto con su prueba
+(`tests/test_lectura18_*.py`). De la 8.4 se resolvió lo que el código compara; las citas dentro de las skills se
+revisan al traducirlas. La 8.6 es del paso 1.5 y la 8.7, de la segunda entrega. Los números de línea son los de la
+1.7.0. Lo que apareció de paso y lo que queda anotado está en `PROGRESO.md`.
+
 ### 8.1 Lo que contesta la persona
 
 | Dónde | Qué lee | Qué pasa si se traduce sin cuidado | Remedio |

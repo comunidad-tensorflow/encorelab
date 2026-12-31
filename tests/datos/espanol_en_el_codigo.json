@@ -1,0 +1,80 @@
+[
+ [
+  "assisted.py",
+  "CONTEXT_BEGIN",
+  "<!-- encorelab:ruta-a-la-medida:inicio -->",
+  "Marca oculta del bloque en contexto.md: se busca letra por letra en cualquier idioma (R2)."
+ ],
+ [
+  "assisted.py",
+  "CONTEXT_END",
+  "<!-- encorelab:ruta-a-la-medida:fin -->",
+  "Marca oculta del bloque en contexto.md: se busca letra por letra en cualquier idioma (R2)."
+ ],
+ [
+  "cli.py",
+  "cmd_mode",
+  " --mode etapa",
+  "Opción de la línea de comandos con su valor (--mode etapa): es una clave, no un texto."
+ ],
+ [
+  "decisions.py",
+  "SEEN",
+  "en questions.md decía: ",
+  "Huella que se guarda en la claim y después se busca: no se traduce (R2). Lo que guardó la 1.7.0 trae esta misma frase."
+ ],
+ [
+  "decisions.py",
+  "_answer_claim",
+  "respuesta de la persona a {}: {}",
+  "Huella que se guarda en la claim y después se busca: no se traduce (R2). Lo que guardó la 1.7.0 trae esta misma frase."
+ ],
+ [
+  "export.py",
+  "HOOK_SH",
+  "if [ -n \"$PY\" ]; then\n  exec $PY \"$D/../lib/encorelab/hooks/check_policy.py\" --p",
+  "Código del lanzador del hook (sh). Sus textos para la persona vienen de mensajes/."
+ ],
+ [
+  "export.py",
+  "RUNNER",
+  "\"\"\"Lanzador del kernel EncoreLab sin instalar nada (sandbox de claude.ai o plugi",
+  "Código de run.py, con su descripción para quien lo lea: no se muestra a la persona."
+ ],
+ [
+  "export.py",
+  "SHIM_CMD",
+  "@echo off\n__COMENTARIO__setlocal\nset \"ENCORELAB_RUN=%~dp0..\\lib\\run.py\"\nset \"ENC",
+  "Código del lanzador (cmd). Sus textos para la persona vienen de mensajes/."
+ ],
+ [
+  "export.py",
+  "SHIM_SH",
+  "if [ -z \"$PY\" ]; then\n  echo \"__SIN_PYTHON__\" >&2\n  exit 127\nfi\nexec $PY \"$D/../",
+  "Código del lanzador (sh). Sus textos para la persona vienen de mensajes/."
+ ],
+ [
+  "export.py",
+  "export_plugin",
+  "André Santiago",
+  "Nombre propio del autor en los datos del plugin."
+ ],
+ [
+  "render/markdown.py",
+  "_answered_later",
+  "respuesta de la persona a D-",
+  "La misma huella de decisions.py, buscada al leer una claim (R2)."
+ ],
+ [
+  "render/markdown.py",
+  "_is_applied",
+  "^respuesta de la persona a D-\\d+: ",
+  "La misma huella de decisions.py, buscada al leer una claim (R2)."
+ ],
+ [
+  "state/machine.py",
+  "StateMachine.set_next_folder",
+  "sin brief",
+  "Marca interna de que no hay brief: solo se mira si está; no se muestra ni se guarda."
+ ]
+]

@@ -1,0 +1,31 @@
+{
+  "schema": "encorelab.state/3",
+  "version": "1.5.0",
+  "project": "demo",
+  "user_name": "ana",
+  "chat_language": "es",
+  "doc_language": "es",
+  "doc_level": "esencial",
+  "answer_mode": "chat",
+  "output_folder": "_encore_sdd",
+  "forward_folder": "_encore_forward",
+  "next_folder": "_encore_next",
+  "engines": [],
+  "route": null,
+  "ui": null,
+  "cycle": 1,
+  "phase": "init",
+  "completed": [],
+  "specs": {
+    "granularity": null,
+    "custom_folders": [],
+    "decided_at": null
+  },
+  "checkpoints": {},
+  "events": [
+    {
+      "at": "2026-12-31T03:58:32+00:00",
+      "type": "created"
+    }
+  ]
+}

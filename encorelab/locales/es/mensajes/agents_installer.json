@@ -9,7 +9,7 @@
   "hook_state.el_bloqueo_de_claude_code": "El bloqueo de Claude Code está activo (.claude/settings.json).",
   "hook_state.este_proyecto_no_usa_claude": "Este proyecto no usa Claude Code: su bloqueo no aplica.",
   "hook_state.este_proyecto_se_preparo_sin": "Este proyecto se preparó sin el bloqueo de Claude Code.",
-  "hook_state.al_bloqueo_de_claude_code": "Al bloqueo de Claude Code le falta una parte (",
+  "hook_state.al_bloqueo_de_claude_code": "Al bloqueo de Claude Code le falta una parte ({missing})",
   "hook_state.el_bloqueo_de_claude_code_2": "El bloqueo de Claude Code NO está activo",
   "hook_state.si_no_quieres_el_bloqueo": " Si no quieres el bloqueo en este proyecto: `encorelab update --no-claude-hook`.",
   "hook_state.falta_claude_settings_json_para": "{head}: falta `.claude/settings.json`. Para crearlo: `encorelab update --claude-hook`.{opt_out}",

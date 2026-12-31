@@ -570,11 +570,8 @@ def _run_wizard(root: Path, args, writing: list) -> int:
     from . import assisted
     from .hooks.check_policy import ROUTE_BLOCKING
     assisted0 = assisted.resume_info(root, state0) if kept else None
-    try:                                        # dañado es que no se puede leer: no se mira la palabra que lo dice
-        assisted.load(root)
-        damaged0 = []
-    except assisted.DamagedRoute:
-        damaged0 = list(assisted0["lines"]) if assisted0 else []
+    # dañado es un dato de `resume_info`, no la palabra con que se muestra
+    damaged0 = list(assisted0["lines"]) if assisted0 and assisted0.get("damaged") else []
     assisted0 = assisted0 if assisted0 and assisted0.get("open") else None
     blocking0 = bool(assisted0) and assisted0.get("status") in ROUTE_BLOCKING
     noted, saved = noted_changes(prev), _setup_answers(prev)

@@ -24,6 +24,18 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
     que acepta Gherkin en español. Ya no se citan `/encore-documentation` ni `/encore-chronicler`, que no existen. Los
     niveles se escriben `esencial` y `detallado`. Se tradujeron restos de portugués. Los actos se numeran igual en
     todas partes: 0, I, II, III y IV. La plantilla de preguntas enseña el formato que el programa lee.
+- **Lo que EncoreLab lee, listo para otros idiomas.** Lo que se ve en español no cambia. Cambia esto:
+  - Una respuesta escrita entre comillas tipográficas (“así” o «así») igual a lo decidido cuenta como confirmación.
+    Antes quedaba como un cambio.
+  - `encorelab db` reconoce también nombres de columna en inglés y portugués: datos personales (`cpf`, `senha`,
+    `telefone`), dinero (`preco`, `custo`) y fechas de auditoría (`dt_criacao`, `data_alteracao`, `creation_date`).
+  - `recap --stage` acepta la etapa por su clave o por el nombre con que se muestra.
+  - `resume --json` entrega `setup_changes` con la clave de cada campo (`route`, `objective`, `sample`) y no con su
+    rótulo. Lo mismo vale para `pending_changes` en `.encorelab/setup.json`. Lo que guardó la 1.7.0 se sigue leyendo.
+  - Los archivos de la ruta a la medida guardan, junto a cada frase, un código (`notice_codes`, `stopped.cause`,
+    `edits_allowed`). La frase sigue ahí: una 1.7.0 los lee igual.
+  - Si `decisiones-piloto.md` o `questions.md` trae títulos que EncoreLab no reconoce, no lo reescribe y avisa. Así no
+    se borra lo que la persona respondió ahí.
 
 ## 1.7.0 · 2026-12-30
 

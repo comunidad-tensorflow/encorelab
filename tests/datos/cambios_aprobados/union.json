@@ -1,0 +1,3 @@
+{
+  "agents_installer.hook_state.al_bloqueo_de_claude_code": "R6: la lista de lo que falta y el paréntesis que la cierra van dentro de la frase, con {missing}; antes se pegaban en el código. En español se ve igual."
+}
