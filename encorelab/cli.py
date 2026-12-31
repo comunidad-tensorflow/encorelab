@@ -1952,12 +1952,17 @@ def cmd_medida(a):
 
 
 def cmd_export(a):
-    from .export import export_claude_ai, export_plugin
+    from . import export
+    try:
+        lang = export.idioma_pedido(a.lang)          # solo un idioma publicado; sin --lang, el del proceso
+    except export.IdiomaNoDisponible as e:
+        print(f"✗ {e}", file=sys.stderr)
+        return 2
     dest = Path(a.dest).resolve()
     if a.target == "plugin":
-        p = export_plugin(dest)
+        p = export.export_plugin(dest, lang=lang)
     else:
-        p = export_claude_ai(dest)
+        p = export.export_claude_ai(dest, lang=lang)
     print(f"→ {p}")
     return 0
 
@@ -2178,6 +2183,8 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("export",
         help=texto("cli.build_parser.empaquetar_para_claude_code_plugin")); s.set_defaults(fn=cmd_export)
     s.add_argument("target", choices=["plugin", "claude-ai"]); s.add_argument("--dest", default="dist")
+    s.add_argument("--lang", default=None,
+                   help=texto("export.opcion_lang", hay=", ".join(idioma.disponibles())))
 
     s = sub.add_parser("doctor", help=texto("cli.build_parser.diagnostico_tu_computador_los_agentes"),
                        description=texto("cli.build_parser.diagnostico_tu_computador_los_comandos"))

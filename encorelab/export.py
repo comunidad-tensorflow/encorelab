@@ -9,6 +9,12 @@
   (``POST /v1/skills``): un zip con la carpeta ``encorelab/`` (``SKILL.md`` + kernel en ``scripts/`` +
   instrucciones de cada agente en ``references/``). El kernel es solo biblioteca estándar, así que
   corre en el sandbox de ejecución de código sin red.
+
+Los dos llevan **un solo idioma** (``--lang``; sin la opción, el del proceso): sus skills, sus textos y el programa
+que viaja. Ese programa lleva los mensajes, las plantillas y las tablas de lectura de todos los idiomas, que pesan
+poco y hacen falta para leer lo escrito en otro idioma, pero las skills solo del que se exporta. El idioma queda
+anotado en los lanzadores (``run.py`` y ``scripts/policy-hook.sh``): lo dejan en ``ENCORELAB_LANG`` si nadie la puso
+antes, y así el programa que viaja habla igual que sus skills. El idioma del proyecto sigue mandando.
 """
 from __future__ import annotations
 
@@ -17,17 +23,20 @@ import os
 import shutil
 import stat
 import zipfile
+from contextlib import contextmanager
+from functools import wraps
 from pathlib import Path
 
-from . import __version__
+from . import __version__, idioma
 from .agents.registry import Registry
-from .idioma import BASE, carpeta_skills, constantes, plantilla, texto
+from .idioma import carpeta_skills, constantes, plantilla, texto
 
 _K = constantes(globals(), "export")
 
 PKG = Path(__file__).resolve().parent
-SKILLS = carpeta_skills(BASE)         # el catálogo de agentes: locales/es/skills
-IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store")
+_BASURA = ("__pycache__", "*.pyc", ".DS_Store")
+IGNORE = shutil.ignore_patterns(*_BASURA)
+LANG_VAR = "ENCORELAB_LANG"           # la variable donde los lanzadores dejan anotado el idioma de lo exportado
 
 DESCRIPTION = _K("DESCRIPTION")
 
@@ -58,6 +67,11 @@ _SH_HERE = """D="${0%[/\\\\]*}"
 [ "$D" = "$0" ] && D=.
 """
 
+# El idioma de lo exportado, anotado en el lanzador: queda en la variable si nadie la puso antes (vacía cuenta como
+# que no está). `policy-hook.sh` la necesita porque llama a check_policy.py sin pasar por run.py.
+_SH_LANG = 'export __VAR__="${__VAR__:-__IDIOMA__}"\n'.replace("__VAR__", LANG_VAR)
+
+
 def _comentario(marca: str, lineas: str) -> str:
     """Las líneas de comentario con que empieza un lanzador, cada una con su marca."""
     return "".join(f"{marca} {linea}\n" for linea in lineas.splitlines())
@@ -75,7 +89,7 @@ exec $PY "$D/../lib/run.py" "$@"
 # la escritura se detiene (código 2, el motivo va por stderr) y las preguntas pasan; fuera de EncoreLab no hace nada.
 # El mismo script atiende el hook Stop (`policy-hook.sh stop`): sin Python deja terminar el turno, nunca lo retiene.
 HOOK_SH = _K("HOOK_SH", lambda: "#!/bin/sh\n" + _comentario("#", texto("export.hook_sh.comentario"))
-             + _SH_HERE + _SH_PICK_PYTHON + """if [ -n "$PY" ]; then
+             + _SH_LANG.replace("__IDIOMA__", idioma.activo()) + _SH_HERE + _SH_PICK_PYTHON + """if [ -n "$PY" ]; then
   exec $PY "$D/../lib/encorelab/hooks/check_policy.py" --plugin "$@"
 fi
 if [ "${1:-}" = "stop" ]; then
@@ -144,12 +158,76 @@ def _write_script(path: Path, text: str, eol: str = "\n", executable: bool = Tru
         path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
 
+class IdiomaNoDisponible(ValueError):
+    """Se pidió exportar en un idioma que no se ofrece. El mensaje ya dice cuáles hay."""
+
+
+def _no_disponible(pedido) -> IdiomaNoDisponible:
+    hay = ", ".join(f"{codigo} ({idioma.NOMBRES.get(codigo, codigo)})" for codigo in idioma.disponibles())
+    return IdiomaNoDisponible(texto("export.idioma_no_disponible", pedido=pedido, hay=hay))
+
+
+def idioma_pedido(valor) -> str:
+    """El código del idioma que se pidió con ``--lang``. Sin valor (``None``), el idioma del proceso.
+
+    Vale cualquier forma que entienda ``idioma.normalizar`` (``pt-BR``, ``Português``), pero solo de los idiomas
+    publicados (``idioma.disponibles()``). Otro lanza ``IdiomaNoDisponible``, con un mensaje que muestra los que hay.
+    """
+    if valor is None:
+        return idioma.activo()
+    codigo = idioma.normalizar(valor)
+    if codigo not in idioma.disponibles():
+        raise _no_disponible(valor)
+    return codigo
+
+
+@contextmanager
+def exportando_en(lang: str | None = None):
+    """Mientras dura el bloque, los textos se arman en ese idioma. Al salir, el proceso vuelve al que tenía.
+
+    También vuelve si el bloque falla a la mitad. ``idioma.usar()`` rearma las constantes registradas (lanzadores,
+    README, instrucciones) al entrar y al salir. Sin ``lang`` no cambia nada. Vale cualquier idioma que exista en la
+    carpeta, publicado o no; uno que no existe lanza ``IdiomaNoDisponible`` antes de tocar nada.
+    """
+    antes = idioma.activo()
+    if lang is not None and idioma.normalizar(lang) is None:
+        raise _no_disponible(lang)
+    try:
+        yield idioma.usar(lang or antes)
+    finally:
+        idioma.usar(antes)
+
+
+def _en_un_idioma(armar):
+    """Para las dos funciones que exportan: reciben ``lang=`` y arman todo dentro de ``exportando_en(lang)``."""
+    @wraps(armar)
+    def exportar(dest_root: Path, *args, lang: str | None = None, **kwargs) -> Path:
+        with exportando_en(lang):
+            return armar(dest_root, *args, **kwargs)
+    return exportar
+
+
 def _copy_kernel(dest: Path, with_skills: bool = True) -> None:
-    ign = IGNORE if with_skills else shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store", "skills")
-    shutil.copytree(PKG, dest, ignore=ign)
+    """El programa que viaja: el paquete entero, con las skills de un solo idioma (el activo) o sin ninguna.
+
+    Los mensajes, las plantillas y las tablas de lectura viajan de todos los idiomas: pesan poco, los del español son
+    el respaldo del motor cuando falta un texto y los demás hacen falta para leer lo que se escribió en otro idioma.
+    Las skills son lo que pesa. Viaja solo el catálogo del idioma que se exporta, en la carpeta del idioma al que
+    pertenece: la suya o, si ese idioma no trae skills propias, la del español (``carpeta_skills()``).
+    """
+    shutil.copytree(PKG, dest, ignore=shutil.ignore_patterns(*_BASURA, "locales"))
+    shutil.copytree(idioma.RAIZ, dest / "locales", ignore=shutil.ignore_patterns(*_BASURA, "skills"))
+    skills = carpeta_skills()
+    if with_skills and skills.is_dir():
+        shutil.copytree(skills, dest / "locales" / skills.parent.name / "skills", ignore=IGNORE)
 
 
+@_en_un_idioma
 def export_plugin(dest_root: Path) -> Path:
+    """Arma el plugin de Claude Code en ``dest_root`` y devuelve su carpeta.
+
+    Lleva un solo idioma: el de ``lang=`` o, si no se pide, el del proceso.
+    """
     out = dest_root / "encorelab-plugin"
     if out.exists():
         shutil.rmtree(out)
@@ -159,11 +237,11 @@ def export_plugin(dest_root: Path) -> Path:
         "author": {"name": "André Santiago"}, "license": "MIT",
         "keywords": ["reverse-engineering", "legacy", "modernization", "specs", "agents"],
     }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    reg = Registry(SKILLS)
+    reg = Registry(carpeta_skills())
     for a in reg.installable(("core", "extended", "vendored")):
         shutil.copytree(a.dir, out / "skills" / a.name, ignore=IGNORE)
     _copy_kernel(out / "lib" / "encorelab")
-    (out / "lib" / "run.py").write_text(RUNNER, encoding="utf-8")
+    (out / "lib" / "run.py").write_text(runner(), encoding="utf-8")
     (out / "bin").mkdir()
     _write_script(out / "bin" / "encorelab", SHIM_SH)
     _write_script(out / "bin" / "encorelab.cmd", SHIM_CMD, eol="\r\n", executable=False)
@@ -191,13 +269,24 @@ SKILL_AI = _K("SKILL_AI", lambda: plantilla("skill_claude_ai.md"))
 
 RUNNER = '''"""Lanzador del kernel EncoreLab sin instalar nada (sandbox de claude.ai o plugin de Claude Code)."""
 import os, sys
+os.environ["__VAR__"] = os.environ.get("__VAR__") or "__IDIOMA__"    # el idioma de este paquete, si nadie eligió otro
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from encorelab.cli import main
 sys.exit(main())
-'''
+'''.replace("__VAR__", LANG_VAR)
 
 
+def runner() -> str:
+    """El código de ``run.py`` con el idioma que se exporta (el activo) anotado: lo deja en la variable si nadie la puso."""
+    return RUNNER.replace("__IDIOMA__", idioma.activo())
+
+
+@_en_un_idioma
 def export_claude_ai(dest_root: Path, agents: tuple[str, ...] | None = None) -> Path:
+    """Arma el paquete para claude.ai en ``dest_root`` y devuelve su zip.
+
+    Lleva un solo idioma: el de ``lang=`` o, si no se pide, el del proceso.
+    """
     stage = dest_root / "claude-ai" / "encorelab"
     if stage.parent.exists():
         shutil.rmtree(stage.parent)
@@ -205,10 +294,10 @@ def export_claude_ai(dest_root: Path, agents: tuple[str, ...] | None = None) -> 
     desc = DESCRIPTION
     (stage / "SKILL.md").write_text(SKILL_AI.format(desc=desc), encoding="utf-8")
     _copy_kernel(stage / "scripts" / "encorelab", with_skills=False)
-    (stage / "scripts" / "run.py").write_text(RUNNER, encoding="utf-8")
+    (stage / "scripts" / "run.py").write_text(runner(), encoding="utf-8")
     refs = stage / "references" / "agents"
     refs.mkdir(parents=True)
-    reg = Registry(SKILLS)
+    reg = Registry(carpeta_skills())
     keep = agents or tuple(a.name for a in reg.installable(("core",))) + ("frontend-design",)
     for a in reg.installable(("core", "extended", "vendored")):
         if a.name in keep:
