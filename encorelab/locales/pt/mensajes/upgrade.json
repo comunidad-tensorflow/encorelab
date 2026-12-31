@@ -1,0 +1,14 @@
+{
+  "latest.pypi_respondio_con_un_error": "O PyPI respondeu com um erro ({code}). Tente de novo em alguns minutos.",
+  "latest.no_pude_consultar_pypi_revisa": "não consegui consultar o PyPI ({why}). Confira a sua conexão ou o proxy da sua rede e tente de novo.",
+  "latest.pypi_respondio_algo_que_no": "O PyPI respondeu algo que não entendi. Tente de novo em alguns minutos.",
+  "latest.no_entiendo_la_version_que": "não entendi a versão que o PyPI informa ({version}).",
+  "python_note.la_pide_python_y_este": "A versão {version} pede Python {requires_python} e este é o {major}.{minor}. Para usá-la, instale o EncoreLab com um Python mais novo.",
+  "run.ese_comando_es_para_powershell": "Esse comando é para o PowerShell. No Prompt de Comando (cmd), tire o & do começo.",
+  "run.actualizando_de_la_a_la": "Atualizando da {version} para a {version2} com {name}: {command}",
+  "run.estaba_trabajando_para_ver_que": "\n{name} estava trabalhando. Para ver qual versão ficou: encorelab --version",
+  "install.no_encontre_en_el_path": "não encontrei `{command}` no PATH deste terminal. Abra um terminal novo e tente de novo.",
+  "install.la_ultima_es_la_y": "A última versão é a {version} e {name} chegou até a {now}. Isso acontece nos minutos seguintes a uma publicação, ou se você instalou com um limite de versão. Se for o segundo caso, use: {shown}",
+  "install.termino_con_un_error_codigo": "{name} terminou com um erro (código {code}): a explicação está mais acima.",
+  "install.no_cambio_la_version_pasa": "{name} não mudou a versão. Isso acontece quando você instalou uma versão fixa, ou nos minutos seguintes a uma publicação. Se for o primeiro caso, use: {shown}"
+}

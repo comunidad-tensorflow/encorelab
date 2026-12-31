@@ -1,0 +1,5 @@
+{
+  "render_table.fase_agente_tiempo_llamadas_a": "| Fase | Agente | Tempo | Chamadas aos fiscais | Tokens dos fiscais | Tokens do Claude (entrada/saída/cache) |",
+  "render_table.min": "{seconds} min",
+  "render_table.total_min": "| **Total** | | **{seconds} min** | **{engine_calls}** | **{f}** | **{cl}** |"
+}

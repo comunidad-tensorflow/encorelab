@@ -1,0 +1,8 @@
+{
+  "organization_suggestion.coexisten_varias_senales_de_organizacion": "Há vários sinais de organização, com peso parecido.",
+  "organization_suggestion.enrutamiento_centralizado_detectado": "Roteamento centralizado detectado (routes/urls/controllers).",
+  "organization_suggestion.carpetas_de_primer_nivel_con": "Pastas de primeiro nível com nomes de domínio.",
+  "organization_suggestion.specs_de_comportamiento_gherkin_e2e": "Specs de comportamento (Gherkin/E2E) presentes.",
+  "organization_suggestion.sin_senal_clara_organizar_por": "Sem sinal claro; organizar pelas features que o agente descobrir.",
+  "load_facts.no_existe_ejecute_encorelab_facts": "{facts_file} não existe; rode `encorelab facts` primeiro."
+}
