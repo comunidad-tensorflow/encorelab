@@ -1,0 +1,17 @@
+{
+  "label_es.confirmed": "FIRM",
+  "label_es.inferred": "EYEBALLED",
+  "label_es.gap": "GAP",
+  "label_help.confirmed": "firm: the kernel opened the file and the cited code is still there",
+  "label_help.inferred": "eyeballed: inferred, no direct evidence",
+  "label_help.gap": "gap: information is missing; a person fills it",
+  "normalize_confidence.confianza_desconocida_use_firme_ojimetro": "unknown confidence: {value} (use firme, ojimetro, or cacho)",
+  "claim.validate.id_invalido_formato_c_unit": "{id}: invalid id (format C-<unit>-NNN)",
+  "claim.validate.kind_desconocido": "{id}: unknown kind '{kind}'",
+  "claim.validate.confidence_desconocida": "{id}: unknown confidence '{confidence}'",
+  "claim.validate.status_desconocido": "{id}: unknown status '{status}'",
+  "claim.validate.statement_vacio_o_demasiado_corto": "{id}: statement is empty or too short",
+  "claim.validate.un_cacho_gap_debe_traer": "{id}: a gap must include a 'question' for human validation",
+  "claim.validate.firme_sin_evidencia_de_codigo": "{id}: FIRM without evidence from code, an artifact, or the user",
+  "claim.validate.rango_de_lineas_invalido_en": "{id}: invalid line range in {path}"
+}

@@ -1,0 +1,13 @@
+{
+  "new_feature.ya_existe_retomelo_en_vez": "{name} already exists: pick it up instead of creating another one (ODD: one document per feature)",
+  "new_feature.que_debe_lograr_y_para": "(what it must achieve and for whom)",
+  "check_features.no_hay_documentos_de_feature": "there are no feature documents in {name}/ (create one with `encorelab odd new`)",
+  "check_features.carpeta_de_tareas_vacia_cree": "empty tasks folder (create a document with `encorelab odd new`)",
+  "check_features.sin_tareas_con_formato_t": "no tasks in the format `- [ ] T-001 … · claims: … · acepta: …`",
+  "check_features.id_duplicado": "{where}: duplicate ID",
+  "check_features.falta_claims_ids_del_forge": "{where}: `claims:` is missing (IDs from the Forge stage that it implements, or `nuevo: <reason>`)",
+  "check_features.falta_acepta_criterio_de_aceptacion": "{where}: `acepta:` is missing (observable acceptance criterion)",
+  "check_features.marcada_x_sin_evidencia_observada": "{where}: marked [x] without an observed `evidencia:`",
+  "check_features.cita_que_no_existe_en": "{where}: cites {cid}, which does not exist in the claims store",
+  "check_features.cita_que_no_existe_en_2": "{where}: cites {hid}, which does not exist in `encorelab hypothesis list`"
+}

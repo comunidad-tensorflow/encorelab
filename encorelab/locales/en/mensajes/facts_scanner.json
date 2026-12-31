@@ -1,0 +1,8 @@
+{
+  "organization_suggestion.coexisten_varias_senales_de_organizacion": "Several signs of organization coexist, with similar weight.",
+  "organization_suggestion.enrutamiento_centralizado_detectado": "Centralized routing detected (routes/urls/controllers).",
+  "organization_suggestion.carpetas_de_primer_nivel_con": "Top-level folders with domain names.",
+  "organization_suggestion.specs_de_comportamiento_gherkin_e2e": "Behavior specs (Gherkin/E2E) present.",
+  "organization_suggestion.sin_senal_clara_organizar_por": "No clear sign; organize by the features the agent discovers.",
+  "load_facts.no_existe_ejecute_encorelab_facts": "{facts_file} does not exist; run `encorelab facts` first."
+}

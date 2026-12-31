@@ -69,6 +69,33 @@ Elecciones que no están en `GLOSARIO.md`. Una línea cada una: español, inglé
 - **la línea «Camino»** de `contexto.md`: the "Route" line, igual que en `setup_wizard.context_head.*`.
 - Los nombres de necesidades (`need_with.*`) van en forma base: el código los mete en "you need to …" y en "To …, you do not need a tailored route". Los `prep_says.*` van en tercera persona, después de "it".
 
+### Del resto de los módulos y las plantillas
+
+- **lo que habría preguntado / lo que decidió / otras opciones que consideró** (`decisions.json`): "What I would have asked" (glosario), "What I decided", "Other options I considered". El informe habla en primera persona en las tres.
+- **lo que corresponde** (la respuesta de la persona): "what it should be", igual que en `cli.cmd_decide.*`.
+- **no sé si confirma…**: "it is not clear whether…". Sin sujeto, para que no parezca que habla la persona.
+- **no empiezo de cero**: "I am not starting from zero"; **no lo sobrescribo / no lo reescribí**: "I am not overwriting it" / "I did not rewrite it". El programa cuenta lo que dejó de hacer.
+- **aprendizajes por ciclo**: "Lessons by cycle".
+- **falta X**: "X is missing" para un dato o un archivo; "X has not been run" cuando falta correr un comando (`encorelab parity`).
+- **está en rojo** (paridad): "parity is failing". "In the red" en inglés es tener deudas.
+- **la última paridad**: "the last parity check".
+- **manda** (una copia, una respuesta): "takes priority".
+- **trae cambios tuyos**: "has changes of yours".
+- **comandos de entrada**: "entry commands".
+- **retirada por el piloto**: "withdrawn by the autopilot".
+- **afirmación** (el texto de una claim): "statement", que es el nombre del campo. "Claim" queda para el registro.
+- **sin sustento**: "no support"; **con reparos**: "with objections"; **exagerada**: "overstated".
+- **Fiscal optimizador**: "optimizer examiner"; **modo Fiscales dual**: "dual Examiners mode".
+- **severidad «media»** en una frase: "medium"; el valor guardado sigue siendo `media`.
+- **en etapa autónoma** dentro de una frase: "in autonomous stage mode".
+- **clave primaria sustituta**: "surrogate primary key"; **volcado SOLO de estructura**: "schema-ONLY dump".
+- **puntos calientes** (calidad): "hotspots"; **misma vara para ambos lados**: "Both sides are measured the same way".
+- **Tesis** (en las reglas): "The idea behind it". "Thesis" suena académico.
+- **Continuar, sigue, dale** (`reglas.md`): "continue", "go on", "go ahead".
+- **camino de entrada / cinco caminos**: "way in" / "five ways in".
+- **ronda al legado / control al código nuevo**: "sweep of the legacy code" / "check of the new code".
+- **el usuario** (en `skill_claude_ai.md`): "the person", como pide el glosario.
+
 ## Forma
 
 - Coma antes del "and" final de una lista (costumbre de Estados Unidos).
@@ -94,3 +121,7 @@ Elecciones que no están en `GLOSARIO.md`. Una línea cada una: español, inglé
 - `assisted.same_offer` y `assisted.event_words.left`: el código agrega el motivo entre « » (`same_offer()` y `_event_words()`), también en inglés. Las comillas tienen que ir en un texto.
 - `assisted.m_ciclo`: `{fase}` llega como clave (`excavacion`).
 - `assisted.reworded.del`: en inglés la palabra va después ("the `allowLegacyEdits` option") y el filtro la busca antes. La tabla `filtro` en inglés no alcanza para ese orden.
+- `review.run_engine.review_engines_debe_ser_una`: el ejemplo queda `"--opcion"` en español, porque la prueba exige las opciones tal cual. Es un hueco de ejemplo: con una excepción en `tests/datos/traduccion_excepciones.json` se puede escribir `"--option"`.
+- `render_markdown.render_inventory.ninguno_detectado`: el texto no sale nunca. En `render/markdown.py` la lista empieza con el título, así que el `or` no se cumple y "Entry points" queda vacío. Pasa también en español.
+- `decisions.render.impacto` y las columnas de severidad de `db.json` y `security.json`: el valor sale como clave (`alto`, `alta`). Es la misma duda anotada para `{impact}`.
+- `render_markdown.render_questions.las_escribio_la_persona_y` y `decisions.render.ok_la_confirma_cualquier_otro` citan "I don't know" y "pending": la tabla de lectura en inglés tiene que entender los dos como sin responder.
