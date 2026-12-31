@@ -131,5 +131,5 @@ def test_package_ships_no_historic_or_deprecated_files():
         part in ("historico", "deprecated", "__pycache__") for part in p.relative_to(root).parts[:-1])
         and "__pycache__" not in p.parts]
     assert bad == [], bad
-    assert not (root / "skills" / "deprecated").exists()
+    assert not list(root.glob("locales/*/skills/deprecated"))
     assert not any(p.suffix.lower() in (".pdf", ".pptx", ".zip") for p in root.rglob("*"))

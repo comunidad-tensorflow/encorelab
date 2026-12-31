@@ -38,10 +38,10 @@ from pathlib import Path
 from .. import DEFAULT_FORWARD, DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR, WRITABLE_FOLDERS, __version__
 from ..state.machine import StateMachine
 from .registry import BUCKETS, ENGINES, RENAMED, CatalogueError, Registry, current_name
-from ..idioma import plantilla, texto
+from ..idioma import BASE, carpeta_skills, plantilla, texto
 
 MANIFEST = f"{ENCORE_DIR}/manifest.json"
-PACKAGE_SKILLS = Path(__file__).resolve().parent.parent / "skills"       # el catálogo que trae este paquete
+PACKAGE_SKILLS = carpeta_skills(BASE)       # el catálogo que trae este paquete: locales/es/skills
 HOOK_SRC = Path(__file__).resolve().parent.parent / "hooks" / "check_policy.py"
 HOOK_REL = f"{ENCORE_DIR}/hooks/check_policy.py"
 CLAUDE_SETTINGS = ".claude/settings.json"
@@ -760,7 +760,7 @@ def _kernel_only() -> bool:
     Ese paquete no trae catálogo: los agentes van como referencias (``references/agents/``) que el asistente lee, y
     no hay nada que copiar a un proyecto.
     """
-    skill = PACKAGE_SKILLS.parent.parent.parent     # <skill>/scripts/encorelab/skills
+    skill = Path(__file__).resolve().parents[3]     # <skill>/scripts/encorelab/agents/installer.py
     return not PACKAGE_SKILLS.exists() and (skill / "references" / "agents").is_dir()
 
 

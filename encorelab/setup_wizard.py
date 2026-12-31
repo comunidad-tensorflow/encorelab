@@ -33,11 +33,11 @@ from pathlib import Path
 
 from . import DEFAULT_FORWARD, DEFAULT_OUTPUT, ENCORE_DIR, __version__
 from . import routes as route_plan
-from .idioma import constantes, texto
+from .idioma import BASE, carpeta_skills, constantes, texto
 
 _K = constantes(globals(), "setup_wizard")
 
-AGENTS_ROOT = Path(__file__).resolve().parent / "skills"        # el catálogo de agentes que trae el paquete
+AGENTS_ROOT = carpeta_skills(BASE)       # el catálogo de agentes que trae el paquete: locales/es/skills
 AMBER, DIM, BOLD, GREEN, RED, RESET = "\033[38;5;42m", "\033[2m", "\033[1m", "\033[32m", "\033[31m", "\033[0m"
 
 BANNER = r"""

@@ -328,6 +328,15 @@ Decididas al ejecutar el paso 1.3 (fallas):
 | Un catálogo cortado que todavía trae los tres comandos de entrada | La regla del paso 1.3 no lo detecta. Se cierra en el paso 1.5: lo que se retira se calcula contra el catálogo en español, y un idioma al que le falten agentes es un error |
 | Registro de cambios | Los cambios de la próxima versión se anotan bajo «Sin publicar». Al publicar la 1.8.0 pasan a ser su entrada |
 
+Decididas al ejecutar el paso 1.4 (textos fuera del código):
+
+| Tema | Decisión |
+|---|---|
+| `lectura.json` | Es una carpeta, `lectura/<módulo>.json`, con la misma forma que `mensajes/` |
+| Textos largos | Siete van en `plantillas/` como archivos: las reglas del proyecto, las instrucciones para claude.ai, el README del plugin, los tres encargos de los Fiscales y la plantilla ODD |
+| Lanzadores del plugin (`sh` y `cmd`) | El código se queda en el programa. Al idioma van solo el comentario de cabecera y el aviso de «no encuentro Python». En el `.cmd`, solo letras sin tilde |
+| Listas con «y», «o» y «e» | Cada unión es un texto propio. La regla de «e» antes de «i» se queda en el código y se revisa en el paso 1.2 |
+
 ## 12. Riesgos
 
 | Riesgo | Cómo se controla |

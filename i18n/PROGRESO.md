@@ -21,7 +21,7 @@ Se ejecuta en este orden. Un paso se marca hecho cuando cumple su «Listo cuando
 |---|---|
 | 1.1 Glosario cerrado y red de seguridad | hecho |
 | 1.3 Fallas que ya existen | hecho |
-| 1.4 Motor, textos a sus archivos y skills a `locales/es/` | sin empezar |
+| 1.4 Motor, textos a sus archivos y skills a `locales/es/` | hecho |
 | 1.2 Separar lo que el programa lee de lo que muestra | sin empezar |
 | 1.5 Elegir y cambiar idioma | sin empezar |
 | 1.6 Mensajes en inglés y portugués | sin empezar |
@@ -102,3 +102,23 @@ Del programa, límites que se conocen y se dejan así:
   vocal) tampoco, porque no se distinguen de «ruta».
 - `update --json` con un catálogo roto deja el error en stderr y nada en stdout.
 - El programa escribe una raya larga en `questions.md` cuando una claim no tiene pregunta o evidencia.
+
+## Paso 1.4: cómo quedó
+
+- `encorelab/idioma.py` es el motor. Los textos están en `encorelab/locales/es/`: `mensajes/<módulo>.json` (2.641
+  textos de 28 módulos), `plantillas/` (7 textos largos) y `skills/` (los 96 agentes, movidos con `git mv`).
+- Lo que el programa lee irá en `locales/<idioma>/lectura/<módulo>.json`, un archivo por módulo igual que los
+  mensajes. El plan decía un solo `lectura.json`: se cambió para que cada módulo tenga lo suyo junto.
+- La extracción la hizo una herramienta, con una decisión por cadena: mostrar, leer o clave. Las herramientas y las
+  decisiones no van en el repositorio; quedaron en los archivos del proyecto (`i18n/herramientas/`).
+- Comprobado contra el commit anterior: la ayuda de todos los comandos, el ejemplo de punta a punta, los archivos que
+  deja y 103 comandos sueltos salen idénticos en español. El paquete que se instala con pip trae los 407 archivos de
+  `locales/`.
+- `tests/datos/textos_es_1_7.json` es la foto de los textos en español. Si un paso posterior cambia uno a propósito,
+  se anota en `CAMBIOS_APROBADOS` de `tests/test_idiomas18.py` con su motivo. Se retira al publicar la 1.8.0.
+- Por ahora el idioma sale solo de `ENCORELAB_LANG`, y la carpeta de agentes es siempre la del español. La elección
+  completa llega en el paso 1.5.
+- Pendiente para el paso 1.2: la prueba que impide texto en español dentro del código, con su lista de excepciones
+  anotadas. Se agrega al final de ese paso, cuando la lista ya es corta.
+- Quedan 61 líneas nuevas de más de 125 caracteres, casi todas una condición larga sin comas donde cortar.
+

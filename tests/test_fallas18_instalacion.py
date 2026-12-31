@@ -229,7 +229,7 @@ def test_the_claude_ai_package_prepares_a_project_but_never_retires_agents(tmp_p
     proyecto sin agentes, pero no toca los de un proyecto que ya los tiene (uno preparado en otro computador)."""
     export.export_claude_ai(tmp_path / "dist")
     skill = tmp_path / "dist" / "claude-ai" / "encorelab"
-    assert not (skill / "scripts" / "encorelab" / "skills").exists() and (skill / "references" / "agents").is_dir()
+    assert not list((skill / "scripts" / "encorelab").rglob("skills")) and (skill / "references" / "agents").is_dir()
 
     def kernel(root, *args):
         return subprocess.run([sys.executable, "-I", str(skill / "scripts" / "run.py"), "--root", str(root), *args],

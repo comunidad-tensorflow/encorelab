@@ -4,7 +4,7 @@ Un solo programa y una carpeta de textos por idioma, todas con la misma estructu
 
     encorelab/locales/<idioma>/
         mensajes/<módulo>.json   lo que el programa escribe: una clave plana y su texto
-        lectura.json             lo que el programa entiende: sí, no, «no sé», rótulos, gramática
+        lectura/<módulo>.json    lo que el programa entiende: sí, no, «no sé», rótulos, gramática
         plantillas/              textos largos del programa (reglas del asistente, Los Fiscales, tareas)
         skills/                  los agentes y comandos, con sus referencias y plantillas
 
@@ -44,7 +44,7 @@ _PAQUETE = RAIZ                   # donde vienen los textos con el programa; `RA
 _activo = BASE
 _leido_de = RAIZ
 _mensajes: dict[tuple[str, str], dict] = {}
-_lecturas: dict[str, dict] = {}
+_lecturas: dict[tuple, dict] = {}
 _plantillas: dict[tuple[str, str], str | None] = {}
 _constantes: list[tuple[dict, str, Callable]] = []
 _DATO = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
@@ -213,16 +213,14 @@ def constantes(espacio: dict, modulo: str) -> Callable:
 
 
 # ------------------------------------------------------------------ lo que se lee
-def _lectura(idioma: str) -> dict:
+def _en(idioma: str, clave: str):
+    """El valor de ``módulo.nombre[.sub]`` en ``lectura/<módulo>.json`` de ese idioma. None si no está."""
     _al_dia()
-    if idioma not in _lecturas:
-        _lecturas[idioma] = _leer(RAIZ / idioma / "lectura.json")
-    return _lecturas[idioma]
-
-
-def _en(tabla: dict, clave: str):
-    nodo = tabla
-    for parte in clave.split("."):
+    modulo, _, resto = clave.partition(".")
+    if (idioma, modulo) not in _lecturas:
+        _lecturas[(idioma, modulo)] = _leer(RAIZ / idioma / "lectura" / f"{modulo}.json")
+    nodo = _lecturas[(idioma, modulo)]
+    for parte in resto.split("."):
         if not isinstance(nodo, dict) or parte not in nodo:
             return None
         nodo = nodo[parte]
@@ -230,13 +228,14 @@ def _en(tabla: dict, clave: str):
 
 
 def lectura(clave: str, idioma: str | None = None):
-    """Una tabla de ``lectura.json`` del idioma activo (o del pedido); si falta, la del español.
+    """Una tabla de ``lectura/<módulo>.json`` del idioma activo (o del pedido); si falta, la del español.
 
-    Para lo que depende de la gramática de un idioma: artículos, «y» y «o», las palabras del objetivo.
+    La clave es ``módulo.nombre``, como en ``texto()``. Para lo que depende de la gramática de un idioma: artículos,
+    «y» y «o», las palabras del objetivo.
     """
     idioma = idioma or _activo
-    valor = _en(_lectura(idioma), clave)
-    return _en(_lectura(BASE), clave) if valor is None and idioma != BASE else valor
+    valor = _en(idioma, clave)
+    return _en(BASE, clave) if valor is None and idioma != BASE else valor
 
 
 def lectura_todos(clave: str) -> tuple:
@@ -247,7 +246,7 @@ def lectura_todos(clave: str) -> tuple:
     """
     out: list = []
     for idioma in existentes():
-        valor = _en(_lectura(idioma), clave)
+        valor = _en(idioma, clave)
         if valor is None:
             continue
         for item in (valor if isinstance(valor, list) else [valor]):

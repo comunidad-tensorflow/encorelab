@@ -31,9 +31,10 @@ def carpeta(tmp_path, monkeypatch):
         (d / f"{modulo}.json").write_text(json.dumps(textos, ensure_ascii=False), encoding="utf-8")
     escribir("es", "demo", {"hola": "Hola, {nombre}.", "solo_es": "Solo en español", "llaves": "Usa {nombre} y deja {otra} y {} tal cual"})
     escribir("zz", "demo", {"hola": "Zz {nombre}!", "llaves": "ZZ {nombre} {otra} {}"})
-    (tmp_path / "es" / "lectura.json").write_text(json.dumps(
-        {"si": ["sí", "si"], "gramatica": {"y": "y", "articulos": ["el", "la"]}}, ensure_ascii=False), encoding="utf-8")
-    (tmp_path / "zz" / "lectura.json").write_text(json.dumps({"si": ["zi", "si"], "gramatica": {"y": "zy"}}), encoding="utf-8")
+    for codigo, tabla in (("es", {"si": ["sí", "si"], "gramatica": {"y": "y", "articulos": ["el", "la"]}}),
+                          ("zz", {"si": ["zi", "si"], "gramatica": {"y": "zy"}})):
+        (tmp_path / codigo / "lectura").mkdir()
+        (tmp_path / codigo / "lectura" / "demo.json").write_text(json.dumps(tabla, ensure_ascii=False), encoding="utf-8")
     (tmp_path / "es" / "plantillas").mkdir()
     (tmp_path / "es" / "plantillas" / "carta.md").write_text("Hola {nombre}\n", encoding="utf-8")
     monkeypatch.setattr(idioma, "_constantes", [])               # las constantes del programa no entran en estas pruebas
@@ -95,13 +96,13 @@ def test_las_constantes_registradas_cambian_con_el_idioma_y_vuelven(carpeta):
 def test_leer_en_todos_los_idiomas_y_la_gramatica_de_uno(carpeta):
     assert idioma.en_todos("demo.hola", nombre="X") == ("Hola, X.", "Zz X!")
     assert idioma.en_todos("demo.solo_es") == ("Solo en español",) and idioma.en_todos("demo.nada") == ()
-    assert idioma.lectura_todos("si") == ("sí", "si", "zi")       # la unión, sin repetir, español primero
-    assert idioma.lectura_todos("gramatica.y") == ("y", "zy") and idioma.lectura_todos("no.existe") == ()
-    assert idioma.lectura("gramatica.y") == "y" and idioma.lectura("gramatica.y", "zz") == "zy"
+    assert idioma.lectura_todos("demo.si") == ("sí", "si", "zi")       # la unión, sin repetir, español primero
+    assert idioma.lectura_todos("demo.gramatica.y") == ("y", "zy") and idioma.lectura_todos("demo.no.existe") == ()
+    assert idioma.lectura("demo.gramatica.y") == "y" and idioma.lectura("demo.gramatica.y", "zz") == "zy"
     idioma.usar("zz")
-    assert idioma.lectura("gramatica.y") == "zy"
-    assert idioma.lectura("gramatica.articulos") == ["el", "la"]  # lo que zz no trae, del español
-    assert idioma.lectura("no.existe") is None
+    assert idioma.lectura("demo.gramatica.y") == "zy"
+    assert idioma.lectura("demo.gramatica.articulos") == ["el", "la"]  # lo que zz no trae, del español
+    assert idioma.lectura("otro.no.existe") is None
 
 
 def test_una_plantilla_larga_sale_del_idioma_activo_o_del_espanol(carpeta):

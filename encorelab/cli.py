@@ -59,7 +59,7 @@ from .idioma import constantes, texto
 _K = constantes(globals(), "cli")
 
 PKG_ROOT = Path(__file__).resolve().parent.parent
-AGENTS_ROOT = Path(__file__).resolve().parent / "skills"
+AGENTS_ROOT = idioma.carpeta_skills(idioma.BASE)       # el catálogo de agentes del paquete: locales/es/skills
 
 
 def _out(data, as_json: bool):

@@ -52,7 +52,7 @@ encorelab = "encorelab.cli:main"
 include = ["encorelab*"]
 
 [tool.setuptools.package-data]
-encorelab = ["skills/**/*", "schemas/*.json", "locales/**/*"]
+encorelab = ["schemas/*.json", "locales/**/*"]
 
 [tool.setuptools.exclude-package-data]
 "*" = ["__pycache__/*", "*.pyc", ".DS_Store"]

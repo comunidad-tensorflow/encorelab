@@ -84,11 +84,9 @@ def idioma_de_prueba(dest: Path, codigo: str = "zz", cambiar=None) -> Path:
 
     cambiar = cambiar or marcar
     origen = idioma._PAQUETE / idioma.BASE
-    for sub in ("mensajes", "plantillas"):
+    for sub in ("mensajes", "plantillas", "lectura"):
         if (origen / sub).is_dir():
             shutil.copytree(origen / sub, dest / idioma.BASE / sub)
-    if (origen / "lectura.json").is_file():
-        shutil.copy(origen / "lectura.json", dest / idioma.BASE / "lectura.json")
     (dest / codigo / "mensajes").mkdir(parents=True)
     for archivo in sorted((origen / "mensajes").glob("*.json")):
         textos = json.loads(archivo.read_text(encoding="utf-8"))

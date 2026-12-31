@@ -743,7 +743,7 @@ def test_el_ejemplo_js_a_python_dice_de_entrada_que_necesita_node(tmp_path):
 
 def test_la_referencia_de_paridad_nombra_cada_campo_del_informe(tmp_path):
     """`parity-schema.md` es lo que leen los agentes: cada campo que escribe el kernel tiene que estar ahí."""
-    doc = Path(encorelab.__file__).resolve().parent / "skills" / "core" / "commands" / "encorelab" / "references" / "parity-schema.md"
+    doc = Path(encorelab.__file__).resolve().parent / "locales" / "es" / "skills" / "core" / "commands" / "encorelab" / "references" / "parity-schema.md"
     text = doc.read_text(encoding="utf-8")
     rep = run_parity(_spec(tmp_path), tmp_path, sides=["target"])
     missing = [key for key in rep if key not in ("schema", "ran_at", "coverage") and "`" + key not in text]

@@ -21,12 +21,12 @@ from pathlib import Path
 
 from . import __version__
 from .agents.registry import Registry
-from .idioma import constantes, plantilla, texto
+from .idioma import BASE, carpeta_skills, constantes, plantilla, texto
 
 _K = constantes(globals(), "export")
 
 PKG = Path(__file__).resolve().parent
-SKILLS = PKG / "skills"
+SKILLS = carpeta_skills(BASE)         # el catálogo de agentes: locales/es/skills
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store")
 
 DESCRIPTION = _K("DESCRIPTION")
