@@ -267,6 +267,8 @@ Los mensajes del programa se traducen aquí y no en la segunda, porque la lectur
 
 Va un commit por paso, y cada paso se revisa antes de empezar el siguiente. Así los 60 arreglos delicados no quedan escondidos entre miles de líneas movidas.
 
+**Orden en que se ejecuta:** 1.1, 1.3, 1.4, 1.2, 1.5, 1.6 y 1.7. El paso 1.2 pasó después del 1.4 al empezar a programar: con los textos ya en sus archivos, cada punto donde el programa lee se puede probar con un idioma falso, y antes no. Los números de los pasos no cambian.
+
 Al fusionarla nadie nota nada: solo el español está publicado y la pregunta de los instaladores sigue apagada.
 
 ### Segunda entrega: las traducciones

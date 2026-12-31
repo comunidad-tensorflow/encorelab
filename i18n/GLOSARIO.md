@@ -2,7 +2,7 @@
 
 Español, inglés y portugués de Brasil. Manda sobre cualquier traducción: si un término está aquí, se usa este y no otro.
 
-Los nombres en inglés y portugués son una **propuesta**. Se cierran antes de traducir los mensajes del programa (paso 1.1 de [`PLAN.md`](PLAN.md)), porque el programa ya los usa. Lo que más conviene mirar son los nombres de personaje de la sección «Los agentes y sus nombres de personaje».
+Los nombres en inglés y portugués quedaron **aprobados el 2026-12-30**, al dar el visto bueno para empezar (paso 1.1 de [`PLAN.md`](PLAN.md)). Un cambio posterior se hace aquí primero y después en los textos.
 
 ## Cómo suena EncoreLab
 
