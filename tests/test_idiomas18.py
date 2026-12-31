@@ -267,9 +267,12 @@ def test_nadie_guarda_una_copia_vieja_de_una_constante_de_otro_modulo(idioma_fal
 
 # ------------------------------------------------------------------ el español no cambia sin querer
 FOTO = Path(__file__).parent / "datos" / "textos_es_1_7.json"
-# Textos en español que cambiaron a propósito desde que salieron del código: clave -> motivo.
-# Esta prueba y su archivo se retiran al publicar la 1.8.0: desde ahí el español se cuida como cualquier otro cambio.
+# Textos en español que cambiaron a propósito desde que salieron del código: clave -> motivo. Van en archivos
+# tests/datos/cambios_aprobados/<tema>.json, cada uno un objeto {"módulo.clave": "motivo"}.
+# Esta prueba y sus archivos se retiran al publicar la 1.8.0: desde ahí el español se cuida como cualquier otro cambio.
 CAMBIOS_APROBADOS: dict = {}
+for _archivo in sorted((Path(__file__).parent / "datos" / "cambios_aprobados").glob("*.json")):
+    CAMBIOS_APROBADOS.update(json.loads(_archivo.read_text(encoding="utf-8")))
 
 
 def _huella(contenido: str) -> str:
