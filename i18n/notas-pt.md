@@ -57,6 +57,30 @@ Elecciones de términos que se repiten y no están en [`GLOSARIO.md`](GLOSARIO.m
 | equipo a pedido (detrás de un comando) | (equipe sob demanda) | Sigue al glosario |
 | función suelta, cambio chico | função avulsa, mudança pequena | · |
 | por ella (en un encargo al agente) | por ela, siempre con «a pessoa» antes | · |
+| guardar (una respuesta, el archivo dañado) | salvar; “guardar à parte” para el archivo dañado | Lo primero es guardar un dato; lo segundo, dejarlo apartado |
+| armar (la ruta, la propuesta); a medio armar | montar; em montagem (estado), “montada pela metade” (la que ya no aplica) | · |
+| el paso que toca; no toca ahora | o próximo passo; ainda não é a vez de | «o passo que toca» no existe en PT |
+| la ruta o la secuencia no calza con el catálogo | não bate com | · |
+| rechazada (una propuesta), cierre rechazado | recusada, fechamento recusado | «rejeitada» suena a trámite |
+| se dejó (la ruta), motivo o historia | foi abandonada; “você saiu da rota” si lo hizo la persona | Sigue al glosario |
+| etapa detenida; no pudo empezar | parada, “ficou parada”; não conseguiu começar | Sigue a ROTA PARADA |
+| dos caminos (qué hacer) | duas saídas | «caminho» queda para archivos |
+| cambios (en el código) | mudanças; “aplicar as mudanças” | «alterada» queda para las decisiones |
+| la falla / arreglar, arreglo, corrección | a falha / corrigir, correção | · |
+| ordenar (el código, la idea); primer cambio de orden | organizar; primeira mudança de organização | «ordenar» es dar órdenes o poner en fila |
+| se cumplió, en parte, no se cumplió | deu certo, deu certo em parte, não deu certo | Contesta a “Deu certo?” y sirve sola en el estado y en el resumen |
+| te sirvió lo que recibiste | foi útil | · |
+| cómo saber que quedó bien | como saber que ficou bom | · |
+| en simple, en palabras simples | em linguagem simples, em palavras simples | · |
+| conviene ordenar, conviene cambiar | vale a pena organizar, vale a pena mudar | · |
+| probado, pruebas / pasan sus pruebas | testado, testes / passar nos testes | · |
+| escaneo / la revisión de EncoreLab antes de empezar | varredura / o EncoreLab examina, a verificação | · |
+| permiso para aplicar cambios | permissão para aplicar mudanças | Es femenino: da permissão, à permissão |
+| segunda vuelta (de preguntas) | segunda rodada | Sigue al glosario |
+| y N más | e mais N | · |
+| cómo se recorre: … (rótulo) | Jeito de percorrer: … | · |
+| Ojo: | Atenção: | · |
+| no se toca: X, donde X es lo que dijo la persona | Não mexer em: X | Los dos puntos evitan contraer con su artículo |
 
 Reglas que se siguieron:
 
@@ -75,3 +99,6 @@ Reglas que se siguieron:
 - La lista de comandos de `encorelab --help` no está en `mensajes/`: sale en español en cualquier idioma.
 - `build_parser.idioma_en_que_el_asistente` y `build_parser.idioma_de_los_documentos_proyecto` dicen “projeto novo: es”, como el original. Revisar si el valor por defecto cambia con el idioma.
 - La prueba «casi nada quedó sin traducir» cuenta textos que son iguales en los dos idiomas (comandos y datos). Son 7 y ninguno quedó por traducir. El tope es el 1 % de lo que ya está traducido: se cumple solo cuando haya más archivos.
+- `assisted.same_offer` y `assisted.event_words.left`: el código les pega el motivo de la persona con comillas « » escritas a mano (`assisted.py`, `_same_offer` y la bitácora). En portugués sale «muito longa» en vez de “muito longa”.
+- `assisted.reworded.*`, `assisted.*_words_det`: `{det}` llega del texto del agente. En portugués concuerdan «comando», «arquivo» (masculino) y «decisão», «permissão» (femenino): la tabla de lectura tiene que contar con que «permissão» es femenino.
+- `assisted.mode_rule.*` y los rótulos de `assisted`: la skill en portugués tiene que citar “COLE ISTO”, “PARA O AGENTE”, “DEPOIS” y “O que eu entendi” igual que aquí.
