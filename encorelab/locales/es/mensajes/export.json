@@ -8,5 +8,9 @@
   "hook_sh.sin_python": "EncoreLab: no encuentro Python 3.9 o superior y sin Python no puedo revisar esta escritura, por eso la detengo. Instala Python, abre una terminal nueva y revisa que python --version responda.",
   "shim_cmd.sin_python": "EncoreLab: no encuentro Python 3.9 o superior. Instala Python, abre una terminal nueva y vuelve a correr el comando.",
   "idioma_no_disponible": "No puedo exportar en «{pedido}»: no es un idioma que EncoreLab tenga publicado. Los que hay: {hay}.",
-  "opcion_lang": "idioma de lo que se exporta ({hay}): lleva los agentes y los textos de ese idioma, y el EncoreLab que va adentro habla en él. Sin esta opción se usa el idioma en que EncoreLab te habla ahora"
+  "opcion_lang": "idioma de lo que se exporta ({hay}): lleva los agentes y los textos de ese idioma, y el EncoreLab que va adentro habla en él. Sin esta opción se usa el idioma en que EncoreLab te habla ahora",
+  "catalogo.no_exporte_nada": "No exporté nada.",
+  "catalogo.falta_un_agente": "No puedo exportar en «{idioma}»: su carpeta de agentes no trae {falta}, que en español sí existe. Revisa {carpeta}. No exporté nada.",
+  "catalogo.faltan_agentes": "No puedo exportar en «{idioma}»: su carpeta de agentes no trae {n} agentes que en español sí existen ({faltan}). Revisa {carpeta}. No exporté nada.",
+  "catalogo.faltan_muchos": "No puedo exportar en «{idioma}»: su carpeta de agentes no trae {n} agentes que en español sí existen, entre ellos {faltan}. Revisa {carpeta}. No exporté nada."
 }

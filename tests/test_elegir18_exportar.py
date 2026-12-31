@@ -2,7 +2,7 @@
 
 Dos grupos. **Exportar:** el plugin de Claude Code y el paquete para claude.ai llevan un solo idioma (sus skills, sus
 textos y el programa que viaja), el idioma queda anotado en los lanzadores y el proceso que exporta vuelve al idioma
-que tenía. **El bloqueo** (`hooks/check_policy.py`): corre suelto, lleva sus textos adentro en español, inglés y
+que tenía. Un catálogo de agentes vacío o cortado no se exporta. **El bloqueo** (`hooks/check_policy.py`): corre suelto, lleva sus textos adentro en español, inglés y
 portugués, decide el idioma por su cuenta y del proyecto solo lee claves.
 
 El idioma de prueba es el «zz» de la fixture ``idioma_falso`` (los mensajes del español entre «⟦» y «⟧»). Aquí se le
@@ -27,6 +27,7 @@ import pytest
 
 import encorelab
 from encorelab import export, idioma
+from encorelab.agents.registry import DOORS, CatalogueError, Registry
 from encorelab.cli import AGENTS_ROOT
 from encorelab.hooks import check_policy as cp
 from encorelab.state.machine import StateMachine
@@ -247,12 +248,108 @@ def test_la_ayuda_de_export_muestra_lang_con_los_idiomas_publicados(publicado, c
     assert "--lang LANG" in ayuda and "(es, zz)" in ayuda
 
 
+# ------------------------------------------------------------------ 1b. un catálogo cortado no se exporta
+def _cortar(skills: Path, caso: str) -> list:
+    """Deja el catálogo de un idioma de prueba como en ``caso`` y devuelve los agentes que le quedaron faltando."""
+    antes = {nombre: agente.dir for nombre, agente in Registry(skills).agents.items()}
+    if caso == "vacio":
+        quitar = sorted(antes)
+    elif caso == "sin-puerta":
+        quitar = ["encoreauto"]
+    elif caso == "uno":
+        quitar = ["encore-dba"]
+    elif caso == "varios":
+        quitar = ["encore-dba", "encore-scout", "encore-writer"]
+    else:
+        quitar = sorted(n for n in antes if n not in DOORS)[:40]
+    for nombre in quitar:
+        shutil.rmtree(antes[nombre])
+    return sorted(quitar)
+
+
+@pytest.mark.parametrize("caso", ["vacio", "sin-puerta", "uno", "varios", "muchos"])
+def test_un_catalogo_vacio_o_al_que_le_faltan_agentes_no_se_exporta(tmp_path, publicado, capsys, caso):
+    """Regla 8 de la sección 3 del plan. El programa que viaja lleva solo el catálogo de su idioma: si viajara cortado,
+    los agentes que faltan se verían como retirados. No se exporta, no se toca lo que había y lo dice en una línea."""
+    skills = _con_skills("zz")
+    dist = tmp_path / "dist"
+    plugin = export.export_plugin(dist, lang="zz")                    # con el catálogo entero, sí
+    zip_ai = export.export_claude_ai(dist, lang="zz")
+    antes = _archivos(dist)
+    faltan = _cortar(skills, caso)
+    for exportar in (export.export_plugin, export.export_claude_ai):
+        with pytest.raises(CatalogueError) as error:
+            exportar(dist, lang="zz")
+        dicho = str(error.value)
+        assert dicho.endswith("No exporté nada.") and "⟦" not in dicho      # en el idioma del proceso, no en el exportado
+        assert str(skills) in dicho
+        if caso == "vacio":
+            assert dicho.startswith("La carpeta de agentes no trae ningún agente")
+        elif caso == "sin-puerta":
+            assert dicho.startswith("A la carpeta de agentes le faltan comandos de entrada (encoreauto)")
+        elif caso == "uno":
+            assert "en «zz»" in dicho and "no trae encore-dba, que en español sí existe" in dicho
+        elif caso == "varios":
+            assert "no trae 3 agentes que en español sí existen (encore-dba, encore-scout, encore-writer)" in dicho
+        else:
+            assert f"no trae 40 agentes que en español sí existen, entre ellos {', '.join(faltan[:5])}." in dicho
+            assert faltan[5] not in dicho
+        assert idioma.activo() == "es"
+    # por la línea de comandos: una línea por stderr, código 1 y nada por stdout
+    for destino in ("plugin", "claude-ai"):
+        assert run_cli(tmp_path, "export", destino, "--dest", str(dist), "--lang", "zz") == 1
+        salida = capsys.readouterr()
+        assert salida.out == "" and salida.err.startswith("✗ ") and salida.err.count("\n") == 1
+        assert "No exporté nada." in salida.err
+    assert _archivos(dist) == antes and plugin.is_dir() and zip_ai.is_file()      # lo que había exportado sigue intacto
+    # sin --lang, con el proceso en ese idioma, tampoco; y el motivo sale en el idioma del proceso
+    idioma.usar("zz")
+    with pytest.raises(CatalogueError, match="⟦"):
+        export.export_plugin(tmp_path / "otro")
+    assert not (tmp_path / "otro").exists() and idioma.activo() == "zz"
+    idioma.usar("es")
+    # el español, que tiene su catálogo entero, se exporta igual que siempre
+    assert (export.export_plugin(tmp_path / "es") / "skills" / "encore-dba" / "SKILL.md").is_file()
+
+
+def test_un_idioma_con_agentes_de_mas_o_sin_skills_propias_si_se_exporta(tmp_path, publicado):
+    """Lo que se exige es que no falte ninguno de los del español. Uno propio de ese idioma no estorba, y un idioma
+    sin skills propias usa el catálogo del español, que no se compara consigo mismo."""
+    assert export.catalogo_revisado("zz").root == idioma._PAQUETE / "es" / "skills"      # sin skills propias
+    skills = _con_skills("zz")
+    propio = skills / "extended" / "solo-de-zz"
+    shutil.copytree(Registry(skills).agents["encore-dba"].dir, propio)
+    (propio / "SKILL.md").write_text((propio / "SKILL.md").read_text(encoding="utf-8").replace("name: encore-dba", "name: solo-de-zz"),
+                                     encoding="utf-8")
+    revisado = export.catalogo_revisado("zz")
+    assert revisado.root == skills and "solo-de-zz" in revisado.agents
+    assert (export.export_plugin(tmp_path / "dist", lang="zz") / "skills" / "solo-de-zz" / "SKILL.md").is_file()
+    assert export.catalogo_revisado().root == idioma._PAQUETE / "es" / "skills" and idioma.activo() == "es"
+
+
+def test_desde_algo_ya_exportado_vale_el_catalogo_que_viajo_y_no_se_inventa_el_que_no(tmp_path, publicado):
+    """Dentro de un plugin en otro idioma no viaja el catálogo en español: no hay con qué comparar y vale el que
+    viajó. Pedir desde ahí el español, que no trae sus agentes, es un error y no un plugin vacío."""
+    _con_skills("zz")
+    run = export.export_plugin(tmp_path / "dist", lang="zz") / "lib" / "run.py"
+    assert not (run.parent / "encorelab" / "locales" / "es" / "skills").exists()
+    otra = _lanzar(run, "export", "plugin", "--dest", str(tmp_path / "de nuevo"))       # sin --lang: el de lo exportado
+    assert otra.returncode == 0, otra.stderr
+    skills = sorted((tmp_path / "de nuevo" / "encorelab-plugin" / "skills").glob("*/SKILL.md"))
+    assert len(skills) > 90 and all(s.read_text(encoding="utf-8").endswith(_marca("zz")) for s in skills)
+    sin_catalogo = _lanzar(run, "export", "plugin", "--dest", str(tmp_path / "es"), "--lang", "es")
+    assert sin_catalogo.returncode == 1 and sin_catalogo.stdout == ""
+    assert "⟦No encuentro la carpeta de agentes" in sin_catalogo.stderr and "⟦No exporté nada.⟧" in sin_catalogo.stderr
+    assert not (tmp_path / "es").exists()
+
+
 # ------------------------------------------------------------------ 2. el idioma queda anotado adentro
 def test_en_espanol_lo_exportado_solo_gana_la_linea_que_anota_el_idioma(tmp_path):
     plugin = export.export_plugin(tmp_path / "dist")
     lineas = (plugin / "lib" / "run.py").read_text(encoding="utf-8").splitlines(keepends=True)
     anota = [linea for linea in lineas if "ENCORELAB_LANG" in linea]
-    assert len(anota) == 1 and anota[0].startswith('os.environ["ENCORELAB_LANG"] = os.environ.get("ENCORELAB_LANG") or "es"')
+    # una línea de código y nada más: sin un comentario, que sería texto en español dentro de lo exportado en otro idioma
+    assert anota == ['os.environ["ENCORELAB_LANG"] = os.environ.get("ENCORELAB_LANG") or "es"\n']
     assert "".join(linea for linea in lineas if linea not in anota) == RUN_1_7
     hook = (plugin / "scripts" / "policy-hook.sh").read_text(encoding="utf-8").splitlines()
     assert [linea for linea in hook if "ENCORELAB_LANG" in linea] == ['export ENCORELAB_LANG="${ENCORELAB_LANG:-es}"']
@@ -316,6 +413,29 @@ def test_el_bloqueo_del_plugin_habla_el_idioma_exportado_y_el_proyecto_manda(tmp
     # el idioma del proyecto manda sobre la anotación; y un proyecto de la 1.7.0, que no lo anota, es español
     assert dice(_proyecto(tmp_path / "p", lang="pt")) == en("pt")
     assert dice(_proyecto(tmp_path / "antiguo")) == en("es")
+
+
+@posix_sh
+def test_lo_exportado_corre_desde_una_ruta_con_espacios(tmp_path, publicado, monkeypatch):
+    """La carpeta de destino, la del proyecto y la del usuario con espacios: los lanzadores citan cada ruta."""
+    _otro_idioma("en")
+    monkeypatch.setattr(idioma, "PUBLICADOS", ("es", "en"))
+    assert run_cli(tmp_path, "export", "plugin", "--dest", str(tmp_path / "mi carpeta de salida"), "--lang", "en") == 0
+    plugin = tmp_path / "mi carpeta de salida" / "encorelab-plugin"
+    python = _fake_bin(tmp_path / "bin", python3="real")
+    casa = tmp_path / "mi casa"
+    casa.mkdir()
+    _computador(casa, "pt\n")
+    root = _sin_preparar(tmp_path / "mi proyecto")
+    habla = _sh(plugin / "bin" / "encorelab", python, args=("--root", str(root), "rutas"), ENCORELAB_HOME=str(casa))
+    assert habla.returncode == 0 and "⟦Rutas de EncoreLab" in habla.stdout, habla.stderr
+    dice = _motivo(_sh(plugin / "scripts" / "policy-hook.sh", python, _escribe(), CLAUDE_PROJECT_DIR=str(root),
+                       ENCORELAB_HOME=str(casa)))
+    assert dice == cp.say("en", "no_config", shown="src/a.js", config=cp.CONFIG_REL)   # lo anotado gana al computador
+    # el bloqueo suelto, sin lanzador que anote: ahí sí decide el idioma guardado en esa carpeta del usuario
+    suelto = _suelto(plugin / "lib" / "encorelab" / "hooks" / "check_policy.py", {**_escribe(), "cwd": str(root)},
+                     ENCORELAB_HOME=str(casa))
+    assert _motivo(suelto) == cp.say("pt", "no_config", shown="src/a.js", config=cp.CONFIG_REL)
 
 
 # ------------------------------------------------------------------ 3. el proceso vuelve al idioma que tenía
@@ -402,6 +522,24 @@ def test_los_tres_idiomas_del_bloqueo_traen_las_mismas_claves_y_los_mismos_datos
     assert [cp.stage_shown("en", e) for e in cp.STAGES] == ["Preflight", "Idea", "Forge", "Shift", "Craft", "Build"]
     assert [cp.stage_shown("pt", e) for e in cp.STAGES] == ["Preflight", "Ideia", "Forja", "Guinada", "Ofício", "Obra"]
     assert [cp.stage_shown("es", e) for e in cp.STAGES] == list(cp.STAGES)
+
+
+def test_las_etapas_se_llaman_igual_en_el_bloqueo_y_en_el_programa():
+    """El bloqueo lleva los nombres de las etapas adentro y el programa los saca de ``mensajes/routes.json``: tienen
+    que decir lo mismo en cada idioma, o la persona vería «Shift» en la tarjeta y otra palabra en el motivo.
+
+    Compara los idiomas que el paquete trae de verdad. Hoy es solo el español; cuando lleguen el inglés y el
+    portugués (segunda entrega), esta prueba los compara sola.
+    """
+    from encorelab import routes
+    comparados = []
+    for codigo in cp.LANGS:
+        if not (idioma._PAQUETE / codigo / "mensajes" / "routes.json").is_file():
+            continue
+        assert idioma.usar(codigo) == codigo
+        assert {e: cp.stage_shown(codigo, e) for e in cp.STAGES} == {e: routes.stage_name(e) for e in cp.STAGES}, codigo
+        comparados.append(codigo)
+    assert "es" in comparados
 
 
 def test_las_constantes_del_bloqueo_siguen_siendo_el_texto_en_espanol():
@@ -609,6 +747,8 @@ def test_el_idioma_del_computador_se_busca_en_encorelab_home_si_esta_puesta(tmp_
     assert cp.hook_lang(root) == "pt"
     monkeypatch.setenv("ENCORELAB_HOME", str(tmp_path / "no-existe"))
     assert cp.hook_lang(root) == "es"                                 # no cae a la otra carpeta: sin idioma guardado
+    monkeypatch.setenv("ENCORELAB_HOME", "")                          # vacía es «no está puesta», como en el programa
+    assert cp.hook_lang(root) == "en"
 
 
 def test_con_el_estado_danado_el_idioma_sale_del_registro_de_lo_instalado(tmp_path, monkeypatch):

@@ -15,6 +15,9 @@ que viaja. Ese programa lleva los mensajes, las plantillas y las tablas de lectu
 poco y hacen falta para leer lo escrito en otro idioma, pero las skills solo del que se exporta. El idioma queda
 anotado en los lanzadores (``run.py`` y ``scripts/policy-hook.sh``): lo dejan en ``ENCORELAB_LANG`` si nadie la puso
 antes, y así el programa que viaja habla igual que sus skills. El idioma del proyecto sigue mandando.
+
+Antes de escribir nada se revisa el catálogo de agentes de ese idioma (``catalogo_revisado``): uno vacío, sin las
+puertas de entrada o al que le faltan agentes que el español sí trae es un error, y no se exporta.
 """
 from __future__ import annotations
 
@@ -28,7 +31,7 @@ from functools import wraps
 from pathlib import Path
 
 from . import __version__, idioma
-from .agents.registry import Registry
+from .agents.registry import CatalogueError, Registry
 from .idioma import carpeta_skills, constantes, plantilla, texto
 
 _K = constantes(globals(), "export")
@@ -181,6 +184,19 @@ def idioma_pedido(valor) -> str:
     return codigo
 
 
+def _codigo(lang) -> str:
+    """El código del idioma en que se arma lo exportado: el de ``lang`` o, sin ``lang``, el del proceso.
+
+    Vale cualquier idioma que exista en la carpeta, publicado o no; uno que no existe lanza ``IdiomaNoDisponible``.
+    """
+    if lang is None:
+        return idioma.activo()
+    codigo = idioma.normalizar(lang)
+    if codigo is None:
+        raise _no_disponible(lang)
+    return codigo
+
+
 @contextmanager
 def exportando_en(lang: str | None = None):
     """Mientras dura el bloque, los textos se arman en ese idioma. Al salir, el proceso vuelve al que tenía.
@@ -190,19 +206,57 @@ def exportando_en(lang: str | None = None):
     carpeta, publicado o no; uno que no existe lanza ``IdiomaNoDisponible`` antes de tocar nada.
     """
     antes = idioma.activo()
-    if lang is not None and idioma.normalizar(lang) is None:
-        raise _no_disponible(lang)
+    codigo = _codigo(lang)
     try:
-        yield idioma.usar(lang or antes)
+        yield idioma.usar(codigo)
     finally:
         idioma.usar(antes)
 
 
+MUCHOS = 5                            # hasta cuántos agentes que faltan se nombran uno por uno
+
+
+def catalogo_revisado(lang: str | None = None) -> Registry:
+    """El catálogo de agentes de ese idioma (sin ``lang``, del activo), si sirve para exportar. Si no, ``CatalogueError``.
+
+    Un catálogo vacío o al que le faltan agentes es un error (regla 8 de la sección 3 de ``i18n/PLAN.md``). El
+    programa que viaja lleva solo ese catálogo y con él decide qué agentes copiar y cuáles retirar de un proyecto: si
+    viajara cortado, los que faltan se verían como retirados. No sirve si la carpeta no existe, no trae agentes o le
+    falta una puerta de entrada (``Registry.flaw``), ni si le falta algún agente que el catálogo en español sí trae.
+    Un idioma sin skills propias usa las del español y no hay nada que comparar; tampoco si el español no está a
+    mano (dentro de algo ya exportado en otro idioma). No escribe nada: se llama antes de empezar.
+    """
+    carpeta = carpeta_skills(lang)
+    reg = Registry(carpeta)
+    falla = reg.flaw()
+    if falla:
+        raise CatalogueError(falla + " " + texto("export.catalogo.no_exporte_nada"))
+    original = carpeta_skills(idioma.BASE)
+    if original != carpeta and original.is_dir():
+        faltan = sorted(set(Registry(original).agents) - set(reg.agents))
+        codigo = carpeta.parent.name
+        if len(faltan) == 1:
+            raise CatalogueError(texto("export.catalogo.falta_un_agente", idioma=codigo, falta=faltan[0], carpeta=carpeta))
+        if len(faltan) > MUCHOS:
+            raise CatalogueError(texto("export.catalogo.faltan_muchos", idioma=codigo, n=len(faltan),
+                                       faltan=", ".join(faltan[:MUCHOS]), carpeta=carpeta))
+        if faltan:
+            raise CatalogueError(texto("export.catalogo.faltan_agentes", idioma=codigo, n=len(faltan),
+                                       faltan=", ".join(faltan), carpeta=carpeta))
+    return reg
+
+
 def _en_un_idioma(armar):
-    """Para las dos funciones que exportan: reciben ``lang=`` y arman todo dentro de ``exportando_en(lang)``."""
+    """Para las dos funciones que exportan: reciben ``lang=`` y arman todo dentro de ``exportando_en(lang)``.
+
+    Antes de entrar, y por lo tanto antes de escribir o borrar nada, se comprueba que el idioma existe y que su
+    catálogo de agentes sirve. El motivo de un rechazo sale en el idioma del proceso, no en el que se iba a exportar.
+    """
     @wraps(armar)
     def exportar(dest_root: Path, *args, lang: str | None = None, **kwargs) -> Path:
-        with exportando_en(lang):
+        codigo = _codigo(lang)
+        catalogo_revisado(codigo)
+        with exportando_en(codigo):
             return armar(dest_root, *args, **kwargs)
     return exportar
 
@@ -267,9 +321,11 @@ PLUGIN_README = _K("PLUGIN_README", lambda: plantilla("plugin_readme.md"))
 
 SKILL_AI = _K("SKILL_AI", lambda: plantilla("skill_claude_ai.md"))
 
+# La tercera línea anota el idioma de lo exportado: lo deja en la variable si nadie eligió otro (vacía cuenta como que
+# no está). Va sin comentario adentro: lo exportado en otro idioma no gana texto en español.
 RUNNER = '''"""Lanzador del kernel EncoreLab sin instalar nada (sandbox de claude.ai o plugin de Claude Code)."""
 import os, sys
-os.environ["__VAR__"] = os.environ.get("__VAR__") or "__IDIOMA__"    # el idioma de este paquete, si nadie eligió otro
+os.environ["__VAR__"] = os.environ.get("__VAR__") or "__IDIOMA__"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from encorelab.cli import main
 sys.exit(main())
