@@ -51,7 +51,7 @@ equivale a `false`. Só a pessoa edita esse arquivo.
 `encorelab mode` diz como a pessoa escolheu trabalhar; só ela decide voltar a um modo que pergunta
 (`encorelab mode paso --by human`).
 
-- **Passo a passo** (`paso`): etapa por etapa. Os agentes perguntam só o que é decisivo, uma pergunta por vez: o que muda
+- **Passo a passo** (`paso`): etapa por etapa. Os agentes perguntam só o que é decisivo, uma pergunta de cada vez: o que muda
   o rumo, não está escrito nem na evidência e obrigaria a refazer trabalho. O que pode esperar eles decidem,
   registram e seguem.
 - **Etapa autônoma** (`etapa`): etapa por etapa e sem perguntas. Cada etapa roda sozinha e para ao terminar.

@@ -33,7 +33,7 @@
   "close.no_existe": "{hid} não existe",
   "close.hipotesis_cerrada_por_una_persona": "hipótese {hid} encerrada por uma pessoa: {result} · {note}",
   "close.solo_una_persona_cierra_una": "só uma pessoa encerra uma hipótese à mão (`--by human`). No piloto automático ou na etapa autônoma, o agente só pode retirar uma que o kernel não consegue medir: `--result descartada --by piloto`",
-  "close.es_manual_la_cierra_la": "{hid} é `manual`: quem encerra é a pessoa. Nos modos sem perguntas ela não segura a entrega e fica registrada para a pessoa",
+  "close.es_manual_la_cierra_la": "{hid} é `manual`: quem encerra é a pessoa. Nos modos sem perguntas ela não trava a entrega e fica registrada para a pessoa",
   "close.si_se_puede_medir_hoy": "{hid} pode, sim, ser medida (hoje: {status}): o piloto só retira uma hipótese que ficou inconclusiva. Rode `encorelab hypothesis check`",
   "close.todavia_no_se_intento_medir": "ninguém tentou medir {hid} ainda: rode `{pending}` e depois `encorelab hypothesis check`. O piloto só retira o que o kernel já tentou medir e não conseguiu",
   "close.el_kernel_no_puede_medirla": "o kernel não consegue medi-la",

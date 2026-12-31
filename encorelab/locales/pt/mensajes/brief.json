@@ -7,7 +7,7 @@
   "normalize_target_path.target_path_no_puede_salir": "target_path não pode sair do projeto com `..`. {target_hint}",
   "normalize_target_path.target_path_no_puede_ser_2": "target_path não pode ser a pasta do sistema original. {target_hint}",
   "normalize_target_path.target_path_no_sirve_como": "target_path: `{seg}` não serve como nome de pasta no Windows (sem : * ? \" < > |, sem ponto nem espaço no final, e que não seja CON, PRN, AUX, NUL, COM1 a COM9 nem LPT1 a LPT9). {target_hint}",
-  "target_conflict.ruta_construye_una_version_nueva": "rota {route}: constrói uma nova versão separada do sistema original, mas o único código deste projeto está em {folder}/, que é justamente onde ela seria escrita. Para continuar melhorando um produto que nasceu de uma ideia, use `route: nuevo` (mais uma rodada da ideia sobre o que foi construído); para refazê-lo separado, mude `target_path` para outra pasta",
+  "target_conflict.ruta_construye_una_version_nueva": "rota {route}: constrói uma nova versão separada do sistema original, mas o único código deste projeto está em {folder}/, que é justamente onde ela seria escrita. Para continuar melhorando um produto que nasceu de uma ideia, use `route: nuevo` (mais uma rodada da ideia sobre o que foi construído); para refazê-lo à parte, mude `target_path` para outra pasta",
   "validate_brief.el_brief_debe_ser_un": "o briefing deve ser um objeto JSON",
   "validate_brief.schema_no_soportado": "schema não suportado: {schema}",
   "validate_brief.objective_vacio_o_demasiado_corto": "objective vazio ou curto demais: o que este ciclo precisa alcançar, e para quem?",

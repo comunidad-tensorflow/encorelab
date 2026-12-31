@@ -23,7 +23,7 @@ Elecciones de términos que se repiten y no están en [`GLOSARIO.md`](GLOSARIO.m
 | lo modificaste tú | você modificou | · |
 | no se toca, no tocar | não mexer; “ninguém mexe no seu sistema”; “fica como está” | «não é tocado» suena traducido |
 | toca (una parte del sistema) | afeta; “área afetada” | · |
-| por revisar / por aplicar / por responder | a revisar / a aplicar / a responder | Sigue al glosario |
+| por revisar / por aplicar / por responder | a revisar / a aplicar / a responder. Dentro de una frase: “decisões que ficaram para revisar” | Sigue al glosario. «ficaram a revisar» se lee trabado |
 | sin preguntar | sem perguntar. Con número, el número va al final: “sem perguntar na etapa: 3” | «3 sem perguntar» no se entiende |
 | pregunta solo lo decisivo | pergunta só o que é decisivo | · |
 | 🟢 N firme · 🟡 N al ojímetro · 🔴 N cacho | 🟢 firme: N · 🟡 no olhômetro: N · 🔴 lacunas: N | «3 lacuna» no concuerda |
@@ -97,7 +97,7 @@ Elecciones de términos que se repiten y no están en [`GLOSARIO.md`](GLOSARIO.m
 | hipótesis inconclusa; retirarla | inconclusiva; retirá-la | · |
 | no se puede medir | não dá para medir | · |
 | lado (de la paridad); corrida parcial | lado; execução parcial | · |
-| paridad en rojo | paridade no vermelho | · |
+| paridad en rojo | a paridade não passou | «no vermelho» en Brasil es deber dinero |
 | misma vara | a mesma régua | · |
 | puntos calientes | pontos críticos | · |
 | trazabilidad | rastreabilidade | · |
@@ -108,6 +108,17 @@ Elecciones de términos que se repiten y no están en [`GLOSARIO.md`](GLOSARIO.m
 | un fiscal (uno de los dos) / Los Fiscales | fiscal, en minúscula / Os Fiscais | Sigue a `cli` y `cards` |
 | modo dual | modo dual; em dupla | «dual» se queda cuando nombra el valor de `reviewers.mode` |
 | es solo de la persona | cabe só à pessoa | Frase fija |
+| lograr | conseguir (la persona: “o que você quer conseguir?”); alcançar (un ciclo, una feature) | Misma pregunta en la instalación y en la ruta a la medida |
+| de a una pregunta | uma pergunta de cada vez | · |
+| se aplica (en este ciclo, en el siguiente encore) | será aplicada | «é aplicada» suena traducido |
+| no frena (la entrega, el trabajo) | não trava | · |
+| sin decisiones, sin hipótesis (como respuesta de un comando) | nenhuma decisão…, nenhuma hipótese | En una tabla o un título sí va «sem» |
+| problemas altos (de la base de datos) | problemas de severidade alta | «problemas altos» no se dice. Con hallazgos de seguridad sí: “achados críticos ou altos” |
+| acuerdo (entre fiscales) | concordância | Es la palabra para medir si dos revisores coinciden |
+| cobertura de claims | cobertura das claims | · |
+| devolver una etapa (que se quitó) | trazer de volta | «devolver» es entregarla de vuelta a alguien |
+| ese trabajo se recorre solo por etapas | só pode ser feito etapa por etapa | Un trabajo no se «percorre»; la ruta sí |
+| ruta exprés (de `/encore-debugger`) | rota expressa | «caminho» queda para archivos. La skill en portugués tiene que decir lo mismo |
 | no se fuerza una compuerta | ninguém força um gate | · |
 | este equipo (el computador) | este computador | «equipo» en PT es «equipe» o «equipamento» |
 | Símbolo del sistema | Prompt de Comando | Es el nombre en Windows en portugués |
