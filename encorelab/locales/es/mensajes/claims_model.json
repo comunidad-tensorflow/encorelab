@@ -1,0 +1,17 @@
+{
+  "label_es.confirmed": "FIRME",
+  "label_es.inferred": "AL OJÍMETRO",
+  "label_es.gap": "CACHO",
+  "label_help.confirmed": "firme: el kernel abrió el archivo y el código citado sigue ahí",
+  "label_help.inferred": "al ojímetro: deducido, sin evidencia directa",
+  "label_help.gap": "cacho: falta información; la responde una persona",
+  "normalize_confidence.confianza_desconocida_use_firme_ojimetro": "confianza desconocida: {value} (use firme, ojimetro o cacho)",
+  "claim.validate.id_invalido_formato_c_unit": "{id}: id inválido (formato C-<unit>-NNN)",
+  "claim.validate.kind_desconocido": "{id}: kind desconocido '{kind}'",
+  "claim.validate.confidence_desconocida": "{id}: confidence desconocida '{confidence}'",
+  "claim.validate.status_desconocido": "{id}: status desconocido '{status}'",
+  "claim.validate.statement_vacio_o_demasiado_corto": "{id}: statement vacío o demasiado corto",
+  "claim.validate.un_cacho_gap_debe_traer": "{id}: un cacho (gap) debe traer 'question' para validación humana",
+  "claim.validate.firme_sin_evidencia_de_codigo": "{id}: FIRME sin evidencia de código/artefacto/usuario",
+  "claim.validate.rango_de_lineas_invalido_en": "{id}: rango de líneas inválido en {path}"
+}

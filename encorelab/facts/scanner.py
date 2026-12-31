@@ -20,6 +20,7 @@ from .deps import parse_manifest
 from .imports import extract_imports, resolve_to_module
 from .languages import (CODE_LANGS, CONFIG_LANGS, DB_PATTERNS, DOC_LANGS, ENTRY_PATTERNS, EXCLUDED_DIRS,
                         is_manifest, is_test_file, language_of)
+from ..idioma import texto
 
 FACTS_FILE = f"{ENCORE_DIR}/facts.json"
 MAX_TEXT_BYTES = 2_000_000  # archivos mayores se inventarían pero no se leen
@@ -143,15 +144,15 @@ def _organization_suggestion(files: list[dict], modules: dict) -> dict:
         signals.append({"type": "behavior_specs", "evidence": bdd[:10]})
     kinds = [s["type"] for s in signals]
     if len(kinds) >= 2:
-        gran, why = "hybrid", "Coexisten varias señales de organización con peso parecido."
+        gran, why = "hybrid", texto("facts_scanner.organization_suggestion.coexisten_varias_senales_de_organizacion")
     elif "centralized_routing" in kinds:
-        gran, why = "endpoint", "Enrutamiento centralizado detectado (routes/urls/controllers)."
+        gran, why = "endpoint", texto("facts_scanner.organization_suggestion.enrutamiento_centralizado_detectado")
     elif "top_level_domain_folders" in kinds:
-        gran, why = "module", "Carpetas de primer nivel con nombres de dominio."
+        gran, why = "module", texto("facts_scanner.organization_suggestion.carpetas_de_primer_nivel_con")
     elif "behavior_specs" in kinds:
-        gran, why = "use-case", "Specs de comportamiento (Gherkin/E2E) presentes."
+        gran, why = "use-case", texto("facts_scanner.organization_suggestion.specs_de_comportamiento_gherkin_e2e")
     else:
-        gran, why = "feature", "Sin señal clara; organizar por features descubiertas por el agente."
+        gran, why = "feature", texto("facts_scanner.organization_suggestion.sin_senal_clara_organizar_por")
     return {"granularity": gran, "rationale": why, "signals": signals, "features": []}
 
 
@@ -344,7 +345,7 @@ def _detect_test_frameworks(manifests: list[dict], texts: dict[str, str]) -> lis
 def load_facts(root: str | os.PathLike) -> dict:
     path = Path(root) / FACTS_FILE
     if not path.exists():
-        raise FileNotFoundError(f"No existe {FACTS_FILE}; ejecute `encorelab facts` primero.")
+        raise FileNotFoundError(texto("facts_scanner.load_facts.no_existe_ejecute_encorelab_facts", facts_file=FACTS_FILE))
     return json.loads(path.read_text(encoding="utf-8"))
 
 

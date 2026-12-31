@@ -25,7 +25,7 @@ from encorelab.hooks import check_policy as cp
 from encorelab.hooks.check_policy import decide
 from encorelab.state import machine
 from encorelab.state.machine import GateError, StateMachine
-from tests.conftest import run_cli
+from tests.conftest import codigo_y_textos, run_cli
 
 ROOT = Path(__file__).resolve().parent.parent
 HOOK = ROOT / "encorelab" / "hooks" / "check_policy.py"
@@ -1653,7 +1653,7 @@ def test_writing_actions_take_turns(tmp_path, monkeypatch):
 
 
 def test_new_texts_have_no_long_dashes():
-    source = (ROOT / "encorelab" / "assisted.py").read_text(encoding="utf-8")
+    source = codigo_y_textos("assisted")          # los textos ya no van en el código: están en locales/es/mensajes
     shown = [source, cp.ASK_DENIED_ROUTE, cp.STOP_ROUTE, machine.ROUTE_BLOCK, routes.MEDIDA_LINE,
              assisted.render_about(), json.dumps(assisted.about_data(AGENTS_ROOT), ensure_ascii=False),
              *(text for _, text in assisted.T.values())]
@@ -5380,7 +5380,7 @@ def test_speed_brief_without_a_cost_opportunity_reads_well(tmp_path):
 def test_counts_are_written_in_good_spanish():
     assert [assisted.count(n, "una etapa", "etapas") for n in (0, 1, 2, 11)] == [
         "0 etapas", "una etapa", "2 etapas", "11 etapas"]
-    source = (ROOT / "encorelab" / "assisted.py").read_text(encoding="utf-8")
+    source = codigo_y_textos("assisted")          # los textos ya no van en el código: están en locales/es/mensajes
     assert not [word for word in ("etapa(s)", "agente(s)", "problema(s)", "el kernel prepara") if word in source]
 
 
@@ -7880,8 +7880,8 @@ def test_plugin_readme_says_how_to_open_the_tailored_route(tmp_path):
     # el paquete de claude.ai no la trae, y su nota sigue diciéndolo igual
     note = ("- La ruta a la medida (`encorelab medida`) no viene en este paquete, porque aquí no está el catálogo de "
             "agentes:\n  usa una de las seis rutas (`$K --root <proyecto> rutas`).\n")
-    source = Path(export.__file__).read_text(encoding="utf-8")
-    assert source.count(note) == 1 and "/encorelab:encorelab medida" not in source.split(note)[1]
+    skill = export.SKILL_AI                       # las instrucciones de ese paquete: locales/es/plantillas/skill_claude_ai.md
+    assert skill.count(note) == 1 and "/encorelab:encorelab medida" not in skill
 
 
 # ------------------------------------------------------------------ quinta corrección (contrato, 13.8)

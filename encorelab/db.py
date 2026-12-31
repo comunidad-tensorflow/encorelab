@@ -22,7 +22,11 @@ from pathlib import Path
 
 from . import DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR
 from .brief import normalize_target_path
-from .state.machine import MODE_NAME, decides_alone, effective_mode, work_mode
+from .state import machine
+from .state.machine import decides_alone, effective_mode, work_mode
+from .idioma import constantes, texto
+
+_K = constantes(globals(), "db")
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "env", "__pycache__", ".pytest_cache", "dist", "build",
              ".mypy_cache", ".tox", ".idea", ".vscode", "vendor", "coverage", ".next", ".nuxt", ".claude", ".agents",
@@ -384,33 +388,36 @@ def lint(schema: dict) -> list[dict]:
             continue
         cols = {c["name"]: c for c in t["columns"]}
         if not t["pk"]:
-            add("DB-NO-PK", "alta", name, "Tabla sin clave primaria: filas duplicadas imposibles de distinguir y replicación frágil.",
-                "Agregar una clave primaria (sustituta o natural) antes de migrar.")
+            add("DB-NO-PK", "alta", name, texto("db.lint.tabla_sin_clave_primaria_filas"),
+                texto("db.lint.agregar_una_clave_primaria_sustituta"))
         indexed = {tuple(ix[:1]) for ix in t["indexes"] + t["unique"]} | {tuple(t["pk"][:1])}
         for fk in t["fks"]:
             if fk["columns"] and (fk["columns"][0],) not in indexed:
-                add("DB-FK-NO-INDEX", "media", name, f"Clave foránea {','.join(fk['columns'])} → {fk['ref_table']} sin índice: joins y borrados lentos.",
-                    "Crear un índice que empiece por la columna de la clave foránea.", fk["columns"][0])
+                add("DB-FK-NO-INDEX", "media", name, texto("db.lint.clave_foranea_sin_indice_joins",
+                      columns=','.join(fk['columns']), ref_table=fk['ref_table']),
+                    texto("db.lint.crear_un_indice_que_empiece"), fk["columns"][0])
             if fk["ref_table"] and fk["ref_table"] not in tables:
-                add("DB-FK-UNKNOWN", "baja", name, f"La clave foránea apunta a «{fk['ref_table']}», que no está en el esquema entregado.",
-                    "Pedir el esquema completo o confirmar que la tabla vive en otra base.", fk["columns"][0] if fk["columns"] else "")
+                add("DB-FK-UNKNOWN", "baja", name, texto("db.lint.la_clave_foranea_apunta_a", ref_table=fk['ref_table']),
+                    texto("db.lint.pedir_el_esquema_completo_o"), fk["columns"][0] if fk["columns"] else "")
         for c in t["columns"]:
             if MONEY.search(c["name"]) and re.match(r"(float|real|double)", c["type"] or ""):
-                add("DB-MONEY-FLOAT", "media", name, f"Monto «{c['name']}» guardado como {c['type']}: errores de redondeo.",
-                    "Usar NUMERIC/DECIMAL con precisión fija, o enteros en la unidad mínima (centavos, pesos).", c["name"])
+                add("DB-MONEY-FLOAT", "media", name, texto("db.lint.monto_guardado_como_errores_de",
+                      name=c['name'], type=c['type']),
+                    texto("db.lint.usar_numeric_decimal_con_precision"), c["name"])
             if is_sensitive(c.get("written") or c["name"]):
-                add("DB-SENSITIVE", "media", name, f"Columna «{c['name']}» con dato personal o sensible.",
-                    "Clasificarla, minimizarla, cifrarla o enmascararla según la ley de datos (en Chile, Ley 21.719); avisar a El Sereno.", c["name"])
+                add("DB-SENSITIVE", "media", name, texto("db.lint.columna_con_dato_personal_o", name=c['name']),
+                    texto("db.lint.clasificarla_minimizarla_cifrarla_o"), c["name"])
         non_pk = [c for c in t["columns"] if c["name"] not in t["pk"]]
         if len(non_pk) >= 3 and all(c["nullable"] for c in non_pk):
-            add("DB-ALL-NULLABLE", "baja", name, "Todas las columnas aceptan NULL: la base no protege ninguna regla.",
-                "Declarar NOT NULL en lo obligatorio según las reglas de negocio.")
+            add("DB-ALL-NULLABLE", "baja", name, texto("db.lint.todas_las_columnas_aceptan_null"),
+                texto("db.lint.declarar_not_null_en_lo"))
         if len(t["columns"]) > 40:
-            add("DB-WIDE-TABLE", "baja", name, f"Tabla con {len(t['columns'])} columnas: probablemente mezcla varios conceptos.",
-                "Evaluar dividirla por concepto (normalizar) en la versión nueva.")
+            add("DB-WIDE-TABLE", "baja", name, texto("db.lint.tabla_con_columnas_probablemente_mezcla",
+                  n_columns=len(t['columns'])),
+                texto("db.lint.evaluar_dividirla_por_concepto"))
         if t["columns"] and not any(TIMESTAMP.search(c) for c in cols):
-            add("DB-NO-AUDIT", "baja", name, "Sin columnas de creación o actualización: no hay rastro de cuándo cambió un dato.",
-                "Agregar created_at/updated_at (o auditoría) en la versión nueva.")
+            add("DB-NO-AUDIT", "baja", name, texto("db.lint.sin_columnas_de_creacion_o"),
+                texto("db.lint.agregar_created_at_updated_at"))
     return f
 
 
@@ -433,8 +440,7 @@ def accepted(root: Path) -> dict:
     return _read_json(Path(root) / ENCORE_DIR / "db-accepted.json") or {}
 
 
-ONLY_PERSON = ("aceptar un problema del esquema es solo de la persona (`--by human`): el agente lo corrige y vuelve a "
-               "correr `encorelab db --target`")
+ONLY_PERSON = _K("ONLY_PERSON")
 
 
 def accept(root: str | os.PathLike, finding_id: str, note: str, by: str = "human") -> dict:
@@ -443,7 +449,7 @@ def accept(root: str | os.PathLike, finding_id: str, note: str, by: str = "human
     if by != "human":
         raise ValueError(ONLY_PERSON)
     if len((note or "").strip()) < 10:
-        raise ValueError("explica por qué se acepta (mínimo 10 caracteres)")
+        raise ValueError(texto("db.accept.explica_por_que_se_acepta"))
     root = Path(root)
     acc = accepted(root)
     acc[finding_id] = {"note": note.strip(), "by": by, "at": _now()}
@@ -457,21 +463,20 @@ def accept(root: str | os.PathLike, finding_id: str, note: str, by: str = "human
 # y `sed`, `sort` o `uniq` no existen en PowerShell ni en cmd. Cada herramienta escribe el archivo por su cuenta, así
 # que el mismo texto sirve en PowerShell, cmd y bash. `{schema}` es el archivo del volcado tal como va en el comando
 # (entre comillas si la carpeta tiene espacios) y `{dir}` la carpeta de entradas del proyecto.
-REQUEST = {
-    "postgresql": ("pg_dump --schema-only --no-owner --no-privileges -d <base> -f {schema}",),
-    "mysql": ("mysqldump --no-data --routines --triggers --events {result_file} <base>",),
-    "sqlserver": ("SSMS › Tareas › Generar scripts (solo esquema), o: sqlpackage /Action:Extract /p:ExtractAllTableData=false",),
-    "oracle": ("SELECT DBMS_METADATA.GET_DDL(object_type, object_name) FROM user_objects …, o: expdp CONTENT=METADATA_ONLY",),
-    "sqlite": ('sqlite3 <archivo.db> ".output {sqlite_file}" ".schema"',),
-    "mongodb": ("mongosh: db.getCollectionInfos() (validadores) y db.<col>.getIndexes() de cada colección → {dir}/mongo.json",),
+REQUEST = _K("REQUEST", lambda: {
+    "postgresql": (texto("db.request.postgresql.0"),),
+    "mysql": (texto("db.request.mysql.0"),),
+    "sqlserver": (texto("db.request.sqlserver.0"),),
+    "oracle": (texto("db.request.oracle.0"),),
+    "sqlite": (texto("db.request.sqlite.0"),),
+    "mongodb": (texto("db.request.mongodb.0"),),
     # dos comandos sueltos: cada uno corre igual en PowerShell, cmd y bash
     "redis": ("redis-cli INFO keyspace",
               "redis-cli --scan --count 1000",
-              "la salida de esos dos comandos va en {dir}/redis.txt (son nombres de llaves, sin valores; basta una "
-              "muestra por patrón y, si un nombre trae un dato de una persona, cámbialo por <id> antes de guardar)"),
-    "elasticsearch": ("GET /<indice>/_mapping y GET /<indice>/_settings → {dir}/",),
+              texto("db.request.redis.2")),
+    "elasticsearch": (texto("db.request.elasticsearch.0"),),
     "neo4j": ("SHOW CONSTRAINTS · SHOW INDEXES · CALL db.schema.visualization()",),
-}
+})
 _PLAIN_ARG = re.compile(r"[\w./\-]+\Z")
 _NOT_PORTABLE = set("'\"$`%!^&;()")      # ni entre comillas dobles se escriben igual en PowerShell, cmd y bash
 
@@ -487,7 +492,7 @@ def request_lines(name: str, folder: str) -> list[str]:
     if any(ch in _NOT_PORTABLE for ch in target):
         # una carpeta así no se puede escribir igual en las tres consolas: el volcado sale al lado y se mueve
         target = "schema.sql"
-        extra = [f"después mueve schema.sql a la carpeta `{folder}/`"]
+        extra = [texto("db.request_lines.despues_mueve_schema_sql_a", folder=folder)]
     plain = bool(_PLAIN_ARG.match(target))
     values = {"dir": folder,
               "schema": target if plain else f'"{target}"',
@@ -518,11 +523,9 @@ def _no_tables_warning(p: Path, rel: str, text: str, part: dict, given: bool) ->
     if not text.strip() or part["tables"] or part["objects"]:
         return None
     if "\x00" in text or text.count("\ufffd") * 20 > len(text):
-        return (f"`{rel}`: no pude leerlo como texto. Si es el esquema, expórtalo como SQL en texto plano y vuelve a "
-                "correr `encorelab db`.")
+        return (texto("db.no_tables_warning.no_pude_leerlo_como_texto", rel=rel))
     if p.suffix.lower() in (".sql", ".ddl") and (given or _ANY_CREATE_TABLE.search(text)):
-        return (f"`{rel}`: tiene contenido, pero no reconocí ninguna tabla. Revisa que sea un volcado de estructura "
-                "(con CREATE TABLE) y vuelve a correr `encorelab db`.")
+        return (texto("db.no_tables_warning.tiene_contenido_pero_no_reconoci", rel=rel))
     return None
 
 
@@ -563,17 +566,13 @@ def run(root: str | os.PathLike, scope: str = "legacy") -> dict:
         # una base real, y sin ese encabezado un agente los ejecutaría o los pediría.
         if (relational or eng["orms"]) and not schema["tables"]:
             requests.insert(0, (
-                f"No encontré el esquema en archivos. {MODE_NAME[mode][3:].capitalize()}: no se lo pidas a la persona ni ejecutes tú estos "
-                "comandos (nunca te conectes a una base real); sigue con lo que muestra el código (modelos del ORM, "
-                "migraciones, consultas) y regístralo con `encorelab decide add`. Si la persona quiere afinarlo después, "
-                "le sirve un volcado SOLO de estructura (sin datos):" if autopilot else
-                "No encontré el esquema en archivos. Pide a la persona, una sola vez y sin quedarte esperando, un volcado "
-                "SOLO de estructura (sin datos); no lo ejecutes tú:"))
+                texto("db.run.no_encontre_el_esquema_en",
+                    mode_name=machine.MODE_NAME[mode][3:].capitalize()) if autopilot else
+                texto("db.run.no_encontre_el_esquema_en_2")))
         elif requests:
             requests.insert(0, (
-                "Opcional, para la persona después. No lo pidas ni lo ejecutes: nunca te conectes a una base real; sigue "
-                "con lo que muestra el código y regístralo con `encorelab decide add`:" if autopilot else
-                "Pídele esto a la persona (no lo ejecutes tú):"))
+                texto("db.run.opcional_para_la_persona_despues") if autopilot else
+                texto("db.run.pidele_esto_a_la_persona")))
         if requests:        # los comandos escriben ahí el volcado: la carpeta tiene que existir
             extra[0].mkdir(parents=True, exist_ok=True)
     rep = {"schema": f"encorelab.db-{scope}/1", "scope": scope, "scanned_at": _now(),
@@ -613,47 +612,48 @@ def mermaid(tables: dict, limit: int = 60) -> str:
 
 
 def render(rep: dict) -> str:
-    title = "Esquema detectado del sistema actual" if rep["scope"] == "legacy" else "Esquema de la versión nueva"
-    out = [f"# {title}", "", "> Generado por `encorelab db` (sin IA y sin conectarse a la base). El Bodeguero lo interpreta en",
-           "> `esquema.md` y `diagnostico.md`.", ""]
+    title = texto("db.render.esquema_detectado_del_sistema_actual") if rep["scope"] == "legacy" else texto("db.render.esquema_de_la_version_nueva")
+    out = [f"# {title}", "", texto("db.render.generado_por_encorelab_db_sin"),
+           texto("db.render.esquema_md_y_diagnostico_md"), ""]
     if rep["engines"]:
-        out += ["## Motores", "", "| Motor | Familia | Primera evidencia | Archivos |", "|---|---|---|---|"]
+        out += [texto("db.render.motores"), "", texto("db.render.motor_familia_primera_evidencia_archivos"),
+            "|---|---|---|---|"]
         out += [f"| {k} | {v['family']} | `{v['evidence']}` | {v['files']} |" for k, v in sorted(rep["engines"].items())]
         out.append("")
     if rep["orms"]:
-        out += ["**ORM y migraciones:** " + ", ".join(f"{k} (`{v['evidence']}`)" for k, v in sorted(rep["orms"].items())), ""]
+        out += [texto("db.render.orm_y_migraciones") + ", ".join(f"{k} (`{v['evidence']}`)" for k,
+            v in sorted(rep["orms"].items())), ""]
     t = rep["tables"]
-    out += [f"## Tablas ({len(t)})", ""]
+    out += [texto("db.render.tablas", n_t=len(t)), ""]
     if t:
-        out += ["| Tabla | Columnas | Clave primaria | Claves foráneas | Índices | Origen |", "|---|---|---|---|---|---|"]
+        out += [texto("db.render.tabla_columnas_clave_primaria_claves"), "|---|---|---|---|---|---|"]
         for name, x in sorted(t.items()):
             fks = ", ".join(f"{','.join(f['columns'])}→{f['ref_table']}" for f in x["fks"]) or "—"
-            out.append(f"| {name} | {len(x['columns'])} | {', '.join(x['pk']) or '⚠ ninguna'} | {fks} | {len(x['indexes'])} | `{x.get('source', '')}` |")
+            out.append(f"| {name} | {len(x['columns'])} | {', '.join(x['pk']) or texto('db.render.ninguna')} | {fks} | {len(x['indexes'])} | `{x.get('source', '')}` |")
         out += ["", "```mermaid", mermaid(t), "```", ""]
     else:
-        out += ["No hay DDL en los archivos revisados.", ""]
+        out += [texto("db.render.no_hay_ddl_en_los"), ""]
     if rep["objects"]:
-        out += ["**Lógica en la base:** " + " · ".join(f"{k}: {len(v)}" for k, v in sorted(rep["objects"].items())), ""]
+        out += [texto("db.render.logica_en_la_base") + " · ".join(f"{k}: {len(v)}" for k,
+            v in sorted(rep["objects"].items())), ""]
     if rep["findings"]:
         c = rep["counts"]
-        out += [f"## Hallazgos (alta {c['alta']} · media {c['media']} · baja {c['baja']})", "",
-                "| ID | Severidad | Tabla | Problema | Cómo se corrige |", "|---|---|---|---|---|"]
-        out += [f"| {x['id']} | {x['severity']}{' (aceptado)' if x.get('accepted') else ''} | {x['table']}{'.' + x['column'] if x['column'] else ''} | {x['message']} | {x['fix']} |"
+        out += [texto("db.render.hallazgos_alta_media_baja", alta=c['alta'], media=c['media'], baja=c['baja']), "",
+                texto("db.render.id_severidad_tabla_problema_como"), "|---|---|---|---|---|"]
+        out += [f"| {x['id']} | {x['severity']}{texto('db.render.aceptado') if x.get('accepted') else ''} | {x['table']}{'.' + x['column'] if x['column'] else ''} | {x['message']} | {x['fix']} |"
                 for x in rep["findings"]]
         out.append("")
     if rep.get("warnings"):
-        out += ["## Avisos", ""] + [f"- {w}" for w in rep["warnings"]] + [""]
+        out += [texto("db.render.avisos"), ""] + [f"- {w}" for w in rep["warnings"]] + [""]
     if rep.get("requests"):
         head, cmds = rep["requests"][0], rep["requests"][1:]      # la primera línea es el encabezado según el modo
         inputs = rep.get("inputs_folder") or f"{DEFAULT_OUTPUT}/inputs/db"
         if rep.get("autopilot"):
-            out += ["## Lo que la persona puede aportar después (opcional)", "", head, ""] + [f"- {r}" for r in cmds] + [
-                "", "El ciclo no espera por esto: sigue con lo que muestra el código y deja el supuesto en "
-                f"`memoria/decisiones-piloto.md`. Si después aparece en `{inputs}/`, vuelve a correr "
-                "`encorelab db`. Nunca datos reales: solo estructura.", ""]
+            out += [texto("db.render.lo_que_la_persona_puede"), "", head, ""] + [f"- {r}" for r in cmds] + [
+                "", texto("db.render.el_ciclo_no_espera_por", inputs=inputs), ""]
         else:
-            out += ["## Lo que falta pedirle a la persona", "", head, ""] + [f"- {r}" for r in cmds] + [
-                "", f"Déjalo en `{inputs}/` y vuelve a correr `encorelab db`. Nunca datos reales: solo estructura.", ""]
+            out += [texto("db.render.lo_que_falta_pedirle_a"), "", head, ""] + [f"- {r}" for r in cmds] + [
+                "", texto("db.render.dejalo_en_y_vuelve_a", inputs=inputs), ""]
     return "\n".join(out)
 
 
@@ -661,19 +661,19 @@ def render(rep: dict) -> str:
 def load_map(root: Path) -> tuple[dict | None, list[str]]:
     p = _output_dir(root) / "datos" / "mapeo.json"
     if not p.exists():
-        return None, [f"falta {p.relative_to(root).as_posix()} (cada tabla antigua → destino en la base nueva)"]
+        return None, [texto("db.load_map.falta_cada_tabla_antigua_destino", relative_to=p.relative_to(root).as_posix())]
     m = _read_json(p)
     if not isinstance(m, dict) or not isinstance(m.get("tables"), list):
-        return None, ["datos/mapeo.json no es válido: se espera {\"tables\": [{\"legacy\", \"target\", \"action\", \"note\"}]}"]
+        return None, [texto("db.load_map.datos_mapeo_json_no_es")]
     errs = []
     for i, e in enumerate(m["tables"]):
         act = e.get("action")
         if act not in ACTIONS:
-            errs.append(f"mapeo[{i}] ({e.get('legacy')}): action debe ser {', '.join(ACTIONS)}")
+            errs.append(texto("db.load_map.mapeo_action_debe_ser", i=i, legacy=e.get('legacy'), actions=', '.join(ACTIONS)))
         elif act == "descartar" and len(str(e.get("note") or "")) < 10:
-            errs.append(f"mapeo[{i}] ({e.get('legacy')}): descartar una tabla exige una nota con el porqué")
+            errs.append(texto("db.load_map.mapeo_descartar_una_tabla_exige", i=i, legacy=e.get('legacy')))
         elif act != "descartar" and not e.get("target"):
-            errs.append(f"mapeo[{i}] ({e.get('legacy')}): falta target")
+            errs.append(texto("db.load_map.mapeo_falta_target", i=i, legacy=e.get('legacy')))
     return m, errs
 
 
@@ -681,7 +681,7 @@ def gate_reasons(root: str | os.PathLike, mode: str) -> list[str]:
     root = Path(root)
     if mode == "legacy":
         return [] if (root / ENCORE_DIR / "db-legacy.json").exists() else \
-            ["El Bodeguero: falta el escaneo de la base actual (`encorelab db`)"]
+            [texto("db.gate_reasons.el_bodeguero_falta_el_escaneo")]
     if mode == "target":
         legacy = _read_json(root / ENCORE_DIR / "db-legacy.json") or {}
         tables = set(legacy.get("tables") or {})
@@ -691,7 +691,8 @@ def gate_reasons(root: str | os.PathLike, mode: str) -> list[str]:
         mapped = {str(e.get("legacy") or "").lower() for e in m["tables"]}
         missing = sorted(tables - mapped)
         if missing:
-            errs.append(f"El Bodeguero: {len(missing)} tabla(s) del sistema actual sin destino en mapeo.json: {', '.join(missing[:8])}"
+            errs.append(texto("db.gate_reasons.el_bodeguero_tabla_s_del",
+                  n_missing=len(missing), missing=', '.join(missing[:8]))
                         + (" …" if len(missing) > 8 else ""))
         return errs
     if mode == "build":
@@ -699,11 +700,11 @@ def gate_reasons(root: str | os.PathLike, mode: str) -> list[str]:
             return []
         rep = _read_json(root / ENCORE_DIR / "db-target.json")
         if rep is None:
-            return ["El Bodeguero: falta revisar el esquema nuevo (`encorelab db --target`)"]
+            return [texto("db.gate_reasons.el_bodeguero_falta_revisar_el")]
         acc = accepted(root)
         open_high = [x for x in rep.get("findings", []) if x["severity"] == "alta" and x["id"] not in acc]
         if open_high:
-            return [f"El Bodeguero: {len(open_high)} problema(s) altos en el esquema nuevo sin corregir: "
+            return [texto("db.gate_reasons.el_bodeguero_problema_s_altos", n_open_high=len(open_high))
                     + ", ".join(x["id"] for x in open_high[:5])]
         return []
     raise ValueError(mode)

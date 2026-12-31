@@ -22,42 +22,16 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from .idioma import constantes, plantilla, texto
+
+_K = constantes(globals(), "odd")
 
 TASK_RE = re.compile(r"^\s*[-*]\s+\[(?P<done>[ xX])\]\s+(?P<id>T-\d{3,})\s+(?P<rest>.+)$")
 FIELD_RE = re.compile(r"·\s*(claims|acepta|evidencia|commit|riesgo|hipotesis|hipótesis)\s*:\s*([^·]+)", re.IGNORECASE)
 HYP_ID_RE = re.compile(r"H-\d{3,}")
 CLAIM_ID_RE = re.compile(r"C-[A-Za-z0-9_.\-]+-\d{3,}")
 
-TEMPLATE = """# Feature: {name}
-
-> Documento ODD de EncoreLab. Una sola fuente para objetivo, tareas, evidencia y siguiente paso.
-> Regla: una tarea solo se marca `[x]` con `evidencia:` observada (comando → resultado, commit).
-
-## Objetivo
-{objective}
-
-## Problema y por qué
-
-## Alcance
-- Incluye:
-- No incluye:
-
-## Restricciones
-- Claims que gobiernan esta feature: (IDs del Forge)
-- TDD: {tdd} · runner: `{runner}`
-- Entrega: rebanadas de ~{slice} líneas de cambio por commit; una unidad de alto riesgo va sola.
-
-## Tareas
-- [ ] T-001 (describa la primera tarea) · claims: C-xxx-001 · acepta: (criterio observable) · hipotesis: H-001
-
-## Verificación
-(comandos ejecutados y su resultado; suite completa al cierre)
-
-## Progreso
-- Siguiente paso: T-001
-
-## Log
-"""
+TEMPLATE = _K("TEMPLATE", lambda: plantilla("odd.md"))
 
 
 def new_feature(tasks_dir: Path, name: str, objective: str = "", tdd: bool = False,
@@ -66,8 +40,8 @@ def new_feature(tasks_dir: Path, name: str, objective: str = "", tdd: bool = Fal
     slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "feature"
     p = tasks_dir / f"{slug}.md"
     if p.exists():
-        raise FileExistsError(f"ya existe {p.name}: retómelo en vez de crear otro (ODD: un documento por feature)")
-    p.write_text(TEMPLATE.format(name=name, objective=objective or "(qué debe lograr y para quién)",
+        raise FileExistsError(texto("odd.new_feature.ya_existe_retomelo_en_vez", name=p.name))
+    p.write_text(TEMPLATE.format(name=name, objective=objective or texto("odd.new_feature.que_debe_lograr_y_para"),
                                  tdd="on" if tdd else "off", runner=runner or "n/a", slice=slice_lines),
                  encoding="utf-8")
     return p
@@ -93,37 +67,37 @@ def check_features(tasks_dir: Path, known_claims: set[str] | None = None, known_
     """Valida todos los documentos de feature. Devuelve errores, conteos y detalle por feature."""
     rep = {"features": [], "errors": [], "tasks": 0, "done": 0, "open_tasks": 0}
     if not tasks_dir.exists():
-        rep["errors"].append(f"no hay documentos de feature en {tasks_dir.name}/ (cree uno con `encorelab odd new`)")
+        rep["errors"].append(texto("odd.check_features.no_hay_documentos_de_feature", name=tasks_dir.name))
         return rep
     docs = sorted(tasks_dir.glob("*.md"))
     if not docs:
-        rep["errors"].append("carpeta de tareas vacía (cree un documento con `encorelab odd new`)")
+        rep["errors"].append(texto("odd.check_features.carpeta_de_tareas_vacia_cree"))
     for doc in docs:
         text = doc.read_text(encoding="utf-8", errors="replace")
         tasks = parse_tasks(text)
         ferr: list[str] = []
         if not tasks:
-            ferr.append("sin tareas con formato `- [ ] T-001 … · claims: … · acepta: …`")
+            ferr.append(texto("odd.check_features.sin_tareas_con_formato_t"))
         seen = set()
         for t in tasks:
             where = f"{doc.name}:{t['line']} {t['id']}"
             if t["id"] in seen:
-                ferr.append(f"{where}: ID duplicado")
+                ferr.append(texto("odd.check_features.id_duplicado", where=where))
             seen.add(t["id"])
             if not t["claims_raw"]:
-                ferr.append(f"{where}: falta `claims:` (IDs del Forge que implementa, o `nuevo: <motivo>`)")
+                ferr.append(texto("odd.check_features.falta_claims_ids_del_forge", where=where))
             if not t["accept"]:
-                ferr.append(f"{where}: falta `acepta:` (criterio de aceptación observable)")
+                ferr.append(texto("odd.check_features.falta_acepta_criterio_de_aceptacion", where=where))
             if t["done"] and not (t["evidence"] and len(t["evidence"]) >= 6):
-                ferr.append(f"{where}: marcada [x] sin `evidencia:` observada")
+                ferr.append(texto("odd.check_features.marcada_x_sin_evidencia_observada", where=where))
             if known_claims is not None:
                 for cid in t["claims"]:
                     if cid not in known_claims:
-                        ferr.append(f"{where}: cita {cid}, que no existe en el almacén de claims")
+                        ferr.append(texto("odd.check_features.cita_que_no_existe_en", where=where, cid=cid))
             if known_hypotheses is not None:
                 for hid in t["hypotheses"]:
                     if hid not in known_hypotheses:
-                        ferr.append(f"{where}: cita {hid}, que no existe en `encorelab hypothesis list`")
+                        ferr.append(texto("odd.check_features.cita_que_no_existe_en_2", where=where, hid=hid))
         done = sum(1 for t in tasks if t["done"])
         rep["features"].append({"file": doc.name, "tasks": len(tasks), "done": done,
                                 "claims_cited": sorted({c for t in tasks for c in t["claims"]}), "errors": ferr})

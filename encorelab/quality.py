@@ -17,6 +17,7 @@ from pathlib import Path
 from . import DEFAULT_FORWARD, DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR
 from .facts.languages import CODE_LANGS, EXCLUDED_DIRS, is_test_file, language_of
 from .facts.scanner import _walk
+from .idioma import texto
 
 QUALITY_FILE = f"{ENCORE_DIR}/quality.json"
 SKIP = {ENCORE_DIR, DEFAULT_OUTPUT, DEFAULT_FORWARD, DEFAULT_NEXT, ".claude", ".agents"}
@@ -89,7 +90,7 @@ def _measure_file(text: str, lang: str) -> dict:
 def measure(path: str | Path) -> dict:
     root = Path(path).resolve()
     if not root.exists():
-        raise FileNotFoundError(f"no existe {root}")
+        raise FileNotFoundError(texto("quality.measure.no_existe", root=root))
     files = []
     for p in _walk(root, set(SKIP)):
         rel = p.relative_to(root).as_posix()
@@ -136,18 +137,22 @@ def compare(before: dict, after: dict) -> dict:
 
 
 def render_md(q: dict) -> str:
-    labels = {"files": "Archivos de código", "loc": "Líneas de código", "functions": "Funciones",
-              "cc_total": "Complejidad ciclomática total", "cc_per_function": "Complejidad por función",
-              "cc_per_100_loc": "Complejidad por 100 líneas", "test_ratio": "Líneas de test / código"}
-    out = ["# Calidad: antes vs. después", "",
-           f"Medido por `encorelab quality` ({q['before']['method']}). Misma vara para ambos lados.", "",
-           "| Métrica | Legado | Nueva versión | Cambio |", "|---|---:|---:|---:|"]
+    labels = {"files": texto("quality.render_md.archivos_de_codigo"), "loc": texto("quality.render_md.lineas_de_codigo"),
+        "functions": texto("quality.render_md.funciones"),
+              "cc_total": texto("quality.render_md.complejidad_ciclomatica_total"),
+                  "cc_per_function": texto("quality.render_md.complejidad_por_funcion"),
+              "cc_per_100_loc": texto("quality.render_md.complejidad_por_100_lineas"),
+                  "test_ratio": texto("quality.render_md.lineas_de_test_codigo")}
+    out = [texto("quality.render_md.calidad_antes_vs_despues"), "",
+           texto("quality.render_md.medido_por_encorelab_quality_misma", method=q['before']['method']), "",
+           texto("quality.render_md.metrica_legado_nueva_version_cambio"), "|---|---:|---:|---:|"]
     for k, d in q["delta"].items():
         ch = "" if d["change_pct"] is None else f"{d['change_pct']:+.1f}%"
         out.append(f"| {labels.get(k, k)} | {d['before']} | {d['after']} | {ch} |")
-    for side, title in (("before", "Legado"), ("after", "Nueva versión")):
-        out += ["", f"**Puntos calientes · {title}**", ""]
-        out += [f"- `{h['path']}` · complejidad {h['cc']} · {h['loc']} líneas" for h in q[side]["hotspots"]] or ["- (sin código)"]
+    for side, title in (("before", texto("quality.render_md.legado")), ("after", texto("quality.render_md.nueva_version"))):
+        out += ["", texto("quality.render_md.puntos_calientes", title=title), ""]
+        out += [texto("quality.render_md.complejidad_lineas", path=h['path'], cc=h['cc'],
+            loc=h['loc']) for h in q[side]["hotspots"]] or [texto("quality.render_md.sin_codigo")]
     return "\n".join(out) + "\n"
 
 

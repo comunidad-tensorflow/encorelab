@@ -46,14 +46,18 @@ from pathlib import Path
 from . import __version__
 from .agents.installer import USER_LEVEL, _files, _matches, _put_skill, _same_path, _sha, _sweep, _write_json, compare_versions
 from .agents.registry import DOORS, RENAMED, current_name
+from .idioma import constantes, texto
+
+_K = constantes(globals(), "global_setup")
 
 SCHEMA = "encorelab.global/1"
-TARGETS = {
+TARGETS = _K("TARGETS", lambda: {
     "claude": {"label": "Claude Code", "rel": (".claude", "skills"), "bins": ("claude",),
                "use": "/encorelab · /encoreauto · /encoreidea"},
-    "agents": {"label": "Codex, Gemini CLI y Antigravity", "rel": (".agents", "skills"), "bins": ("codex", "gemini", "agy"),
-               "use": "$encorelab en Codex · /encorelab en Gemini CLI y Antigravity"},
-}
+    "agents": {"label": texto("global_setup.targets.agents.label"), "rel": (".agents", "skills"), "bins": ("codex", "gemini",
+        "agy"),
+               "use": texto("global_setup.targets.agents.use")},
+})
 LOCK, BACKUPS = USER_LEVEL[1], USER_LEVEL[2]     # nombres dentro de ~/.encorelab/, junto a global.json
 LOCK_STALE = 120.0                               # segundos: un candado más viejo es de un proceso que ya no existe
 
@@ -96,7 +100,7 @@ def _sources(agents_root: str | Path) -> dict[str, Path]:
     by_name = {name: spec.dir for name, spec in Registry(agents_root).agents.items()}
     missing = [n for n in DOORS if n not in by_name]
     if missing:
-        raise FileNotFoundError(f"el paquete no trae los comandos de entrada: {', '.join(missing)}")
+        raise FileNotFoundError(texto("global_setup.sources.el_paquete_no_trae_los", missing=', '.join(missing)))
     return {n: by_name[n] for n in DOORS}
 
 
@@ -169,8 +173,7 @@ class _Lock:
                         pass
                     continue
                 if time.monotonic() >= deadline:
-                    raise Busy("otro comando de encorelab está instalando los comandos de usuario; espera unos segundos "
-                               "y repite") from None
+                    raise Busy(texto("global_setup.lock.__enter__.otro_comando_de_encorelab_esta")) from None
                 time.sleep(0.05)
             except OSError:
                 return self
@@ -227,11 +230,15 @@ def retired_notes(row: dict) -> list[str]:
     out = []
     for name in row.get("retired") or []:
         now = current_name(name) if name in RENAMED else None
-        out.append(f"/{name} ahora se llama /{now}: quité el anterior" if now else f"/{name} ya no viene en EncoreLab: lo quité")
+        out.append(texto("global_setup.retired_notes.ahora_se_llama_quite_el", name=name,
+            now=now) if now else texto("global_setup.retired_notes.ya_no_viene_en_encorelab",
+              name=name))
     for name in row.get("stale") or []:
         now = current_name(name) if name in RENAMED else None
-        out.append((f"/{name} ahora se llama /{now}" if now else f"/{name} ya no viene en EncoreLab")
-                   + f", pero tu copia en {row['dir']} tiene cambios tuyos y la conservé. Si no la necesitas, bórrala a mano")
+        out.append((texto("global_setup.retired_notes.ahora_se_llama", name=name,
+            now=now) if now else texto("global_setup.retired_notes.ya_no_viene_en_encorelab_2",
+              name=name))
+                   + texto("global_setup.retired_notes.pero_tu_copia_en_tiene", dir=row['dir']))
     return out
 
 
@@ -252,7 +259,7 @@ def _set_aside(dest: Path, target: str, stamp: str) -> str:
     if dest.is_symlink():
         to = os.readlink(str(dest))
         dest.unlink()
-        return f"era un enlace a {to}; quité el enlace y esa carpeta sigue igual"
+        return texto("global_setup.set_aside.era_un_enlace_a_quite", to=to)
     base = manifest_path().parent / BACKUPS / stamp / target
     base.mkdir(parents=True, exist_ok=True)
     to = base / dest.name
@@ -261,7 +268,7 @@ def _set_aside(dest: Path, target: str, stamp: str) -> str:
         n += 1
         to = base / f"{dest.name}-{n}"
     shutil.move(str(dest), str(to))
-    return f"lo que había quedó guardado en {to}"
+    return texto("global_setup.set_aside.lo_que_habia_quedo_guardado", to=to)
 
 
 def _install_place(place: dict, src: dict[str, Path], force: bool, stamp: str, primary: bool) -> dict:
@@ -323,7 +330,8 @@ def install(agents_root: str | Path, targets: list[str] | None = None, force: bo
     """
     bad = [t for t in (targets or []) if t not in TARGETS]
     if bad:
-        raise ValueError(f"destino desconocido: {', '.join(bad)}. Válidos: {', '.join(TARGETS)}")
+        raise ValueError(texto("global_setup.install.destino_desconocido_validos",
+              bad=', '.join(bad), targets=', '.join(TARGETS)))
     src = _sources(agents_root)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     with _Lock(0.0 if refresh else 15.0):
@@ -406,22 +414,19 @@ def problems(st: dict | None = None) -> tuple[list[str], list[str]]:
     if not st.get("installed"):
         return bad, warn
     if st.get("newer"):
-        bad.append(f"los comandos de usuario son de la versión {st['version']} y este kernel es la {__version__}: "
-                   "actualiza el kernel con `encorelab upgrade` en vez de bajarlos de versión")
+        bad.append(texto("global_setup.problems.los_comandos_de_usuario_son", version=st['version'], version2=__version__))
     elif not st.get("current"):
-        bad.append(f"los comandos de usuario son de la versión {st['version']} y el kernel es la {__version__}: "
-                   "corre `encorelab setup`")
+        bad.append(texto("global_setup.problems.los_comandos_de_usuario_son_2", version=st['version'], version2=__version__))
     for r in st["targets"]:
         where = f"{r['label']} ({r['dir']})"
         if r["not_installed"] or r["missing"]:
-            what = ", ".join(r["not_installed"]) or f"{r['missing']} archivo(s)"
-            bad.append(f"{where}: faltan comandos ({what}). Corre `encorelab setup`"
-                       + ("; si dice que no los tocó porque ya existían, `encorelab setup --force`" if r["kept"] else ""))
+            what = ", ".join(r["not_installed"]) or texto("global_setup.problems.archivo_s", missing=r['missing'])
+            bad.append(texto("global_setup.problems.faltan_comandos_corre_encorelab_setup", where=where, what=what)
+                       + (texto("global_setup.problems.si_dice_que_no_los") if r["kept"] else ""))
         if r["writable"] is False:
-            bad.append(f"{where}: no tengo permiso de escritura en esa carpeta. Revisa de quién es")
+            bad.append(texto("global_setup.problems.no_tengo_permiso_de_escritura", where=where))
         if r["modified"]:
-            warn.append(f"{where}: {r['modified']} archivo(s) modificados por ti. Tu copia manda y EncoreLab no la "
-                        "renueva; para volver a la de EncoreLab: `encorelab setup --force` (guarda antes una copia)")
+            warn.append(texto("global_setup.problems.archivo_s_modificados_por_ti", where=where, modified=r['modified']))
     return bad, warn
 
 
@@ -501,15 +506,15 @@ def refresh_notice(res: dict | None) -> list[str]:
     out: list[str] = []
     rows = (res or {}).get("targets") or []
     if any(r["installed"] or r["updated"] for r in rows):
-        out.append(f"encorelab: comandos de usuario actualizados a la versión {__version__}")
+        out.append(texto("global_setup.refresh_notice.encorelab_comandos_de_usuario", version=__version__))
     for note in dict.fromkeys(n for r in rows for n in retired_notes(r)):
         out.append(f"encorelab: {note}")
     for r in rows:
         if r["error"]:
-            out.append(f"encorelab: no pude renovar los comandos de usuario en {r['dir']}: {r['error']}")
+            out.append(texto("global_setup.refresh_notice.encorelab_no_pude_renovar_los", dir=r['dir'], error=r['error']))
         elif r["kept"]:
-            out.append(f"encorelab: no renové {', '.join(r['kept'])} en {r['dir']} porque no están como EncoreLab los "
-                       f"dejó (los modificaste, o no son suyos); siguen en su versión anterior. {kept_hint(r)}")
+            out.append(texto("global_setup.refresh_notice.encorelab_no_renove_en_porque",
+                  kept=', '.join(r['kept']), dir=r['dir'], kept_hint=kept_hint(r)))
     return out
 
 
@@ -517,15 +522,15 @@ def kept_hint(row: dict) -> str:
     """Qué hacer con las puertas que ``setup`` no tocó."""
     why = set((row.get("why") or {}).values())
     if why == {"enlace"}:
-        return "Son enlaces a otra carpeta: actualízala ahí, o usa `encorelab setup --force` (quita el enlace, no la carpeta)."
-    return "Para reemplazarlas por las de esta versión: `encorelab setup --force` (guarda antes una copia en ~/.encorelab/respaldos/)."
+        return texto("global_setup.kept_hint.son_enlaces_a_otra_carpeta")
+    return texto("global_setup.kept_hint.para_reemplazarlas_por_las_de")
 
 
 def differs_from_project(project_root: str | Path) -> list[str]:
     """Avisos de precedencia: puertas del proyecto que no son iguales a las de usuario (``doctor``)."""
     root = Path(project_root)
-    rules = {"claude": "en Claude Code manda la de usuario, así que la del proyecto no se usa",
-             "agents": "Codex muestra las dos y Gemini CLI usa la del proyecto"}
+    rules = {"claude": texto("global_setup.differs_from_project.en_claude_code_manda_la"),
+             "agents": texto("global_setup.differs_from_project.codex_muestra_las_dos_y")}
     out: list[str] = []
     for p in _places(load()):
         rel = "/".join(TARGETS[p["target"]]["rel"])
@@ -538,6 +543,6 @@ def differs_from_project(project_root: str | Path) -> list[str]:
                 if a != b:
                     diff.append(name)
         if diff:
-            out.append(f"{', '.join(diff)}: la copia de este proyecto ({rel}/) no es igual a la de usuario "
-                       f"({p['dir']}); {rules[p['target']]}")
+            out.append(texto("global_setup.differs_from_project.la_copia_de_este_proyecto",
+                  diff=', '.join(diff), rel=rel, dir=p['dir'], rules=rules[p['target']]))
     return out

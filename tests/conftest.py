@@ -8,7 +8,7 @@ FIXTURE = Path(__file__).parent / "fixtures" / "legacy-shop"
 
 # Variables que cambian dónde busca el kernel la carpeta del usuario o qué proyecto vigila el hook.
 # Si quien corre la suite las tiene puestas (por ejemplo, dentro de Claude Code), las pruebas no deben heredarlas.
-_AMBIENT = ("ENCORELAB_HOME", "CLAUDE_CONFIG_DIR", "CLAUDE_PROJECT_DIR", "ENCORELAB_PLUGIN")
+_AMBIENT = ("ENCORELAB_HOME", "CLAUDE_CONFIG_DIR", "CLAUDE_PROJECT_DIR", "ENCORELAB_PLUGIN", "ENCORELAB_LANG")
 
 
 def pytest_configure(config):
@@ -40,6 +40,78 @@ def _user_home(tmp_path_factory, monkeypatch):
     for var in _AMBIENT:
         monkeypatch.delenv(var, raising=False)
     return home
+
+
+@pytest.fixture(autouse=True)
+def _en_espanol():
+    """Cada prueba parte y termina en español, aunque la anterior haya cambiado el idioma del proceso."""
+    from encorelab import idioma
+    if idioma.activo() != idioma.BASE:
+        idioma.usar(idioma.BASE)
+    yield
+    if idioma.activo() != idioma.BASE:
+        idioma.usar(idioma.BASE)
+
+
+def codigo_y_textos(modulo: str) -> str:
+    """El código de un módulo de ``encorelab`` más sus textos en español, que viven en ``locales/es/mensajes``.
+
+    Para las pruebas que revisan cómo está escrito todo lo que un módulo le muestra a la persona.
+    """
+    import json
+    from encorelab import idioma
+    paquete = Path(idioma.__file__).resolve().parent
+    mensajes = idioma._PAQUETE / idioma.BASE / "mensajes" / (modulo.replace("/", "_") + ".json")
+    textos = json.loads(mensajes.read_text(encoding="utf-8")) if mensajes.is_file() else {}
+    return (paquete / (modulo + ".py")).read_text(encoding="utf-8") + "\n" + "\n".join(textos.values())
+
+
+def idioma_de_prueba(dest: Path, codigo: str = "zz", cambiar=None) -> Path:
+    """Arma en ``dest`` una carpeta de idiomas con el español de verdad y un idioma inventado, y la devuelve.
+
+    El idioma inventado trae los mismos mensajes del español, cada uno pasado por ``cambiar`` (por defecto, entre
+    «⟦» y «⟧», con los espacios de los bordes afuera). Sirve para comprobar que un texto sale de los archivos de
+    mensajes y no del código: si después de ``idioma.usar("zz")`` algo se ve sin marcas, quedó pegado al español.
+    Las plantillas (los textos largos) van iguales, con una línea «⟦zz⟧» al final: así no se rompe un encabezado.
+    """
+    import json
+    import re
+    from encorelab import idioma
+
+    def marcar(texto: str) -> str:
+        borde = re.match(r"^(\s*)(.*?)(\s*)$", texto, re.S)
+        return f"{borde.group(1)}⟦{borde.group(2)}⟧{borde.group(3)}" if borde.group(2) else texto
+
+    cambiar = cambiar or marcar
+    origen = idioma._PAQUETE / idioma.BASE
+    for sub in ("mensajes", "plantillas"):
+        if (origen / sub).is_dir():
+            shutil.copytree(origen / sub, dest / idioma.BASE / sub)
+    if (origen / "lectura.json").is_file():
+        shutil.copy(origen / "lectura.json", dest / idioma.BASE / "lectura.json")
+    (dest / codigo / "mensajes").mkdir(parents=True)
+    for archivo in sorted((origen / "mensajes").glob("*.json")):
+        textos = json.loads(archivo.read_text(encoding="utf-8"))
+        (dest / codigo / "mensajes" / archivo.name).write_text(
+            json.dumps({k: cambiar(v) for k, v in textos.items()}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if (origen / "plantillas").is_dir():
+        (dest / codigo / "plantillas").mkdir()
+        for archivo in sorted((origen / "plantillas").iterdir()):
+            (dest / codigo / "plantillas" / archivo.name).write_bytes(archivo.read_bytes() + f"⟦{codigo}⟧\n".encode("utf-8"))
+    return dest
+
+
+@pytest.fixture
+def idioma_falso(tmp_path_factory):
+    """Un idioma inventado, «zz», disponible mientras dura la prueba. No lo activa: eso lo hace ``idioma.usar("zz")``."""
+    from encorelab import idioma
+    antes = idioma.RAIZ
+    idioma.RAIZ = idioma_de_prueba(tmp_path_factory.mktemp("locales"))
+    idioma.recargar()
+    yield "zz"
+    idioma.usar(idioma.BASE)
+    idioma.RAIZ = antes
+    idioma.recargar()
 
 
 class _NoTerminal:

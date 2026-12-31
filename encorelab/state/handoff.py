@@ -28,6 +28,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+from ..idioma import texto
 
 HANDOFF_STATUS = ("completed", "partial", "blocked")
 REQUIRED = ("agent", "phase", "status", "summary", "artifacts", "next")
@@ -39,9 +40,9 @@ def load_handoff(path: str | os.PathLike) -> dict:
     try:
         data = json.loads(p.read_bytes())               # en bytes: json reconoce UTF-8 (con o sin marca), UTF-16 y UTF-32
     except ValueError as e:                             # JSON mal formado o bytes que no son texto
-        raise ValueError(f"{p} no es JSON válido: {e}") from None
+        raise ValueError(texto("state_handoff.load_handoff.no_es_json_valido", p=p, e=e)) from None
     if not isinstance(data, dict):
-        raise ValueError(f"{p}: el handoff debe ser un objeto JSON")
+        raise ValueError(texto("state_handoff.load_handoff.el_handoff_debe_ser_un", p=p))
     return data
 
 
@@ -50,34 +51,36 @@ def validate_handoff(root: str | os.PathLike, h: dict) -> list[str]:
     errs: list[str] = []
     for k in REQUIRED:
         if k not in h:
-            errs.append(f"falta campo obligatorio '{k}'")
+            errs.append(texto("state_handoff.validate_handoff.falta_campo_obligatorio", k=k))
     if errs:
         return errs
     if h.get("schema") not in (None, "encorelab.handoff/1"):
-        errs.append(f"schema no soportado: {h.get('schema')}")
+        errs.append(texto("state_handoff.validate_handoff.schema_no_soportado", schema=h.get('schema')))
     if not isinstance(h["status"], str) or h["status"] not in HANDOFF_STATUS:
-        errs.append(f"status inválido '{h['status']}' (use {', '.join(HANDOFF_STATUS)})")
+        errs.append(texto("state_handoff.validate_handoff.status_invalido_use",
+              status=h['status'], handoff_status=', '.join(HANDOFF_STATUS)))
     summary = str(h.get("summary", "")).strip()
     if len(summary) < 20 or summary.lower() in ("done", "finished", "ok", "completed", "listo", "hecho"):
-        errs.append("summary insuficiente: diga qué se hizo y por qué, no 'done'")
+        errs.append(texto("state_handoff.validate_handoff.summary_insuficiente_diga_que_se"))
     if not isinstance(h["artifacts"], list):
-        errs.append("artifacts debe ser una lista de rutas")
+        errs.append(texto("state_handoff.validate_handoff.artifacts_debe_ser_una_lista"))
     else:
         for a in h["artifacts"]:
             if not isinstance(a, str) or not a.strip():           # un número o un objeto no es una ruta
-                errs.append(f"artifacts debe ser una lista de rutas (texto) y trae {json.dumps(a, ensure_ascii=False)}")
+                errs.append(texto("state_handoff.validate_handoff.artifacts_debe_ser_una_lista_2",
+                      dumps=json.dumps(a, ensure_ascii=False)))
             elif not os.path.exists(root / a):          # también con un texto más largo que un nombre de archivo
-                errs.append(f"artefacto declarado no existe: {a}")
+                errs.append(texto("state_handoff.validate_handoff.artefacto_declarado_no_existe", a=a))
         if h["status"] == "completed" and not h["artifacts"]:
-            errs.append("completed sin artefactos: nada que entregar")
+            errs.append(texto("state_handoff.validate_handoff.completed_sin_artefactos_nada_que"))
     cf = h.get("claims_file")
     if cf and not isinstance(cf, str):
-        errs.append("claims_file debe ser una ruta (texto)")
+        errs.append(texto("state_handoff.validate_handoff.claims_file_debe_ser_una"))
     elif cf and not os.path.exists(root / cf):
-        errs.append(f"claims_file no existe: {cf}")
+        errs.append(texto("state_handoff.validate_handoff.claims_file_no_existe", cf=cf))
     ver = h.get("verification") or {}
     if not isinstance(ver, dict):
-        errs.append('verification debe ser un objeto, por ejemplo {"result": "passed"}')
+        errs.append(texto("state_handoff.validate_handoff.verification_debe_ser_un_objeto"))
         ver = {}
     result = str(ver.get("result", "")).lower()
     if h["status"] == "completed":
@@ -85,19 +88,19 @@ def validate_handoff(root: str | os.PathLike, h: dict) -> list[str]:
             pass
         elif result == "n/a":
             if not ver.get("evidence"):
-                errs.append("verification n/a requiere 'evidence' explicando por qué no aplica")
+                errs.append(texto("state_handoff.validate_handoff.verification_n_a_requiere_evidence"))
         else:
-            errs.append("completed exige verification.result == passed (o n/a con motivo)")
+            errs.append(texto("state_handoff.validate_handoff.completed_exige_verification_result"))
         if h.get("unresolved"):
-            errs.append("completed con 'unresolved' no vacío: use status partial")
+            errs.append(texto("state_handoff.validate_handoff.completed_con_unresolved_no_vacio"))
     if h["status"] == "blocked" and not (h.get("open_questions") or h.get("risks")):
-        errs.append("blocked sin open_questions ni risks")
+        errs.append(texto("state_handoff.validate_handoff.blocked_sin_open_questions_ni"))
     run = h.get("run")
     if run is not None and not (isinstance(run, str) or (isinstance(run, list) and all(isinstance(x, str) for x in run))):
-        errs.append("run debe ser un texto o una lista de textos: los comandos para ejecutar el producto")
+        errs.append(texto("state_handoff.validate_handoff.run_debe_ser_un_texto"))
     nxt = h.get("next") or {}
     if not isinstance(nxt, dict) or not nxt.get("agent"):
-        errs.append("next.agent es obligatorio (o 'human' / 'none')")
+        errs.append(texto("state_handoff.validate_handoff.next_agent_es_obligatorio_o"))
     return errs
 
 

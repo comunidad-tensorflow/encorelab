@@ -22,6 +22,9 @@ from __future__ import annotations
 
 import hashlib
 import re
+from .idioma import constantes, texto
+
+_K = constantes(globals(), "brief")
 
 ENGINES_REVIEW = ("claude", "codex", "gemini", "human")
 ROUTES = ("nuevo", "mejora", "forge", "evoluciona", "rebuild", "shift")
@@ -106,7 +109,7 @@ def safe_path(path: str) -> str:
 
 
 # ---------------------------------------------------------------- target_path
-_TARGET_HINT = "Escribe una carpeta aparte dentro del proyecto, por ejemplo `_encore_next` o `apps/nueva`."
+_TARGET_HINT = _K("_TARGET_HINT")
 
 
 def normalize_target_path(value) -> tuple[str, str | None]:
@@ -118,23 +121,22 @@ def normalize_target_path(value) -> tuple[str, str | None]:
     crear, para que el mismo brief sirva en macOS, Linux y Windows. Con error, la ruta devuelta es ``""``.
     """
     if not isinstance(value, str):
-        return "", f"target_path debe ser un texto. {_TARGET_HINT}"
+        return "", texto("brief.normalize_target_path.target_path_debe_ser_un", target_hint=_TARGET_HINT)
     p = value.strip().replace("\\", "/")
     if re.match(r"^[A-Za-z]:", p):
-        return "", f"target_path no puede llevar letra de unidad (`{p[:2]}`). {_TARGET_HINT}"
+        return "", texto("brief.normalize_target_path.target_path_no_puede_llevar", p=p[:2], target_hint=_TARGET_HINT)
     if p.startswith("//"):
-        return "", f"target_path no puede ser una ruta de red (`\\\\servidor\\carpeta`). {_TARGET_HINT}"
+        return "", texto("brief.normalize_target_path.target_path_no_puede_ser", target_hint=_TARGET_HINT)
     if p.startswith("/"):
-        return "", f"target_path no puede empezar con `/` ni con `\\`. {_TARGET_HINT}"
+        return "", texto("brief.normalize_target_path.target_path_no_puede_empezar", target_hint=_TARGET_HINT)
     parts = [seg for seg in p.split("/") if seg not in ("", ".")]
     if ".." in parts:
-        return "", f"target_path no puede salir del proyecto con `..`. {_TARGET_HINT}"
+        return "", texto("brief.normalize_target_path.target_path_no_puede_salir", target_hint=_TARGET_HINT)
     if not parts:
-        return "", f"target_path no puede ser la carpeta del sistema original. {_TARGET_HINT}"
+        return "", texto("brief.normalize_target_path.target_path_no_puede_ser_2", target_hint=_TARGET_HINT)
     for seg in parts:
         if not portable_name(seg):
-            return "", (f"target_path: `{seg}` no sirve como nombre de carpeta en Windows (sin : * ? \" < > |, sin punto "
-                        f"ni espacio al final, y que no sea CON, PRN, AUX, NUL, COM1 a COM9 ni LPT1 a LPT9). {_TARGET_HINT}")
+            return "", (texto("brief.normalize_target_path.target_path_no_sirve_como", seg=seg, target_hint=_TARGET_HINT))
     return "/".join(parts), None
 
 
@@ -152,57 +154,54 @@ def target_conflict(root, b: dict) -> str | None:
     from .facts.scanner import only_code_is_in
     if not only_code_is_in(root, folder):
         return None
-    return (f"ruta {b['route']}: construye una versión nueva aparte del sistema original, pero el único código de este "
-            f"proyecto está en {folder}/, que es donde se escribiría. Para seguir mejorando un producto que nació de una "
-            "idea usa `route: nuevo` (otra vuelta de la idea sobre lo construido); para rehacerlo aparte, cambia "
-            "`target_path` a otra carpeta")
+    return (texto("brief.target_conflict.ruta_construye_una_version_nueva", route=b['route'], folder=folder))
 
 
 def validate_brief(b: dict) -> list[str]:
     errs: list[str] = []
     if not isinstance(b, dict):
-        return ["el brief debe ser un objeto JSON"]
+        return [texto("brief.validate_brief.el_brief_debe_ser_un")]
     if b.get("schema") not in (None, "encorelab.brief/1"):
-        errs.append(f"schema no soportado: {b.get('schema')}")
+        errs.append(texto("brief.validate_brief.schema_no_soportado", schema=b.get('schema')))
     if len(str(b.get("objective", "")).strip()) < 15:
-        errs.append("objective vacío o demasiado corto: ¿qué debe lograr este ciclo y para quién?")
+        errs.append(texto("brief.validate_brief.objective_vacio_o_demasiado_corto"))
     if b.get("wave") not in (1, 2, 3):
-        errs.append("wave debe ser 1 (eficiencia), 2 (calidad) o 3 (sistema nuevo)")
+        errs.append(texto("brief.validate_brief.wave_debe_ser_1_eficiencia"))
     route = b.get("route")
     if route not in ROUTES:
-        errs.append("route debe ser " + ", ".join(ROUTES))
+        errs.append(texto("brief.validate_brief.route_debe_ser") + ", ".join(ROUTES))
     if route in ("nuevo", "mejora") and len(str(b.get("idea", "")).strip()) < 15:
-        errs.append(f"ruta {route}: falta idea (qué se quiere construir o cambiar, en una o dos frases)")
+        errs.append(texto("brief.validate_brief.ruta_falta_idea_que_se", route=route))
     if route == "mejora" and not b.get("scope"):
-        errs.append("ruta mejora: falta scope (módulos o rutas del sistema que toca la mejora)")
+        errs.append(texto("brief.validate_brief.ruta_mejora_falta_scope_modulos"))
     if not b.get("success_metrics"):
-        errs.append("success_metrics vacío: defina cómo se sabrá que el ciclo funcionó")
+        errs.append(texto("brief.validate_brief.success_metrics_vacio_defina_como"))
     if not isinstance(b.get("ui"), bool):
-        errs.append("ui debe ser true o false")
+        errs.append(texto("brief.validate_brief.ui_debe_ser_true_o"))
     if b.get("database") is not None and not isinstance(b.get("database"), bool):
-        errs.append("database debe ser true, false o null (no se sabe aún)")
+        errs.append(texto("brief.validate_brief.database_debe_ser_true_false"))
     if b.get("ui") and b.get("branding") not in BRANDING:
-        errs.append(f"con ui=true, branding debe ser {' | '.join(BRANDING)} (mantener, evolucionar o crear marca)")
+        errs.append(texto("brief.validate_brief.con_ui_true_branding_debe", branding=' | '.join(BRANDING)))
     d = b.get("decision") or {}
     if d.get("choice") not in ("reengineer", "rebuild", "retire", "keep", "create"):
-        errs.append("decision.choice debe ser reengineer, rebuild, retire, keep o create (idea nueva)")
+        errs.append(texto("brief.validate_brief.decision_choice_debe_ser_reengineer"))
     if len(str(d.get("why", "")).strip()) < 10:
-        errs.append("decision.why vacío: justifique la decisión con los criterios")
+        errs.append(texto("brief.validate_brief.decision_why_vacio_justifique_la"))
     r = b.get("reviewers") or {}
     if r.get("mode") not in ("single", "dual"):
-        errs.append("reviewers.mode debe ser single o dual")
+        errs.append(texto("brief.validate_brief.reviewers_mode_debe_ser_single"))
     if r.get("mode") == "dual":
         a, c = r.get("critic"), r.get("cross")
         if a not in ENGINES_REVIEW or c not in ENGINES_REVIEW:
-            errs.append(f"reviewers.critic/cross deben estar en {ENGINES_REVIEW}")
+            errs.append(texto("brief.validate_brief.reviewers_critic_cross_deben_estar", engines_review=ENGINES_REVIEW))
         elif a == c:
-            errs.append("modo dual exige dos fiscales distintos (critic ≠ cross)")
+            errs.append(texto("brief.validate_brief.modo_dual_exige_dos_fiscales"))
     if route in BUILD_ROUTES:
         tp = b.get("target_path")
         if tp is None or (isinstance(tp, str) and not tp.strip()):
-            errs.append(f"ruta {route}: exige target_path (dónde se escribe la nueva versión)")
+            errs.append(texto("brief.validate_brief.ruta_exige_target_path_donde", route=route))
         else:
             _, err = normalize_target_path(tp)
             if err:
-                errs.append(f"ruta {route}: {err}")
+                errs.append(texto("brief.validate_brief.ruta", route=route, err=err))
     return errs

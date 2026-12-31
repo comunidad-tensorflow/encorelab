@@ -21,14 +21,15 @@ from pathlib import Path
 
 from . import __version__
 from .agents.registry import Registry
+from .idioma import constantes, plantilla, texto
+
+_K = constantes(globals(), "export")
 
 PKG = Path(__file__).resolve().parent
 SKILLS = PKG / "skills"
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store")
 
-DESCRIPTION = ("EncoreLab: re-desarrolla software (legado o hecho por IA) una y otra vez, con gobierno. "
-               "El agente declara, el kernel verifica: hechos deterministas, claims con evidencia path:línea, "
-               "Fiscales duales, diseño UI/UX y construcción ODD.")
+DESCRIPTION = _K("DESCRIPTION")
 
 # ---------------------------------------------------------------- lanzadores del plugin
 # Comprobación que corre cada candidato a intérprete: sale 0 solo si es Python 3.9 o superior. No usa < > | & % ! ^
@@ -57,23 +58,24 @@ _SH_HERE = """D="${0%[/\\\\]*}"
 [ "$D" = "$0" ] && D=.
 """
 
-SHIM_SH = """#!/bin/sh
-# EncoreLab kernel (plugin de Claude Code) para macOS, Linux y Git Bash de Windows.
-# En cmd y PowerShell corre encorelab.cmd, que hace lo mismo.
-""" + _SH_HERE + _SH_PICK_PYTHON + """if [ -z "$PY" ]; then
-  echo "EncoreLab: no encuentro Python 3.9 o superior. Instala Python, abre una terminal nueva y vuelve a correr el comando." >&2
+def _comentario(marca: str, lineas: str) -> str:
+    """Las líneas de comentario con que empieza un lanzador, cada una con su marca."""
+    return "".join(f"{marca} {linea}\n" for linea in lineas.splitlines())
+
+
+SHIM_SH = _K("SHIM_SH", lambda: "#!/bin/sh\n" + _comentario("#", texto("export.shim_sh.comentario"))
+             + _SH_HERE + _SH_PICK_PYTHON + """if [ -z "$PY" ]; then
+  echo "__SIN_PYTHON__" >&2
   exit 127
 fi
 exec $PY "$D/../lib/run.py" "$@"
-"""
+""".replace("__SIN_PYTHON__", texto("export.shim_sh.sin_python")))
 
 # Hook de política. Lo llama hooks/hooks.json con `sh`. Sin Python no hay quien revise: en un proyecto con EncoreLab
 # la escritura se detiene (código 2, el motivo va por stderr) y las preguntas pasan; fuera de EncoreLab no hace nada.
 # El mismo script atiende el hook Stop (`policy-hook.sh stop`): sin Python deja terminar el turno, nunca lo retiene.
-HOOK_SH = """#!/bin/sh
-# EncoreLab: hooks del plugin de Claude Code. Le pasa el evento a check_policy.py.
-# Sin argumento revisa una escritura o una pregunta (PreToolUse); con "stop" atiende el fin del turno (Stop).
-""" + _SH_HERE + _SH_PICK_PYTHON + """if [ -n "$PY" ]; then
+HOOK_SH = _K("HOOK_SH", lambda: "#!/bin/sh\n" + _comentario("#", texto("export.hook_sh.comentario"))
+             + _SH_HERE + _SH_PICK_PYTHON + """if [ -n "$PY" ]; then
   exec $PY "$D/../lib/encorelab/hooks/check_policy.py" --plugin "$@"
 fi
 if [ "${1:-}" = "stop" ]; then
@@ -83,16 +85,14 @@ fi
 case "$(cat)" in
   *'"tool_name":"AskUserQuestion"'*|*'"tool_name": "AskUserQuestion"'*) exit 0 ;;
 esac
-echo "EncoreLab: no encuentro Python 3.9 o superior y sin Python no puedo revisar esta escritura, por eso la detengo. Instala Python, abre una terminal nueva y revisa que python --version responda." >&2
+echo "__SIN_PYTHON__" >&2
 exit 2
-"""
+""".replace("__SIN_PYTHON__", texto("export.hook_sh.sin_python")))
 
 # Solo ASCII: cmd lee los .cmd con la página de códigos de la consola. Sin bloques entre paréntesis, que se rompen
-# cuando una ruta o un argumento trae un paréntesis.
-SHIM_CMD = """@echo off
-rem EncoreLab kernel (plugin de Claude Code) para cmd y PowerShell de Windows.
-rem En Git Bash corre el archivo "encorelab" de esta misma carpeta, que hace lo mismo.
-setlocal
+# cuando una ruta o un argumento trae un paréntesis. Sus dos textos (comentario y aviso) también van en ASCII.
+SHIM_CMD = _K("SHIM_CMD", lambda: """@echo off
+__COMENTARIO__setlocal
 set "ENCORELAB_RUN=%~dp0..\\lib\\run.py"
 set "ENCORELAB_PROBE=__PROBE__"
 python -c "%ENCORELAB_PROBE%" >nul 2>nul <nul
@@ -101,7 +101,7 @@ py -3 -c "%ENCORELAB_PROBE%" >nul 2>nul <nul
 if %ERRORLEVEL% EQU 0 goto with_py
 python3 -c "%ENCORELAB_PROBE%" >nul 2>nul <nul
 if %ERRORLEVEL% EQU 0 goto with_python3
-echo EncoreLab: no encuentro Python 3.9 o superior. Instala Python, abre una terminal nueva y vuelve a correr el comando. 1>&2
+echo __SIN_PYTHON__ 1>&2
 exit /b 9009
 :with_python
 python "%ENCORELAB_RUN%" %*
@@ -112,7 +112,8 @@ exit /b %ERRORLEVEL%
 :with_python3
 python3 "%ENCORELAB_RUN%" %*
 exit /b %ERRORLEVEL%
-""".replace("__PROBE__", PY_PROBE)
+""".replace("__PROBE__", PY_PROBE).replace("__COMENTARIO__", _comentario("rem", texto("export.shim_cmd.comentario")))
+    .replace("__SIN_PYTHON__", texto("export.shim_cmd.sin_python")))
 
 # Git no debe tocar el fin de línea de los lanzadores cuando el plugin se publica en un repositorio.
 PLUGIN_GITATTRIBUTES = "bin/encorelab text eol=lf\nscripts/*.sh text eol=lf\n*.cmd text eol=crlf\n"
@@ -175,7 +176,7 @@ def export_plugin(dest_root: Path) -> Path:
     mk.mkdir(parents=True, exist_ok=True)
     (mk / "marketplace.json").write_text(json.dumps({
         "name": "encorelab", "owner": {"name": "André Santiago"},
-        "metadata": {"description": "Marketplace local de EncoreLab", "version": __version__},
+        "metadata": {"description": texto("export.export_plugin.marketplace_local_de_encorelab"), "version": __version__},
         "plugins": [{"name": "encorelab", "source": "./encorelab-plugin", "description": DESCRIPTION,
                      "version": __version__}],
     }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -183,73 +184,10 @@ def export_plugin(dest_root: Path) -> Path:
     return out
 
 
-PLUGIN_README = (
-    "# EncoreLab: plugin de Claude Code\n\n"
-    "Instalar: `/plugin marketplace add <carpeta dist>` y luego `/plugin install encorelab@encorelab`.\n\n"
-    "Prueba local: `claude --plugin-dir ./encorelab-plugin`. Instalación desde un marketplace: "
-    "`/plugin marketplace add <repo>` y `/plugin install encorelab@<marketplace>`.\n\n"
-    "Comandos: `/encorelab:encorelab` (entrada) · `/encorelab:encoreforge` · `/encorelab:encoreshift` · "
-    "`/encorelab:encorecraft` · `/encorelab:encorebuild` · `/encorelab:encoreloop`.\n\n"
-    "Ruta a la medida: `/encorelab:encorelab medida`, para algo puntual o si no sabes qué ruta tomar. Te hace unas "
-    "preguntas simples y te propone una ruta corta, de 1 a 3 etapas.\n\n"
-    "El ejecutable `encorelab` queda en el PATH del shell de Claude Code (`bin/`): `encorelab` para macOS, Linux y "
-    "Git Bash, `encorelab.cmd` para PowerShell y cmd. El bloqueo de política solo actúa en proyectos con "
-    "`.encorelab/`.\n\n"
-    "## Qué necesitas\n\n"
-    "- Python 3.9 o superior. En macOS y Linux se usa `python3`. En Windows se prueba `python`, luego `py -3` y "
-    "luego `python3`, y se usa el primero que responda.\n"
-    "- En Windows, Git para Windows (Git Bash). El bloqueo del plugin es un script de `sh` y Claude Code lo corre "
-    "con Git Bash.\n\n"
-    "## Windows sin Git Bash\n\n"
-    "Sin Git Bash, Claude Code corre los hooks en PowerShell, ahí no existe `sh` y el bloqueo no puede arrancar. "
-    "Cuando eso pasa, Claude Code puede frenar las escrituras y las preguntas en todos tus proyectos mientras el "
-    "plugin esté activo. Tienes dos salidas:\n\n"
-    "1. Instala Git para Windows y abre una sesión nueva de Claude Code.\n"
-    "2. Desactiva el plugin y usa el bloqueo por proyecto: instala el kernel (`pipx install encorelab` o `uv tool install encorelab`) y luego corre `encorelab init` "
-    "(o `encorelab update`) en tu proyecto. Ese bloqueo llama a `encorelab hook policy` y funciona también en "
-    "PowerShell.\n\n"
-    "Si publicas esta carpeta en un repositorio, conserva `.gitattributes`: evita que git cambie el fin de línea "
-    "de los lanzadores.\n")
+PLUGIN_README = _K("PLUGIN_README", lambda: plantilla("plugin_readme.md"))
 
 
-SKILL_AI = """---
-name: encorelab
-description: "EncoreLab: entender, especificar, migrar o re-desarrollar un sistema subido en zip, con evidencia verificable. Úsala con encorelab, encoreforge, encoreshift, encorebuild o encoreloop."
-license: MIT
----
-
-# EncoreLab en claude.ai / API
-
-Eres el orquestador de **EncoreLab** trabajando en el sandbox de ejecución de código. Tesis: **el agente declara,
-el kernel verifica**. Nada se da por confirmado si el kernel no abre el archivo, cuenta las líneas y comprueba
-que el código citado sigue ahí.
-
-## Preparación (una vez por conversación)
-
-1. Ubica el sistema que subió el usuario (zip o archivos). Descomprímelo en `/tmp/work/<proyecto>` (crea la carpeta).
-   Si no subió nada, pídele el código en un zip.
-2. Define el kernel: `K="python3 -I {{skill_dir}}/scripts/run.py"` donde `{{skill_dir}}` es la carpeta de esta skill
-   (la que contiene este SKILL.md). Comprueba con `$K --version`.
-3. Trabaja siempre con `--root /tmp/work/<proyecto>`: `$K --root /tmp/work/<proyecto> init --project <nombre>`.
-
-## Ciclo
-
-Sigue `references/agents/encorelab.md` (el orquestador completo) con estos ajustes de entorno:
-
-- Donde las instrucciones dicen `encorelab <cmd>`, ejecuta `$K --root <proyecto> <cmd>`.
-- Cada agente de fase está en `references/agents/<nombre>.md`: léelo completo antes de ejecutarlo.
-- **Fiscales duales**: aquí no hay Codex. Usa `reviewers.mode: single` en el brief, o si el usuario quiere dos
-  fiscales: el primero eres tú (`review record --reviewer claude`) y el segundo es el usuario o un segundo pase tuyo
-  *sin* leer tus veredictos (`--reviewer claude-b`), declarado así en el informe. No lo presentes como dos proveedores.
-- No hay hook de política: la regla no destructiva la cumples tú. Escribe solo en `.encorelab/`, `_encore_*`.
-- La ruta a la medida (`encorelab medida`) no viene en este paquete, porque aquí no está el catálogo de agentes:
-  usa una de las seis rutas (`$K --root <proyecto> rutas`).
-- Al cerrar cada fase entrega al usuario los artefactos: comprime `_encore_sdd/` en `/tmp/outputs/encorelab-<fase>.zip`
-  (o la carpeta de salidas del entorno) y dile qué revisar.
-
-Comandos disponibles: `/encorelab` · `/encoreforge` · `/encoreshift` · `/encorecraft` · `/encorebuild` · `/encoreloop`
-(léelos en `references/agents/`).
-"""
+SKILL_AI = _K("SKILL_AI", lambda: plantilla("skill_claude_ai.md"))
 
 RUNNER = '''"""Lanzador del kernel EncoreLab sin instalar nada (sandbox de claude.ai o plugin de Claude Code)."""
 import os, sys

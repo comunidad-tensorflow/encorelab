@@ -26,6 +26,7 @@ from pathlib import Path
 
 from . import __version__
 from .agents.installer import compare_versions
+from .idioma import texto
 
 PACKAGE = "encorelab"
 INDEX_URL = f"https://pypi.org/pypi/{PACKAGE}/json"
@@ -73,14 +74,14 @@ def latest() -> dict:
         info = json.loads(_fetch(INDEX_URL))["info"]
         version = info["version"]
     except urllib.error.HTTPError as e:
-        raise UpgradeError(f"PyPI respondió con un error ({e.code}). Prueba de nuevo en unos minutos.") from e
+        raise UpgradeError(texto("upgrade.latest.pypi_respondio_con_un_error", code=e.code)) from e
     except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
         # sin red, proxy, certificado, tiempo agotado; y lo que no hereda de OSError: respuesta cortada, proxy mal escrito
-        raise UpgradeError(f"no pude consultar PyPI ({_why(e)}). Revisa tu conexión o el proxy de tu red y repite.") from e
+        raise UpgradeError(texto("upgrade.latest.no_pude_consultar_pypi_revisa", why=_why(e))) from e
     except (ValueError, KeyError, TypeError) as e:
-        raise UpgradeError("PyPI respondió algo que no entiendo. Prueba de nuevo en unos minutos.") from e
+        raise UpgradeError(texto("upgrade.latest.pypi_respondio_algo_que_no")) from e
     if not isinstance(version, str) or compare_versions(version, __version__) is None:
-        raise UpgradeError(f"no entiendo la versión que informa PyPI ({version!r}).")
+        raise UpgradeError(texto("upgrade.latest.no_entiendo_la_version_que", version=repr(version)))
     return {"version": version, "requires_python": info.get("requires_python") or ""}
 
 
@@ -96,8 +97,9 @@ def python_too_old(requires: str) -> bool:
 def _python_note(new: dict) -> list[str]:
     if not python_too_old(new["requires_python"]):
         return []
-    return [f"La {new['version']} pide Python {new['requires_python']} y este es el {sys.version_info.major}."
-            f"{sys.version_info.minor}. Para usarla, instala EncoreLab con un Python más nuevo."]
+    return [texto("upgrade.python_note.la_pide_python_y_este",
+          version=new['version'], requires_python=new['requires_python'], major=sys.version_info.major,
+          minor=sys.version_info.minor)]
 
 
 # ------------------------------------------------------------------ quién instaló este programa
@@ -190,20 +192,21 @@ def run(check: bool = False, say=print) -> dict:
     if not how["auto"] or os.name == "nt":
         out["notes"] += _python_note(new)
         if out["command"].startswith("&"):
-            out["notes"].append("Ese comando es para PowerShell. En el Símbolo del sistema (cmd), quita el & del principio.")
+            out["notes"].append(texto("upgrade.run.ese_comando_es_para_powershell"))
         return {**out, "status": "manual"}
-    say(f"Actualizando de la {__version__} a la {new['version']} con {how['name']}: {out['command']}")
+    say(texto("upgrade.run.actualizando_de_la_a_la",
+          version=__version__, version2=new['version'], name=how['name'], command=out['command']))
     try:
         return _install(new, how, out)
     except KeyboardInterrupt:                   # pipx o uv recibieron el mismo Ctrl-C: no se sabe hasta dónde llegaron
-        print(f"\n{how['name']} estaba trabajando. Para ver qué versión quedó: encorelab --version", file=sys.stderr)
+        print(texto("upgrade.run.estaba_trabajando_para_ver_que", name=how['name']), file=sys.stderr)
         raise
 
 
 def _install(new: dict, how: dict, out: dict) -> dict:
     code = _run(how["command"])
     if code == 127:
-        out["notes"].append(f"no encontré `{how['command'][0]}` en el PATH de esta terminal. Abre una terminal nueva y repite.")
+        out["notes"].append(texto("upgrade.install.no_encontre_en_el_path", command=how['command'][0]))
         return {**out, "status": "fallo"}
     now = installed_now()
     out["installed_after"] = now
@@ -211,15 +214,14 @@ def _install(new: dict, how: dict, out: dict) -> dict:
     if now and compare_versions(now, __version__) == 1:
         if compare_versions(new["version"], now) == 1:
             out["notes"] += old_python or [
-                f"La última es la {new['version']} y {how['name']} llegó hasta la {now}. Pasa en los minutos que siguen a una "
-                f"publicación, o si la instalaste con un límite de versión. Si es lo segundo, usa: {shown(how['again'])}"]
+                texto("upgrade.install.la_ultima_es_la_y",
+                      version=new['version'], name=how['name'], now=now, shown=shown(how['again']))]
         out["notes"] += _refresh_doors()
         return {**out, "status": "actualizado"}
     if code:
-        out["notes"].append(f"{how['name']} terminó con un error (código {code}): lo explica más arriba.")
+        out["notes"].append(texto("upgrade.install.termino_con_un_error_codigo", name=how['name'], code=code))
     elif not old_python:
         # terminó bien y no cambió nada: versión fijada, instalada desde otra parte, o el índice aún no la muestra
-        out["notes"].append(f"{how['name']} no cambió la versión. Pasa cuando instalaste una versión fija, o en los minutos "
-                            f"que siguen a una publicación. Si es lo primero, usa: {shown(how['again'])}")
+        out["notes"].append(texto("upgrade.install.no_cambio_la_version_pasa", name=how['name'], shown=shown(how['again'])))
     out["notes"] += old_python
     return {**out, "status": "fallo"}

@@ -12,6 +12,7 @@ from pathlib import Path
 
 from ..brief import portable_name, safe_name
 from .model import Claim, new_claim_id
+from ..idioma import texto
 
 CLAIMS_DIR = "claims"
 
@@ -66,7 +67,7 @@ class ClaimStore:
                 try:
                     claims.append(Claim.from_dict(json.loads(line)))
                 except (json.JSONDecodeError, KeyError) as e:
-                    raise ValueError(f"{f.name}:{n}: línea inválida ({e})") from e
+                    raise ValueError(texto("claims_store.claimstore.load.linea_invalida", name=f.name, n=n, e=e)) from e
         return claims
 
     def load_all(self) -> list[Claim]:

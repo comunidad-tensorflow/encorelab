@@ -15,6 +15,7 @@ import os
 from pathlib import Path
 
 from .model import Claim, Evidence, hash_lines, now_iso
+from ..idioma import texto
 
 _FILE_CACHE: dict[str, list[str] | None] = {}
 
@@ -124,7 +125,8 @@ def verify_claims(root: str | os.PathLike, claims: list[Claim], strict: bool = F
         for err in c.validate():
             violations.append({"claim": c.id, "type": "schema", "detail": err})
         if c.id in ids_seen:
-            violations.append({"claim": c.id, "type": "duplicate_id", "detail": "id repetido"})
+            violations.append({"claim": c.id, "type": "duplicate_id",
+                "detail": texto("claims_verify.verify_claims.id_repetido")})
         ids_seen.add(c.id)
 
         states = []
@@ -141,9 +143,10 @@ def verify_claims(root: str | os.PathLike, claims: list[Claim], strict: bool = F
         code_ok = [ev for ev, st in states if st in ("ok", "unstamped") and ev.kind in ("code", "artifact", "user")]
         if c.confidence == "confirmed" and not code_ok:
             suggestions.append({"claim": c.id, "from": "confirmed", "to": "inferred",
-                                "reason": "sin evidencia verificable vigente"})
+                                "reason": texto("claims_verify.verify_claims.sin_evidencia_verificable_vigente")})
         if c.confidence == "inferred" and not c.evidence and strict:
-            warnings.append({"claim": c.id, "type": "inferred_without_evidence", "detail": "inferida sin ninguna referencia"})
+            warnings.append({"claim": c.id, "type": "inferred_without_evidence",
+                "detail": texto("claims_verify.verify_claims.inferida_sin_ninguna_referencia")})
 
     report = {
         "schema": "encorelab.verification/1",

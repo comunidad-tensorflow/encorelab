@@ -25,6 +25,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from ..idioma import texto
 
 BUCKETS = ("core", "extended", "vendored", "incubating", "deprecated")
 ROLES = ("orchestrator", "phase-agent", "specialist", "renderer", "help", "vendored", "translator")
@@ -240,7 +241,8 @@ class Registry:
                 codex_user_invoked=codex_user, frontmatter=fm,
             )
             if name in self.agents:
-                self.errors.append(f"{name}: nombre duplicado ({skill} y {self.agents[name].path})")
+                self.errors.append(texto("agents_registry.registry._load.nombre_duplicado_y",
+                      name=name, skill=skill, path=self.agents[name].path))
             self.agents[name] = spec
 
     def by_bucket(self, bucket: str) -> list[AgentSpec]:
@@ -267,18 +269,18 @@ class Registry:
         antes de tocar nada: por eso el mensaje puede decir que no cambió nada.
         """
         flaw = self.flaw()
-        return flaw and flaw + " No cambié nada. Si usaste --agents-root, revisa esa ruta. Si no, vuelve a instalar EncoreLab."
+        return flaw and flaw + texto("agents_registry.registry.problem.no_cambie_nada_si_usaste")
 
     def flaw(self) -> str | None:
         """Qué le falta a esta carpeta para ser un catálogo desde el que instalar, en una frase. None: nada."""
         if not self.root.is_dir():
-            return f"No encuentro la carpeta de agentes: {self.root}."
+            return texto("agents_registry.registry.flaw.no_encuentro_la_carpeta_de", root=self.root)
         if not self.agents:
-            return f"La carpeta de agentes no trae ningún agente: {self.root}."
+            return texto("agents_registry.registry.flaw.la_carpeta_de_agentes_no", root=self.root)
         have = {a.name for a in self.installable()}
         missing = [d for d in DOORS if d not in have]
         if missing:
-            return f"A la carpeta de agentes le faltan comandos de entrada ({', '.join(missing)}): {self.root}."
+            return texto("agents_registry.registry.flaw.a_la_carpeta_de_agentes", missing=', '.join(missing), root=self.root)
         return None
 
     # ----------------------------------------------------------------- doctor
@@ -288,38 +290,41 @@ class Registry:
         names = set(self.agents)
         for a in self.agents.values():
             if not a.description:
-                errs.append(f"{a.name}: description vacía")
+                errs.append(texto("agents_registry.registry.doctor.description_vacia", name=a.name))
             if a.bucket not in BUCKETS:
-                errs.append(f"{a.name}: bucket desconocido '{a.bucket}'")
+                errs.append(texto("agents_registry.registry.doctor.bucket_desconocido", name=a.name, bucket=a.bucket))
             if a.role not in ROLES:
-                errs.append(f"{a.name}: role desconocido '{a.role}'")
+                errs.append(texto("agents_registry.registry.doctor.role_desconocido", name=a.name, role=a.role))
             if a.invocation not in ("user", "model"):
-                errs.append(f"{a.name}: invocation debe ser user|model")
+                errs.append(texto("agents_registry.registry.doctor.invocation_debe_ser_user_model", name=a.name))
             # I1 lockstep de las tres marcas: encorelab.invocation ⟺ disable-model-invocation ⟺ openai.yaml
             want_user = a.invocation == "user"
             if a.claude_user_invoked != want_user:
-                errs.append(f"{a.name}: disable-model-invocation={a.claude_user_invoked} no coincide con invocation={a.invocation}")
+                errs.append(texto("agents_registry.registry.doctor.disable_model_invocation_no_coincide",
+                      name=a.name, claude_user_invoked=a.claude_user_invoked, invocation=a.invocation))
             if a.bucket != "vendored":
                 if a.codex_user_invoked is None:
-                    errs.append(f"{a.name}: falta agents/openai.yaml")
+                    errs.append(texto("agents_registry.registry.doctor.falta_agents_openai_yaml", name=a.name))
                 elif a.codex_user_invoked != want_user:
-                    errs.append(f"{a.name}: openai.yaml allow_implicit_invocation no está en lockstep con invocation={a.invocation}")
+                    errs.append(texto("agents_registry.registry.doctor.openai_yaml_allow_implicit_invocation",
+                          name=a.name, invocation=a.invocation))
             # I2 orquestadores son model-invoked; agentes de fase son user-invoked
             if a.role == "orchestrator" and a.invocation != "model":
-                errs.append(f"{a.name}: un orchestrator debe ser model-invoked")
+                errs.append(texto("agents_registry.registry.doctor.un_orchestrator_debe_ser_model", name=a.name))
             if a.role in ("phase-agent", "specialist", "renderer") and a.invocation != "user":
-                errs.append(f"{a.name}: un {a.role} debe ser user-invoked (lo alcanza el orquestador leyendo su SKILL.md)")
+                errs.append(texto("agents_registry.registry.doctor.un_debe_ser_user_invoked", name=a.name, role=a.role))
             # I3 descripciones de user-invoked sin listas de gatillos
             if want_user and re.search(r'(digitar "|Use com "|Ative com |pedir "|Use cuando el usuario (escriba|digite))', a.description):
-                errs.append(f"{a.name}: description de user-invoked con gatillos de modelo")
+                errs.append(texto("agents_registry.registry.doctor.description_de_user_invoked_con", name=a.name))
             # I4 referencias a otros agentes deben existir
             body = a.path.read_text(encoding="utf-8", errors="replace")
             for ref in set(re.findall(r"`(encore-[a-z0-9\-]+)/SKILL\.md`", body)):
                 if ref not in names:
-                    errs.append(f"{a.name}: referencia a agente inexistente {ref}")
+                    errs.append(texto("agents_registry.registry.doctor.referencia_a_agente_inexistente",
+                          name=a.name, ref=ref))
             # I5 escrituras declaradas dentro de carpetas permitidas
             from .. import WRITABLE_FOLDERS
             for w in a.writes:
                 if not any(w == f or w.startswith(f.rstrip("/") + "/") for f in WRITABLE_FOLDERS) and not w.startswith("<"):
-                    errs.append(f"{a.name}: declara escritura fuera de las carpetas permitidas: {w}")
+                    errs.append(texto("agents_registry.registry.doctor.declara_escritura_fuera_de_las", name=a.name, w=w))
         return errs

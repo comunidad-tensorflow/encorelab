@@ -54,6 +54,9 @@ from pathlib import Path
 from . import DEFAULT_OUTPUT, ENCORE_DIR
 from .hooks.check_policy import cycle_running
 from .state.machine import work_mode
+from .idioma import constantes, texto
+
+_K = constantes(globals(), "decisions")
 
 FILE = f"{ENCORE_DIR}/decisions.json"
 BACKUP = FILE + ".bak"
@@ -64,9 +67,10 @@ REPORT = "decisiones-piloto.md"
 IMPACTS = ("alto", "medio", "bajo")
 STATUSES = ("pendiente", "confirmada", "cambiada")
 ICON = {"pendiente": "○", "confirmada": "🟢", "cambiada": "🟡"}
-LABEL = {"pendiente": "por revisar", "confirmada": "confirmada", "cambiada": "cambiada por la persona"}
+LABEL = _K("LABEL", lambda: {"pendiente": texto("decisions.label.pendiente"),
+    "confirmada": texto("decisions.label.confirmada"), "cambiada": texto("decisions.label.cambiada")})
 ID_RE = re.compile(r"D-\d{3,}")
-CRITERION = "la opción que mejor sirve al objetivo del brief"
+CRITERION = _K("CRITERION")
 NEXT_ENCORE = "/encoreloop evolve"
 
 
@@ -110,15 +114,15 @@ def _inspect(root: Path) -> tuple[list[dict], str | None]:
     saved = _parse(bak) if bak.exists() else None
     if not p.exists():
         if saved:
-            return [], (f"falta {FILE}, pero {BACKUP} guarda {len(saved)} decisión(es): no empiezo de cero. Restaura el "
-                        f"respaldo (copia {BACKUP} sobre {FILE}); si de verdad quieres empezar de cero, borra también "
-                        "el respaldo.")
+            return [], (texto("decisions.inspect.falta_pero_guarda_decision_es",
+                  file=FILE, backup=BACKUP, n_saved=len(saved)))
         return [], None
     items = _parse(p)
     if items is None:
-        how = (f"Restaura el respaldo: copia {BACKUP} sobre {FILE}." if saved is not None else
-               "No hay respaldo: revisa el archivo a mano o recupéralo de tu control de versiones.")
-        return [], f"{FILE} está dañado y no lo sobrescribo. {how}"
+        how = (texto("decisions.inspect.restaura_el_respaldo_copia_sobre", backup=BACKUP,
+            file=FILE) if saved is not None else
+               texto("decisions.inspect.no_hay_respaldo_revisa_el"))
+        return [], texto("decisions.inspect.esta_danado_y_no_lo", file=FILE, how=how)
     return items, None
 
 
@@ -211,8 +215,7 @@ def _locked(root: Path):
         except PermissionError:                         # en Windows, mientras otro proceso lo está borrando
             if not lock.exists() and not os.access(str(lock.parent), os.W_OK):
                 # no hay candado y la carpeta no deja escribir: esperar no lo arregla
-                raise ValueError(f"no puedo escribir en {lock.parent}: sin permiso. Revisa de quién es esa carpeta "
-                                 "y repite el comando") from None
+                raise ValueError(texto("decisions.locked.no_puedo_escribir_en_sin", parent=lock.parent)) from None
         try:
             if time.time() - lock.stat().st_mtime > LOCK_STALE:
                 lock.unlink()
@@ -220,8 +223,7 @@ def _locked(root: Path):
         except OSError:
             pass                                        # desapareció entre medio: se intenta de nuevo
         if time.monotonic() > deadline:
-            raise ValueError("otro proceso está escribiendo las decisiones y no ha terminado: vuelve a correr el "
-                             "comando en unos segundos")
+            raise ValueError(texto("decisions.locked.otro_proceso_esta_escribiendo_las"))
         time.sleep(0.01 + 0.04 * random.random())
     try:
         with contextlib.suppress(OSError):
@@ -484,10 +486,10 @@ def review_file(root: Path, by: str = "human") -> dict:
     """
     root = Path(root)
     if by != "human":
-        raise ValueError("una decisión la revisa una persona, no un agente")
+        raise ValueError(texto("decisions.review_file.una_decision_la_revisa_una"))
     out: dict = {"confirmed": [], "changed": [], "skipped": []}
     if unreadable(report_path(root)):
-        raise ValueError(f"no pude leer {report_path(root).name}: revisa sus permisos, o que esté descargado en este equipo, y repite")
+        raise ValueError(texto("decisions.review_file.no_pude_leer_revisa_sus", name=report_path(root).name))
     with _locked(root):
         items = _load_for_write(root)
         known = {d.get("id"): d for d in items}
@@ -497,13 +499,13 @@ def review_file(root: Path, by: str = "human") -> dict:
             d = known.get(did)
             kind = _kind(answer, d) if d else None
             if d is None:
-                out["skipped"].append((did, "esa decisión ya no está en este ciclo"))
+                out["skipped"].append((did, texto("decisions.review_file.esa_decision_ya_no_esta")))
             elif kind == "unclear":
-                out["skipped"].append((did, f"no sé si «{answer[:120]}» confirma «{_flat(d.get('chosen'))[:80]}» o lo cambia: "
-                                            "escribe `ok` para confirmarla, o lo que corresponde"))
+                out["skipped"].append((did, texto("decisions.review_file.no_se_si_confirma_o",
+                      answer=answer[:120], flat=_flat(d.get('chosen'))[:80])))
             elif did in other and _plain(other[did]) != _plain(answer):
-                out["skipped"].append((did, f"la persona respondió dos cosas distintas: «{answer[:120]}» aquí y «{other[did][:120]}» "
-                                            f"a {d['claim']} en questions.md. No elijas por ella: que deje una sola"))
+                out["skipped"].append((did, texto("decisions.review_file.la_persona_respondio_dos_cosas",
+                      answer=answer[:120], other=other[did][:120], claim=d['claim'])))
             else:
                 result = _apply_review(d, kind, answer if kind == "change" else "", "", by, _state(root))
                 d["review"]["via"] = "archivo"
@@ -593,9 +595,7 @@ def gate_reasons(root: Path) -> list[str]:
     now = summary(root)["to_apply_now"]
     if not now:
         return []
-    return [f"la persona cambió {', '.join(now)} y no hay constancia de que se aplicó: corrige lo que dependía de eso "
-            "(`encorelab decide list --to-apply`) y anótalo con `encorelab decide applied "
-            f"{now[0]} --note \"qué corregiste\"`"]
+    return [texto("decisions.gate_reasons.la_persona_cambio_y_no", now=', '.join(now), now2=now[0])]
 
 
 def pending_ids(root: Path, impacts: tuple[str, ...] | list[str] | None = None) -> list[str]:
@@ -610,20 +610,20 @@ def add(root: Path, question: str, chosen: str, why: str, options: list[str] | N
     root = Path(root)
     question, chosen, why = _flat(question), _flat(chosen), _flat(why)
     if len(question) < 8:
-        raise ValueError("falta `--question`: lo que habrías preguntado a la persona, con texto")
+        raise ValueError(texto("decisions.add.falta_question_lo_que_habrias"))
     if not chosen:
-        raise ValueError("falta `--chosen`: la opción que elegiste")
+        raise ValueError(texto("decisions.add.falta_chosen_la_opcion_que"))
     if len(why) < 12:
-        raise ValueError(f"falta `--why`: por qué es {CRITERION} (una frase completa)")
+        raise ValueError(texto("decisions.add.falta_why_por_que_es", criterion=CRITERION))
     if impact not in IMPACTS:
-        raise ValueError(f"impacto '{impact}' inválido: usa {', '.join(IMPACTS)}")
+        raise ValueError(texto("decisions.add.impacto_invalido_usa", impact=impact, impacts=', '.join(IMPACTS)))
     if claim:
         _refuse_answered_claim(root, claim)
     st = _state(root)
     if not st:
-        raise ValueError(f"este proyecto no tiene {ENCORE_DIR}/state.json: corre `encorelab init --yes` primero")
+        raise ValueError(texto("decisions.add.este_proyecto_no_tiene_state", encore_dir=ENCORE_DIR))
     if did is not None and not ID_RE.fullmatch(did):
-        raise ValueError("el id debe tener la forma D-001")
+        raise ValueError(texto("decisions.add.el_id_debe_tener_la"))
     opts = [_flat(o) for o in (options or []) if o and o.strip()]
     if chosen not in opts:
         opts.append(chosen)
@@ -635,7 +635,7 @@ def add(root: Path, question: str, chosen: str, why: str, options: list[str] | N
         if did is None:
             did = _next_id(root, items)
         elif any(d.get("id") == did for d in items) or any(d.get("id") == did for _, arch in _archives(root) for d in arch):
-            raise ValueError(f"ya existe {did}")
+            raise ValueError(texto("decisions.add.ya_existe", did=did))
         d = {"id": did, "at": _now(), "cycle": st.get("cycle", 1), "phase": st.get("phase"), "agent": agent,
              "mode": work_mode(st), "question": question, "options": opts,
              "chosen": chosen, "why": why, "impact": impact, "claim": None, "status": "pendiente", "review": None}
@@ -643,7 +643,8 @@ def add(root: Path, question: str, chosen: str, why: str, options: list[str] | N
             d["claim"] = _assume_claim(root, st, claim, did, chosen)
         items.append(d)
         _save(root, items)
-    _log(root, f"decisión {did} ({agent}, impacto {impact}): {question[:90]} → {chosen[:90]}")
+    _log(root, texto("decisions.add.decision_impacto",
+          did=did, agent=agent, impact=impact, question=question[:90], chosen=chosen[:90]))
     return d
 
 
@@ -654,8 +655,8 @@ def _refuse_answered_claim(root: Path, claim: str) -> None:
     out = _output(root)
     said = unapplied_answers(out, ClaimStore(out).load_all()).get(claim)
     if said:
-        raise ValueError(f"la persona ya respondió {claim} en questions.md: «{_flat(said)[:200]}». No lo supongas, aplica su "
-                         f"respuesta: `encorelab claims answer {claim} --confidence firme|ojimetro --note \"…\" --by human`")
+        raise ValueError(texto("decisions.refuse_answered_claim.la_persona_ya_respondio_en",
+              claim=claim, flat=_flat(said)[:200]))
 
 
 SEEN = "en questions.md decía: "         # así queda en la claim lo que la persona tenía escrito ahí cuando se aplicó su respuesta
@@ -693,8 +694,7 @@ def _said_in_questions(root: Path, items: list[dict]) -> dict[str, str]:
 
 
 def _other_answer(d: dict, said: str) -> str:
-    return (f"en questions.md la persona respondió otra cosa a {d['claim']}: «{said[:120]}». Aplica esa con `encorelab claims "
-            f"answer {d['claim']} --confidence firme|ojimetro --note \"…\" --by human` o, si ya no vale, que la borre de ahí")
+    return (texto("decisions.other_answer.en_questions_md_la_persona", claim=d['claim'], said=said[:120]))
 
 
 def answered_claim(root: Path, claim: str, text: str) -> list[dict]:
@@ -719,14 +719,16 @@ def answered_claim(root: Path, claim: str, text: str) -> list[dict]:
                     (d.get("status") == "cambiada" and _plain(now) == _plain(text)):
                 continue
             said = written.get(d["id"], "")
-            note = f"en este archivo decía «{said}»" if said and _plain(said) != _plain(text) else ""
+            note = texto("decisions.answered_claim.en_este_archivo_decia",
+                said=said) if said and _plain(said) != _plain(text) else ""
             result = _apply_review(d, kind, _flat(text) if kind == "change" else "", note, "human", st)
             d["review"]["via"] = "questions.md"
             done.append((d, result))
         if done:
             _save(root, items, [d["id"] for d, _ in done])
     for d, result in done:
-        _log(root, f"decisión {d['id']} {LABEL[d['status']]} por la respuesta a {claim}"
+        _log(root, texto("decisions.answered_claim.decision_por_la_respuesta_a",
+              id=d['id'], label=LABEL[d['status']], claim=claim)
                    + (f": {_flat(text)[:120]}" if result == "change" else ""))
     return [d for d, _ in done]
 
@@ -741,14 +743,14 @@ def _assume_claim(root: Path, st: dict, claim_id: str, did: str, chosen: str) ->
         for c in cs:
             if c.id == claim_id:
                 if c.confidence == "gap":
-                    who = "supuesto del piloto automático" if work_mode(st) == "piloto" else "supuesto anotado sin preguntar"
+                    who = texto("decisions.assume_claim.supuesto_del_piloto_automatico") if work_mode(st) == "piloto" else texto("decisions.assume_claim.supuesto_anotado_sin_preguntar")
                     c.reclassify("inferred", f"{who} ({did}): {chosen}", by="piloto")
                     # `external`: se muestra, pero no cuenta como evidencia para subir la claim a 🟢
                     c.evidence.append(Evidence(path=f"memoria/{REPORT}", kind="external",
-                                               note=f"{did}: supuesto por revisar; no es evidencia del sistema"))
+                                               note=texto("decisions.assume_claim.supuesto_por_revisar_no_es", did=did)))
                     store.save(f.stem, cs)
                 return claim_id
-    raise ValueError(f"no existe la claim {claim_id}")
+    raise ValueError(texto("decisions.assume_claim.no_existe_la_claim", claim_id=claim_id))
 
 
 # ------------------------------------------------------------------ revisar (solo la persona)
@@ -776,34 +778,36 @@ def _after_review(root: Path, d: dict, result: str) -> None:
     if d.get("claim") and st:
         _answer_claim(root, st, d, result)
     value = str((d.get("review") or {}).get("value") or "")
-    _log(root, f"decisión {d['id']} {LABEL[d['status']]}" + (f": {value[:120]}" if result == "change" else ""))
+    _log(root, texto("decisions.after_review.decision", id=d['id'],
+        label=LABEL[d['status']]) + (f": {value[:120]}" if result == "change" else ""))
 
 
 def review(root: Path, did: str, result: str, value: str = "", note: str = "", by: str = "human") -> dict:
     """La persona confirma (``ok``) o cambia (``change``) una decisión. Los agentes no revisan sus propias decisiones."""
     root = Path(root)
     if by != "human":
-        raise ValueError("una decisión la revisa una persona, no un agente")
+        raise ValueError(texto("decisions.review.una_decision_la_revisa_una"))
     if result not in ("ok", "change"):
-        raise ValueError("usa `--ok` para confirmar o `--change \"lo que corresponde\"` para cambiarla")
+        raise ValueError(texto("decisions.review.usa_ok_para_confirmar_o"))
     value, note = (value or "").strip(), (note or "").strip()
     if result == "change" and len(value) < 2:
-        raise ValueError("falta el valor nuevo: `--change \"lo que corresponde\"`")
+        raise ValueError(texto("decisions.review.falta_el_valor_nuevo_change"))
     with _locked(root):
         items = _load_for_write(root)
         found = next((d for d in items if d.get("id") == did), None)
         if found is None:
-            raise ValueError(f"no existe {did}")
+            raise ValueError(texto("decisions.review.no_existe", did=did))
         written = file_answers(root).get(did, "")
         if result == "ok" and (other := _said_in_questions(root, [found])):
-            raise ValueError(f"no confirmé {did}: {_other_answer(found, other[did])}")
+            raise ValueError(texto("decisions.review.no_confirme", did=did, other_answer=_other_answer(found, other[did])))
         if result == "ok" and written and _kind(written, found) == "change":
             raise ValueError(_contradicts({did: written}))
         if written and _kind(written, found) != "ok" and _plain(written) != _plain(value):
-            note = " · ".join(x for x in (note, f"en el archivo decía «{written}»") if x)      # manda el comando, sin borrarla
+            note = " · ".join(x for x in (note, texto("decisions.review.en_el_archivo_decia",
+                written=written)) if x)      # manda el comando, sin borrarla
         older = _said_in_questions(root, [found]).get(did, "") if result == "change" else ""
         if older and _plain(older) != _plain(value):
-            note = " · ".join(x for x in (note, f"en questions.md decía «{older}»") if x)
+            note = " · ".join(x for x in (note, texto("decisions.review.en_questions_md_decia", older=older)) if x)
         result = _apply_review(found, result, value, note, by, _state(root))
         _save(root, items, [did])
     _after_review(root, found, result)
@@ -812,8 +816,7 @@ def review(root: Path, did: str, result: str, value: str = "", note: str = "", b
 
 def _contradicts(answers: dict[str, str]) -> str:
     said = " · ".join(f"{k}: «{v[:120]}»" for k, v in sorted(answers.items()))
-    return (f"en el archivo hay una respuesta que no la confirma ({said}): no confirmé nada. Aplícala con `encorelab decide "
-            "review --from-file --by human` o, si ya no vale, bórrala de «Tu respuesta» y repite")
+    return (texto("decisions.contradicts.en_el_archivo_hay_una", said=said))
 
 
 def confirm_pending(root: Path, impacts: tuple[str, ...] | list[str] | None = None, note: str = "",
@@ -822,7 +825,7 @@ def confirm_pending(root: Path, impacts: tuple[str, ...] | list[str] | None = No
     root = Path(root)
     known = {d.get("id"): d for d in load(root)}
     ids = pending_ids(root, impacts)
-    left = {k: f"en el archivo respondiste «{v[:90]}». Aplícala con `encorelab decide review --from-file --by human`"
+    left = {k: texto("decisions.confirm_pending.en_el_archivo_respondiste_aplicala", v=v[:90])
             for k, v in file_answers(root).items() if k in ids and _kind(v, known[k]) != "ok"}
     for did, said in _said_in_questions(root, [known[i] for i in ids if i not in left]).items():
         left[did] = _other_answer(known[did], said)
@@ -834,28 +837,28 @@ def confirm(root: Path, ids: list[str], note: str = "", by: str = "human") -> li
     """La persona confirma varias decisiones de una vez. O se confirman todas las pedidas o ninguna."""
     root = Path(root)
     if by != "human":
-        raise ValueError("una decisión la revisa una persona, no un agente")
+        raise ValueError(texto("decisions.confirm.una_decision_la_revisa_una"))
     ids = list(dict.fromkeys(ids))
     if not ids:
-        raise ValueError("no hay decisiones que confirmar")
+        raise ValueError(texto("decisions.confirm.no_hay_decisiones_que_confirmar"))
     note = (note or "").strip()
     with _locked(root):
         items = _load_for_write(root)
         known = {d.get("id"): d for d in items}
         missing = [i for i in ids if i not in known]
         if missing:
-            raise ValueError(f"no existe {', '.join(missing)}: no confirmé ninguna")
+            raise ValueError(texto("decisions.confirm.no_existe_no_confirme_ninguna", missing=', '.join(missing)))
         done = [known[i] for i in ids]
         written = {k: v for k, v in file_answers(root).items() if k in ids}
         against = {k: v for k, v in written.items() if _kind(v, known[k]) == "change"}
         if against:
             raise ValueError(_contradicts(against))
         for did, said in _said_in_questions(root, done).items():
-            raise ValueError(f"no confirmé ninguna: {_other_answer(known[did], said)}")
+            raise ValueError(texto("decisions.confirm.no_confirme_ninguna", other_answer=_other_answer(known[did], said)))
         results = []
         for d in done:
             said = written.get(d["id"], "")
-            extra = f"en el archivo decía «{said}»" if said and _kind(said, d) != "ok" else ""
+            extra = texto("decisions.confirm.en_el_archivo_decia", said=said) if said and _kind(said, d) != "ok" else ""
             results.append(_apply_review(d, "ok", "", " · ".join(x for x in (note, extra) if x), by, _state(root)))
         _save(root, items, ids)
     for d, result in zip(done, results):
@@ -868,26 +871,27 @@ def mark_applied(root: Path, ids: list[str], note: str, by: str = "piloto") -> l
     root = Path(root)
     ids, note = list(dict.fromkeys(ids)), _flat(note)
     if not ids:
-        raise ValueError("falta la decisión: `encorelab decide applied D-001 --note \"qué corregiste\"`")
+        raise ValueError(texto("decisions.mark_applied.falta_la_decision_encorelab_decide"))
     if len(note) < 12:
-        raise ValueError("falta `--note`: qué corregiste para aplicar lo que indicó la persona (una frase completa)")
+        raise ValueError(texto("decisions.mark_applied.falta_note_que_corregiste_para"))
     with _locked(root):
         items = _load_for_write(root)
         known, st = {d.get("id"): d for d in items}, _state(root)
         for did in ids:
             d = known.get(did)
             if d is None:
-                raise ValueError(f"no existe {did} en este ciclo")
+                raise ValueError(texto("decisions.mark_applied.no_existe_en_este_ciclo", did=did))
             if d.get("status") != "cambiada":
-                raise ValueError(f"{did} está {LABEL.get(d.get('status'), '?')}: solo se aplica lo que la persona cambió")
+                raise ValueError(texto("decisions.mark_applied.esta_solo_se_aplica_lo",
+                      did=did, label=LABEL.get(d.get('status'), '?')))
             if not d.get("applied_at") and not _apply_now(d, st):
-                raise ValueError(f"{did} se aplica en el siguiente encore ({NEXT_ENCORE}), no en este ciclo")
+                raise ValueError(texto("decisions.mark_applied.se_aplica_en_el_siguiente", did=did, next_encore=NEXT_ENCORE))
         done = [known[i] for i in ids]
         for d in done:
             d.update(applied_at=_now(), applied_note=note, applied_by=by, built_with=d["review"]["value"])
         _save(root, items)
     for d in done:
-        _log(root, f"decisión {d['id']} aplicada ({by}): {note[:160]}")
+        _log(root, texto("decisions.mark_applied.decision_aplicada", id=d['id'], by=by, note=note[:160]))
     return done
 
 
@@ -937,11 +941,12 @@ def carry_over(root: Path, cycle: int) -> None:
                 mem.mkdir(parents=True, exist_ok=True)
                 p = mem / "aprendizajes.md"
                 if not p.exists():
-                    p.write_text("# Aprendizajes por ciclo\n", encoding="utf-8")
-                lines = [f"\n## Ciclo {cycle} · decisiones que la persona cambió (aplicar en el siguiente)"]
+                    p.write_text(texto("decisions.carry_over.aprendizajes_por_ciclo"), encoding="utf-8")
+                lines = [texto("decisions.carry_over.ciclo_decisiones_que_la_persona", cycle=cycle)]
                 for d in changed:
-                    lines.append(f"- 🟡 **{d['id']}** ({d.get('phase')}, {d.get('agent')}): {d['question']} · EncoreLab eligió "
-                                 f"«{d['chosen']}»; la persona indicó «{d['review']['value']}»"
+                    lines.append(texto("decisions.carry_over.encorelab_eligio_la_persona_indico",
+                          id=d['id'], phase=d.get('phase'), agent=d.get('agent'), question=d['question'],
+                          chosen=d['chosen'], value=d['review']['value'])
                                  + (f" · {d['review']['note']}" if d["review"].get("note") else ""))
                 with p.open("a", encoding="utf-8") as fh:
                     fh.write("\n".join(lines) + "\n")
@@ -971,7 +976,7 @@ def report_path(root: Path) -> Path:
 def _render(root: Path, items: list[dict], answered: tuple[str, ...] | list[str] = ()) -> None:
     p = report_path(root)
     if unreadable(p):                                    # el registro ya se guardó: el informe se pone al día en la próxima
-        print(f"! no pude leer {p}: no lo reescribí, para no borrar lo que hayas respondido ahí", file=sys.stderr)
+        print(texto("decisions.render.no_pude_leer_no_lo", p=p), file=sys.stderr)
         return
     written = {k: v for k, v in _parse_answers(_report_text(root)).items() if k not in answered}   # lo que ya respondió, tal cual
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -983,69 +988,75 @@ def _render(root: Path, items: list[dict], answered: tuple[str, ...] | list[str]
         goal = goal_line(brief_goal(root))
     except Exception:                                    # el informe no depende de que el brief se pueda leer
         goal = ""
-    lines = ["# Decisiones y dudas por revisar", "",
-             "> Lo que EncoreLab decidió sin preguntarte, para que lo revises cuando quieras. No frena el trabajo.",
-             f"> El criterio es siempre el mismo: {CRITERION}. En seguridad, dinero y datos manda la opción conservadora."]
+    lines = [texto("decisions.render.decisiones_y_dudas_por_revisar"), "",
+             texto("decisions.render.lo_que_encorelab_decidio_sin"),
+             texto("decisions.render.el_criterio_es_siempre_el", criterion=CRITERION)]
     if goal:
         lines.append(f"> {clean(goal)}")
     lines += [">",
-              "> **Responde aquí mismo**, en «Tu respuesta» de cada decisión (más abajo, en el detalle), y guarda el archivo:",
-              "> `ok` la confirma · cualquier otro texto es lo que corresponde · vacía, o con un «no sé», queda pendiente.",
-              "> Después escribe `/encorelab` en tu asistente, o corre `encorelab decide review --from-file --by human` en la terminal.",
+              texto("decisions.render.responde_aqui_mismo_en_tu"),
+              texto("decisions.render.ok_la_confirma_cualquier_otro"),
+              texto("decisions.render.despues_escribe_encorelab_en_tu"),
               ">",
-              "> También puedes hacerlo por comando: `encorelab decide review D-001 --ok --by human` · "
-              "`encorelab decide review D-001 --change \"lo que corresponde\" --by human` · todas las de bajo impacto: "
-              "`encorelab decide review --ok --pending --impact bajo --by human`",
-              "> Lo demás lo genera `encorelab decide`; la fuente es `.encorelab/decisions.json`.", "",
-              f"**Por revisar: {n['pendiente']}** · confirmadas: {n['confirmada']} · cambiadas: {n['cambiada']}", "",
-              "| | ID | Fase | Agente | Lo que habría preguntado | Lo que decidió | Impacto | Estado |", "|---|---|---|---|---|---|---|---|"]
+              texto("decisions.render.tambien_puedes_hacerlo_por_comando"),
+              texto("decisions.render.lo_demas_lo_genera_encorelab"), "",
+              texto("decisions.render.por_revisar_confirmadas_cambiadas",
+                    pendiente=n['pendiente'], confirmada=n['confirmada'], cambiada=n['cambiada']), "",
+              texto("decisions.render.id_fase_agente_lo_que"), "|---|---|---|---|---|---|---|---|"]
     order = {"alto": 0, "medio": 1, "bajo": 2}
     ranked = sorted(items, key=lambda d: (d.get("status") != "pendiente", order.get(d.get("impact"), 1), d.get("id", "")))
     for d in ranked:
         lines.append(f"| {ICON.get(d.get('status'), '?')} | {d['id']} | {clean(d.get('phase'))} | {clean(d.get('agent'))} | "
                      f"{clean(d['question'])} | {clean(d['chosen'])} | {d.get('impact')} | {LABEL.get(d.get('status'), '?')} |")
     if not items:
-        lines.append("| | — | | | (sin decisiones en este ciclo todavía) | | | |")
+        lines.append(texto("decisions.render.sin_decisiones_en_este_ciclo"))
     if items:
-        lines += ["", "## Detalle"]
+        lines += ["", texto("decisions.render.detalle")]
     for d in ranked:
-        lines += ["", f"### {d['id']} · {_flat(d.get('phase')) or '—'} · {_flat(d.get('agent')) or '—'} · impacto "
-                      f"{d.get('impact')} · {LABEL.get(d.get('status'), '?')}", "",
-                  f"- **Lo que habría preguntado:** {_flat(d['question'])}"]
+        lines += ["", texto("decisions.render.impacto",
+              id=d['id'], dato=_flat(d.get('phase')) or '—', dato2=_flat(d.get('agent')) or '—', impact=d.get('impact'),
+              label=LABEL.get(d.get('status'), '?')), "",
+                  texto("decisions.render.lo_que_habria_preguntado", flat=_flat(d['question']))]
         others = [_flat(o) for o in d.get("options") or [] if _flat(o) != _flat(d["chosen"])]
         if others:
-            lines.append("- **Otras opciones que consideró:** " + " · ".join(others))
-        lines += [f"- **Decisión:** {_flat(d['chosen'])}", f"- **Por qué:** {_flat(d.get('why')) or '—'}"]
+            lines.append(texto("decisions.render.otras_opciones_que_considero") + " · ".join(others))
+        lines += [texto("decisions.render.decision", flat=_flat(d['chosen'])), texto("decisions.render.por_que",
+            dato=_flat(d.get('why')) or '—')]
         if d.get("claim"):
-            lines.append(f"- **Cacho que resuelve por supuesto:** `{d['claim']}` (queda 🟡 al ojímetro hasta que lo confirmes)")
+            lines.append(texto("decisions.render.cacho_que_resuelve_por_supuesto", claim=d['claim']))
         if d.get("status") == "pendiente" or d["id"] in written:
-            lines.append(f"- **Tu respuesta:** {written.get(d['id'], '')}")
+            lines.append(texto("decisions.render.tu_respuesta", written=written.get(d['id'], '')))
         r = d.get("review")
         if r:
             when = ("" if d.get("status") != "cambiada" else
-                    f" · aplicada en el ciclo {d['applied_cycle']}: {_flat(d.get('applied_note'))}" if d.get("applied_at") else
-                    f" · aplicada en el ciclo {d['applied_cycle']}" if not _to_apply(d, st) else
-                    f" · por aplicar en el ciclo {d['applied_cycle']}" if _apply_now(d, st) or _target(d) > int(st.get("cycle") or 1) else
-                    (f" · sin constancia de que se aplicó en el ciclo {d['applied_cycle']}" if d.get("applied_cycle") else "")
-                    + f" · se aplica en el siguiente encore (`{NEXT_ENCORE}`)")
-            lines.append(f"- **Revisión ({str(r.get('at', ''))[:10]}):** "
-                         + (f"cambiada a «{_flat(r.get('value'))}»" if d.get("status") == "cambiada" else "confirmada")
+                    texto("decisions.render.aplicada_en_el_ciclo",
+                          applied_cycle=d['applied_cycle'], flat=_flat(d.get('applied_note'))) if d.get("applied_at") else
+                    texto("decisions.render.aplicada_en_el_ciclo_2", applied_cycle=d['applied_cycle']) if not _to_apply(d,
+                        st) else
+                    texto("decisions.render.por_aplicar_en_el_ciclo", applied_cycle=d['applied_cycle']) if _apply_now(d,
+                        st) or _target(d) > int(st.get("cycle") or 1) else
+                    (texto("decisions.render.sin_constancia_de_que_se",
+                        applied_cycle=d['applied_cycle']) if d.get("applied_cycle") else "")
+                    + texto("decisions.render.se_aplica_en_el_siguiente", next_encore=NEXT_ENCORE))
+            lines.append(texto("decisions.render.revision", at=str(r.get('at', ''))[:10])
+                         + (texto("decisions.render.cambiada_a",
+                             flat=_flat(r.get('value'))) if d.get("status") == "cambiada" else texto("decisions.render.confirmada"))
                          + (f" · {_flat(r['note'])}" if r.get("note") else "") + when)
     live = {d.get("id") for d in items}
     loose = {k: v for k, v in written.items() if k not in live}
     if loose:                                             # nada de lo que escribió la persona se pierde
-        lines += ["", "## Respuestas sin aplicar", "", "Son de decisiones que ya no están en este ciclo."]
+        lines += ["", texto("decisions.render.respuestas_sin_aplicar"), "",
+            texto("decisions.render.son_de_decisiones_que_ya")]
         for did in sorted(loose):
-            lines += ["", f"### {did}", "", f"- **Tu respuesta:** {loose[did]}"]
+            lines += ["", f"### {did}", "", texto("decisions.render.tu_respuesta_2", loose=loose[did])]
     past = [(name, d) for name, arch in _archives(root) for d in arch if d.get("id") not in live]
     if past:
         newest: dict[str, tuple[str, dict]] = {}
         for name, d in past:                              # una decisión arrastrada figura en varios archivos: vale el último
             newest[d["id"]] = (name, d)
-        lines += ["", "## Ciclos anteriores", "",
-                  "Decisiones que ya salieron del ciclo en curso (confirmadas, o cambiadas y ya aplicadas). El detalle "
-                  "de cada una está en `.encorelab/cycles/<ciclo>/decisions.json`.", "",
-                  "| ID | Ciclo | Lo que habría preguntado | Lo que decidió | Lo que indicó la persona | Estado |", "|---|---|---|---|---|---|"]
+        lines += ["", texto("decisions.render.ciclos_anteriores"), "",
+                  texto("decisions.render.decisiones_que_ya_salieron_del"), "",
+                  texto("decisions.render.id_ciclo_lo_que_habria"), "|---|---|---|---|---|---|"]
         for did in sorted(newest):
             name, d = newest[did]
             said = (d.get("review") or {}).get("value") if d.get("status") == "cambiada" else ""
