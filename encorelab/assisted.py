@@ -37,7 +37,7 @@ from pathlib import Path
 from . import ENCORE_DIR, DEFAULT_OUTPUT, DEFAULT_FORWARD, DEFAULT_NEXT, __version__     # noqa: F401
 from .hooks.check_policy import (ASSISTED_REL, ROUTE_BLOCKING, ROUTE_DRAFT, ROUTE_MODES, ROUTE_OPEN, ROUTE_SCHEMA,
                                  ROUTE_STATUSES, _epoch, cycle_started, decides_alone, route_state)     # noqa: F401
-from .idioma import constantes, texto
+from .idioma import constantes, en_todos, lectura, lectura_todos, texto
 
 _K = constantes(globals(), "assisted")
 
@@ -139,33 +139,30 @@ RECOMMEND = {  # necesidades que se derivan a una de las seis rutas: argumentos 
     # "renovar" usa las respuestas renovar-final y renovar-igual: evoluciona, rebuild o shift
 }
 
-# Palabras con que el kernel deduce la necesidad; ya van sin tildes y en minúsculas. Una entrada calza con la palabra
-# o la frase completa; la que termina en `*` calza con toda palabra que empiece así («hacke*»: hackear, hackearon).
-# Ante la duda no se deduce: una palabra que también nombra un negocio (seguros, lentes, pruebas de laboratorio,
-# riesgos, esquema de precios, comida rápida, empresa de seguridad, documentos tributarios, registro de fallas,
-# pedidos que se ordenan, demoras de los camiones, probadores) no va sola, porque preguntar cuesta una pregunta y
-# deducir mal cuesta más.
-NEED_WORDS = {
-    True: {       # con sistema
-        "seguridad": ("la seguridad", "es seguro", "es segura", "sea seguro", "sea segura", "vulnerab*", "hacke*",
-                      "ataque informatic*", "ataques informatic*"),
-        "base-de-datos": ("base de datos", "bases de datos", "tablas de la base", "esquema de la base"),
-        "entender": ("entender*", "comprender*", "como funciona*"),
-        "documentar": ("documentar*", "documentad*", "documentacion"),
-        "arreglar": ("arregl*", "falla", "fallando", "error*", "bug*", "no funciona*", "se cae*"),
-        "ordenar": ("ordenar el codigo", "ordenar el sistema", "desorden*", "refactor*", "limpiar el codigo"),
-        "rapido": ("mas rapid*", "rapidez", "lento*", "lenta*", "lentitud", "se demora*", "rendimiento del sistema"),
-        "probado": ("probado", "probada", "pruebas automaticas", "pruebas unitarias", "tests automaticos",
-                    "tests unitarios", "cobertura de pruebas", "cobertura de tests"),
-        "agregar": ("agregar*", "anadir*", "nueva funcion*", "nuevo modulo*"),
-        "renovar": ("renovar*", "modernizar*", "migrar*", "otra tecnologia*", "reescribir*"),
-    },
-    False: {      # sin sistema
-        "ordenar-idea": ("ordenar la idea", "aclarar*", "idea", "ideas"),
-        "especificar": ("dejar escrito", "especific*", "requisit*"),
-        "construir": ("construir*", "crear*", "desarrollar*", "programar*"),
-    },
+# Palabras con que el kernel deduce la necesidad. Las palabras son de cada idioma y viven en su archivo
+# (`locales/<idioma>/lectura/assisted.json`, tabla `palabras_del_objetivo`): ahí van sin tildes y en minúsculas. Una
+# entrada calza con la palabra o la frase completa; la que termina en `*` calza con toda palabra que empiece así
+# («hacke*»: hackear, hackearon). Ante la duda no se deduce: una palabra que también nombra un negocio no va sola,
+# porque preguntar cuesta una pregunta y deducir mal cuesta más.
+# Aquí quedan solo los códigos de las necesidades, que no se traducen: con sistema y sin sistema.
+NEED_CODES = {
+    True: ("seguridad", "base-de-datos", "entender", "documentar", "arreglar", "ordenar", "rapido", "probado",
+           "agregar", "renovar"),
+    False: ("ordenar-idea", "especificar", "construir"),
 }
+
+
+def need_words(has_system) -> dict:
+    """Las palabras de cada necesidad en el idioma activo: una tabla por idioma, sin mezclar las de otro.
+
+    El idioma que no trae su tabla usa la del español. Una necesidad que la tabla no nombra queda sin palabras, y
+    una que el kernel no conoce no cuenta."""
+    table = (lectura("assisted.palabras_del_objetivo.con_sistema") if has_system
+             else lectura("assisted.palabras_del_objetivo.sin_sistema"))
+    table = table if isinstance(table, dict) else {}
+    listed = {need: table.get(need) if isinstance(table.get(need), list) else [] for need in NEED_CODES[bool(has_system)]}
+    return {need: tuple(w for w in words if isinstance(w, str) and w.rstrip("*").strip()) for need, words in listed.items()}
+
 
 CRITERIA = _K("CRITERIA",
     lambda: {      # (necesidad, tipo de resultado que resolvió el motor) -> criterio que se le propone a la persona
@@ -382,8 +379,13 @@ _PREPARED = _K("_PREPARED")
 _SPEC = (_K("_SPEC", lambda: (texto("assisted.spec.1.1") + _PREPARED + texto("assisted.spec.2"))))
 
 
+# Con qué empieza el encargo de quien mejora la velocidad se decide al empezar la etapa, cuando ya se sabe si el
+# inventario trae una oportunidad de costo: `_PERF_WORK` si la trae, `_PERF_OWN` si no. Hasta entonces el encargo
+# guarda una marca en ese lugar (`_PERF_MARK`), no una de las dos frases: así no hay que buscar una frase dentro de
+# un texto que pudo escribirse en otro idioma.
 _PERF_WORK = _K("_PERF_WORK")
-_PERF_OWN = _K("_PERF_OWN")     # reemplaza a `_PERF_WORK` al empezar
+_PERF_OWN = _K("_PERF_OWN")
+_PERF_MARK = "{trabajo}"
 
 
 def _quality(needs=("ordenar",)):
@@ -438,7 +440,7 @@ FICHAS = _K("FICHAS", lambda: {
     "encore-decouple": _quality(),
     "encore-standardize": _quality(),
     "encore-performance": dict(_quality(("rapido", "ordenar")), prep=("quality",), brief=(
-        _PERF_WORK + texto("assisted.fichas.encore_performance.brief.1.1.2") + _PREPARED
+        _PERF_MARK + texto("assisted.fichas.encore_performance.brief.1.1.2") + _PREPARED
         + texto("assisted.fichas.encore_performance.brief.2"))),
     "encore-debugger": {
         "needs": ("arreglar",), "starts_from": ("sistema",), "delivers_kind": ("informe",),
@@ -670,22 +672,72 @@ PERMISSION_YOU = _K("PERMISSION_YOU",
 })
 
 
-def notices_today(version) -> list[str]:
-    """Los avisos de esa versión, como se le muestran hoy a la persona. Un aviso de cambios que guardó una versión
-    anterior del programa nombraba el permiso y su archivo: se muestra con el texto de hoy. El archivo de ruta no se
-    reescribe."""
-    def today(notice):
-        if "allowLegacyEdits" not in notice:
-            return notice
-        return N_APLICA if "ya permite" in notice else N_CAMBIOS
-    return [today(notice) for notice in version.get("notices") or []]
-
-
 N_MEDIR = _K("N_MEDIR")
 N_IDEA = _K("N_IDEA")
 N_SINBASE = _K("N_SINBASE")
 N_QUITAR = _K("N_QUITAR")
 N_TOPE = _K("N_TOPE")
+
+
+# Un aviso se guarda dos veces en la versión: su código con sus datos (`notice_codes`), que es lo que el programa
+# lee, y la frase como se armó ese día (`notices`), que es lo que guardaba la 1.7.0. La frase se vuelve a armar al
+# mostrarla, en el idioma de ese momento: una ruta que se abrió en un idioma se sigue en otro.
+_NOTICE_NEEDS = {"tipo": ("dado", "pedido"), "sin-cambios": ("dado",), "quitar": ("agent",), "tope": ("agent",)}
+
+
+def notice_words(entry) -> str | None:
+    """La frase de hoy para ese aviso, `{"code": …, datos}`. `None`: un código que este programa no conoce, o uno
+    que llegó sin los datos que su frase necesita (un archivo tocado a mano): ahí vale la frase guardada."""
+    code = entry.get("code") if isinstance(entry, dict) else None
+    if not isinstance(code, str) or not all(isinstance(entry.get(k), str) and entry[k] for k in _NOTICE_NEEDS.get(code, ())):
+        return None
+    alias = (FICHA_TEXT.get(entry.get("agent")) or {}).get("alias", entry.get("agent")) if code in ("quitar", "tope") else None
+    if code == "tipo":
+        return N_TIPO.format(dado=KIND_NAME.get(entry.get("dado"), entry.get("dado")),
+                             pedido=KIND_NAME.get(entry.get("pedido"), entry.get("pedido")))
+    if code == "sin-cambios":
+        return N_SIN_CAMBIOS.format(dado=KIND_NAME.get(entry.get("dado"), entry.get("dado")))
+    if code == "quitar":
+        return N_QUITAR.format(alias=alias)
+    if code == "tope":
+        return N_TOPE.format(alias=alias)
+    return {"cambios": N_CAMBIOS, "aplica": N_APLICA, "medir": N_MEDIR, "idea": N_IDEA, "sin-base": N_SINBASE}.get(code)
+
+
+def _old_notice_code(notice) -> str | None:
+    """El código de un aviso que se guardó solo como frase (lo que hacía la 1.7.0, en español), si es de los fijos.
+
+    Se reconoce por su texto en cualquiera de los idiomas. Un aviso de cambios todavía más antiguo nombraba el
+    permiso y su archivo: se reconoce por eso."""
+    notice = str(notice)
+    if "allowLegacyEdits" in notice:
+        return "aplica" if any(mark in notice for mark in lectura_todos("assisted.aviso_antiguo_ya_permite")) else "cambios"
+    fixed = {"cambios": en_todos("assisted.n_cambios"), "aplica": en_todos("assisted.n_aplica"),
+             "medir": en_todos("assisted.n_medir"), "idea": en_todos("assisted.n_idea"),
+             "sin-base": en_todos("assisted.n_sinbase")}
+    return next((code for code, texts in fixed.items() if notice in texts), None)
+
+
+def _notice_entries(version) -> list[dict]:
+    """Cada aviso de esa versión como `{"code": …, datos, "said": la frase guardada}`. `code` es `None` cuando solo
+    está la frase y no es de las que se reconocen."""
+    said = [n for n in version.get("notices") or [] if isinstance(n, str)]
+    codes = version.get("notice_codes")
+    if isinstance(codes, list) and len(codes) == len(said) and all(isinstance(c, dict) for c in codes):
+        return [{**c, "said": phrase} for c, phrase in zip(codes, said)]
+    return [{"code": _old_notice_code(phrase), "said": phrase} for phrase in said]
+
+
+def notice_codes(version) -> list:
+    """Los códigos de los avisos de esa versión, en su orden. Lo que el programa compara es esto, nunca la frase."""
+    return [entry.get("code") for entry in _notice_entries(version)]
+
+
+def notices_today(version) -> list[str]:
+    """Los avisos de esa versión, como se le muestran hoy a la persona: con el texto de hoy y en el idioma de hoy.
+    El aviso que solo está como frase y no se reconoce se muestra como quedó guardado. El archivo de ruta no se
+    reescribe."""
+    return [notice_words(entry) or entry["said"] for entry in _notice_entries(version)]
 PLAIN_WHY = _K("PLAIN_WHY",
     lambda: {       # por qué conviene cada una de las seis rutas, dicho en simple: lo que se le pega a la persona
     "nuevo": texto("assisted.plain_why.nuevo"),
@@ -1274,8 +1326,10 @@ def check_stages(stages, agents_root, has_system=True, database=True, manual=Fal
 
 # ------------------------------------------------------------------ motor (secciones 4.2 y 4.3)
 def _result(outcome=None, stages=(), optional=(), kind=None, notices=(), recommend=None, why=None, rule=None) -> dict:
+    """`notices` llega como códigos (`{"code": …, datos}`); sale también dicho en palabras, como siempre."""
     return {"outcome": outcome, "stages": list(stages), "optional": list(optional), "kind": kind,
-            "notices": list(notices), "recommend": recommend, "why": why, "rule": rule}
+            "notices": [notice_words(n) for n in notices], "notice_codes": [dict(n) for n in notices],
+            "recommend": recommend, "why": why, "rule": rule}
 
 
 def _order_key(name) -> float:
@@ -1310,15 +1364,15 @@ def build_route(inputs: dict) -> dict:
         return _result("sin-ruta", why="sin-base", rule="P5")
 
     # Paso 2: qué tipo de resultado se entrega.
-    notices: list[str] = []
+    notices: list[dict] = []                        # cada aviso, por su código: la frase se arma al final (`_result`)
     asked = inputs.get("kind")
     kind = asked if asked in spec["kinds"] else spec["default"]
     if asked not in spec["kinds"] and asked not in (None, "recomienda"):
-        notices.append(N_TIPO.format(dado=KIND_NAME[kind], pedido=KIND_NAME.get(asked, asked)))
+        notices.append({"code": "tipo", "dado": kind, "pedido": asked})
 
     # Paso 3: la regla de la necesidad.
     part = inputs.get("scope") == "parte"
-    changes_notice = N_APLICA if inputs.get("edits_allowed") else N_CAMBIOS
+    changes_notice = {"code": "aplica" if inputs.get("edits_allowed") else "cambios"}
     optional: list[str] = []
     if need == "seguridad":
         rule, stages = "R1", ["encore-sereno"]
@@ -1335,7 +1389,7 @@ def build_route(inputs: dict) -> dict:
         notices.append(changes_notice)
     elif need == "rapido":
         rule, stages = "R9", ["encore-refactor", "encore-performance"]
-        notices += [changes_notice, N_MEDIR]
+        notices += [changes_notice, {"code": "medir"}]
     elif need == "arreglar" and kind != "cambios":
         rule, stages = "R10", ["encore-debugger"]
     elif need == "arreglar":
@@ -1348,7 +1402,7 @@ def build_route(inputs: dict) -> dict:
     elif need == "ordenar-idea":
         rule, stages = "R14", ["encore-brainstorm"]
         if inputs.get("tienes") in ("sistema-fuera", "no-se"):
-            notices.append(N_IDEA)
+            notices.append({"code": "idea"})
     else:
         rule, stages = "R15", ["encore-greenfield"]
 
@@ -1360,8 +1414,8 @@ def build_route(inputs: dict) -> dict:
             continue
         agent = entry[2]
         if agent == "encore-dba" and not inputs.get("database"):
-            if N_SINBASE not in notices:
-                notices.append(N_SINBASE)
+            if {"code": "sin-base"} not in notices:
+                notices.append({"code": "sin-base"})
         elif agent not in stages:
             stages.append(agent)
             extra.append(agent)
@@ -1378,21 +1432,21 @@ def build_route(inputs: dict) -> dict:
         if orphan is None:
             break
         stages.remove(orphan)
-        notices.append(N_QUITAR.format(alias=FICHA_TEXT[orphan]["alias"]))
+        notices.append({"code": "quitar", "agent": orphan})
     stages = sorted(dict.fromkeys(stages), key=_order_key)
     while len(stages) > MAX_STAGES or weight_of(stages) > MAX_WEIGHT:
         last = next((s for s in reversed(stages) if s in extra), None)
         if last is None:
             break
         stages.remove(last)
-        notices.append(N_TOPE.format(alias=FICHA_TEXT[last]["alias"]))
+        notices.append({"code": "tope", "agent": last})
     if not stages:
         return _result("sin-ruta", kind=kind, notices=notices, why="sin-etapas", rule=rule)
     if kind == "cambios" and not any("cambios" in _ficha(s)["delivers_kind"] for s in stages):
         # salió la única etapa que entregaba cambios: el tipo baja al que sí entregan las que quedan, y se avisa
         kind = _ficha(stages[-1])["delivers_kind"][0]
-        notices = [n for n in notices if n not in (N_CAMBIOS, N_APLICA, N_MEDIR)]
-        notices.append(N_SIN_CAMBIOS.format(dado=KIND_NAME[kind]))
+        notices = [n for n in notices if n["code"] not in ("cambios", "aplica", "medir")]
+        notices.append({"code": "sin-cambios", "dado": kind})
     if any(s in extra for s in stages):
         rule += "+"
     # Paso 6.
@@ -1408,16 +1462,21 @@ def manual_kind(names) -> str:
     return fichas[-1]["delivers_kind"][0] if fichas else "informe"
 
 
-def manual_notices(route, names, edits_allowed) -> list[str]:
-    """Los avisos de una secuencia pedida a mano, con los mismos textos del motor."""
+def manual_notice_codes(route, names, edits_allowed) -> list[dict]:
+    """Los avisos de una secuencia pedida a mano, por su código: los mismos del motor."""
     notices = []
     if any("cambios" in (_ficha(n) or {}).get("delivers_kind", ()) for n in names):
-        notices.append(N_APLICA if edits_allowed else N_CAMBIOS)
+        notices.append({"code": "aplica" if edits_allowed else "cambios"})
     if "encore-performance" in names:
-        notices.append(N_MEDIR)
+        notices.append({"code": "medir"})
     if "encore-brainstorm" in names and value_of(route, "tienes") in ("sistema-fuera", "no-se"):
-        notices.append(N_IDEA)
+        notices.append({"code": "idea"})
     return notices
+
+
+def manual_notices(route, names, edits_allowed) -> list[str]:
+    """Esos mismos avisos, dichos con los textos del motor."""
+    return [notice_words(n) for n in manual_notice_codes(route, names, edits_allowed)]
 
 
 def _version(route, n=None) -> dict | None:
@@ -1560,7 +1619,7 @@ def normalize(text) -> str:
 
 
 def _says(plain, word) -> bool:
-    """Ese texto, ya normalizado, trae la palabra o la frase de `NEED_WORDS`: completa, o como comienzo si lleva `*`."""
+    """Ese texto, ya normalizado, trae la palabra o la frase de `need_words`: completa, o como comienzo si lleva `*`."""
     whole = not word.endswith("*")
     return re.search(r"\b" + re.escape(word.rstrip("*")) + (r"\b" if whole else ""), plain) is not None
 
@@ -1568,7 +1627,7 @@ def _says(plain, word) -> bool:
 def deduce_need(text, has_system, database) -> str | None:
     """La necesidad, si las palabras del objetivo aciertan una sola familia. En cualquier otro caso, `None`."""
     plain = normalize(text)
-    hits = [need for need, words in NEED_WORDS[bool(has_system)].items() if any(_says(plain, word) for word in words)]
+    hits = [need for need, words in need_words(has_system).items() if any(_says(plain, word) for word in words)]
     if len(hits) != 1 or (hits[0] == "base-de-datos" and not database):
         return None
     return hits[0]
@@ -2263,8 +2322,8 @@ def _clean_text(qid, raw) -> str:
         text = text.replace(mark, " ")
     text = " ".join(text.split())
     low, high = _TEXT_LENGTH[qid]
-    if qid == "algo-mas" and normalize(text) in ("", "no", "nada"):
-        return "nada"
+    if qid == "algo-mas" and normalize(text) in ("", *(normalize(word) for word in lectura_todos("assisted.nada_mas"))):
+        return "nada"                               # «no» o «nada», en el idioma en que conteste: se guarda la clave
     if not low <= len(text) <= high:
         raise _t(28, valor=text, id=qid, valen=texto("assisted.clean_text.un_texto_de_a_caracteres", low=low, high=high))
     return text
@@ -2496,8 +2555,10 @@ def _lower_first(text: str) -> str:
 
 
 def count(n, one, many) -> str:
-    """Una cantidad con su nombre, en buen español: `count(1, "una etapa", "etapas")` es «una etapa»; con 2, «2 etapas»."""
-    return one if n == 1 else f"{n} {many}"
+    """Una cantidad con su nombre: con una, el primer texto («una etapa»); con otra cantidad, el segundo («2 etapas»).
+
+    Los dos textos llegan enteros, el segundo ya con su número: cada idioma pone el número donde va."""
+    return one if n == 1 else many
 
 
 def when(stamp) -> str:
@@ -2534,7 +2595,7 @@ def _understood_lines(route, mode=None, applies=False) -> list[str]:
         two += texto("assisted.understood_lines.solo_en", a=A('alcance-parte'))
     extras = [text.lower() for label, text, _ in ADDABLE.get(need, ()) if label in (A("extras") or [])]
     if extras:
-        two += texto("assisted.understood_lines.y_ademas", extras=texto("assisted.understood_lines.y").join(extras))
+        two += texto("assisted.understood_lines.y_ademas", extras=_and(extras))
     two += texto("assisted.understood_lines.recibes", kind_short=KIND_SHORT[kind])
     criterion = chosen_criterion(route, applies)
     three = texto("assisted.understood_lines.3_como_vas_a_saber", criterion=criterion) if criterion else \
@@ -2657,17 +2718,21 @@ _NEW_ROUTE = _K("_NEW_ROUTE")
 _PROPOSAL_NEXT = _K("_PROPOSAL_NEXT")
 STAGE_AGENTS = _K("STAGE_AGENTS", lambda: (texto("assisted.stage_agents.1") + ", ".join(ORDER18)))
 _TABLE_HEAD = _K("_TABLE_HEAD", lambda: [texto("assisted.table_head.0"), "|---|---|---|---|---|"])
-_COUNT_WORDS = _K("_COUNT_WORDS", lambda: {1: texto("assisted.count_words.1"), 2: texto("assisted.count_words.2"),
-    3: texto("assisted.count_words.3")})
+
+
+_PASTE = object()        # la parte de un paso que va tal cual a la persona: una marca interna, no el rótulo que se muestra
 
 
 def _step(title, *parts) -> str:
-    """Arma el texto de un paso. `parts` son pares `(rótulo, texto)`; los vacíos no van."""
+    """Arma el texto de un paso. `parts` son pares `(rótulo, texto)`; los vacíos no van.
+
+    La parte que se le pega a la persona lleva la marca `_PASTE` en lugar de un rótulo: su rótulo («PEGA ESTO:») y
+    sus dos cercas (`<<<` y `>>>`) los pone esta función, en el idioma que esté activo."""
     lines = [texto("assisted.step.ruta_a_la_medida", title=title)]
     for label, text in parts:
         if not text:
             continue
-        lines += [texto("assisted.step.pega_esto"), "<<<", text, ">>>"] if label == "PEGA ESTO" else [f"{label}: {text}"]
+        lines += [texto("assisted.step.pega_esto"), "<<<", text, ">>>"] if label is _PASTE else [f"{label}: {text}"]
     return "\n".join(lines)
 
 
@@ -2713,7 +2778,7 @@ def _question_step(route, q, signed_open=False, lead=(), apart=False) -> str:
             (texto("assisted.question_step.para_ti"), texto("assisted.question_step.la_persona_eligio_otra_cosa",
                   value_of=value_of(route, 'objetivo'), gap=gap) + _WANTED_HINT),
             (texto("assisted.question_step.opciones"), visible),
-            ("PEGA ESTO", texto("assisted.question_step.por_lo_que_me_cuentas", gap=gap)),
+            (_PASTE, texto("assisted.question_step.por_lo_que_me_cuentas", gap=gap)),
             (texto("assisted.question_step.despues"), texto("assisted.question_step.si_dice_que_si_encorelab")),
             rule)
     if q.get("form") == "confirmar":
@@ -2722,7 +2787,7 @@ def _question_step(route, q, signed_open=False, lead=(), apart=False) -> str:
             title,
             (texto("assisted.question_step.para_ti"), texto("assisted.question_step.de_lo_que_la_persona",
                 need_label=_need_label(value)) + _WANTED_HINT),
-            ("PEGA ESTO", q["text"]),
+            (_PASTE, q["text"]),
             (texto("assisted.question_step.despues"), texto("assisted.question_step.si_dice_que_si_encorelab_2",
                 value=value)),
             (texto("assisted.question_step.opciones"), " · ".join(f"{o['n']}. {o['label']}" for o in options)),
@@ -2757,7 +2822,7 @@ def _question_step(route, q, signed_open=False, lead=(), apart=False) -> str:
     return _step(title,
                  *((texto("assisted.question_step.para_ti"), line) for line in lead),
                  (texto("assisted.question_step.para_ti"), " ".join([*map(_sentence, you[:-1]), you[-1]])),
-                 ("PEGA ESTO", question_text(route, q, EXITO_APART if apart and qid == "exito" else None)),
+                 (_PASTE, question_text(route, q, EXITO_APART if apart and qid == "exito" else None)),
                  (texto("assisted.question_step.despues"),
                      f"encorelab medida answer {qid} {arg}" + (" --by human" if signed else "")),
                  (texto("assisted.question_step.valores"), _values_line(q)),
@@ -2788,7 +2853,7 @@ def _understood_step(route, applies=False) -> str:
     return _step(
         texto("assisted.understood_step.esto_entendi"),
         (texto("assisted.understood_step.para_ti"), texto("assisted.understood_step.muestrale_esto_a_la_persona")),
-        ("PEGA ESTO", understood_text(route, applies)),
+        (_PASTE, understood_text(route, applies)),
         (texto("assisted.understood_step.despues"), texto("assisted.understood_step.si_dice_que_esta_bien") + extras),
         (texto("assisted.understood_step.preguntas"), _questions_line(route)),
         (texto("assisted.understood_step.regla"), INTERVIEW_RULE))
@@ -2828,7 +2893,7 @@ def _unchanged_step(form, version, topics) -> str:
                     + (texto("assisted.unchanged_step.con_estas_respuestas_la_ruta", version=version)
                        if same else texto("assisted.unchanged_step.con_lo_que_la_persona"))
                     + texto("assisted.unchanged_step.diselo_y_preguntale_no_elijas", ask=ask)),
-        ("PEGA ESTO", block),
+        (_PASTE, block),
         (texto("assisted.unchanged_step.despues"), "\n".join(commands)),
         (texto("assisted.unchanged_step.temas"), " · ".join(f"{t['topic']} = {', '.join(t['values'])}" for t in topics)),
         (texto("assisted.unchanged_step.regla"), INTERVIEW_RULE))
@@ -2836,15 +2901,20 @@ def _unchanged_step(form, version, topics) -> str:
 
 def _summary(names, need=None, applies=False) -> str:
     """La explicación de dos o tres líneas de una propuesta (se guarda en `versions[].summary`)."""
+    # Una frase entera por caso (una, dos o tres etapas, que es el tope de una ruta): quién hace cada etapa y qué
+    # hace van en sus huecos, y cada idioma los ordena y los une como le corresponde.
     texts = [ficha_text(n, need, applies) for n in names]
-    parts = [f"{t['alias']} {t['why']}" for t in texts]
-    end = texto("assisted.summary.al_final_recibes", delivers=texts[-1]['delivers'])
-    if len(parts) == 1:
-        return texto("assisted.summary.una_etapa", parts=parts[0], end=end)
-    joined = texto("assisted.summary.primero_despues", parts=parts[0], parts2=parts[1]) + "".join(
-        f"; {texto('assisted.summary.al_final') if i == len(parts) else texto('assisted.summary.despues')} {p}" for i,
-            p in enumerate(parts[2:], 3))
-    return f"{_COUNT_WORDS.get(len(parts), texto('assisted.summary.etapas', n_parts=len(parts)))}. {joined}.{end}"
+    delivers = texts[-1]["delivers"]
+    if len(texts) == 1:
+        return texto("assisted.summary.una", alias=texts[0]["alias"], why=texts[0]["why"], delivers=delivers)
+    if len(texts) == 2:
+        return texto("assisted.summary.dos", alias=texts[0]["alias"], why=texts[0]["why"], alias2=texts[1]["alias"],
+                     why2=texts[1]["why"], delivers=delivers)
+    if len(texts) == 3:
+        return texto("assisted.summary.tres", alias=texts[0]["alias"], why=texts[0]["why"], alias2=texts[1]["alias"],
+                     why2=texts[1]["why"], alias3=texts[2]["alias"], why3=texts[2]["why"], delivers=delivers)
+    listed = "; ".join(texto("assisted.summary.etapa", alias=t["alias"], why=t["why"]) for t in texts)
+    return texto("assisted.summary.mas", n=len(texts), stages=listed, delivers=delivers)     # solo un archivo escrito a mano
 
 
 def _rows(names, need=None, applies=False) -> list[dict]:
@@ -2927,11 +2997,14 @@ def changed_line(route, version) -> str | None:
         parts.append(texto("assisted.changed_line.el_objetivo_es_otro"))
     gone = [name for name in old["stages"] if name not in new["stages"]]
     come = [name for name in new["stages"] if name not in old["stages"]]
-    for names, one, many in ((gone, texto("assisted.changed_line.sale"), texto("assisted.changed_line.salen")), (come,
-            texto("assisted.changed_line.entra"), texto("assisted.changed_line.entran"))):
-        known = [name for name in names if name in FICHA_TEXT]
-        if known:
-            parts.append(f"{one if len(known) == 1 else many} {_names_of(known)}")
+    out = [name for name in gone if name in FICHA_TEXT]
+    into = [name for name in come if name in FICHA_TEXT]
+    if out:                                         # una frase entera por caso: cada idioma pone el verbo donde va
+        parts.append(texto("assisted.changed_line.sale_uno", names=_names_of(out)) if len(out) == 1 else
+                     texto("assisted.changed_line.salen_varios", names=_names_of(out)))
+    if into:
+        parts.append(texto("assisted.changed_line.entra_uno", names=_names_of(into)) if len(into) == 1 else
+                     texto("assisted.changed_line.entran_varios", names=_names_of(into)))
     if not gone and not come:
         parts.append(texto("assisted.changed_line.las_etapas_son_las_mismas") if old["stages"] == new["stages"] else texto("assisted.changed_line.cambio_el_orden_de_las"))
     if was.get("kind") != now_.get("kind") and now_.get("kind") in KIND_SHORT:
@@ -2992,7 +3065,7 @@ def _outcome_step(route, signed_open=False, root=None) -> str:
         return _step(
             texto("assisted.outcome_step.te_conviene_una_de_las"),
             (texto("assisted.outcome_step.para_ti"), texto("assisted.outcome_step.la_ruta_a_la_medida", name=name)),
-            ("PEGA ESTO", texto("assisted.outcome_step.para_no_armo_una_ruta",
+            (_PASTE, texto("assisted.outcome_step.para_no_armo_una_ruta",
                   need=need, name=name, title=routes.SCENARIOS[name]['title'], why=why[:1].upper(), why2=why[1:],
                   slash_of=slash_of(root, rec.get('command') or routes.start_command(name)))),
             after)
@@ -3003,7 +3076,7 @@ def _outcome_step(route, signed_open=False, root=None) -> str:
         said = said.replace(SLASH_MARK, SLASH_BOTH)
     return _step(texto("assisted.outcome_step.todavia_no_tengo_una_ruta"),
                  (texto("assisted.outcome_step.para_ti"), texto("assisted.outcome_step.diselo_tal_cual_y_no")),
-                 ("PEGA ESTO", said),
+                 (_PASTE, said),
                  after)
 
 
@@ -3152,8 +3225,80 @@ _DETAIL_YOU = _K("_DETAIL_YOU")
 # con el nombre interno del paso y el mensaje del sistema, que puede venir en inglés: `_PREP_FAILED`. A la persona se
 # le dice en simple, con las palabras que la propuesta usó para ese paso (`PREP_SAYS`); el mensaje va en PARA TI.
 _PREP_FAILED = _K("_PREP_FAILED")
-_PREP_FAILED_RE = re.compile(r"la preparación «([\w-]+)» falló: (.*)", re.S)
 _PREP_FAILED_SAYS = _K("_PREP_FAILED_SAYS")
+
+
+# Por qué se detuvo una etapa. Cuando el motivo lo escribe el programa, la etapa guarda su código con sus datos
+# (`stopped.cause`), que es lo que el programa lee después, y la frase como se armó ese día (`stopped.why`), que es
+# lo que guardaba la 1.7.0. La frase se vuelve a armar al mostrarla, en el idioma de ese momento. El motivo que
+# escribe un agente en su handoff no tiene código: se muestra como quedó.
+def _cause_words(cause, stage) -> str | None:
+    """La frase de hoy para ese código. `None`: no hay código, o es uno que este programa no conoce."""
+    code = cause.get("code") if isinstance(cause, dict) else None
+    step, detail = (cause.get("step"), cause.get("detail") or "") if code else (None, "")
+    if code == "agente-retirado":
+        return texto("assisted.prepare_stage.necesita_a_que_ya_no", today=cause.get("agent"))
+    if code == "instalacion":
+        return texto("assisted.prepare_stage.no_pude_instalar_los_agentes", e=detail)
+    if code == "sin-oportunidad":
+        return texto("assisted.prepare_stage.el_inventario_no_trae_ninguna", alias=stage.get("alias"))
+    if code == "nombre-ilegible":
+        return _odd_name_words((cause.get("kind"), cause.get("where")))
+    if code == "preparacion-fallo" and step:
+        return f"{_PREP_FAILED.format(paso=step)}{detail}"
+    if code == "preparacion-error" and step:
+        return f"{_PREP_UNEXPECTED} {PREP_WORDS.get(step, step)}.{_PREP_DETAIL}{detail}"
+    if code == "sin-motivo":
+        return _NO_REASON
+    return None
+
+
+_CAUSE_NEEDS = {"agente-retirado": ("agent",), "preparacion-fallo": ("step",)}
+
+
+def _cause_ok(cause) -> bool:
+    """Un código con los datos que su frase necesita, y cada dato del tipo que el programa lee después."""
+    if not isinstance(cause, dict) or not isinstance(cause.get("code"), str):
+        return False
+    if not all(_opt_str(cause.get(k)) for k in ("agent", "step", "detail", "kind", "where", "said")):
+        return False
+    return all(cause.get(k) for k in _CAUSE_NEEDS.get(cause["code"], ()))
+
+
+def _stop_cause(stopped) -> dict:
+    """El código de por qué se detuvo la etapa, con sus datos. `{}`: el motivo lo escribió un agente.
+
+    Un código que llegó sin sus datos, o con datos de otro tipo (un archivo tocado a mano), no se usa: vale la frase
+    guardada, que se lee como la de la 1.7.0.
+
+    La ruta que guardó la 1.7.0 no trae código, trae la frase en español. Las tres que el programa vuelve a leer se
+    reconocen por su texto, en cualquiera de los idiomas: el error inesperado de la preparación (hasta dónde se le
+    muestra a la persona va en `said`), el paso que falló y el handoff que no dijo por qué."""
+    stopped = stopped if isinstance(stopped, dict) else {}
+    cause = stopped.get("cause")
+    if _cause_ok(cause):
+        return cause
+    why = stopped.get("why")
+    if not isinstance(why, str):
+        return {}
+    if why in en_todos("assisted.no_reason"):
+        return {"code": "sin-motivo"}
+    if any(why.startswith(head) for head in en_todos("assisted.prep_unexpected")):
+        mark = next((m for m in en_todos("assisted.prep_detail") if m in why), None)
+        said, _, detail = why.partition(mark) if mark else (why, "", "")
+        return {"code": "preparacion-error", "step": None, "detail": detail, "said": said}
+    for frame in en_todos("assisted.prep_failed"):
+        head, hole, tail = frame.partition("{paso}")
+        found = re.fullmatch(re.escape(head) + r"([\w-]+)" + re.escape(tail) + r"(.*)", why, re.S) if hole else None
+        if found:
+            return {"code": "preparacion-fallo", "step": found.group(1), "detail": found.group(2)}
+    return {}
+
+
+def _stop_said(stage) -> str | None:
+    """El motivo de la detención como se dice hoy: armado de su código si lo tiene, y si no, la frase guardada."""
+    stopped = stage.get("stopped") or {}
+    return _cause_words(_stop_cause(stopped), stage) or stopped.get("why")
 _ERROR_WAYS = _K("_ERROR_WAYS")
 # Las decisiones que se tomaron sin preguntar se le muestran a la persona en palabras, sin su código. Los comandos
 # para verlas todas y para cambiar una son del agente: van en PARA TI, nunca en lo que ella lee.
@@ -3176,7 +3321,7 @@ def _next_blocking(root, agents_root, route, state) -> dict:
     current = running or next(s for s in stages if s.get("status") == "pendiente")
     n, alias = current.get("n"), current.get("alias")
     if step == "detenida":
-        why = current["stopped"].get("why")
+        why, cause = _stop_said(current), _stop_cause(current["stopped"])
         # Detenida, la ruta espera a la persona en los dos modos (el hook deja preguntar y el Stop no empuja): la regla
         # de «seguidas», que manda no preguntar y seguir con la etapa siguiente, aquí diría lo contrario y no va.
         halt = () if route.get("mode") == "seguidas" else (rule,)
@@ -3187,7 +3332,7 @@ def _next_blocking(root, agents_root, route, state) -> dict:
             said = _person_words(said if isinstance(said, str) and said else why or _NO_REASON, _own_words(root))
             text = _step(texto("assisted.next_blocking.ruta_detenida_en_la_etapa", n=n, total=total),
                          (texto("assisted.next_blocking.para_ti"), _STOPPED_YOU),
-                         ("PEGA ESTO", texto("assisted.next_blocking.la_etapa_quedo_detenida",
+                         (_PASTE, texto("assisted.next_blocking.la_etapa_quedo_detenida",
                                n=n, alias=alias, full_stop=_full_stop(_cut(said, STOP_REASON_MAX)),
                                stopped_ways=_STOPPED_WAYS)),
                          (texto("assisted.next_blocking.despues"),
@@ -3195,18 +3340,21 @@ def _next_blocking(root, agents_root, route, state) -> dict:
                                leave_hint=_LEAVE_HINT)),
                          *halt)
         else:
-            error = str(why or "").startswith(_PREP_UNEXPECTED)
+            error = cause.get("code") == "preparacion-error"       # por su código, no por cómo empieza la frase
             again = texto("assisted.next_blocking.si_quiere_intentarlo_de_nuevo") if error else \
                 texto("assisted.next_blocking.cuando_se_resuelva_encorelab_medida_2")
-            shown, _, detail = str(why).partition(_PREP_DETAIL) if error else (why, "", "")
-            failed = _PREP_FAILED_RE.fullmatch(str(why))
-            if failed:                              # un error esperado: en simple, y el mensaje del sistema, aparte
-                says, detail = PREP_SAYS.get(failed.group(1)), failed.group(2)
+            shown, detail = why, ""
+            if error:                               # a la persona, hasta antes del detalle técnico
+                detail = cause.get("detail") or ""
+                shown = f"{_PREP_UNEXPECTED} {PREP_WORDS.get(cause['step'], cause['step'])}." if cause.get("step") \
+                    else cause.get("said") or why
+            if cause.get("code") == "preparacion-fallo":           # un error esperado: en simple, y el mensaje del sistema, aparte
+                says, detail = PREP_SAYS.get(cause.get("step")), cause.get("detail") or ""
                 shown = _PREP_FAILED_SAYS + (texto("assisted.next_blocking.la_que", says=says) if says else "")
             text = _step(texto("assisted.next_blocking.ruta_detenida_antes_de_la", n=n, total=total),
                          (texto("assisted.next_blocking.para_ti"),
                              _STOPPED_YOU + (f" {_DETAIL_YOU} {_sentence(detail)}" if detail else "")),
-                         ("PEGA ESTO", texto("assisted.next_blocking.la_etapa_no_pudo_empezar",
+                         (_PASTE, texto("assisted.next_blocking.la_etapa_no_pudo_empezar",
                                n=n, alias=alias, sentence=_sentence(shown),
                                error_ways=_ERROR_WAYS if error else _STOPPED_WAYS)),
                          (texto("assisted.next_blocking.despues"), f"{again} {_LEAVE_HINT}"),
@@ -3220,7 +3368,7 @@ def _next_blocking(root, agents_root, route, state) -> dict:
         decided = f" {_DECISIONS_YOU}" if (last.get("card") or {}).get("decisions") else ""
         text = _step(texto("assisted.next_blocking.etapa_de_cerrada", n=last.get('n'), total=total),
                      (texto("assisted.next_blocking.para_ti"), f"{_SUMMARY_YOU}{decided}"),
-                     ("PEGA ESTO", texto("assisted.next_blocking.sigue_la_etapa_de_escribe",
+                     (_PASTE, texto("assisted.next_blocking.sigue_la_etapa_de_escribe",
                            render_stage_summary=render_stage_summary(root, route, last), n=n, total=total, alias=alias)),
                      (texto("assisted.next_blocking.despues"),
                          texto("assisted.next_blocking.cuando_diga_continuar_encorelab_medida")), rule)
@@ -3232,7 +3380,7 @@ def _next_blocking(root, agents_root, route, state) -> dict:
         text = _step(texto("assisted.next_blocking.sigue_la_etapa_de", n=n, total=total),
                      (texto("assisted.next_blocking.para_ti"), texto("assisted.next_blocking.muestrale_esto_a_la_persona",
                          decided=decided)),
-                     ("PEGA ESTO", texto("assisted.next_blocking.ahora_sigue_la_etapa_de",
+                     (_PASTE, texto("assisted.next_blocking.ahora_sigue_la_etapa_de",
                            render_stage_summary=render_stage_summary(root, route, closed), n=n, total=total, alias=alias)),
                                rule)
     elif route["status"] == "en-curso":             # en curso y sin etapa hecha: no hay tarjeta que mostrar
@@ -3255,7 +3403,7 @@ def _next_confirm(root, agents_root, route, state) -> dict:
     text = _step(texto("assisted.next_confirm.ruta_terminada_falta_la_confirmacion"),
                  (texto("assisted.next_confirm.para_ti"), texto("assisted.next_confirm.muestrale_el_resumen_y_hazle",
                      decided=decided)),
-                 (texto("assisted.next_confirm.pega_esto"), f"{render_final(root, route)}\n\n{q['text']}"),
+                 (_PASTE, f"{render_final(root, route)}\n\n{q['text']}"),
                  (texto("assisted.next_confirm.despues"),
                      texto("assisted.next_confirm.encorelab_medida_answer_exito_final")))
     return {"step": "confirmar", "text": text, "question": q}
@@ -3351,14 +3499,15 @@ def next_step(root, agents_root) -> dict:
         if q is not None:
             extra = {"step": "pregunta", "text": _question_step(route, q), "question": q, "version": number}
         else:
-            permission = "".join(f" {words}" for notice, words in PERMISSION_YOU.items()
-                                 if notice in notices_today(version))
+            noted = notice_codes(version)           # por su código: el aviso pudo guardarse en otro idioma
+            permission = "".join(f" {PERMISSION_YOU[notice]}" for code, notice in (("cambios", N_CAMBIOS), ("aplica", N_APLICA))
+                                 if code in noted)
             text = _step(texto("assisted.next_step.propuesta",
                 number=number) if number else texto("assisted.next_step.propuesta_2"),
                          (texto("assisted.next_step.para_ti"),
                              texto("assisted.next_step.muestrale_la_propuesta_completa_con")
                                      + permission),
-                         (texto("assisted.next_step.pega_esto"), render_proposal(route)),
+                         (_PASTE, render_proposal(route)),
                          (texto("assisted.next_step.despues"), _PROPOSAL_NEXT),
                          (texto("assisted.next_step.regla"), INTERVIEW_RULE))
             extra = {"step": "propuesta", "text": text, "version": number,
@@ -3506,7 +3655,7 @@ def farewell_step(route, met, cycle=False, slash=None) -> str:
         lines = [noted, *kept, texto("assisted.farewell_step.la_ruta_quedo_cerrada_2", again=again)]
     return _step(texto("assisted.farewell_step.ruta_cerrada"),
                  (texto("assisted.farewell_step.para_ti"), _CLOSED_YOU + (f" {_CLOSED_CYCLE}" if cycle else "")),
-                 (texto("assisted.farewell_step.pega_esto"), "\n".join(lines)))
+                 (_PASTE, "\n".join(lines)))
 
 
 def _bad_sequence(reasons) -> Rejected:
@@ -3537,7 +3686,8 @@ def do_propose(root, agents_root, stages=None) -> dict:
             same = same_as_rejected(route, fp)
             if same is not None:
                 raise _t("7m", n=same)
-            notices = manual_notices(route, names, allowed)
+            noted = manual_notice_codes(route, names, allowed)
+            notices = [notice_words(n) for n in noted]
             origin, rule, outcome = "agente", "manual", "ruta-con-aviso" if notices else "ruta"
         else:
             res = build_route(inp)
@@ -3550,7 +3700,7 @@ def do_propose(root, agents_root, stages=None) -> dict:
             same = same_as_rejected(route, fp)
             if same is not None and not _same_stages(route):       # con `answer mismas si` sí se arma: ella lo eligió
                 raise _t(7, n=same)
-            origin, rule, outcome, notices = "motor", res["rule"], res["outcome"], res["notices"]
+            origin, rule, outcome, notices, noted = "motor", res["rule"], res["outcome"], res["notices"], res["notice_codes"]
         # Con el permiso ya dado, el resumen y la tabla dicen «aplica», no «prepara» (lo mismo que avisa `N_APLICA`)
         applies = allowed and any(name in APPLY_TEXT for name in names)
         version = {"n": len(route["versions"]) + 1, "status": "propuesta", "origin": origin, "outcome": outcome,
@@ -3560,6 +3710,8 @@ def do_propose(root, agents_root, stages=None) -> dict:
                    "accepted_via": None, "rejected_by": None, "rejected_via": None}
         if applies:                                 # clave opcional: sin ella la tabla se lee como siempre
             version["applies"] = True
+        if noted:                                   # clave opcional: los avisos por su código, que es lo que se lee
+            version["notice_codes"] = [dict(n) for n in noted]
         route["versions"].append(version)
         route.update(status="propuesta", outcome=outcome)
         add_event(route, "proposed", version=version["n"], origin=origin)
@@ -3633,8 +3785,9 @@ def do_check(root, agents_root, stages=None, handoff=None) -> dict:
         text = "\n".join([texto("assisted.do_check.la_ruta_no_calza_con"), *(f"  - {r}" for r in reasons)])
     else:
         text = (texto("assisted.do_check.la_ruta_calza_con_el",
-              count=count(len(names), texto("assisted.do_check.una_etapa"), texto("assisted.do_check.etapas")),
-              count2=count(weight_of(names), texto("assisted.do_check.un_agente"), texto("assisted.do_check.agentes"))))
+              count=count(len(names), texto("assisted.do_check.una_etapa"), texto("assisted.do_check.n_etapas", n=len(names))),
+              count2=count(weight_of(names), texto("assisted.do_check.un_agente"),
+                           texto("assisted.do_check.n_agentes", n=weight_of(names)))))
     out = {"ok": not reasons, "action": "check", "status": status, "step": _step_of(route), "text": text,
            "stages": names, "weight": weight_of(names), "reasons": reasons}
     if reasons:
@@ -3738,7 +3891,7 @@ def do_accept(root, agents_root, by, via) -> dict:
     nxt = next_step(root, agents_root)
     text = texto("assisted.do_accept.ruta_aceptada_version",
           n=version['n'],
-          count=count(len(names), texto("assisted.do_accept.una_etapa"), texto("assisted.do_accept.etapas")))
+          count=count(len(names), texto("assisted.do_accept.una_etapa"), texto("assisted.do_accept.n_etapas", n=len(names))))
     if len(names) >= 2:
         text += texto("assisted.do_accept.como_se_recorre", mode_label=MODE_LABEL[mode])
     if installed:
@@ -3765,11 +3918,17 @@ def _bug_to_fix(route, stage) -> str | None:
     return _prior_delivery(route, stage, ("bug.md",))
 
 
-def _prepare_stage(root, agents_root, route, stage, units) -> str | None:
+def _prepare_stage(root, agents_root, route, stage, units) -> tuple | None:
     """Pasos 4 a 9 de `do_start` (8.2). Devuelve por qué la etapa no puede empezar, o `None` si quedó lista.
 
-    Un rechazo de `units_for` sale tal cual: es un rechazo normal, que el agente resuelve con `--units`.
+    El motivo sale como `(frase, código)`: el código con sus datos (`{"code": …}`) cuando lo escribe este programa, y
+    `None` cuando la frase viene de otra parte. Un rechazo de `units_for` sale tal cual: es un rechazo normal, que el
+    agente resuelve con `--units`.
     """
+    def halt(code, **data):
+        cause = {"code": code, **data}
+        return _cause_words(cause, stage), cause
+
     from .agents.registry import current_name
     root = Path(root)
     today = current_name(stage["agent"])
@@ -3778,33 +3937,41 @@ def _prepare_stage(root, agents_root, route, stage, units) -> str | None:
         stage["agent"] = today
     ficha = FICHAS.get(today)
     if ficha is None or today not in registry_names(agents_root):
-        return texto("assisted.prepare_stage.necesita_a_que_ya_no", today=today)
+        return halt("agente-retirado", agent=today)
     try:
         teams = ensure_installed(root, agents_root, [today, *ficha["includes"], *ficha["also_install"]])
     except OSError as e:
-        return texto("assisted.prepare_stage.no_pude_instalar_los_agentes", e=e)
+        return halt("instalacion", detail=str(e))
     if teams:
         add_event(route, "installed", teams=teams)
     try:
         run_prep(root, route, stage)
     except Rejected as e:
-        return e.message
+        return e.message, e.data.get("cause")
     brief = stage["brief"]
     if any("{unidades}" in value for _, _, value in ficha["seed"]):
         stage["units"] = units_for(root, value_of(route, "alcance-parte"), units)
         brief = brief.replace("{unidades}", ", ".join(stage["units"]))
-    if "{oportunidad}" in brief or "{contexto}" in brief:
+    if _PERF_MARK in brief or "{oportunidad}" in brief or "{contexto}" in brief:
         context, opportunity = _opportunity(root, stage)
         if opportunity is None and today == "encore-performance":
-            brief = brief.replace(_PERF_WORK, _PERF_OWN)        # sin oportunidad de costo: la define desde el objetivo
+            # sin oportunidad de costo: la define desde el objetivo. La ruta que aceptó la 1.7.0 no trae la marca:
+            # trae la frase de «trabaja la oportunidad», en español, y se cambia entera por la de hoy.
+            for work in en_todos("assisted.perf_work"):
+                brief = brief.replace(work, _PERF_OWN)
+            brief = brief.replace(_PERF_MARK, _PERF_OWN)
         elif opportunity is None:
-            return texto("assisted.prepare_stage.el_inventario_no_trae_ninguna", alias=stage['alias'])
+            return halt("sin-oportunidad")
+        brief = brief.replace(_PERF_MARK, _PERF_WORK)
         brief = brief.replace("{contexto}", context).replace("{oportunidad}", str(opportunity or ""))
     if "{bug}" in brief:
         found = _prior_delivery(route, stage, tuple(k for k in BUG_WORK if k))
         kind = found.rsplit("/", 1)[-1] if found else None
         brief = brief.replace("{bug}", BUG_WORK[kind].replace("{archivo}", found or ""))
-    stage["brief"] = brief.replace("{permiso}", PERMISO_TEXT[edits_allowed(root)])
+    if "{permiso}" in brief:                        # el permiso que se leyó al empezar queda como dato, no solo en la frase
+        stage["edits_allowed"] = edits_allowed(root)
+        brief = brief.replace("{permiso}", PERMISO_TEXT[stage["edits_allowed"]])
+    stage["brief"] = brief
     had = progress_was(root, stage)                 # antes de sembrar: la siembra ya anota avance en `resume.json`
     seeded = seed(root, route, stage, stage["units"])
     state, out = _state(root), _out_name(root)
@@ -3842,13 +4009,16 @@ def do_start(root, agents_root, units=None) -> dict:
                 raise _t(17)
             if not stage.get("agent"):              # sin fijar: el cierre de la etapa anterior no pasó por el kernel
                 raise Rejected(M_ROTA, 1)
-            why = _prepare_stage(root, agents_root, route, stage, units or None)
+            halted = _prepare_stage(root, agents_root, route, stage, units or None)
+            why, cause = halted or (None, None)
             if why is None:
                 stage.update(stopped=None, started_at=now(), status="en-curso")
                 route["status"] = "en-curso"
                 add_event(route, "stage-start", n=stage["n"], agent=stage["agent"])
             else:                                   # no es un rechazo: la ruta queda detenida y decide la persona
                 stage["stopped"] = {"at": now(), "status": "no-empezo", "handoff": None, "why": why}
+                if cause:                           # lo escribió el programa: queda también su código
+                    stage["stopped"]["cause"] = cause
                 add_event(route, "stage-stopped", n=stage["n"], status="no-empezo", handoff=None)
             save(root, route)
             if why is None:
@@ -3893,7 +4063,9 @@ def do_close(root, agents_root, handoff) -> dict:
         if h.get("status") in _HALTING:             # no es un rechazo: la etapa sigue en curso, detenida
             why, said = _stop_reason(h), _stop_words(h)
             stage["stopped"] = {"at": now(), "status": h["status"], "handoff": where, "why": why}
-            if said != why and why != _NO_REASON:   # no cupo: el bloque lo filtra entero antes de cortarlo
+            if not said:                            # el handoff no dijo por qué: el motivo lo pone el programa
+                stage["stopped"]["cause"] = {"code": "sin-motivo"}
+            elif said != why:                       # no cupo: el bloque lo filtra entero antes de cortarlo
                 stage["stopped"]["why_full"] = said
             add_event(route, "stage-stopped", n=n, status=h["status"], handoff=where)
         else:
@@ -3967,7 +4139,15 @@ def do_mode(root, agents_root, value, by, via) -> dict:
             "changed": changed, "next": nxt}
 
 
-_SOUNDS_LIKE_I = re.compile(r"[\W_]*(?:h(?!ie))?[ií]", re.I)       # «impacto», «hilo», «índice»; no «hielo»
+def _other_and(word) -> bool:
+    """La palabra que sigue pide la otra forma de «y». En español es «e» antes de una palabra que suena con «i»
+    («impacto», «hilo», «índice»; no «hielo»). La regla es de cada idioma y va en su archivo de lectura
+    (`y_cambia`): con qué empieza la palabra y con qué no. El idioma que no tiene esa regla la deja vacía."""
+    rule = lectura("assisted.y_cambia")
+    rule = rule if isinstance(rule, dict) else {}
+    start = re.sub(r"^[\W_]+", "", str(word)).lower()
+    begins = lambda key: any(start.startswith(s) for s in rule.get(key) or () if isinstance(s, str) and s)   # noqa: E731
+    return begins("ante") and not begins("salvo")
 
 
 def _and(items) -> str:
@@ -3975,7 +4155,9 @@ def _and(items) -> str:
     items = list(items)
     if len(items) == 1:
         return items[0]
-    return f"{', '.join(items[:-1])} {texto('assisted.and.e') if _SOUNDS_LIKE_I.match(str(items[-1])) else texto('assisted.and.y')} {items[-1]}"
+    if _other_and(items[-1]):
+        return texto("assisted.and.e", items=", ".join(items[:-1]), items2=items[-1])
+    return texto("assisted.and.y", items=", ".join(items[:-1]), items2=items[-1])
 
 
 def _or(items) -> str:
@@ -4040,7 +4222,7 @@ def retire_draft(root) -> Path | None:
             return None
         was = route["status"]
         route.update(status="abandonada", finished_at=now())
-        add_event(route, "left", by="kernel", via=None, reason=LEFT_BY_CYCLE, **{"from": was})
+        add_event(route, "left", by="kernel", via=None, reason=LEFT_BY_CYCLE, code="ciclo", **{"from": was})
         save(root, route)
         return _move_aside(root, ".json")
 
@@ -4061,6 +4243,10 @@ EVENT_WORDS = _K("EVENT_WORDS",
 _STAGE_MARK = {"hecha": "✓", "en-curso": "▶", "pendiente": "○"}
 _STAGE_WORDS = _K("_STAGE_WORDS", lambda: {"hecha": texto("assisted.stage_words.hecha"),
     "en-curso": texto("assisted.stage_words.en_curso"), "pendiente": texto("assisted.stage_words.pendiente")})
+# El estado de una propuesta en la copia para leer. Lo que se guarda y se compara es la clave; esto es lo que se ve.
+_VERSION_WORDS = _K("_VERSION_WORDS", lambda: {"propuesta": texto("assisted.version_words.propuesta"),
+                                               "rechazada": texto("assisted.version_words.rechazada"),
+                                               "aceptada": texto("assisted.version_words.aceptada")})
 _MET_WORDS = _K("_MET_WORDS", lambda: {"si": texto("assisted.met_words.si"),
     "en-parte": texto("assisted.met_words.en_parte"), "no": texto("assisted.met_words.no")})
 _SERVED_WORDS = _K("_SERVED_WORDS", lambda: {"si": texto("assisted.served_words.si"),
@@ -4124,7 +4310,7 @@ def _stage_line(stage, over=False) -> str:
     words = texto("assisted.stage_line.en_curso_desde",
         since=since) if status == "en-curso" and since else _STAGE_WORDS.get(status, str(status))
     line = f"  {_STAGE_MARK.get(status, '○')} {stage.get('n')}. {who} · {words}"
-    why = (stage.get("stopped") or {}).get("why")
+    why = _stop_said(stage)
     if stage.get("stopped") and status == "en-curso":
         line += texto("assisted.stage_line.detenida", why=why)
     elif stage.get("stopped") and status == "pendiente":
@@ -4209,7 +4395,11 @@ def _event_words(event) -> str:
     """Un evento de la bitácora, en español simple."""
     kind = event.get("type")
     if kind == "left" and event.get("by") == "kernel":
-        return texto("assisted.event_words.la_ruta_se_archivo_porque", dato=event.get('reason') or LEFT_BY_CYCLE)
+        # el motivo lo puso el programa: se dice con el texto de hoy si trae su código, o si es la frase que guardó
+        # la 1.7.0 (en cualquiera de los idiomas)
+        known = event.get("code") == "ciclo" or event.get("reason") in en_todos("assisted.left_by_cycle")
+        return texto("assisted.event_words.la_ruta_se_archivo_porque",
+                     dato=LEFT_BY_CYCLE if known else event.get('reason') or LEFT_BY_CYCLE)
     if kind == "left" and event.get("reason"):
         return f"{EVENT_WORDS[kind]}: «{event['reason']}»"
     if kind == "stage-stopped" and event.get("status") == "no-empezo":
@@ -4274,7 +4464,8 @@ def render_readable(route, project="", root=None) -> str:
     for v in route.get("versions") or []:
         names = [s for s in v.get("stages") or [] if s in FICHA_TEXT]
         reason = texto("assisted.render_readable.motivo", reason=v['reason']) if v.get("reason") else ""
-        answered = texto("assisted.render_readable.sin_respuesta") if over and v.get("status") == "propuesta" else v.get("status")
+        answered = texto("assisted.render_readable.sin_respuesta") if over and v.get("status") == "propuesta" else \
+            _VERSION_WORDS.get(v.get("status"), v.get("status"))
         lines += [texto("assisted.render_readable.version", n=v.get('n'), answered=answered, reason=reason), "",
             v.get("summary") or "",
                   *(v.get("terms") or []), "", *_table(names, need, _applies(v)), ""]
@@ -4335,6 +4526,8 @@ def render_about(available=True, slash=None) -> str:
     if not available:
         start = [texto("assisted.render_about.aqui_no_esta_disponible_este"),
                  "  encorelab rutas"]
+    # la columna de la izquierda mide lo que mide su texto más largo en el idioma activo (en español, 48)
+    width = max(48, 2 + max((len(need) for need, _ in _ABOUT_CAN), default=0))
     return "\n".join([
         texto("assisted.render_about.ruta_a_la_medida_el"),
         "",
@@ -4343,7 +4536,7 @@ def render_about(available=True, slash=None) -> str:
         texto("assisted.render_about.con_quien_hace_cada_una"),
         "",
         texto("assisted.render_about.lo_que_se_puede_armar"),
-        *(f"    {need:<48}{who}" for need, who in _ABOUT_CAN),
+        *(f"    {need:<{width}}{who}" for need, who in _ABOUT_CAN),
         "",
         texto("assisted.render_about.lo_que_se_deriva_a"),
         texto("assisted.render_about.dejarlo_documentado_forge_agregarle_algo"),
@@ -4426,12 +4619,15 @@ def _odd_name(root) -> tuple[str, str] | None:
 def _odd_name_words(found) -> str:
     """Lo que se le dice a la persona cuando la preparación tropieza con un nombre así: qué es, dónde y qué hacer."""
     kind, where = found or ("archivo", None)
-    what, out = (texto("assisted.odd_name_words.una_carpeta"),
-        texto("assisted.odd_name_words.sacala")) if kind == "carpeta" else (texto("assisted.odd_name_words.un_archivo"),
-        texto("assisted.odd_name_words.sacalo"))
-    place = "" if where is None else texto("assisted.odd_name_words.en_la_carpeta",
-        where=where) if where else texto("assisted.odd_name_words.en_la_carpeta_principal_del")
-    return (texto("assisted.odd_name_words.hay_cuyo_nombre_tiene_letras", what=what, place=place, out=out))
+    if kind == "carpeta":                           # una frase entera por caso: qué es (carpeta o archivo) y dónde está
+        if where is None:
+            return texto("assisted.odd_name_words.carpeta")
+        return texto("assisted.odd_name_words.carpeta_en", where=where) if where else \
+            texto("assisted.odd_name_words.carpeta_en_la_principal")
+    if where is None:
+        return texto("assisted.odd_name_words.archivo")
+    return texto("assisted.odd_name_words.archivo_en", where=where) if where else \
+        texto("assisted.odd_name_words.archivo_en_la_principal")
 
 
 def run_prep(root, route, stage) -> dict:
@@ -4442,6 +4638,10 @@ def run_prep(root, route, stage) -> dict:
     `inventory.md` no se rehace si ya existe: `encorelab facts` lo reescribe entero y borraría la lectura que El Sapo
     agrega al final.
     """
+    def halted(code, **data) -> Rejected:           # el rechazo lleva la frase de hoy y, aparte, su código
+        cause = {"code": code, **data}
+        return Rejected(_cause_words(cause, stage), 1, {"cause": cause})
+
     root = Path(root)
     done: list[str] = []
     scans: dict[str, str] = {}
@@ -4482,15 +4682,16 @@ def run_prep(root, route, stage) -> dict:
         except Rejected:
             raise
         except UnicodeEncodeError:                  # un nombre de archivo que no se puede escribir en UTF-8
-            raise Rejected(_odd_name_words(_odd_name(root)), 1) from None
+            kind, where = _odd_name(root) or ("archivo", None)
+            raise halted("nombre-ilegible", kind=kind, where=where) from None
         except (OSError, ValueError) as e:
-            raise Rejected(f"{_PREP_FAILED.format(paso=step)}{e}", 1) from None
+            raise halted("preparacion-fallo", step=step, detail=str(e)) from None
         except Exception as e:
             # Red amplia, a propósito. Esta frontera llama a cuatro módulos que no son de la ruta (facts, security, db
             # y quality) y a lo que ellos llaman: un error suyo que nadie previó no puede terminar en un traceback
             # delante de la persona. La ruta se detiene con el motivo en simple y el detalle para quien lo revise.
             detail = _cut(f"{type(e).__name__}: {e}", PREP_ERROR_MAX)
-            raise Rejected(f"{_PREP_UNEXPECTED} {PREP_WORDS.get(step, step)}.{_PREP_DETAIL}{detail}", 1) from None
+            raise halted("preparacion-error", step=step, detail=detail) from None
         done.append(step)
         stage["scans"] = {**(stage.get("scans") or {}), **scans}
         stage["prep_done"] = list(dict.fromkeys([*(stage.get("prep_done") or []), step]))
@@ -4739,6 +4940,17 @@ AGENT_BRIEF = _K("AGENT_BRIEF", lambda: {     # agente -> línea que se suma al 
 REJECTED_BRIEF = _K("REJECTED_BRIEF")
 
 
+def _prepares_apart(stage) -> bool:
+    """La etapa prepara cambios y, cuando empezó, el proyecto no dejaba aplicarlos.
+
+    Lo dice el dato que deja `_prepare_stage` (`edits_allowed`). La etapa que empezó con la 1.7.0 no lo trae: ahí se
+    busca la frase del permiso dentro del encargo guardado, en cualquiera de los idiomas."""
+    if isinstance(stage.get("edits_allowed"), bool):
+        return not stage["edits_allowed"]
+    brief = stage.get("brief") or ""
+    return any(said in brief for said in en_todos("assisted.permiso_text.false"))
+
+
 def stage_brief(route, stage, out=DEFAULT_OUTPUT) -> str:
     """El encargo completo de una etapa (9.6). `out` es la carpeta de salida, como se escribe en los textos."""
     def A(qid):
@@ -4756,7 +4968,7 @@ def stage_brief(route, stage, out=DEFAULT_OUTPUT) -> str:
         lines.append(f"- {NEED_BRIEF[A('necesitas')]}")
     if agent in AGENT_BRIEF:
         lines.append(f"- {AGENT_BRIEF[agent]}")
-    if PERMISO_TEXT[False] in (stage.get("brief") or ""):       # prepara cambios y el proyecto no deja aplicarlos
+    if _prepares_apart(stage):                      # prepara cambios y el proyecto no deja aplicarlos
         lines.append(f"- {APART_BRIEF}")
     if A("alcance"):
         lines.append(texto("assisted.stage_brief.alcance") + (texto("assisted.stage_brief.solo",
@@ -4964,7 +5176,7 @@ def _claims_reasons(root, agent, since) -> list[str]:
     report = verify_claims(root, claims)
     if not report["passed"]:
         found = count(len(report["violations"]), texto("assisted.claims_reasons.un_problema"),
-            texto("assisted.claims_reasons.problemas"))
+            texto("assisted.claims_reasons.n_problemas", n=len(report["violations"])))
         return [texto("assisted.claims_reasons.las_claims_de_no_pasan", agent=agent, found=found)]
     return []
 
@@ -5411,13 +5623,8 @@ _COMMAND_WORDS = _K("_COMMAND_WORDS")
 _FILE_WORDS = _K("_FILE_WORDS")
 _CONFIG_WORDS = _K("_CONFIG_WORDS")
 _FOLDER_WORDS = _K("_FOLDER_WORDS")
-_PERMISSION_WORDS = _K("_PERMISSION_WORDS")  # con su artículo: «el permiso…», «del permiso…», «al permiso…»
-_PERMISSION_ARTICLE = _K("_PERMISSION_ARTICLE", lambda: {"de": texto("assisted.permission_article.de"),
-    "del": texto("assisted.permission_article.del"), "a": texto("assisted.permission_article.a"),
-    "al": texto("assisted.permission_article.al")})       # «de x» queda «del permiso…»
+_PERMISSION_WORDS = _K("_PERMISSION_WORDS")  # sin artículo, después de la palabra que se queda: «la opción del permiso…»
 _DECISION_WORDS = _K("_DECISION_WORDS")
-_MANY = _K("_MANY", lambda: {"cmd": texto("assisted.many.cmd"), "file": texto("assisted.many.file"),
-    "dec": texto("assisted.many.dec")})
 _SOME_FILES = _K("_SOME_FILES")                # un comodín («claims/*.jsonl») nombra varios
 _SEP = r"[/\\]"                                     # una ruta puede venir escrita al estilo de Windows
 _PATH_START = r"(?<![\w/.\\~-])"                    # ahí empieza una ruta: no en medio de otra ni de una palabra
@@ -5436,33 +5643,98 @@ _AGENT = r"encore-[a-z0-9]+(?:-[a-z0-9]+)*"
 _TICKS = r"(?<!`)`+"                                # las comillas invertidas que abren un tramo, desde la primera
 _BARE = r"[^\s`\"'<>«»]*[^\s`\"'<>«».,;:!?)]"       # un argumento suelto de un comando, sin el signo que cierra la frase
 _VALUE = rf"(?:\"[^\"]*\"|'[^']*'|«[^»]*»|<[^<>]*>|{_BARE})"
-# Lo que suele ir antes de algo interno y se va con ello, para que no queden dos artículos: «un», «este», «sus»…
-_DETS = ("el|la|los|las|un|una|unos|unas|del|al|este|esta|estos|estas|ese|esa|esos|esas|aquel|aquella|su|sus|mi|mis|"
-         "tu|tus|cada|otro|otra|otros|otras")
-_NUMS = r"dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|\d+"
-_ARTICLES = frozenset(("", "el", "la", "los", "las", "un", "una", "unos", "unas", "del", "al"))
-_CONTRACTED = _K("_CONTRACTED", lambda: {"del": texto("assisted.contracted.del"),
-    "al": "a "})            # «del archivo x» pasa a «de un archivo interno…»
-_LIST_SEP = r"(?:\s*,\s*|\s*,?\s+(?i:y|e|o|u)\s+)"  # entre dos cosas de una lista: «a, b y c»
-_STOP_WORD = r"(?!(?i:y|e|o|u|ni|que|pero|para|cuando|luego|después|despues)(?![\w-]))"    # ahí sigue la frase
-# Una palabra así antes de `encore-algo` dice que es algo de la persona (una carpeta, un repositorio), no un agente
-_NOT_AN_AGENT = "carpeta|directorio|repositorio|repo|proyecto|paquete|rama|módulo|modulo|librería|libreria|biblioteca|tabla"
-_ABBREVIATIONS = frozenset(("ej", "vs", "aprox", "pág", "págs", "pag", "pags", "art", "núm", "num", "nro", "cap", "fig",
-                            "tel", "máx", "mín", "ref", "vol", "cf", "sr", "sra", "srta", "dr", "dra", "ud", "uds"))
+# El texto de un agente se lee con la gramática de su idioma: lo que suele ir antes de algo interno y se va con ello,
+# para que no queden dos artículos («un», «este», «sus»); los números en palabras; las contracciones («del», «al»); la
+# «y» de una lista; las abreviaturas. Ese vocabulario es de cada idioma y vive en su archivo de lectura
+# (`locales/<idioma>/lectura/assisted.json`, tabla `filtro`). Aquí queda la forma de los patrones, que se arman con
+# esas listas (`_grammar`). El idioma que no trae su tabla usa la del español: las tablas de dos idiomas no se mezclan.
 _LAST_WORD = re.compile(r"([^\W\d_]+)\.$")
 _BULLETS = "-*•·\u2013\u2014"                       # el signo de un ítem de una lista: un guion, corto o largo, o un punto
 _OPENING, _CLOSING = "¿¡«“\"'([", "»”\"')]"
-_ALREADY_NOTED = re.compile(r"\s+(?:\w+\s+){0,2}anotad")           # «…quedó anotada»: no se dice «anotada» dos veces
 _TRAILING_COLONS = re.compile(r"(?:\s*:)+\s*\.?$")
+_GRAMMARS: dict = {}                                # el vocabulario de cada idioma, ya listo para armar patrones
 _FILTERS: dict = {}                                 # los patrones de cada proyecto, armados una vez (`_filter`)
-_COMMANDS: dict = {}                                # y los de los comandos, que son los mismos en todos
+_COMMANDS: dict = {}                                # y los de los comandos, que son los mismos en todos los proyectos
 
 
-def _lead(p, nouns, before, after) -> str:
+def _alt(words) -> str:
+    """Esas palabras como las alternativas de un patrón, la más larga primero. Sin ninguna: algo que nunca calza."""
+    words = sorted({w for w in words if isinstance(w, str) and w.strip()}, key=lambda w: (-len(w), w))
+    return "|".join(map(re.escape, words)) if words else r"(?!)"
+
+
+def _grammar() -> dict:
+    """El vocabulario del filtro en el idioma activo (la tabla `filtro` de su archivo de lectura), listo para armar
+    patrones: cada lista como alternativas, y los conjuntos y las tablas que el filtro consulta al reemplazar.
+
+    Una lista que la tabla no trae queda vacía y no calza con nada: el filtro sigue sacando los nombres internos,
+    solo que sin llevarse las palabras de alrededor."""
+    table = lectura("assisted.filtro")
+    table = table if isinstance(table, dict) else {}
+    key = json.dumps(table, sort_keys=True, ensure_ascii=False)
+    found = _GRAMMARS.get(key)
+    if found is not None:
+        return found
+
+    def node(*path):
+        here = table
+        for name in path:
+            here = here.get(name) if isinstance(here, dict) else None
+        return here
+
+    def words(*path) -> list:
+        return [w for w in node(*path) if isinstance(w, str) and w.strip()] if isinstance(node(*path), list) else []
+
+    def pairs(*path) -> dict:
+        found = node(*path) if isinstance(node(*path), dict) else {}
+        return {k: v for k, v in found.items() if isinstance(v, str) and k.strip() and v.strip()}
+
+    def low(items) -> frozenset:
+        return frozenset(w.lower() for w in items)
+
+    def lead(kind) -> dict:                         # un nombre con lo que suele ir antes y después: «los mismos archivos internos»
+        nouns = pairs(kind, "nombres")              # singular -> plural
+        same = low(words(kind, "mismo_nombre"))
+        return {"one": _alt(nouns), "many": _alt(nouns.values()), "before": _alt(words(kind, "antes")),
+                "after": _alt(words(kind, "despues")),
+                "same": same | low(plural for one, plural in nouns.items() if one.lower() in same)}
+
+    many = words("determinantes", "de_varios")
+    grammar = {
+        "key": key,
+        "dets": _alt([*words("determinantes", "de_uno"), *many]), "many_dets": low(many),
+        "nums": _alt(words("numeros")) + r"|\d+",
+        "articles": low(words("articulos")) | {""},
+        "contracted": {k.lower(): f"{v} " for k, v in pairs("contracciones").items()},     # «del archivo x»: queda «de …»
+        "sep": rf"(?:\s*,\s*|\s*,?\s+(?i:{_alt(words('entre_dos'))})\s+)",      # entre dos cosas de una lista: «a, b y c»
+        "either": re.compile(rf"\s(?i:{_alt(words('una_u_otra'))})\s"),          # «D-001 o D-002»: una de las dos
+        "stop": rf"(?!(?i:{_alt(words('sigue_la_frase'))})(?![\w-]))",           # ahí sigue la frase
+        "abbreviations": low(words("abreviaturas")),
+        # una palabra así antes de `encore-algo` dice que es algo de la persona (una carpeta, un repositorio), no un agente
+        "not_agent": _alt(words("no_es_un_agente")),
+        "file": lead("archivo"), "command": lead("comando"), "folder": _alt(words("carpeta", "nombres")),
+        "perm": {"kept": _alt(words("permiso", "se_quedan")), "preps": _alt(words("permiso", "preposiciones")),
+                 "dets": _alt(words("permiso", "determinantes")), "nouns": _alt(words("permiso", "nombres")),
+                 "of": low(words("permiso", "con_de")), "to": low(words("permiso", "con_a"))},
+        "agent": {"dets": _alt(words("agente", "determinantes")), "nouns": _alt(words("agente", "nombres"))},
+        "dec": {"nouns": _alt(words("decision", "nombres")), "after": _alt(words("decision", "despues")),
+                "number": _alt(words("decision", "numero")), "articles": _alt(words("decision", "articulos")),
+                # «…quedó anotada»: no se dice «anotada» dos veces
+                "noted": re.compile(rf"\s+(?:\w+\s+){{0,2}}(?:{_alt(words('decision', 'ya_dicho'))})")},
+    }
+    if len(_GRAMMARS) >= 8:
+        _GRAMMARS.clear()
+    _GRAMMARS[key] = grammar
+    return grammar
+
+
+def _lead(p, g, kind) -> str:
     """Lo que suele decirse antes de algo interno: «el archivo », «los tres comandos », «su archivo de configuración: ».
-    `nouns` va en singular; el plural queda en el grupo `<p>pl`: con él, la lista que sigue se dice junta."""
-    return (rf"\b(?:(?P<{p}det>(?i:{_DETS}))\s+)?(?:(?i:{_NUMS})\s+)?(?:(?i:{before})\s+)?"
-            rf"(?P<{p}noun>(?i:{nouns}))(?P<{p}pl>(?i:s))?(?:\s+(?i:{after}))?\s*:?\s+")
+    El nombre queda en el grupo `<p>noun` si va en singular y en `<p>pl` si va en plural: con el plural, la lista
+    que sigue se dice junta. `g`: el vocabulario (`_grammar`); `kind`: `file` o `command`."""
+    return (rf"\b(?:(?P<{p}det>(?i:{g['dets']}))\s+)?(?:(?i:{g['nums']})\s+)?(?:(?i:{g[kind]['before']})\s+)?"
+            rf"(?:(?P<{p}pl>(?i:{g[kind]['many']}))|(?P<{p}noun>(?i:{g[kind]['one']})))"
+            rf"(?:\s+(?i:{g[kind]['after']}))?\s*:?\s+")
 
 
 def _ticked(name, pattern) -> str:
@@ -5471,7 +5743,7 @@ def _ticked(name, pattern) -> str:
     return rf"(?P<{name}>{_TICKS})?{pattern}(?({name})(?P={name})(?!`))"
 
 
-def _command(p) -> tuple[str, str]:
+def _command(p, stop) -> tuple[str, str]:
     """Cómo se reconoce un comando de terminal de EncoreLab: `(suelto, comienzo)`. Los subcomandos, sus acciones y sus
     opciones con valor salen del analizador de argumentos (`cli.command_shapes`); de `medida answer` y `medida mode`
     se conocen además las preguntas y sus respuestas cerradas. El nombre del producto («EncoreLab») y los comandos
@@ -5482,13 +5754,14 @@ def _command(p) -> tuple[str, str]:
     agente). Una palabra corriente se va con el comando solo si justo después viene una opción o una redirección.
     Antes del subcomando pueden ir las opciones generales (`encorelab --root <carpeta> resume`), y una sin valor
     cierra el comando por sí sola (`encorelab --version`); también salen del analizador (`cli.general_options`).
-    `p`: el prefijo de los grupos del patrón (uno por subcomando, para que cada uno acepte solo lo suyo)."""
+    `p`: el prefijo de los grupos del patrón (uno por subcomando, para que cada uno acepte solo lo suyo). `stop`: el
+    patrón de las palabras con que sigue la frase («y», «que», «para»), que son del idioma (`_grammar`)."""
     from .cli import command_shapes, general_options
-    ahead = rf"(?=(?:\s+{_STOP_WORD}[^\W_][\w-]*)?\s+(?:--?[A-Za-z]|[\d&]?>|\|\s*[\w./]))"
+    ahead = rf"(?=(?:\s+{stop}[^\W_][\w-]*)?\s+(?:--?[A-Za-z]|[\d&]?>|\|\s*[\w./]))"
     loose = [rf"--?[A-Za-z][\w-]*(?:={_VALUE})?(?![\w-])", r"-\d+(?![\w.-])", r"\"[^\"]*\"|'[^']*'|«[^»]*»|<[^<>]*>",
              rf"[\d&]?>>?(?:&\d|\s*{_BARE})", r"\|\s*[\w./-]+(?![\w-])", rf"(?=[^\s`]*[/_=\\]){_BARE}",
              r"[\w-]+(?:\.[\w-]+)+(?![\w-])", r"[A-Z]+-\d+(?![\w-])", rf"{_AGENT}(?![\w-])",
-             rf"{_STOP_WORD}[^\W_][\w-]*{ahead}"]
+             rf"{stop}[^\W_][\w-]*{ahead}"]
     ids = "|".join(map(re.escape, sorted(_all_ids(), key=len, reverse=True)))
     closed = {value for q in (*QUESTIONS.values(), *FOLLOWUPS.values()) for value, _ in q["options"]}
     closed = "|".join(map(re.escape, sorted(closed | {value for value, _ in SAME_OPTIONS}, key=len, reverse=True)))
@@ -5498,7 +5771,7 @@ def _command(p) -> tuple[str, str]:
     names, theirs = [], []
     for i, (name, (actions, valued)) in enumerate(shapes.items()):
         names.append(rf"(?P<{p}{i}>{re.escape(name)})")
-        args = [rf"(?:{'|'.join(map(re.escape, valued))})(?:=|\s+){_STOP_WORD}{_VALUE}"] if valued else []
+        args = [rf"(?:{'|'.join(map(re.escape, valued))})(?:=|\s+){stop}{_VALUE}"] if valued else []
         args += known.get(name, [])
         args += [rf"(?:{'|'.join(map(re.escape, actions))})(?![\w-])"] if actions else []
         if args:                                    # lo que es de ese subcomando vale solo después de él
@@ -5515,11 +5788,11 @@ def _command(p) -> tuple[str, str]:
             rf"{start}(?:{general}(?:{'|'.join(map(re.escape, shapes))})(?![\w-])|{alone})")
 
 
-def _command_item(p) -> str:
+def _command_item(p, stop) -> str:
     """Un comando de EncoreLab, suelto o entre comillas invertidas. Entre comillas invertidas se va el tramo entero
     (`cd tienda && encorelab facts`), salvo que el comando venga citado dentro de otro, que es de la persona
     (`git commit -m "encorelab medida start"`)."""
-    loose, begins = _command(p)
+    loose, begins = _command(p, stop)
     before = r"(?:[^`\"']|\"[^\"`]*\"|'[^'`]*')*?"
     closes = rf"(?=[^`]+(?P={p}q)(?!`))"            # el tramo cierra: se mira una vez, antes de buscarle el comando
     return rf"(?:(?P<{p}q>{_TICKS}){closes}{before}{begins}[^`]*(?P={p}q)(?!`)|(?:{_TICKS})?{loose}`*)"
@@ -5530,7 +5803,8 @@ def _filter(own=()) -> dict:
     salida, cuando no se llama `_encore_…`, y los códigos de las decisiones que su registro trae. Sin `own` valen
     solo las reglas fijas: ningún código de decisión se toca."""
     out, ids = own or ("", ())
-    found = _FILTERS.get((out, ids))
+    g = _grammar()                                  # el vocabulario del idioma activo: con otro, son otros patrones
+    found = _FILTERS.get((g["key"], out, ids))
     if found is not None:
         return found
     agents = "|".join(sorted((re.escape(name) for name in FICHA_TEXT if name.startswith("encore-")), key=len, reverse=True))
@@ -5539,39 +5813,41 @@ def _filter(own=()) -> dict:
     if out:                                         # la carpeta de salida con otro nombre: solo al comienzo de la ruta
         files.append(rf"{_PATH_START}(?:\.{_SEP})?{re.escape(out).replace('/', _SEP)}{_DATA_TAIL}")
     item = _ticked("fq", rf"(?:{'|'.join(files)})")
-    file_lead = _lead("f", "archivo|fichero|ruta", "siguientes?|mism[oa]s?",
-                      "de configuración|de estado|de datos|de EncoreLab|intern[oa]s?|JSONL?|llamad[oa]s?")
-    command_lead = _lead("c", "comando", "siguientes?|mismos?|primer|último|nuevos?",
-                         "de (?:la )?terminal|de consola|de EncoreLab|siguientes?|internos?")
+    file_lead, command_lead = _lead("f", g, "file"), _lead("c", g, "command")
+    perm, agent, dec = g["perm"], g["agent"], g["dec"]
     inner = [
         ("keep", rf"(?<![\w+.@-])(?:[A-Za-z][\w+.-]*://[^\s`<>\"'«»]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)*)"
-                 rf"|\b(?i:{_NOT_AN_AGENT})\s+`*{_AGENT}(?![\w-])`*"),
+                 rf"|\b(?i:{g['not_agent']})\s+`*{_AGENT}(?![\w-])`*"),
         ("file", rf"(?:{file_lead})?(?P<fitem>{item})"),
-        ("dir", rf"\b(?:(?P<gdet>(?i:{_DETS}))\s+)?(?i:carpeta|subcarpeta|directorio)\s+"
+        ("dir", rf"\b(?:(?P<gdet>(?i:{g['dets']}))\s+)?(?i:{g['folder']})\s+"
                 + _ticked("gq", _PATH_HEAD + _DOT_NAMED) + "|" + _ticked("gr", _PATH_HEAD + _DOT_FOLDER)),
-        ("perm", r"(?:\b(?P<pfem>(?i:opción|opcion|bandera|clave|variable|propiedad))\s+|(?:\b(?P<pprep>(?i:de|a))\s+)?"
-                 r"(?:\b(?P<pdet>(?i:el|del|al|un|este|ese))\s+(?:(?i:permiso|ajuste|campo|parámetro|parametro|flag)\s+)?)?)"
+        ("perm", rf"(?:\b(?P<pfem>(?i:{perm['kept']}))\s+|(?:\b(?P<pprep>(?i:{perm['preps']}))\s+)?"
+                 rf"(?:\b(?P<pdet>(?i:{perm['dets']}))\s+(?:(?i:{perm['nouns']})\s+)?)?)"
                  + _ticked("pq", r"\ballowLegacyEdits\b")),
-        ("agent", rf"(?:\b(?P<adet>(?i:el|la|del|al|un|una|este|ese|otro))\s+)?(?:\b(?P<anoun>(?i:agente|subagente))\s+)?"
+        ("agent", rf"(?:\b(?P<adet>(?i:{agent['dets']}))\s+)?(?:\b(?P<anoun>(?i:{agent['nouns']}))\s+)?"
                   + _ticked("aq", rf"(?<![\w/.\\-])(?P<aname>{_AGENT})(?![\w/\\-])(?!\.\w)")),
     ]
     if ids:
         one = rf"(?<![\w/-])(?:{'|'.join(map(re.escape, ids))})(?![\w-]|/\w)"
         one = rf"(?:`{one}`|{one})"
-        lead = (rf"(?:\b(?:(?P<ddet>(?i:{_DETS}))\s+)?(?:(?:(?i:{_NUMS})\s+)?(?P<dnoun>(?i:decisi(?:ón|on|ones)))"
-                rf"(?:\s+(?i:anotadas?|registradas?|tomadas?))?(?:\s+(?i:número|numero|n\.?[º°]))?\s*:?\s+(?P<dpar>\(\s*)?)?)?")
-        again = r"(?:(?i:la|el|las|los)\s+)?(?:(?i:decisi(?:ón|on|ones))\s+)?"       # «la D-001 y la decisión D-002»
-        inner.append(("dec", rf"{lead}(?P<dlist>{one}(?:{_LIST_SEP}{again}{one})*)(?(dpar)\s*\))"))
-    if not _COMMANDS:                               # lo de los comandos no depende del proyecto: se arma una vez
-        _COMMANDS.update(first=_command_item("c"), more=re.compile(_command_item("n")))
-    full = [inner[0], ("cmd", rf"(?:{command_lead})?{_COMMANDS['first']}"), *inner[1:],
+        lead = (rf"(?:\b(?:(?P<ddet>(?i:{g['dets']}))\s+)?(?:(?:(?i:{g['nums']})\s+)?(?P<dnoun>(?i:{dec['nouns']}))"
+                rf"(?:\s+(?i:{dec['after']}))?(?:\s+(?i:{dec['number']}))?\s*:?\s+(?P<dpar>\(\s*)?)?)?")
+        again = rf"(?:(?i:{dec['articles']})\s+)?(?:(?i:{dec['nouns']})\s+)?"       # «la D-001 y la decisión D-002»
+        inner.append(("dec", rf"{lead}(?P<dlist>{one}(?:{g['sep']}{again}{one})*)(?(dpar)\s*\))"))
+    commands = _COMMANDS.get(g["key"])
+    if commands is None:                            # lo de los comandos no depende del proyecto: se arma una vez
+        if len(_COMMANDS) >= 8:
+            _COMMANDS.clear()
+        commands = _COMMANDS[g["key"]] = {"first": _command_item("c", g["stop"]),
+                                          "more": re.compile(_command_item("n", g["stop"]))}
+    full = [inner[0], ("cmd", rf"(?:{command_lead})?{commands['first']}"), *inner[1:],
             ("tick", rf"(?P<tk>{_TICKS})(?P<tin>[^`]+)(?P=tk)(?!`)")]
     if len(_FILTERS) >= 16:                         # un proceso largo con muchos proyectos: no se guardan todos
         _FILTERS.clear()
-    found = _FILTERS[(out, ids)] = {
+    found = _FILTERS[(g["key"], out, ids)] = {
         "full": re.compile("|".join(f"(?P<{name}>{pattern})" for name, pattern in full)),
         "inner": re.compile("|".join(f"(?P<{name}>{pattern})" for name, pattern in inner)),      # dentro de `…`
-        "item": re.compile(item), "command": _COMMANDS["more"], "sep": re.compile(_LIST_SEP),
+        "item": re.compile(item), "command": commands["more"], "sep": re.compile(g["sep"]), "grammar": g,
         "maybe": re.compile("|".join(["encore", "allowLegacyEdits", *(["D-"] if ids else []),
                                       *([re.escape(out)] if out else [])]))}
     return found
@@ -5588,10 +5864,10 @@ def _own_words(root) -> tuple:
     return "" if re.fullmatch(r"_encore_[\w-]*", out) else out, tuple(ids)
 
 
-def _opens(text, at) -> bool:
+def _opens(text, at, abbreviations=frozenset()) -> bool:
     """Lo que empieza en esa posición abre una oración (la primera o cualquier otra) o un ítem de una lista: ahí lo
     reemplazado parte con mayúscula. Después de una abreviatura («p. ej.», «vs.», «pág.») o de un punto que no cierra
-    nada («X=. »), no."""
+    nada («X=. »), no. Las abreviaturas son del idioma del texto (`_grammar`)."""
     while at and text[at - 1] in _OPENING:
         at -= 1
     if not at:
@@ -5616,19 +5892,39 @@ def _opens(text, at) -> bool:
     if end == 1 or text[end - 2].isspace() or text[end - 2] in "=/\\":
         return False
     word = _LAST_WORD.search(text, max(0, end - 12), end)
-    return word is None or word.group(1).lower() not in _ABBREVIATIONS
+    return word is None or word.group(1).lower() not in abbreviations
 
 
-def _phrase(one, many, n, det="", same=True) -> str:
+def _instead(kind, n, det="") -> str:
+    """Las palabras que van en lugar de `n` cosas internas de una clase. Es una frase entera por caso: una o varias,
+    con el determinante que traía la frase («este», «sus») o sin él. `kind`: `cmd`, `file`, `dec`, o `noted` para una
+    decisión cuando la frase ya dice después que quedó anotada."""
+    if kind == "cmd":
+        if n > 1:
+            return texto("assisted.command_words_det_n", det=det, n=n) if det else texto("assisted.command_words_n", n=n)
+        return texto("assisted.command_words_det", det=det) if det else _COMMAND_WORDS
+    if kind == "file":
+        if n > 1:
+            return texto("assisted.file_words_det_n", det=det, n=n) if det else texto("assisted.file_words_n", n=n)
+        return texto("assisted.file_words_det", det=det) if det else _FILE_WORDS
+    if kind == "noted":
+        if n > 1:
+            return texto("assisted.decision_noted_det_n", det=det, n=n) if det else texto("assisted.decision_noted_n", n=n)
+        return texto("assisted.decision_noted_det", det=det) if det else texto("assisted.decision_noted")
+    if n > 1:
+        return texto("assisted.decision_words_det_n", det=det, n=n) if det else texto("assisted.decision_words_n", n=n)
+    return texto("assisted.decision_words_det", det=det) if det else _DECISION_WORDS
+
+
+def _phrase(g, kind, n, det="", same=True) -> str:
     """Las palabras que van en lugar de `n` cosas internas, con lo que traían antes: «del» y «al» dejan su «de» y su
     «a»; un artículo se va («el archivo x» queda «un archivo interno…»); «este», «su», «cada» u «otro» se quedan
-    cuando lo reemplazado es la misma palabra que traía la frase (`same`): «su archivo interno de EncoreLab»."""
+    cuando lo reemplazado es la misma palabra que traía la frase (`same`) y calzan en número: «su archivo interno de
+    EncoreLab». Qué es un artículo, qué determinante es de varios y qué deja cada contracción lo dice el vocabulario
+    del idioma (`g`)."""
     low = det.lower()
-    head = _CONTRACTED.get(low, "")
-    keep = det if same and low not in _ARTICLES and low.endswith("s") == (n > 1) else ""
-    if n > 1:
-        return f"{head}{keep} {n} {many}" if keep else f"{head}{n} {many}"
-    return f"{head}{keep} {one.split(' ', 1)[1]}" if keep else head + one
+    keep = det if same and low not in g["articles"] and (low in g["many_dets"]) == (n > 1) else ""
+    return g["contracted"].get(low, "") + _instead(kind, n, keep)
 
 
 def _listed(text, at, end, rules, item) -> tuple[int, int]:
@@ -5672,16 +5968,20 @@ def _closes_emphasis(text, at, item, marks) -> bool:
 def _reworded(m, end, rules) -> tuple[str, int]:
     """Lo que va en lugar de ese calce del filtro, y hasta dónde llega lo reemplazado (una lista después de «los
     archivos» o «los comandos» se va entera). Si abre una oración, parte con mayúscula."""
-    kind, text, stop = m.lastgroup, m.string, m.end()
+    kind, text, stop, g = m.lastgroup, m.string, m.end(), rules["grammar"]
+
+    def left(det) -> str:                           # lo que deja una contracción: «del» deja «de », «al» deja «a »
+        return g["contracted"].get((det or "").lower(), "")
+
     if kind == "keep":                              # una dirección web, un correo, una carpeta de la persona
         return m.group(), stop
     if kind == "tick":                              # un tramo entre comillas invertidas que no es un comando de EncoreLab
         return f"{m.group('tk')}{_scan(text, rules, 'inner', m.start('tin'), m.end('tin'))}{m.group('tk')}", stop
     if kind == "cmd":
         more, stop = _listed(text, stop, end, rules, "command") if m.group("cpl") else (0, stop)
-        new = _phrase(_COMMAND_WORDS, _MANY["cmd"], 1 + more, m.group("cdet") or "")
+        new = _phrase(g, "cmd", 1 + more, m.group("cdet") or "")
     elif kind == "file":
-        det, head = m.group("fdet") or "", _CONTRACTED.get((m.group("fdet") or "").lower(), "")
+        det, head = m.group("fdet") or "", left(m.group("fdet"))
         more, stop = _listed(text, stop, end, rules, "item") if m.group("fpl") else (0, stop)
         at, item = m.start("fitem"), text[m.start("fitem"):stop]
         marks = len(item) - len(item.rstrip("*"))
@@ -5693,35 +5993,36 @@ def _reworded(m, end, rules) -> tuple[str, int]:
             new = head + _CONFIG_WORDS
         elif item.endswith(("/", "\\")):            # «**.encorelab/respaldos/**»: sin los asteriscos, es una carpeta
             new = head + _FOLDER_WORDS
-        else:
-            new = _phrase(_FILE_WORDS, _MANY["file"], 1 + more, det, (m.group("fnoun") or "").lower() == "archivo")
+        else:                                       # el determinante se queda si la frase decía la misma palabra («su archivo»)
+            said = (m.group("fnoun") or m.group("fpl") or "").lower()
+            new = _phrase(g, "file", 1 + more, det, said in g["file"]["same"])
     elif kind == "dir":
-        new = _CONTRACTED.get((m.group("gdet") or "").lower(), "") + _FOLDER_WORDS
+        new = left(m.group("gdet")) + _FOLDER_WORDS
     elif kind == "perm":
         if m.group("pfem"):                         # «la opción x»: la palabra se queda, para que lo demás concuerde
             new = texto("assisted.reworded.del", group=m.group('pfem'), permission_words=_PERMISSION_WORDS)
-        else:
+        else:                                       # con su artículo, una frase entera por caso: «el», «del» o «al permiso…»
             low = (m.group("pprep") or m.group("pdet") or "").lower()
-            new = f"{_PERMISSION_ARTICLE.get(low, texto('assisted.reworded.el'))} {_PERMISSION_WORDS}"
+            new = texto("assisted.permission_words_del") if low in g["perm"]["of"] else \
+                texto("assisted.permission_words_al") if low in g["perm"]["to"] else texto("assisted.permission_words_el")
     elif kind == "agent":
         det = m.group("adet") or ""
         alias = FICHA_TEXT.get(m.group("aname"), {}).get("alias")
-        if alias is None and m.group("anoun") and det.lower() not in _ARTICLES:
+        if alias is None and m.group("anoun") and det.lower() not in g["articles"]:
             new = texto("assisted.reworded.agente", det=det)                   # «ese agente encore-x»: «ese agente»
         else:
-            new = _CONTRACTED.get(det.lower(), "") + (alias or texto("assisted.reworded.un_agente"))
+            new = left(det) + (alias or texto("assisted.reworded.un_agente"))
     else:                                           # los códigos de decisión
         from . import decisions
         det, listed = m.group("ddet") or "", m.group("dlist")
         n = len(decisions.ID_RE.findall(listed))
-        one, many = _DECISION_WORDS, _MANY["dec"]
-        if _ALREADY_NOTED.match(text, stop, end):
-            one, many = one.rsplit(" ", 1)[0], many.rsplit(" ", 1)[0]
-        if n > 1 and re.search(r"\s[oOuU]\s", listed):          # «D-001 o D-002»: una de las dos
-            new = texto("assisted.reworded.una_de", contracted=_CONTRACTED.get(det.lower(), ''), n=n, many=many)
+        noted = g["dec"]["noted"].match(text, stop, end) is not None       # la frase ya dice «…quedó anotada»
+        if n > 1 and g["either"].search(listed):                # «D-001 o D-002»: una de las dos
+            new = left(det) + (texto("assisted.decision_noted_una_de", n=n) if noted else
+                               texto("assisted.decision_words_una_de", n=n))
         else:
-            new = _phrase(one, many, n, det, bool(m.group("dnoun")))
-    return (new[:1].upper() + new[1:] if _opens(text, m.start()) else new), stop
+            new = _phrase(g, "noted" if noted else "dec", n, det, bool(m.group("dnoun")))
+    return (new[:1].upper() + new[1:] if _opens(text, m.start(), g["abbreviations"]) else new), stop
 
 
 def _scan(text, rules, which="full", start=0, end=None) -> str:
@@ -5799,7 +6100,7 @@ def render_stage_summary(root, route, stage) -> str:
         else:                                       # el registro de decisiones ya no las trae: se dice cuántas fueron
             lines.append(texto("assisted.render_stage_summary.decidio_sin_preguntarte_2",
                   count=count(len(made), texto("assisted.render_stage_summary.una_decision"),
-                      texto("assisted.render_stage_summary.decisiones"))))
+                      texto("assisted.render_stage_summary.n_decisiones", n=len(made)))))
     lines += [*_pending_lines(card, PENDING_TOP, readable_name(root), own), *(card.get("notes") or [])]
     return "\n".join(line for line in lines if line)
 
@@ -5946,7 +6247,14 @@ def _cut(text, top) -> str:
 
 # Dónde termina una oración: su signo final (con la comilla o el paréntesis que la cierre) y después el fin del texto
 # o un espacio seguido de algo que no es una letra minúscula. Así «p. ej. los cobros» y «bug.md» no cuentan.
-_SENTENCE_END = re.compile(r"[.!?…]+[»”\"')\]]*(?=\s+[^a-zñáéíóúü\s]|\s*$)")
+# Qué letra es minúscula lo dice Unicode (`str.islower`), no una lista con las letras de un idioma: «às», «ção» y
+# «über» también siguen la oración.
+_SENTENCE_END = re.compile(r"[.!?…]+[»”\"')\]]*(?=\s+(\S)|\s*$)")
+
+
+def _sentence_ends(text) -> list[int]:
+    """Las posiciones donde termina cada oración de ese texto."""
+    return [m.end() for m in _SENTENCE_END.finditer(text) if m.group(1) is None or not m.group(1).islower()]
 
 
 def _cut_whole(text, top, first=False) -> str:
@@ -5958,7 +6266,7 @@ def _cut_whole(text, top, first=False) -> str:
     text = " ".join(str(text or "").split())
     if len(text) <= top:
         return text
-    ends = [m.end() for m in _SENTENCE_END.finditer(text)]
+    ends = _sentence_ends(text)
     fit = [end for end in ends if end <= top]
     if fit:
         return text[:fit[-1]]
@@ -6066,7 +6374,8 @@ def render_final(root, route) -> str:
     results = [s["result"] for s in stages if s.get("result")]
     mixed = len(set(results)) > 1                   # unas etapas aplicaron y otras prepararon: cada una dice lo suyo
     lines = [texto("assisted.render_final.ruta_a_la_medida_terminada",
-          count=count(len(stages), texto("assisted.render_final.una_etapa"), texto("assisted.render_final.etapas"))),
+          count=count(len(stages), texto("assisted.render_final.una_etapa"),
+                      texto("assisted.render_final.n_etapas", n=len(stages)))),
              texto("assisted.render_final.pediste", dato=value_of(route, 'objetivo') or '')]
     diffs = list(dict.fromkeys(d for s in stages for d in _prepared_of(s)))
     where = prepared_where(route)                   # dónde quedaron los cambios sin aplicar: se dice siempre, entero
@@ -6092,9 +6401,9 @@ def render_final(root, route) -> str:
     also = ""
     if "/" in beside:
         where = f"{beside}/: {_and(posixpath.relpath(d, beside) for d in diffs)}"
-        also = (texto("assisted.render_final.en_esa_misma_carpeta",
-              dato=texto("assisted.render_final.quedo_tu_entrega") if len(mine) == 1 else texto("assisted.render_final.quedaron_tus_entregas"),
-              and_=_and(posixpath.relpath(rel, beside) for rel in mine)))
+        beside_them = _and(posixpath.relpath(rel, beside) for rel in mine)     # una frase entera por caso: una entrega o varias
+        also = texto("assisted.render_final.en_esa_misma_carpeta_quedo", and_=beside_them) if len(mine) == 1 else \
+            texto("assisted.render_final.en_esa_misma_carpeta_quedaron", and_=beside_them)
     if results and not mixed and results[0] == "aplicado":
         lines.append(texto("assisted.render_final.los_cambios_quedaron_aplicados"))
     elif results and not mixed:
@@ -6119,9 +6428,8 @@ def render_final(root, route) -> str:
         lines.append(texto("assisted.render_final.si_alguna_no_te_calza"))
     if files:                                       # los cambios preparados ya se nombraron arriba
         if mine and not also:                       # (y las entregas también, si comparten su carpeta)
-            lines.append(texto("assisted.render_final.en",
-                  dato=texto("assisted.render_final.tu_entrega_quedo") if len(mine) == 1 else texto("assisted.render_final.tus_entregas_quedaron"),
-                  placed=_placed(mine)))
+            lines.append(texto("assisted.render_final.tu_entrega_quedo_en", placed=_placed(mine)) if len(mine) == 1 else
+                         texto("assisted.render_final.tus_entregas_quedaron_en", placed=_placed(mine)))
     elif not named:                                 # la carpeta no se repite si cada etapa ya dijo dónde quedó lo suyo
         lines.append(texto("assisted.render_final.las_entregas_quedaron_en", and_=_and(places)))
     lines.append(texto("assisted.render_final.el_detalle_de_la_ruta", readable=readable))
@@ -6158,8 +6466,9 @@ def resume_info(root, state) -> dict | None:
         route = load(root)
     except DamagedRoute:
         seen = route_state(root) or {}
+        # `damaged` es el dato que mira quien decide; `label` es solo lo que se muestra, en el idioma activo
         return {"open": False, "status": seen.get("status"), "label": texto("assisted.resume_info.danada"),
-                "lines": [texto("assisted.resume_info.ruta_a_la_medida", m_rota=M_ROTA)]}
+                "damaged": True, "lines": [texto("assisted.resume_info.ruta_a_la_medida", m_rota=M_ROTA)]}
     if route_governs(root, state) is None:          # no manda: a lo más, una línea que se suma al `resume` del ciclo
         seen = route_state(root)
         if seen is not None and seen["confirm"]:
@@ -6246,7 +6555,7 @@ def _resume_open(route) -> dict:
         current = running or next((s for s in stages if s.get("status") == "pendiente"), None) or {}
         stop = ""
         if current.get("stopped"):
-            why = current["stopped"].get("why")
+            why = _stop_said(current)
             stop = texto("assisted.resume_open.la_etapa",
                   dato=texto("assisted.resume_open.esta_detenida") if running is not None else texto("assisted.resume_open.no_pudo_empezar"),
                   sentence=_sentence(why))

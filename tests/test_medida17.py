@@ -898,7 +898,7 @@ DEDUCED = [(True, "seguridad", "saber si mi sistema es seguro"),
 
 @pytest.mark.parametrize("system,need,phrase", DEDUCED)
 def test_kernel_deduces_the_need_only_when_it_is_clear(tmp_path, system, need, phrase):
-    assert {n for _, n, _ in DEDUCED} == set(assisted.NEED_WORDS[True]) | set(assisted.NEED_WORDS[False])
+    assert {n for _, n, _ in DEDUCED} == set(assisted.need_words(True)) | set(assisted.need_words(False))
     assert assisted.deduce_need(phrase, system, True) == need
     assert assisted.deduce_need(phrase.upper(), system, True) == need              # ni mayúsculas ni tildes cambian nada
     assert assisted.deduce_need(assisted.normalize(phrase), system, True) == need
@@ -1939,7 +1939,8 @@ def test_renamed_agent_corrects_itself_and_retired_agent_stops_the_route(tmp_pat
     route = assisted.load(root)
     stage = route["stages"][0]
     assert (stage["status"], stage["started_at"], route["status"]) == ("pendiente", None, "aceptada")
-    assert stage["stopped"] == {"at": stage["stopped"]["at"], "status": "no-empezo", "handoff": None, "why": gone}
+    assert stage["stopped"] == {"at": stage["stopped"]["at"], "status": "no-empezo", "handoff": None, "why": gone,
+                                "cause": {"code": "agente-retirado", "agent": "encore-sereno"}}     # 1.8: además, su código
     last = route["events"][-1]
     assert (last["type"], last["n"], last["status"], last["handoff"]) == ("stage-stopped", 1, "no-empezo", None)
     assert cp.route_state(root)["stopped"] is True
@@ -5378,8 +5379,9 @@ def test_speed_brief_without_a_cost_opportunity_reads_well(tmp_path):
 
 
 def test_counts_are_written_in_good_spanish():
-    assert [assisted.count(n, "una etapa", "etapas") for n in (0, 1, 2, 11)] == [
-        "0 etapas", "una etapa", "2 etapas", "11 etapas"]
+    from encorelab.idioma import texto            # el plural es un texto entero con su número (1.8, R6)
+    assert [assisted.count(n, texto("assisted.do_check.una_etapa"), texto("assisted.do_check.n_etapas", n=n))
+            for n in (0, 1, 2, 11)] == ["0 etapas", "una etapa", "2 etapas", "11 etapas"]
     source = codigo_y_textos("assisted")          # los textos ya no van en el código: están en locales/es/mensajes
     assert not [word for word in ("etapa(s)", "agente(s)", "problema(s)", "el kernel prepara") if word in source]
 
@@ -8849,7 +8851,7 @@ def test_no_block_for_the_person_carries_a_terminal_command(tmp_path, monkeypatc
 
     def recording(title, *parts):
         for label, text in parts:
-            if label == "PEGA ESTO" and text:
+            if label is assisted._PASTE and text:                    # 1.8: la marca interna, no el rótulo que se muestra
                 seen.setdefault(re.sub(r"\d+", "N", title), []).append(text)
         return build(title, *parts)
 
@@ -10261,7 +10263,8 @@ def test_route_file_written_before_these_keys_still_loads_and_gets_the_new_way_o
     root = sub(tmp_path, "proyecto")
     same_again(root, modo="seguidas")
     route = assisted.load(root)
-    assert set(route["versions"][0]) == VERSION_KEYS
+    # 1.8: una versión con avisos trae además `notice_codes` (los avisos por su código), que también es opcional
+    assert set(route["versions"][0]) - {"notice_codes"} == VERSION_KEYS
     assert all(set(answer) == ANSWER_KEYS for answer in route["interview"]["answers"])
     assert {f["topic"] for f in route["interview"]["followups"]} <= set(assisted.FOLLOWUPS)
     assert set(route["interview"]) == {"answers", "skipped", "followups", "base"}
@@ -10271,7 +10274,7 @@ def test_route_file_written_before_these_keys_still_loads_and_gets_the_new_way_o
     assisted.do_propose(root, AGENTS_ROOT)
     assert assisted.do_accept(root, AGENTS_ROOT, by="human", via="asistente")["mode"] == "seguidas"
     route = assisted.load(root)
-    assert set(route["versions"][1]) == VERSION_KEYS and assisted.shape_problems(route) == []
+    assert set(route["versions"][1]) - {"notice_codes"} == VERSION_KEYS and assisted.shape_problems(route) == []
     # con las claves nuevas puestas tampoco hay nada que objetar a su forma
     route["versions"][1]["applies"] = True
     assisted.answer_of(route, "modo")["kept"] = True
