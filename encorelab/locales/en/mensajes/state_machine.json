@@ -17,7 +17,7 @@
   "phases.entrega.alias": "The Examiners",
   "no_force": "on autopilot, a gate is not forced: fix what it rejects or land with a `blocked` handoff",
   "no_force_stage": "in autonomous stage mode, an agent does not force a gate: fix what it rejects or stop with a `blocked` handoff. Only the person can force it, from their terminal",
-  "route_block": "this project has an accepted tailored route, and the cycle does not open while that route stands. The route's stage is closed with `encorelab medida close --handoff <file>` (the agent does it), and the route is left with `encorelab medida leave --by human` (the person decides it)",
+  "route_block": "this project has an accepted tailored route, and the cycle does not open while that route stands. The agent closes the route's stage with `encorelab medida close --handoff <file>`, and only the person decides to leave the route, with `encorelab medida leave --by human`",
   "mode_name.paso": "in step-by-step mode",
   "mode_name.etapa": "in autonomous stage mode",
   "mode_name.piloto": "on autopilot",

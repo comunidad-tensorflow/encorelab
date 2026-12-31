@@ -81,5 +81,5 @@
   "render_inventory.modulo_archivos_loc_depende_de": "| Module | Files | LOC | Depends on | Used by |",
   "render_inventory.sugerencia_de_organizacion_de_specs": "## Suggested organization for the specs",
   "render_inventory.granularidad_sugerida": "- Suggested granularity: **{granularity}** — {rationale}",
-  "render_inventory.senal": "- Sign `{type}`: "
+  "render_inventory.senal": "- Signal `{type}`: "
 }

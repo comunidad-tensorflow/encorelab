@@ -7,7 +7,7 @@
   "retired_notes.ya_no_viene_en_encorelab": "/{name} no longer comes with EncoreLab: I removed it",
   "retired_notes.ahora_se_llama": "/{name} is now called /{now}",
   "retired_notes.ya_no_viene_en_encorelab_2": "/{name} no longer comes with EncoreLab",
-  "retired_notes.pero_tu_copia_en_tiene": ", but your copy in {dir} has changes of yours, so I kept it. If you do not need it, delete it by hand",
+  "retired_notes.pero_tu_copia_en_tiene": ", but your copy in {dir} has changes you made, so I kept it. If you do not need it, delete it by hand",
   "set_aside.era_un_enlace_a_quite": "it was a link to {to}; I removed the link, and that folder is unchanged",
   "set_aside.lo_que_habia_quedo_guardado": "what was there is saved in {to}",
   "install.destino_desconocido_validos": "unknown target: {bad}. Valid ones: {targets}",
@@ -23,7 +23,7 @@
   "refresh_notice.encorelab_no_renove_en_porque": "I did not renew {kept} in {dir} because they are not as EncoreLab left them (you modified them, or EncoreLab did not install them); they are still on their earlier version. {kept_hint}",
   "kept_hint.son_enlaces_a_otra_carpeta": "They are links to another folder: update it there, or use `encorelab setup --force` (it removes the link, not the folder).",
   "kept_hint.para_reemplazarlas_por_las_de": "To replace them with the ones from this version: `encorelab setup --force` (it first saves a copy in ~/.encorelab/respaldos/).",
-  "differs_from_project.en_claude_code_manda_la": "Claude Code uses the user's copy, so the project's copy is not used",
+  "differs_from_project.en_claude_code_manda_la": "Claude Code uses the user-level copy, so the project's copy is not used",
   "differs_from_project.codex_muestra_las_dos_y": "Codex shows both, and Gemini CLI uses the project's copy",
-  "differs_from_project.la_copia_de_este_proyecto": "{diff}: this project's copy ({rel}/) is not the same as the user's copy ({dir}); {rules}"
+  "differs_from_project.la_copia_de_este_proyecto": "{diff}: this project's copy ({rel}/) is not the same as the user-level copy ({dir}); {rules}"
 }

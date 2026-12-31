@@ -49,11 +49,11 @@ Elecciones que no están en `GLOSARIO.md`. Una línea cada una: español, inglé
 - **propuesta / te propongo**: "proposal", "the route I propose"; para una sugerencia chica (un criterio, una opción), "suggest".
 - **rehacer / pedir otra propuesta**: "ask for another proposal".
 - **a medio armar**: "half built"; **armar** (una ruta, una propuesta): "build".
-- **dejar la ruta aquí / la dejamos**: "leave the route here" / "we leave it".
+- **dejar la ruta aquí / la dejamos**: "leave the route here". Sin "leave it" cuando se puede entender "déjalo como está".
 - **segunda vuelta** (de preguntas): "second round".
 - **el paso que toca**: "the current step"; **sigue la etapa**: "up next".
 - **deducir** (de lo que dijo la persona): "deduce", como la opción `--deduced`.
-- **preparado y sin aplicar**: "prepared but not applied" ("prepared, not applied" en un rótulo).
+- **preparado y sin aplicar**: "prepared but not applied" ("prepared, not applied" en un rótulo). Con verbo, "are prepared but not applied"; "stay prepared", no.
 - **quien mantiene tu sistema**: "whoever maintains your system".
 - **ordenar** (el código): "clean up"; el primer cambio de orden: "the first cleanup change"; **ordenar la idea**: "organize the idea"; el **orden** de las oportunidades: "order".
 - **dejar escrito qué debe hacer**: "put in writing what it must do".
@@ -80,9 +80,9 @@ Elecciones que no están en `GLOSARIO.md`. Una línea cada una: español, inglé
 - **está en rojo** (paridad): "parity is failing". "In the red" en inglés es tener deudas.
 - **la última paridad**: "the last parity check".
 - **manda** (una copia, una respuesta): "takes priority".
-- **trae cambios tuyos**: "has changes of yours".
+- **trae cambios tuyos**: "has changes you made".
 - **comandos de entrada**: "entry commands".
-- **retirada por el piloto**: "withdrawn by the autopilot".
+- **retirada por el piloto**: "withdrawn by autopilot". "Autopilot" va siempre sin artículo.
 - **afirmación** (el texto de una claim): "statement", que es el nombre del campo. "Claim" queda para el registro.
 - **sin sustento**: "no support"; **con reparos**: "with objections"; **exagerada**: "overstated".
 - **Fiscal optimizador**: "optimizer examiner"; **modo Fiscales dual**: "dual Examiners mode".
@@ -95,6 +95,19 @@ Elecciones que no están en `GLOSARIO.md`. Una línea cada una: español, inglé
 - **camino de entrada / cinco caminos**: "way in" / "five ways in".
 - **ronda al legado / control al código nuevo**: "sweep of the legacy code" / "check of the new code".
 - **el usuario** (en `skill_claude_ai.md`): "the person", como pide el glosario.
+
+### De la revisión
+
+- **el objetivo del brief**: "the goal in the brief", en todos los archivos y en `reglas.md`.
+- **carpeta de usuario**: "home folder"; **copia de usuario**: "the user-level copy" (frente a la del proyecto).
+- **no cambié nada**: "Nothing was changed."; **no confirmé nada**: "nothing was confirmed".
+- **señal** (de un dominio, de una tecnología): "signal", no "sign".
+- **carpetas con nombre de dominio**: "folders named after business domains". "Domain names" en inglés son direcciones de internet.
+- **versión fija**: "pinned version". "Fixed" se lee como "corregida".
+- **hay dos caminos / dos salidas**: "there are two options".
+- **resuelto** (un hallazgo, una pregunta): "resolved".
+- **corre por tu cuenta** (cumplir la regla): "you are responsible for". "Up to you" lo haría opcional.
+- **de revisar decisiones**: "a decision is reviewed by a person, not by an agent".
 
 ## Forma
 
@@ -113,7 +126,7 @@ Elecciones que no están en `GLOSARIO.md`. Una línea cada una: español, inglé
 ## Dudas
 
 - `cards.tokens.millones_de_tokens`: lo normal en Estados Unidos es "1.2M" y "12K", sin espacio. El borde fijo del texto no lo permite. Se arregla juntando el número y la palabra en un solo texto (`{n}M tokens`).
-- `cli.cmd_decide.impacto`, `.registrada_impacto` y `.de_impacto`: `{impact}` llega como clave (`alto`), así que en pantalla sale "impact alto". Lo mismo pasa con `{status}` en `cli.cmd_hypothesis.*` y `cli.cmd_rutas.este_proyecto_lleva_una_ruta`, y con las severidades. Haría falta un nombre visible por valor.
+- `cli.cmd_decide.impacto`, `.registrada_impacto` y `.de_impacto`: `{impact}` llega como clave (`alto`), así que en pantalla sale "impact: alto" (con dos puntos, para que se lea como un valor). Lo mismo pasa con `{status}` en `cli.cmd_hypothesis.*` y `cli.cmd_rutas.este_proyecto_lleva_una_ruta`, y con las severidades. Haría falta un nombre visible por valor.
 - `routes.scenarios.rebuild.tips.1`: `/encoreauto hasta arquitectura` queda tal cual. Falta saber si el comando en inglés va a aceptar "until arquitectura".
 - La descripción larga de `encorelab --help` (la lista de comandos) sale en español: es el texto inicial de `cli.py` y no tiene clave en `cli.json`.
 - Las fases se muestran con su clave (`reconocimiento`, `excavacion`) en tarjetas y en `encorelab resume`: `{phase}` llega sin nombre visible, aunque el glosario trae uno en inglés.

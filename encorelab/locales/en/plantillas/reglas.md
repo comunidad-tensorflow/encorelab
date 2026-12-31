@@ -51,8 +51,8 @@ treat it as `false`. Only the person edits that file.
 (`encorelab mode paso --by human`).
 
 - **Step by step** (`paso`): stage by stage. The agents ask only the decisive questions, one at a time: what changes the
-  course, is not written down or in the evidence, and would force work to be redone. What can wait, they decide,
-  record, and go on.
+  course, is not written down or in the evidence, and would force work to be redone. They decide whatever can wait,
+  record it, and go on.
 - **Autonomous stage** (`etapa`): stage by stage and without asking. Each stage runs on its own and stops when it closes.
 - **Autopilot** (`piloto`): all stages in a row, without asking.
 
@@ -87,6 +87,6 @@ the `encorelab` skill (`encorelab agents show encorelab --path` says where its `
 3. No agent ends with "done": it delivers a JSON **handoff** in `{output_folder}/handoffs/` and
    validates it with `encorelab handoff validate`.
 4. The orchestrator moves to the next phase with `encorelab state advance`, which rejects the transition if
-   artifacts are missing, the handoff is invalid, there are 🟢 claims without evidence, The Examiners have not reconciled (dual mode),
+   artifacts are missing, the handoff is invalid, there are 🟢 claims without evidence, The Examiners have not reconciled their verdicts (dual mode),
    there are ODD tasks marked without evidence, or The Night Watchman found open critical or high risks in the new code.
 {block_end}

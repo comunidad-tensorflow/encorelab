@@ -17,7 +17,7 @@ The `encorelab` executable is in the PATH of the Claude Code shell (`bin/`): `en
 
 ## Windows without Git Bash
 
-Without Git Bash, Claude Code runs hooks in PowerShell, where `sh` does not exist and the write guard cannot start. When that happens, Claude Code may stop writes and questions in all your projects while the plugin is active. You have two ways out:
+Without Git Bash, Claude Code runs hooks in PowerShell, where `sh` does not exist and the write guard cannot start. When that happens, Claude Code may stop writes and questions in all your projects while the plugin is active. You have two options:
 
 1. Install Git for Windows and open a new Claude Code session.
 2. Turn off the plugin and use the write guard for each project: install the kernel (`pipx install encorelab` or `uv tool install encorelab`) and then run `encorelab init` (or `encorelab update`) in your project. That write guard calls `encorelab hook policy` and works in PowerShell too.

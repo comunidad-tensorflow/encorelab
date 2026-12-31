@@ -169,5 +169,5 @@
   "on_advance.fase": "phase {prev}",
   "on_advance.ciclo_concluido": "cycle completed",
   "recap.todavia_no_se_cierra_ninguna": "No phase has closed in cycle {cyc} yet.",
-  "show_varias": "Show the cards exactly as they are in your reply, inside a code block: they are what the person sees on screen."
+  "show_varias": "Show the cards exactly as is in your reply, inside a code block: they are what the person sees on screen."
 }

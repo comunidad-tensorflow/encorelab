@@ -10,5 +10,5 @@
   "install.no_encontre_en_el_path": "`{command}` was not found in this terminal's PATH. Open a new terminal and try again.",
   "install.la_ultima_es_la_y": "The latest version is {version} and {name} only got to {now}. This happens in the first minutes after a release, or if you installed it with a version limit. If it is the second case, use: {shown}",
   "install.termino_con_un_error_codigo": "{name} finished with an error (code {code}): it is explained above.",
-  "install.no_cambio_la_version_pasa": "{name} did not change the version. This happens when you installed a fixed version, or in the first minutes after a release. If it is the first case, use: {shown}"
+  "install.no_cambio_la_version_pasa": "{name} did not change the version. This happens when you installed a pinned version, or in the first minutes after a release. If it is the first case, use: {shown}"
 }

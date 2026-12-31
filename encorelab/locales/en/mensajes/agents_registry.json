@@ -1,6 +1,6 @@
 {
   "registry._load.nombre_duplicado_y": "{name}: duplicate name ({skill} and {path})",
-  "registry.problem.no_cambie_nada_si_usaste": " I changed nothing. If you used --agents-root, check that path. If not, reinstall EncoreLab.",
+  "registry.problem.no_cambie_nada_si_usaste": " Nothing was changed. If you used --agents-root, check that path. If not, reinstall EncoreLab.",
   "registry.flaw.no_encuentro_la_carpeta_de": "Could not find the agents folder: {root}.",
   "registry.flaw.la_carpeta_de_agentes_no": "The agents folder has no agents in it: {root}.",
   "registry.flaw.a_la_carpeta_de_agentes": "The agents folder is missing entry commands ({missing}): {root}.",

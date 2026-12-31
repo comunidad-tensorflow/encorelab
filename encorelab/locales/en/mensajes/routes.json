@@ -97,7 +97,7 @@
   "render_route.llega_a": "Ends with",
   "render_route.camino": "Stages",
   "render_route.fases": "phases:",
-  "render_route.trabajan": "at work:",
+  "render_route.trabajan": "agents:",
   "render_route.paridad": "Parity",
   "render_route.modo": "Mode",
   "render_route.empieza": "Start",

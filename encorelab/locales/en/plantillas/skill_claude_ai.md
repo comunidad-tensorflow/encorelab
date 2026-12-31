@@ -27,7 +27,7 @@ Follow `references/agents/encorelab.md` (the full orchestrator) with these adjus
 - **Dual examiners**: there is no Codex here. Use `reviewers.mode: single` in the brief or, if the person wants two
   examiners, you are the first one (`review record --reviewer claude`), and the second one is the person or a second pass of yours
   *without* reading your verdicts (`--reviewer claude-b`), stated that way in the report. Do not present it as two providers.
-- There is no policy hook: following the non-destructive rule is up to you. Write only in `.encorelab/`, `_encore_*`.
+- There is no policy hook: you are responsible for following the non-destructive rule. Write only in `.encorelab/`, `_encore_*`.
 - The tailored route (`encorelab medida`) does not come in this package, because the agent catalog is not here:
   use one of the six routes (`$K --root <project> rutas`).
 - When each phase closes, give the person the artifacts: compress `_encore_sdd/` into `/tmp/outputs/encorelab-<phase>.zip`
