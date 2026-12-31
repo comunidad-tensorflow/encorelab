@@ -42,6 +42,33 @@ Elecciones que no están en `GLOSARIO.md`. Una línea cada una: español, inglé
 - **¿…? en ejemplos del asistente de configuración**: sin "please"; preguntas directas.
 - **p. ej., ej.**: "e.g.,".
 
+### De la Ruta a la Medida (`assisted.json`)
+
+- **quedó bien / cómo saber que quedó bien**: "it turned out well" / "how to know it turned out well". «¿Se cumplió?»: "Was it met?"; «se cumplió»: "it was met".
+- **los criterios de éxito** (`criteria.*`): frases en primera persona ("I know which serious risks there are…"). El infinitivo del español no se lee bien entre comillas en inglés.
+- **propuesta / te propongo**: "proposal", "the route I propose"; para una sugerencia chica (un criterio, una opción), "suggest".
+- **rehacer / pedir otra propuesta**: "ask for another proposal".
+- **a medio armar**: "half built"; **armar** (una ruta, una propuesta): "build".
+- **dejar la ruta aquí / la dejamos**: "leave the route here" / "we leave it".
+- **segunda vuelta** (de preguntas): "second round".
+- **el paso que toca**: "the current step"; **sigue la etapa**: "up next".
+- **deducir** (de lo que dijo la persona): "deduce", como la opción `--deduced`.
+- **preparado y sin aplicar**: "prepared but not applied" ("prepared, not applied" en un rótulo).
+- **quien mantiene tu sistema**: "whoever maintains your system".
+- **ordenar** (el código): "clean up"; el primer cambio de orden: "the first cleanup change"; **ordenar la idea**: "organize the idea"; el **orden** de las oportunidades: "order".
+- **dejar escrito qué debe hacer**: "put in writing what it must do".
+- **la falla**: "bug"; registro de la falla: "bug record". «Algo que falla», dicho por la persona: "something that fails".
+- **no se toca** (una parte, como condición): "not to be touched" / "must not be touched". "Is not touched" solo para contar un hecho.
+- **la tecnología no se cambia**: "the technology stays the same".
+- **recibes**: "you get" cuando se afirma; "receive" en las preguntas y en la tabla.
+- **entrega** (un archivo): "deliverable"; **la entrega** (el handoff de una etapa): "delivery".
+- **lectura de la base** (el paso `db`): "database scan"; **medidas de calidad**: "quality measurements".
+- **no calza con el catálogo**: "does not match the catalog".
+- **sin siglas ni palabras en inglés** (`plain_brief`): "no acronyms or technical jargon". En inglés la regla original no tiene sentido.
+- **valores entre ángulos** (`<informe, plan o cambios>`): se traduce solo la «o» y se explican al lado: "(a report, a plan, or changes)".
+- **la línea «Camino»** de `contexto.md`: the "Route" line, igual que en `setup_wizard.context_head.*`.
+- Los nombres de necesidades (`need_with.*`) van en forma base: el código los mete en "you need to …" y en "To …, you do not need a tailored route". Los `prep_says.*` van en tercera persona, después de "it".
+
 ## Forma
 
 - Coma antes del "and" final de una lista (costumbre de Estados Unidos).
@@ -63,3 +90,7 @@ Elecciones que no están en `GLOSARIO.md`. Una línea cada una: español, inglé
 - `routes.scenarios.rebuild.tips.1`: `/encoreauto hasta arquitectura` queda tal cual. Falta saber si el comando en inglés va a aceptar "until arquitectura".
 - La descripción larga de `encorelab --help` (la lista de comandos) sale en español: es el texto inicial de `cli.py` y no tiene clave en `cli.json`.
 - Las fases se muestran con su clave (`reconocimiento`, `excavacion`) en tarjetas y en `encorelab resume`: `{phase}` llega sin nombre visible, aunque el glosario trae uno en inglés.
+- `assisted.and.y` y `assisted.or.o`: el mismo texto sirve para dos cosas y para tres o más, así que las listas que arma el programa salen sin la coma final ("a, b and c"). Haría falta un texto para dos y otro para más.
+- `assisted.same_offer` y `assisted.event_words.left`: el código agrega el motivo entre « » (`same_offer()` y `_event_words()`), también en inglés. Las comillas tienen que ir en un texto.
+- `assisted.m_ciclo`: `{fase}` llega como clave (`excavacion`).
+- `assisted.reworded.del`: en inglés la palabra va después ("the `allowLegacyEdits` option") y el filtro la busca antes. La tabla `filtro` en inglés no alcanza para ese orden.
