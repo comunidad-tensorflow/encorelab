@@ -165,7 +165,7 @@ Si se corta a la mitad, repetir el comando lo termina. Primero se comprueba que 
 
 Si la variable `ENCORELAB_LANG` está puesta con otro idioma, el comando avisa y muestra cómo quitarla: si no, parecería que el cambio no hizo nada. `setup --uninstall` borra también el idioma guardado en el computador.
 
-Con una ruta a la medida abierta, se rehacen los textos de las etapas que faltan. La etapa en curso y las hechas no se tocan.
+Con una ruta a la medida abierta, los textos que la ruta ya guardó (alias, resumen, encargo) siguen en el idioma anterior, y el comando lo dice. La próxima propuesta sale en el idioma nuevo. Rehacerlos pedía guardar un código por cada texto: se decidió lo más simple al ejecutar el paso 1.2.
 
 ### Las seis reglas para que nada se pierda
 
