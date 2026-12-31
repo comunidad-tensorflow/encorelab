@@ -1,0 +1,4 @@
+{
+  "review.excerpt.contexto_que_encierra_el_extracto": "El texto queda solo con la frase; el dibujo de la línea ('  ... | ') pasa al código. Así el extracto y la cita que el fiscal recibe en su plantilla salen del mismo texto y coinciden en todos los idiomas. En pantalla y en el paquete se ve igual que antes.",
+  "plantillas/fiscal.md": "La frase «(contexto que encierra el extracto)» que estaba escrita a mano en la plantilla ahora llega por el dato {scope_mark}, que sale del mismo texto con que se marca el extracto. El pedido que recibe el fiscal en español queda idéntico."
+}

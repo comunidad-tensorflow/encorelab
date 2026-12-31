@@ -21,13 +21,17 @@ Formato de una tarea (una línea)::
 from __future__ import annotations
 
 import re
+import unicodedata
 from pathlib import Path
-from .idioma import constantes, plantilla, texto
+from .idioma import armado, constantes, lectura_todos, plantilla, texto
 
 _K = constantes(globals(), "odd")
 
 TASK_RE = re.compile(r"^\s*[-*]\s+\[(?P<done>[ xX])\]\s+(?P<id>T-\d{3,})\s+(?P<rest>.+)$")
-FIELD_RE = re.compile(r"·\s*(claims|acepta|evidencia|commit|riesgo|hipotesis|hipótesis)\s*:\s*([^·]+)", re.IGNORECASE)
+# Los campos de una tarea son claves: se escriben igual en todos los idiomas. Donde un agente pondría la palabra en su
+# idioma («hipótesis», «accepts»), se acepta como otra forma de escribir el mismo campo: la lista de cada idioma está
+# en ``locales/<idioma>/lectura/odd.json`` y valen todas a la vez.
+FIELDS = ("claims", "acepta", "evidencia", "commit", "riesgo", "hipotesis")
 HYP_ID_RE = re.compile(r"H-\d{3,}")
 CLAIM_ID_RE = re.compile(r"C-[A-Za-z0-9_.\-]+-\d{3,}")
 
@@ -47,19 +51,45 @@ def new_feature(tasks_dir: Path, name: str, objective: str = "", tdd: bool = Fal
     return p
 
 
+def _written(name: str) -> str:
+    return unicodedata.normalize("NFC", str(name)).strip().lower()
+
+
+@armado
+def _fields() -> tuple[dict, re.Pattern]:
+    """({como se escribe: campo}, la expresión que parte una tarea en sus campos), con las formas de todos los idiomas."""
+    names = {k: k for k in FIELDS}
+    for field, others in (("claims", lectura_todos("odd.campos.claims")), ("acepta", lectura_todos("odd.campos.acepta")),
+                          ("evidencia", lectura_todos("odd.campos.evidencia")), ("commit", lectura_todos("odd.campos.commit")),
+                          ("riesgo", lectura_todos("odd.campos.riesgo")), ("hipotesis", lectura_todos("odd.campos.hipotesis"))):
+        for other in others:
+            if _written(other):
+                names.setdefault(_written(other), field)         # una clave nunca pasa a ser otra forma de otro campo
+    alt = "|".join(re.escape(w) for w in sorted(names, key=lambda w: (-len(w), w)))
+    return names, re.compile(r"·\s*(" + alt + r")\s*:\s*([^·]+)", re.IGNORECASE)
+
+
 def parse_tasks(text: str) -> list[dict]:
     tasks = []
+    names, field_re = _fields()
     for n, line in enumerate(text.splitlines(), 1):
         m = TASK_RE.match(line)
         if not m:
             continue
-        fields = {k.lower(): v.strip() for k, v in FIELD_RE.findall(m.group("rest"))}
+        said = {_written(k): v.strip() for k, v in field_re.findall(m.group("rest"))}     # como se escribió → valor
+        fields = {}
+        for how in sorted(said, key=lambda w: w not in FIELDS):         # si el campo viene dos veces, manda la clave
+            # sin distinguir mayúsculas la expresión acepta letras que al pasar a minúscula son otras («CLAİMS»,
+            # «rıesgo»): esa forma no es de ningún campo y se deja pasar, como texto de la tarea
+            if how in names:
+                fields.setdefault(names[how], []).append(said[how])
+        one = lambda field: fields[field][0] if field in fields else None
         title = m.group("rest").split("·", 1)[0].strip()
         tasks.append({"id": m.group("id"), "done": m.group("done").lower() == "x", "title": title, "line": n,
-                      "claims": CLAIM_ID_RE.findall(fields.get("claims", "")),
-                      "claims_raw": fields.get("claims"), "accept": fields.get("acepta"),
-                      "evidence": fields.get("evidencia"), "commit": fields.get("commit"), "risk": fields.get("riesgo"),
-                      "hypotheses": HYP_ID_RE.findall(fields.get("hipotesis", "") + " " + fields.get("hipótesis", ""))})
+                      "claims": CLAIM_ID_RE.findall(one("claims") or ""),
+                      "claims_raw": one("claims"), "accept": one("acepta"),
+                      "evidence": one("evidencia"), "commit": one("commit"), "risk": one("riesgo"),
+                      "hypotheses": HYP_ID_RE.findall(" ".join(fields.get("hipotesis", [])))})
     return tasks
 
 

@@ -54,7 +54,7 @@ from pathlib import Path
 from . import DEFAULT_OUTPUT, ENCORE_DIR
 from .hooks.check_policy import cycle_running
 from .state.machine import work_mode
-from .idioma import constantes, texto
+from .idioma import armado, constantes, en_todos, lectura_todos, texto
 
 _K = constantes(globals(), "decisions")
 
@@ -252,54 +252,154 @@ def _save(root: Path, items: list[dict], answered: tuple[str, ...] | list[str] =
 
 
 # ------------------------------------------------------------------ lo que la persona responde en el archivo
+# El informe se escribe en el idioma activo y se lee en todos: cada rótulo que el kernel escribe y después busca sale
+# del mismo texto con que lo escribió (``en_todos``), y lo que la persona contesta (sí, no, «no sé») se entiende con
+# las listas de ``locales/<idioma>/lectura/decisions.json`` de todos los idiomas juntas (``lectura_todos``). Aquí queda
+# solo la estructura. En ese archivo, lo que está bajo «expresiones» son alternativas de expresión regular y se usan
+# tal cual ({fin}: ahí termina la idea; {despues}: sigue un «después»); lo demás son palabras o frases literales.
+# Dos reglas para quien escribe ese archivo en otro idioma: en «ok», «dato», «si», «no», «rechazo» y «relleno» cada
+# entrada es una sola palabra (la respuesta se compara palabra por palabra; un visto bueno de varias palabras va en
+# «expresiones.visto_bueno»), y una expresión no trae grupos con número o nombre ni marcas para toda la expresión
+# (va «(?:…)» y «(?i:…)»): ver ``_expr``.
+#
 # Una respuesta termina solo donde el kernel escribe lo que sigue: el encabezado de otra decisión, una de sus secciones
 # o la línea «Revisión». Cualquier otro título, lista o negrita es texto de la persona y se conserva.
-_HEAD_RE = re.compile(r"^###\s+(D-\d{3,})(?:\s+·.*|\s*)$")
-# el mismo encabezado con una marca de la persona («### ✅ D-001», «### D-001 (lista) · …»): ver ``find_head``
+_DATO = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
+_NUNCA = r"(?!)"                                         # una lista vacía no calza con nada (nunca con todo)
+_SIN_MARCAS = re.compile("").flags                       # las marcas de una expresión que no pide ninguna
+# el encabezado de una decisión con una marca de la persona («### ✅ D-001», «### D-001 (lista) · …»): ver ``find_head``
 _MARKED_HEAD_RE = re.compile(r"^#{1,6}\s.*?\b(D-\d{3,})\b")
-_FIELDS = re.compile(r"^- \*\*(?:Lo que habría preguntado|Tu respuesta):\*\*")
-_SECTION_RE = re.compile(r"^##\s+(?:Detalle|Respuestas sin aplicar|Ciclos anteriores)\s*$")
-_REVIEW_RE = re.compile(r"^- \*\*Revisión \([^)]*\):\*\*")
-_ANSWER_RE = re.compile(r"^\s*(?:[-*+]\s+)?[*_]*\s*tu respuesta\s*[*_]*\s*:\s*[*_]*\s?(.*)$", re.IGNORECASE)
-# Vocabulario cerrado para reconocer un «ok», un «no» o un «no sé». Lo que no calza completo es lo que corresponde.
-OK = {"ok", "okay", "okey", "oki", "confirmo", "confirmado", "confirmada", "correcto", "correcta", "acuerdo", "conforme",
-      "bien", "vale", "dale", "perfecto", "perfecta", "apruebo", "aprobado", "aprobada", "adelante", "exacto", "sigamos"}
-# …que además son datos corrientes: si la pregunta o una opción que no se eligió los nombra, no confirman
-DATA = {"exacto", "conforme", "confirmado", "confirmada", "aprobado", "aprobada"}
-YES = {"si", "sí", "s", "yes"}
-NO = {"no", "n"}
-REJECT = {"mal", "incorrecto", "incorrecta", "rechazo", "rechazada", "rechazado"}
-FILLER = {"gracias", "muchas", "está", "esta", "así", "asi", "estoy", "de", "lo", "la", "es", "eso", "esto", "con", "muy",
-          "decisión", "decision", "po", "nomás", "nomas", "totalmente", "por", "mí", "mi"}
-# Suenan a visto bueno, pero también pueden ser el dato («claro» es un tema visual y «ya» es una fecha): se pregunta
-VAGUE = {"claro", "ya", "obvio", "por supuesto", "déjalo", "dejalo", "déjalo así", "dejalo asi", "sigue"}
-UNSURE = {"no sé", "no se", "no lo sé", "no lo se", "no sé aún", "no sé todavía", "ni idea", "no tengo idea", "no estoy seguro",
-          "no estoy segura", "pendiente", "por definir", "por confirmar", "por ver", "a revisar", "lo reviso", "lo reviso después",
-          "después", "despues", "después lo veo", "lo veo después", "luego", "luego lo veo", "más tarde", "mas tarde", "n a",
-          "tbd", "lo consulto", "lo pregunto", "tengo que preguntar", "tengo que consultar", "debo preguntar", "debo consultar",
-          "hay que preguntar", "hay que consultar", "gracias"}
-_LATER = r"(?:después|despues|luego|mañana|más tarde|mas tarde|con)\b"
+# cualquier título que nombre una decisión, esté en el idioma que esté: ver ``_foreign``
+_ANY_HEAD_RE = re.compile(r"^\W*#{1,6}\s.*?\bD-\d{3,}\b")
 _END = r"(?=$|\s*[,.;:(])"
-# Las mismas dudas dichas de otra forma. «no se» sin tilde solo cuenta si ahí termina la idea: «no se migra» es un dato
-_DOUBT = re.compile(
-    r"^(?:(?:aún|aun|todavía|todavia|la verdad|pucha|uf|mmm*)\s*,?\s+)*(?:"
-    r"no (?:lo |la )?sé\b|no (?:lo |la )?se(?:" + _END + r"|\s+(?:aún|aun|todavía|todavia|bien|po)\b)|ni idea\b"
-    r"|no tengo (?:ni )?idea\b|no (?:lo |la )?entiendo\b|no estoy segur[oa]\b|no (?:me )?(?:acuerdo|recuerdo)\b"
-    r"|pendiente" + _END + r"|por (?:definir|confirmar|ver)(?:" + _END + r"|\s+con\b)"
-    r"|(?:lo|la|te|les?) (?:confirmo|aviso|digo|veo|reviso|consulto|pregunto) " + _LATER +
-    r"|(?:hay que|tengo que|tenemos que|debo|voy a|vamos a|déjame|dejame) (?:preguntar|consultar)(?:l[aeo]s?)?(?:" + _END + r"|\s+(?:a|al|con)\b)"
-    r"|(?:decide|decidan|decídelo|elige|elijan|resuelve|resuelvan)(?: (?:tú|tu|ustedes))?$"
-    r"|(?:me )?da (?:igual|lo mismo)$)")
-# …salvo que además traigan un dato: «no estoy seguro, pero usa 30 días»
-_HAS_VALUE = re.compile(r"\d|\b(?:pero|creo|usa|usen|usar|usemos|mejor|mientras|antes de|por ahora|de momento)\b")
-_PHRASES = ((re.compile(r"[✓✔✅👍👌]"), " ok "),
-            (re.compile(r"\b(?:todo (?:ok|bien|correcto|perfecto)|(?:ok|confirmo|apruebo) todo|me parece(?: (?:bien|perfecto|correcto))?"
-                        r"|tal cual|sin problemas?|no hay problemas?)\b(?! que\b)"), " ok "),
-            (re.compile(r"\b(?:claro que s[ií]|por supuesto que s[ií]|s[ií],? (?:claro|por supuesto|obvio))\b"), " sí "),
-            (re.compile(r"\bpor favor\b"), " "))
-# «¿Qué motor conviene?» no se responde con sí o no; «¿Hay base de datos?», sí. Ver ``_asks_for_data``
-_OPEN_QUESTION = re.compile(r"^[¿\s]*(?:(?:a|en|con|de|para|por|desde|hasta|sobre)\s+)?"
-                            r"(qu[eé]|cu[aá]l(?:es)?|c[oó]mo|cu[aá]nt[oa]s?|d[oó]nde|cu[aá]ndo|qui[eé]n(?:es)?)\b", re.IGNORECASE)
+_OK, _YES, _NO = "ok", "sí", "no"                        # marcas internas: no son texto y no cambian con el idioma
+
+
+def _alt(words) -> str:
+    """Alternativas literales para una expresión, la más larga primero."""
+    words = sorted({str(w) for w in words if str(w).strip()}, key=lambda w: (-len(w), w))
+    return "|".join(re.escape(w) for w in words) if words else _NUNCA
+
+
+def _expr(items, **parts) -> str:
+    """Alternativas que ya son expresiones (lectura «expresiones»), en su orden. Una que no compila se deja fuera:
+    el programa no se cae por una tabla de lectura mal escrita. Tampoco entra una que compila sola pero rompe o cambia
+    a las demás cuando se juntan: la que trae un grupo con número o con nombre («(…)», «(?P<n>…)»; va «(?:…)») o una
+    marca para toda la expresión («(?i)», «(?x)»; va «(?i:…)»)."""
+    good = []
+    for item in items:
+        item = str(item)
+        for name, value in parts.items():
+            item = item.replace("{" + name + "}", value)
+        try:
+            rx = re.compile(item)
+        except re.error:
+            continue
+        if not rx.groups and rx.flags == _SIN_MARCAS:
+            good.append(f"(?:{item})")
+    return "|".join(good) if good else _NUNCA
+
+
+def before_data(template: str) -> str:
+    """Lo que un texto trae antes de su primer dato, sin espacios al final: «- **Tu respuesta:**»."""
+    return _DATO.split(template, maxsplit=1)[0].rstrip()
+
+
+def _bare(label: str) -> str:
+    """El rótulo sin la viñeta ni la negrita: de «- **Tu respuesta:**», «Tu respuesta»."""
+    return re.sub(r"[\s*_:]+$", "", re.sub(r"^[\s\-*+_]+", "", label))
+
+
+# Un rótulo que en algún idioma quedó vacío, o sin texto propio antes de su dato, no sirve para reconocer nada: se
+# deja fuera (None). Si entrara, calzaría con cualquier línea y cortaría las respuestas escritas en los demás idiomas.
+def _head_rx(template: str) -> str | None:
+    """La expresión del encabezado de una decisión, a partir del texto con que se escribe en un idioma."""
+    parts = _DATO.split(template)                        # texto, dato, texto, dato…
+    if len(parts) < 3 or parts[1] != "id" or not parts[0].strip() or not parts[2].strip():
+        return None
+    gap = r"\s+" if parts[2][:1].isspace() else r"\s*"   # «### {id} · …» o «### {id}: …»
+    return re.escape(parts[0].rstrip()) + r"\s+(D-\d{3,})(?:" + gap + re.escape(parts[2].strip()) + r".*|\s*)"
+
+
+def _section_rx(title: str) -> str | None:
+    m = re.match(r"(#+)\s+(.+)$", title.strip())
+    return re.escape(m.group(1)) + r"\s+" + re.escape(m.group(2)) if m else re.escape(title.strip()) or None
+
+
+def _review_rx(template: str) -> str | None:
+    parts = _DATO.split(template.rstrip())
+    if not parts[0].strip():
+        return None
+    return re.escape(parts[0]) + ("".join(r"[^)]*" + re.escape(x) for x in parts[2::2]) if len(parts) > 1 else "")
+
+
+def _answer_rx(template: str) -> tuple[re.Pattern, str] | None:
+    """(expresión que lee la línea donde empieza la respuesta, lo que el texto trae después del dato)."""
+    parts = _DATO.split(template, maxsplit=1)
+    if not _bare(parts[0]):
+        return None
+    rx = re.compile(r"^\s*(?:[-*+]\s+)?[*_]*\s*" + re.escape(_bare(parts[0])) + r"\s*[*_]*\s*:\s*[*_]*\s?(.*)$", re.IGNORECASE)
+    return rx, (parts[2].strip() if len(parts) > 2 else "")
+
+
+class _Reading:
+    """Lo que el kernel entiende al leer el informe y las respuestas, armado con todos los idiomas que existen."""
+
+    def __init__(self):
+        # --- rótulos de decisiones-piloto.md
+        heads = [r"###\s+(D-\d{3,})\s*"] + [rx for t in en_todos("decisions.render.impacto") if (rx := _head_rx(t))]
+        self.head = re.compile("^(?:" + "|".join(dict.fromkeys(heads)) + ")$")
+        asked = en_todos("decisions.render.lo_que_habria_preguntado")
+        answer = (*en_todos("decisions.render.tu_respuesta"), *en_todos("decisions.render.tu_respuesta_2"))
+        self.fields = re.compile("^(?:" + _alt(before_data(t) for t in (*asked, *answer)) + ")")
+        titles = (*en_todos("decisions.render.detalle"), *en_todos("decisions.render.respuestas_sin_aplicar"),
+                  *en_todos("decisions.render.ciclos_anteriores"))
+        some = lambda found: "|".join(dict.fromkeys(rx for rx in found if rx)) or _NUNCA
+        self.section = re.compile("^(?:" + some(_section_rx(t) for t in titles) + r")\s*$")
+        self.review = re.compile("^(?:" + some(_review_rx(t) for t in en_todos("decisions.render.revision")) + ")")
+        self.answers = list({(a[0].pattern, a[1]): a for a in map(_answer_rx, answer) if a}.values())
+        # --- cómo empieza una respuesta y qué quiere decir
+        later = "(?:" + _alt(lectura_todos("decisions.despues")) + r")\b"
+        self.phrases = (
+            (re.compile(r"[✓✔✅👍👌]"), f" {_OK} "),
+            (re.compile(r"\b(?:" + _expr(lectura_todos("decisions.expresiones.visto_bueno")) + r")\b(?! (?:"
+                        + _alt(lectura_todos("decisions.no_es_visto_bueno_antes_de")) + r")\b)"), f" {_OK} "),
+            (re.compile(r"\b(?:" + _expr(lectura_todos("decisions.expresiones.si_con_enfasis")) + r")\b"), f" {_YES} "),
+            (re.compile(r"\b(?:" + _alt(lectura_todos("decisions.cortesia")) + r")\b"), " "))
+        # las listas pasan por lo mismo que la respuesta: así «I don't know» se escribe tal cual en su archivo
+        words = lambda key_words: frozenset(" ".join(self.tokens(_plain(w))) for w in key_words) - {""}
+        self.ok = words(lectura_todos("decisions.ok")) | {_OK}
+        # …que además son datos corrientes: si la pregunta o una opción que no se eligió los nombra, no confirman
+        self.data = words(lectura_todos("decisions.dato"))
+        self.yes = words(lectura_todos("decisions.si")) | {_YES}
+        self.no = words(lectura_todos("decisions.no")) | {_NO}
+        self.reject = words(lectura_todos("decisions.rechazo"))
+        self.filler = words(lectura_todos("decisions.relleno"))
+        # Suenan a visto bueno, pero también pueden ser el dato («claro» es un tema visual y «ya» es una fecha): se pregunta
+        self.vague = words(lectura_todos("decisions.vago"))
+        self.unsure = words(lectura_todos("decisions.sin_respuesta"))
+        # Las mismas dudas dichas de otra forma. «no se» sin tilde solo cuenta si ahí termina la idea: «no se migra» es un dato
+        self.doubt = re.compile(r"^(?:(?:" + _expr(lectura_todos("decisions.expresiones.duda_antes")) + r")\s*,?\s+)*(?:"
+                                + _expr(lectura_todos("decisions.expresiones.duda"), fin=_END, despues=later) + ")")
+        # …salvo que además traigan un dato: «no estoy seguro, pero usa 30 días»
+        self.has_value = re.compile(r"\d|\b(?:" + _expr(lectura_todos("decisions.expresiones.trae_dato")) + r")\b")
+        # «¿Qué motor conviene?» no se responde con sí o no; «¿Hay base de datos?», sí. Ver ``_asks_for_data``
+        sure, maybe = lectura_todos("decisions.pregunta.segura"), lectura_todos("decisions.pregunta.dudosa")
+        self.sure_question = frozenset(str(w).lower() for w in sure)
+        self.open_question = re.compile(r"^[¿\s]*(?:(?:" + _alt(lectura_todos("decisions.pregunta.antes")) + r")\s+)?("
+                                        + _alt((*sure, *maybe)) + r")\b", re.IGNORECASE)
+        # con qué empieza lo decidido: una letra sola («s», «n») no cuenta al principio de una frase
+        starts = [w for w in self.yes | self.no if len(w) > 1 and " " not in w]
+        self.polarity = re.compile("(" + _alt(starts) + r")(?=\s*(?:$|[,.;:(])|\s+[-–—]\s)")
+
+    def tokens(self, plain: str) -> list[str]:
+        """Las palabras de un texto, con los vistos buenos («👍», «me parece bien») escritos como la marca ``ok``."""
+        for pattern, new in self.phrases:
+            plain = pattern.sub(new, plain)
+        return re.findall(r"[^\W_]+", plain)
+
+
+_lee = armado(_Reading)
 
 
 def find_head(lines: list[str], i: int, exact: re.Pattern, marked: re.Pattern, fields: re.Pattern) -> str | None:
@@ -312,35 +412,58 @@ def find_head(lines: list[str], i: int, exact: re.Pattern, marked: re.Pattern, f
     if not m and (m := marked.match(lines[i])):
         below = next((x for x in lines[i + 1:] if x.strip()), "")
         m = m if fields.match(below) else None
-    return m.group(1) if m else None
+    return next((g for g in m.groups() if g), None) if m else None      # ``exact`` trae un grupo por idioma
 
 
 def _decision_head(lines: list[str], i: int) -> str | None:
-    return find_head(lines, i, _HEAD_RE, _MARKED_HEAD_RE, _FIELDS)
+    return find_head(lines, i, _lee().head, _MARKED_HEAD_RE, _lee().fields)
+
+
+def _answer_start(line: str) -> tuple[str, str] | None:
+    """Si en esa línea empieza una respuesta: (lo escrito ahí, lo que el rótulo de ese idioma trae después del dato)."""
+    for rx, tail in _lee().answers:
+        m = rx.match(line)
+        if m:
+            return m.group(1).strip(), tail
+    return None
 
 
 def _parse_answers(text: str) -> dict[str, str]:
     """``{id: respuesta}`` tal como la persona la escribió después de «Tu respuesta:», con sus líneas. Vacías no figuran."""
     out: dict[str, list[str]] = {}
+    tails: dict[str, str] = {}
     did, open_ = None, False
     lines = text.splitlines()
+    reading = _lee()
     for i, line in enumerate(lines):
         head = _decision_head(lines, i)
-        if head or _SECTION_RE.match(line):
+        if head or reading.section.match(line):
             did, open_ = head, False
             continue
         if did is None:
             continue
-        m = None if open_ else _ANSWER_RE.match(line)
-        if m:
+        start = None if open_ else _answer_start(line)
+        if start:
             open_ = True
-            out.setdefault(did, []).append(m.group(1).strip())
-        elif open_ and _REVIEW_RE.match(line):
+            out.setdefault(did, []).append(start[0])
+            tails[did] = start[1]
+        elif open_ and reading.review.match(line):
             open_ = False
         elif open_:                                     # la respuesta puede seguir en las líneas de abajo
             out[did].append(line.rstrip())
     joined = {k: "\n".join(v).rstrip() for k, v in out.items()}
+    for k, tail in tails.items():                       # un idioma cuyo rótulo sigue después de la respuesta
+        if tail and joined[k].endswith(tail):
+            joined[k] = joined[k][:-len(tail)].rstrip()
     return {k: v for k, v in joined.items() if v.strip()}
+
+
+def _foreign(text: str) -> bool:
+    """¿El informe trae decisiones y ningún rótulo que este programa reconozca? Lo escribió un idioma que aquí no está:
+    reescribirlo borraría lo que la persona respondió ahí, porque no se puede leer."""
+    lines = text.splitlines()
+    return (any(_ANY_HEAD_RE.match(x) for x in lines)
+            and not any(_lee().fields.match(x) or _answer_start(x) for x in lines))
 
 
 def read_text(path: Path) -> str | None:
@@ -379,30 +502,32 @@ def file_answers(root: Path) -> dict[str, str]:
     return {k: _flat(v) for k, v in _parse_answers(_report_text(root)).items()}
 
 
+_CURLY = str.maketrans({"’": "'", "‘": "'", "ʼ": "'"})      # el apóstrofo que pone el teléfono es el mismo apóstrofo
+
+
 def _plain(text) -> str:
-    text = unicodedata.normalize("NFC", str(text or "")).lower()
-    return " ".join(text.strip(" .,;:!¡*_`\"'«»").split())
+    text = unicodedata.normalize("NFC", str(text or "")).lower().translate(_CURLY)
+    return " ".join(text.strip(" .,;:!¡*_`\"'«»“”„").split())
 
 
 def _words(plain: str) -> list[str]:
     """Las palabras de una respuesta, con los vistos buenos («👍», «me parece bien») escritos como ``ok``."""
-    for pattern, new in _PHRASES:
-        plain = pattern.sub(new, plain)
-    return re.findall(r"[^\W_]+", plain)
+    return _lee().tokens(plain)
 
 
 def _polarity(text) -> str | None:
     """``sí`` o ``no`` si el texto empieza respondiendo eso: «No, son archivos» sí, «No migrarlo» o «Si pasan 30 días» no."""
-    m = re.match(r"(s[ií]|yes|no)(?=\s*(?:$|[,.;:(])|\s+[-–—]\s)", _plain(text))
-    return None if not m else "no" if m.group(1) == "no" else "sí"
+    m = _lee().polarity.match(_plain(text))
+    return None if not m else _NO if m.group(1) in _lee().no else _YES
 
 
 def is_doubt(answer: str) -> bool:
     """¿Dice que todavía no sabe, o devuelve una pregunta? Eso no responde nada: sigue pendiente y se puede suponer."""
+    reading = _lee()
     plain = _plain(answer)
     words = " ".join(_words(plain))
-    return (not words or words in UNSURE or plain.endswith("?")
-            or bool(_DOUBT.match(plain) and not _HAS_VALUE.search(plain)))
+    return (not words or words in reading.unsure or plain.endswith("?")
+            or bool(reading.doubt.match(plain) and not reading.has_value.search(plain)))
 
 
 def _asks_for_data(question) -> bool:
@@ -430,13 +555,14 @@ def _one_asks_for_data(asked: str, sure: bool = False) -> bool:
     («cuando se cancela», «como máximo»): con ``sure`` no cuentan; sin él cuentan, como antes, salvo que después
     venga una coma, y ahí decide lo que sigue a la última («Cuando se cancela un pedido, se reembolsa» es de sí o no).
     """
-    m = _OPEN_QUESTION.match(asked)
+    reading = _lee()
+    m = reading.open_question.match(asked)
     if not m:
         return False
-    if set(m.group(1).lower()) & set("áéó"):
+    if m.group(1).lower() in reading.sure_question:
         return True
     parts = re.split(r",\s+", asked)
-    return not sure and (len(parts) == 1 or bool(_OPEN_QUESTION.match(parts[-1])))
+    return not sure and (len(parts) == 1 or bool(reading.open_question.match(parts[-1])))
 
 
 def _kind(answer: str, d: dict) -> str:
@@ -448,13 +574,14 @@ def _kind(answer: str, d: dict) -> str:
     «ok, pero 4 horas» es un cambio, y «no sé», «pendiente» o una pregunta de vuelta no dicen qué hacer. Ante la duda,
     no se aplica nada: confirmar lo contrario de lo que quiso decir sería peor que volver a preguntar.
     """
+    OK, YES, NO, REJECT, FILLER = _lee().ok, _lee().yes, _lee().no, _lee().reject, _lee().filler
     plain = _plain(answer)
     if plain == _plain(d.get("chosen")):
         return "ok"
     if plain in {_plain(o) for o in d.get("options") or []} and plain not in YES | NO:
         return "change"                                      # eligió otra de las opciones, con sus palabras exactas
     words = _words(plain)
-    if is_doubt(answer) or " ".join(words) in VAGUE:
+    if is_doubt(answer) or " ".join(words) in _lee().vague:
         return "unclear"
     core = set(words) - FILLER
     if not core:
@@ -462,7 +589,7 @@ def _kind(answer: str, d: dict) -> str:
     if not core <= OK | YES | NO | REJECT:       # trae contenido propio: es lo que corresponde
         return "unclear" if len(plain) < 2 and not plain.isdigit() else "change"
     rest = [d.get("question"), *(o for o in d.get("options") or [] if _plain(o) != _plain(d.get("chosen")))]
-    if core & DATA & {w for text in rest for w in _words(_plain(text))}:      # «¿exacto o con tolerancia?» · «exacto»: es el dato
+    if core & _lee().data & {w for text in rest for w in _words(_plain(text))}:      # «¿exacto o con tolerancia?» · «exacto»: es el dato
         return "unclear"
     ok, yes, no = core & OK, core & YES, core & NO
     if core & REJECT or (no and (ok or yes)):                # la rechaza, pero no dice qué corresponde
@@ -471,9 +598,9 @@ def _kind(answer: str, d: dict) -> str:
         return "unclear" if no else "ok"
     chose = _polarity(d.get("chosen"))
     if ok:
-        return "unclear" if yes and chose == "no" else "ok"
+        return "unclear" if yes and chose == _NO else "ok"
     if chose:
-        return "ok" if ("sí" if yes else "no") == chose else "change"
+        return "ok" if (_YES if yes else _NO) == chose else "change"
     return "unclear"
 
 
@@ -523,7 +650,7 @@ def review_file(root: Path, by: str = "human") -> dict:
 # ------------------------------------------------------------------ resumen
 def _has_field(root: Path) -> bool:
     """¿El informe trae al menos un «Tu respuesta» donde escribir? Los que generó la 1.5.0 no lo traen."""
-    return any(_ANSWER_RE.match(line) for line in _report_text(root).splitlines())
+    return any(_answer_start(line) for line in _report_text(root).splitlines())
 
 
 def refresh_report(root: Path) -> bool:
@@ -533,8 +660,7 @@ def refresh_report(root: Path) -> bool:
     if bad or _has_field(root) or not any(d.get("status") == "pendiente" for d in items):
         return False
     with _locked(root):
-        _render(root, _load_for_write(root))
-    return True
+        return _render(root, _load_for_write(root))
 
 
 def _target(d: dict) -> int:
@@ -670,7 +796,7 @@ def _assumed(c, d: dict) -> bool:
 def _fits(c, d: dict, said: str) -> bool:
     """¿La respuesta a la claim responde también la decisión? Un «sí» o un «no» a secas, solo si las dos hacen la misma
     pregunta: ante la pregunta contraria diría lo opuesto de lo que quiso decir la persona."""
-    bare = set(_words(_plain(said))) - FILLER <= OK | YES | NO | REJECT
+    bare = set(_words(_plain(said))) - _lee().filler <= _lee().ok | _lee().yes | _lee().no | _lee().reject
     ask = lambda q: _plain(q).strip("¿? ")
     return not bare or ask(c.question or c.statement) == ask(d.get("question"))
 
@@ -973,12 +1099,17 @@ def report_path(root: Path) -> Path:
     return _output(Path(root)) / "memoria" / REPORT
 
 
-def _render(root: Path, items: list[dict], answered: tuple[str, ...] | list[str] = ()) -> None:
+def _render(root: Path, items: list[dict], answered: tuple[str, ...] | list[str] = ()) -> bool:
+    """Escribe el informe conservando lo que la persona respondió ahí. ``False`` si lo dejó como estaba, con un aviso."""
     p = report_path(root)
     if unreadable(p):                                    # el registro ya se guardó: el informe se pone al día en la próxima
         print(texto("decisions.render.no_pude_leer_no_lo", p=p), file=sys.stderr)
-        return
-    written = {k: v for k, v in _parse_answers(_report_text(root)).items() if k not in answered}   # lo que ya respondió, tal cual
+        return False
+    before = _report_text(root)
+    if _foreign(before):                                 # está en un idioma que no se puede leer: no se pisa
+        print(texto("decisions.render.no_reconozco_los_rotulos", p=p), file=sys.stderr)
+        return False
+    written = {k: v for k, v in _parse_answers(before).items() if k not in answered}   # lo que ya respondió, tal cual
     p.parent.mkdir(parents=True, exist_ok=True)
     clean = lambda s: str(s or "—").replace("|", "¦").replace("\n", " ")
     n = {s: sum(1 for d in items if d.get("status") == s) for s in STATUSES}
@@ -1067,6 +1198,7 @@ def _render(root: Path, items: list[dict], answered: tuple[str, ...] | list[str]
         _atomic_write(p, text)
     except OSError:
         p.write_text(text, encoding="utf-8")
+    return True
 
 
 def _log(root: Path, text: str) -> None:

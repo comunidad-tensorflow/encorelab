@@ -22,7 +22,6 @@ from pathlib import Path
 
 from . import DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR
 from .brief import normalize_target_path
-from .state import machine
 from .state.machine import decides_alone, effective_mode, work_mode
 from .idioma import constantes, texto
 
@@ -74,20 +73,29 @@ ORMS = [
 _ENG_RX = [(fam, name, re.compile(rx, re.I)) for fam, name, rx in ENGINES]
 _ORM_RX = [(name, re.compile(rx, re.I)) for name, rx in ORMS]
 
-MONEY = re.compile(r"(price|precio|amount|monto|total|saldo|balance|importe|costo|cost|valor)", re.I)
+# Los nombres de columna son del sistema que se revisa, no del idioma en que se usa EncoreLab: un equipo que trabaja
+# en español puede traer un sistema brasileño. Por eso estas listas juntan español, inglés y portugués, valen siempre
+# enteras y no van en ``locales/``. Los nombres con tilde, ñ o ç no se reconocen: en un esquema casi nunca los llevan.
+# «preco» no cuenta donde empieza otra palabra: «precondition», «preconfig», «precomputed», «precommit»
+MONEY = re.compile(r"(price|precio|preco(?!n[cdf]|mp|mm)|amount|monto|montante|quantia|total|saldo|balance|importe|costo|cost"
+                   r"|custo(?![dm])|valor)", re.I)
 # Dato personal o sensible, por el nombre de la columna: ver ``is_sensitive``. Estas valen en cualquier parte del
-# nombre, también pegadas a otra palabra: «passwordhash», «fechanacimiento», «diagnostico»
-SENSITIVE = re.compile(r"(password|passwd|contrasena|clave|token|cedula|email|correo|phone|telefono|"
-                       r"celular|tarjeta|cuenta|birth|nacimiento|address|diagnos)", re.I)
+# nombre, también pegadas a otra palabra: «passwordhash», «fechanacimiento», «diagnostico», «novasenha», «dt_nasc».
+# «senha» no cuenta dentro de «resenha» ni de «desenha»
+SENSITIVE = re.compile(r"(password|passwd|contrasena|(?<![dr]e)senha|clave|token|segredo|cedula|email|correo|phone|telefono|"
+                       r"telefone|celular|tarjeta|cartao|cuenta|birth|nacimiento|nasc|address|endereco|diagnos|saude)", re.I)
 _LETTER = r"[^\W\d_]"
 # Estas se buscan con el nombre ya separado en palabras, porque un trozo suyo aparece dentro de otras:
-# - «rut», «dni», «ssn», «curp» e «iban» valen solo como palabra completa: «valor_bruto», «ruta», «midnight» y
-#   «classname» no son un dato personal;
+# - «rut», «dni», «ssn», «curp», «iban», «cpf» y «cnpj» valen solo como palabra completa: «valor_bruto», «ruta»,
+#   «midnight» y «classname» no son un dato personal. Lo mismo «rg», «pwd», «dob», «conta», «account» y «mobile»
+#   (``_WHOLE``): «rgb», «contador», «contagem» y «accounting» se juzgan por sus otras palabras. «fone» es el teléfono
+#   abreviado («fone_res», «foneCliente»), no un trozo de «microfone» ni de «fonema»;
 # - «secret», «card», «direccion» y «salud» valen también pegadas («clientsecret», «creditcard»), menos en palabras
 #   que son otra cosa: «secretaria», «discarded», «wildcard», «scorecard», «cardinality», «redireccion», «saludo»
-_CODES = "rut|dni|ssn|curp|iban"
+_CODES = "rut|dni|ssn|curp|iban|cpf|cnpj"
+_WHOLE = "rg|pwd|dob|conta|account|mobile|fone"             # nunca pegadas: son trozos de muchas palabras («cargo», «org»)
 SENSITIVE_WORD = re.compile(
-    rf"(?<!{_LETTER})(?:{_CODES})s?(?!{_LETTER})|secret(?!ar)"
+    rf"(?<!{_LETTER})(?:{_CODES}|{_WHOLE})s?(?!{_LETTER})|secret(?!ar)"
     rf"|(?<!dis)(?<!wild)(?<!wild_)(?<!score)(?<!score_)card(?!inal)"
     rf"|(?<!(?<!{_LETTER})re)direccion|salud(?!os?(?!{_LETTER})|able)", re.I)
 # donde empieza una palabra sin separador: «clienteRut», «RUTCliente»
@@ -97,10 +105,16 @@ _CODE_THEN_WORD = re.compile(rf"(?<![A-Z])(?:{_CODES.upper()})(?=[a-z])")
 # el código pegado a otra palabra sin nada que los separe, como en el volcado de un sistema antiguo: «rutcliente»,
 # «RUTCLIENTE», «nrorut», «numdni». Vale al final de la palabra, y al principio si lo que sigue no la vuelve otra:
 # tras «rut» tiene que venir una consonante («ruta» y «rutina» no cuentan). «iban» no entra: «escriban», «reciban»
-_CODE_GLUED = re.compile(rf"(?<!{_LETTER})(?:rut(?=[b-df-hj-np-tv-z])|(?:dni|ssn|curp)(?={_LETTER}))"
-                         rf"|(?<={_LETTER})(?:rut|dni|ssn|curp)(?!{_LETTER})", re.I)
+_CODE_GLUED = re.compile(rf"(?<!{_LETTER})(?:rut(?=[b-df-hj-np-tv-z])|(?:dni|ssn|curp|cpf|cnpj)(?={_LETTER}))"
+                         rf"|(?<={_LETTER})(?:rut|dni|ssn|curp|cpf|cnpj)(?!{_LETTER})", re.I)
 _CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")          # para esa regla, solo el paso de minúscula a mayúscula separa
-TIMESTAMP = re.compile(r"(created|updated|creado|actualizado|fecha_?crea|modified)", re.I)
+# La fecha de alta o de cambio de una fila. En portugués suele ir como «data_» o «dt_» y el hecho: «dt_criacao»,
+# «data_alteracao», «dt_inclusao», «data_cadastro», «data_ultima_alteracao». En inglés, además del participio:
+# «creation_date», «create_time», «update_time», «last_update_date», «inserted_at», «changed_at»
+TIMESTAMP = re.compile(r"(created|updated|modified|creado|actualizado|modificado|fecha_?crea|criado|atualizado|alterado"
+                       r"|(?:data|dt)_?(?:ult(?:ima)?_?)?(?:cria|atualiza|altera|inclus|cadastr|modific)"
+                       r"|(?<!re)creation|(?:create|update)_?(?:date(?:time)?|time(?:stamp)?|dt|ts)(?![a-z])"
+                       r"|(?:inserted|changed)_?(?:at|on)(?![a-z])|last_?(?:update|modif))", re.I)
 
 
 def is_sensitive(column: str) -> bool:
@@ -529,6 +543,11 @@ def _no_tables_warning(p: Path, rel: str, text: str, part: dict, given: bool) ->
     return None
 
 
+def _mode_title(mode: str) -> str:
+    """El nombre del modo sin preguntas como se escribe al empezar una frase: un texto entero por modo."""
+    return texto("db.mode_title.piloto") if mode == "piloto" else texto("db.mode_title.etapa")
+
+
 def run(root: str | os.PathLike, scope: str = "legacy") -> dict:
     root = Path(root)
     out = _output_dir(root)
@@ -566,8 +585,7 @@ def run(root: str | os.PathLike, scope: str = "legacy") -> dict:
         # una base real, y sin ese encabezado un agente los ejecutaría o los pediría.
         if (relational or eng["orms"]) and not schema["tables"]:
             requests.insert(0, (
-                texto("db.run.no_encontre_el_esquema_en",
-                    mode_name=machine.MODE_NAME[mode][3:].capitalize()) if autopilot else
+                texto("db.run.no_encontre_el_esquema_en", mode_name=_mode_title(mode)) if autopilot else
                 texto("db.run.no_encontre_el_esquema_en_2")))
         elif requests:
             requests.insert(0, (

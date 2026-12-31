@@ -19,7 +19,7 @@ from pathlib import Path
 from ..brief import name_digest, safe_path
 from ..claims import model as claims_model
 from ..claims.model import EMOJI, Claim
-from ..idioma import constantes, texto
+from ..idioma import armado, constantes, en_todos, texto
 
 _K = constantes(globals(), "render_markdown")
 
@@ -230,15 +230,32 @@ def render_confidence_report(output_dir: Path, metrics: dict, verification: dict
     return p
 
 
+# Los rótulos de ``questions.md`` se escriben en el idioma activo (estas dos constantes) y se leen en todos: ver ``_lee``
 _ANSWER = _K("_ANSWER")
-
-
-# solo abren sección los encabezados que escribe el kernel: otro título dentro de una respuesta es texto de la persona
-_QUESTION_HEAD = re.compile(r"^## (C-\S+)(?: ⛔ bloqueante)?\s*$")
-# el mismo encabezado con una marca de la persona («## ✅ C-pagos-001», «… (respondida)»): ver ``decisions.find_head``
-_MARKED_QUESTION = re.compile(r"^#{1,6}\s.*?\b(C-[\w.\-]+-\d{3,})\b")
-_QUESTION_FIELDS = re.compile(r"^- \*\*(?:Unidad|Respuesta):\*\*")
 _LOOSE = _K("_LOOSE")
+# el encabezado de una pregunta con una marca de la persona («## ✅ C-pagos-001», «… (respondida)»): ver ``decisions.find_head``
+_MARKED_QUESTION = re.compile(r"^#{1,6}\s.*?\b(C-[\w.\-]+-\d{3,})\b")
+# cualquier título que nombre una claim, esté en el idioma que esté: ver ``_foreign``
+_ANY_QUESTION = re.compile(r"^\W*#{1,6}\s.*?\bC-[\w.\-]+-\d{3,}\b")
+
+
+class _Reading:
+    """Con qué se reconoce lo que el kernel escribió en ``questions.md``, en cualquiera de los idiomas que existen."""
+
+    def __init__(self):
+        from ..decisions import before_data
+        alt = lambda words: "|".join(re.escape(w) for w in sorted(set(words), key=lambda w: (-len(w), w))) or r"(?!)"
+        self.answers = tuple(dict.fromkeys(t.rstrip() for t in en_todos("render_markdown.answer") if t.strip()))
+        # un rótulo que en algún idioma quedó vacío no reconoce nada: si entrara, cada línea en blanco cerraría la pregunta
+        self.loose = frozenset(t.strip() for t in en_todos("render_markdown.loose") if t.strip())
+        # solo abren sección los encabezados que escribe el kernel: otro título dentro de una respuesta es texto de la persona
+        blocking = alt(t.strip() for t in en_todos("render_markdown.render_questions.bloqueante") if t.strip())
+        self.head = re.compile(r"^## (C-\S+)(?: (?:" + blocking + r"))?\s*$")
+        unit = [before_data(t).rstrip(" `") for t in en_todos("render_markdown.render_questions.unidad_tipo_estado")]
+        self.fields = re.compile("^(?:" + alt(x for x in (*unit, *self.answers) if x) + ")")
+
+
+_lee = armado(_Reading)
 
 
 def written_answers(path: Path) -> dict[str, str]:
@@ -247,16 +264,25 @@ def written_answers(path: Path) -> dict[str, str]:
     out: dict[str, list[str]] = {}
     cid, open_ = None, False
     lines = (read_text(path) or "").splitlines()
+    reading = _lee()
     for i, line in enumerate(lines):
-        head = find_head(lines, i, _QUESTION_HEAD, _MARKED_QUESTION, _QUESTION_FIELDS)
-        if head or line.strip() == _LOOSE:
+        head = find_head(lines, i, reading.head, _MARKED_QUESTION, reading.fields)
+        if head or line.strip() in reading.loose:
             cid, open_ = head, False
-        elif cid and not open_ and line.startswith(_ANSWER):
-            out[cid], open_ = [line[len(_ANSWER):].strip()], True
+        elif cid and not open_ and (label := max((a for a in reading.answers if line.startswith(a)), key=len, default=None)):
+            out[cid], open_ = [line[len(label):].strip()], True
         elif open_:
             out[cid].append(line.rstrip())
     joined = {k: "\n".join(v).rstrip() for k, v in out.items()}
     return {k: v for k, v in joined.items() if v.strip()}
+
+
+def _foreign(path: Path) -> bool:
+    """¿El archivo trae preguntas y ningún rótulo que este programa reconozca? Lo escribió un idioma que aquí no está:
+    reescribirlo borraría lo que la persona respondió ahí, porque no se puede leer."""
+    from ..decisions import read_text
+    lines = (read_text(path) or "").splitlines()
+    return any(_ANY_QUESTION.match(x) for x in lines) and not any(_lee().fields.match(x) for x in lines)
 
 
 def _is_applied(c: Claim, text: str) -> bool:
@@ -310,6 +336,9 @@ def render_questions(output_dir: Path, claims: list[Claim]) -> Path:
     p = output_dir / "questions.md"
     if unreadable(p):
         print(texto("render_markdown.render_questions.no_pude_leer_no_lo", p=p), file=sys.stderr)
+        return p
+    if _foreign(p):                                      # está en un idioma que no se puede leer: no se pisa
+        print(texto("render_markdown.render_questions.no_reconozco_los_rotulos", p=p), file=sys.stderr)
         return p
     written = written_answers(p)
     lines = [texto("render_markdown.render_questions.preguntas_para_validacion_humana"), "",

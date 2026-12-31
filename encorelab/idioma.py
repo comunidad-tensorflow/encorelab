@@ -47,6 +47,7 @@ _mensajes: dict[tuple[str, str], dict] = {}
 _lecturas: dict[tuple, dict] = {}
 _plantillas: dict[tuple[str, str], str | None] = {}
 _constantes: list[tuple[dict, str, Callable]] = []
+_vuelta = 0                       # sube cada vez que se olvida lo leído: lo que se armó con eso ya no vale
 _DATO = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
@@ -112,11 +113,12 @@ def recargar() -> None:
 
 
 def _olvidar() -> None:
-    global _leido_de
+    global _leido_de, _vuelta
     _mensajes.clear()
     _lecturas.clear()
     _plantillas.clear()
     _leido_de = RAIZ
+    _vuelta += 1
 
 
 def _al_dia() -> None:
@@ -253,6 +255,30 @@ def lectura_todos(clave: str) -> tuple:
             if item not in out:
                 out.append(item)
     return tuple(out)
+
+
+def armado(armar: Callable) -> Callable:
+    """Guarda lo que un módulo arma con lo leído (un conjunto de palabras, una expresión regular). Uso::
+
+        @armado
+        def _lee():
+            return {"si": frozenset(lectura_todos("decisions.si")), "rotulo": en_todos("decisions.render.detalle")}
+
+    ``_lee()`` devuelve lo mismo, sin volver a armarlo, mientras no cambie el idioma activo ni lo leído del disco
+    (``recargar()``, otra carpeta de idiomas). No es una constante de texto: no se registra y nadie la rearma; se
+    pone al día sola la próxima vez que se pide. Sirve para lo que se lee en todos los idiomas a la vez, que no
+    cambia con el idioma activo y por eso no puede ir en ``constantes()``.
+    """
+    guardado: dict = {}
+
+    def pedir():
+        _al_dia()
+        clave = (_vuelta, _activo)
+        if guardado.get("clave") != clave:
+            guardado["valor"] = armar()
+            guardado["clave"] = clave
+        return guardado["valor"]
+    return pedir
 
 
 # ------------------------------------------------------------------ los agentes de cada idioma

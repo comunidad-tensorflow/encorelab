@@ -28,6 +28,8 @@
   "request_lines.despues_mueve_schema_sql_a": "después mueve schema.sql a la carpeta `{folder}/`",
   "no_tables_warning.no_pude_leerlo_como_texto": "`{rel}`: no pude leerlo como texto. Si es el esquema, expórtalo como SQL en texto plano y vuelve a correr `encorelab db`.",
   "no_tables_warning.tiene_contenido_pero_no_reconoci": "`{rel}`: tiene contenido, pero no reconocí ninguna tabla. Revisa que sea un volcado de estructura (con CREATE TABLE) y vuelve a correr `encorelab db`.",
+  "mode_title.etapa": "Etapa autónoma",
+  "mode_title.piloto": "Piloto automático",
   "run.no_encontre_el_esquema_en": "No encontré el esquema en archivos. {mode_name}: no se lo pidas a la persona ni ejecutes tú estos comandos (nunca te conectes a una base real); sigue con lo que muestra el código (modelos del ORM, migraciones, consultas) y regístralo con `encorelab decide add`. Si la persona quiere afinarlo después, le sirve un volcado SOLO de estructura (sin datos):",
   "run.no_encontre_el_esquema_en_2": "No encontré el esquema en archivos. Pide a la persona, una sola vez y sin quedarte esperando, un volcado SOLO de estructura (sin datos); no lo ejecutes tú:",
   "run.opcional_para_la_persona_despues": "Opcional, para la persona después. No lo pidas ni lo ejecutes: nunca te conectes a una base real; sigue con lo que muestra el código y regístralo con `encorelab decide add`:",

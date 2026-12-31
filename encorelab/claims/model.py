@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import hashlib
 import re
+import unicodedata
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
-from ..idioma import constantes, texto
+from ..idioma import armado, constantes, lectura_todos, texto
 
 _K = constantes(globals(), "claims_model")
 
@@ -17,16 +18,33 @@ LABEL_ES = _K("LABEL_ES", lambda: {"confirmed": texto("claims_model.label_es.con
 LABEL_HELP = _K("LABEL_HELP", lambda: {"confirmed": texto("claims_model.label_help.confirmed"),
               "inferred": texto("claims_model.label_help.inferred"),
               "gap": texto("claims_model.label_help.gap")})
-# Alias aceptados en la CLI (y por los agentes).
-CONFIDENCE_ALIASES = {"firme": "confirmed", "ok": "confirmed", "confirmado": "confirmed", "confirmed": "confirmed",
-                      "ojimetro": "inferred", "ojímetro": "inferred", "al-ojimetro": "inferred", "inferido": "inferred",
-                      "inferred": "inferred", "cacho": "gap", "laguna": "gap", "gap": "gap"}
+# Lo que se escribe en ``--confidence`` (la CLI y los agentes). Estas son claves y valen igual en todos los idiomas.
+CONFIDENCE_ALIASES = {"firme": "confirmed", "confirmed": "confirmed", "ojimetro": "inferred", "inferred": "inferred",
+                      "cacho": "gap", "gap": "gap"}
+
+
+def _written(value) -> str:
+    return unicodedata.normalize("NFC", str(value)).strip().lower()
+
+
+@armado
+def confidence_aliases() -> dict:
+    """Las claves más las otras formas de decir lo mismo en cada idioma («ojímetro», «laguna»): están en
+    ``locales/<idioma>/lectura/claims_model.json`` y valen todas a la vez. Una clave nunca cambia de sentido."""
+    out = dict(CONFIDENCE_ALIASES)
+    for level, words in (("confirmed", lectura_todos("claims_model.confianza.confirmed")),
+                         ("inferred", lectura_todos("claims_model.confianza.inferred")),
+                         ("gap", lectura_todos("claims_model.confianza.gap"))):
+        for word in words:
+            if _written(word):
+                out.setdefault(_written(word), level)
+    return out
 
 
 def normalize_confidence(value):
     if value is None:
         return None
-    v = CONFIDENCE_ALIASES.get(str(value).strip().lower())
+    v = confidence_aliases().get(_written(value))
     if v is None:
         raise ValueError(texto("claims_model.normalize_confidence.confianza_desconocida_use_firme_ojimetro", value=value))
     return v

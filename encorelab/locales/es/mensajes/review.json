@@ -1,5 +1,5 @@
 {
-  "excerpt.contexto_que_encierra_el_extracto": "  ... | (contexto que encierra el extracto)",
+  "excerpt.contexto_que_encierra_el_extracto": "(contexto que encierra el extracto)",
   "render_items.unidad_confianza_declarada": "### {claim_id} ({kind}, unidad {unit}, confianza declarada {confidence})",
   "render_items.afirmacion": "AFIRMACIÓN: {statement}",
   "render_items.evidencia": "EVIDENCIA {ref}:\n```\n{excerpt}\n```",

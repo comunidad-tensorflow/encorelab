@@ -41,6 +41,7 @@
   "answer": "- **Respuesta:**",
   "loose": "# Respuestas sin aplicar",
   "render_questions.no_pude_leer_no_lo": "! no pude leer {p}: no lo reescribí, para no borrar lo que hayas respondido ahí",
+  "render_questions.no_reconozco_los_rotulos": "! no reconozco los títulos de {p}, puede estar en otro idioma: no lo reescribí, para no borrar lo que hayas respondido ahí. Si ya no lo necesitas, bórralo y EncoreLab lo genera de nuevo",
   "render_questions.preguntas_para_validacion_humana": "# Preguntas para validación humana",
   "render_questions.una_por_cacho_responda_en": "> Una por cacho 🔴. Responda en el campo **Respuesta**; luego `encorelab claims answer <id> --confidence firme|ojimetro --note \"...\"`.",
   "render_questions.en_piloto_automatico_y_en": "> En piloto automático y en etapa autónoma nadie espera estas respuestas: cada cacho se resuelve por supuesto y queda anotado en `memoria/decisiones-piloto.md`, donde se puede responder. Si escribes aquí, tu respuesta manda.",

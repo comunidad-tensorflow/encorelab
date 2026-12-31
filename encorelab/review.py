@@ -37,7 +37,7 @@ from pathlib import Path
 
 from .claims.model import Claim, now_iso
 from .parity.runner import resolve_executable, run_captured
-from .idioma import constantes, plantilla, texto
+from .idioma import armado, constantes, en_todos, lectura_todos, plantilla, texto
 
 _K = constantes(globals(), "review")
 
@@ -126,8 +126,24 @@ def _excerpt(root: Path, path: str, a: int | None, b: int | None, ctx: int = 2, 
     scope = [n for n in scope_chain(lines, a) if n < s]
     head = []
     if scope:
-        head = [f"{n:>5} | {lines[n - 1]}" for n in scope] + [texto("review.excerpt.contexto_que_encierra_el_extracto")]
+        head = [f"{n:>5} | {lines[n - 1]}" for n in scope] + [_SCOPE_LINE.format(texto("review.excerpt.contexto_que_encierra_el_extracto"))]
     return "\n".join(head + [f"{n:>5} | {lines[n - 1]}" for n in range(s, e + 1)])
+
+
+# La línea que separa, dentro de un extracto, el contexto que lo encierra del extracto mismo. El encargo del fiscal
+# cita ese mismo texto para explicarla, así que los dos salen de un solo mensaje y siempre calzan.
+_SCOPE_LINE = "  ... | {}"
+
+
+def _scope_mark_today(excerpt: str) -> str:
+    """El extracto con la marca del contexto en el idioma activo. El paquete guarda el extracto como texto: si se armó
+    en otro idioma, la marca que trae no es la que el encargo de hoy le explica al fiscal."""
+    now = _SCOPE_LINE.format(texto("review.excerpt.contexto_que_encierra_el_extracto"))
+    for before in en_todos("review.excerpt.contexto_que_encierra_el_extracto"):
+        old = _SCOPE_LINE.format(before)
+        if old != now and old in excerpt:
+            excerpt = "\n".join(now if line == old else line for line in excerpt.split("\n"))
+    return excerpt
 
 
 def build_packet(root: Path, claims: list[Claim], sample: int = 20, unit: str | None = None, seed: int = 7) -> dict:
@@ -163,7 +179,7 @@ def render_items(packet: dict, with_excerpts: bool = True) -> str:
         out.append(texto("review.render_items.afirmacion", statement=it['statement']))
         if with_excerpts:
             for ev in it["evidence"]:
-                out.append(texto("review.render_items.evidencia", ref=ev['ref'], excerpt=ev['excerpt']))
+                out.append(texto("review.render_items.evidencia", ref=ev['ref'], excerpt=_scope_mark_today(ev['excerpt'])))
         out.append("")
     return "\n".join(out)
 
@@ -176,7 +192,7 @@ def build_prompt(role: str, packet: dict, brief: dict | None = None, max_props: 
                                        constraints="; ".join(b.get("constraints",
                                            [])) or texto("review.build_prompt.ninguna_declarada"),
                                        items=render_items(packet, with_excerpts=False))
-    return CRITIC_PROMPT.format(items=render_items(packet))
+    return CRITIC_PROMPT.format(items=render_items(packet), scope_mark=texto("review.excerpt.contexto_que_encierra_el_extracto"))
 
 
 # ------------------------------------------------------------------ engines
@@ -308,9 +324,25 @@ def build_delivery_prompt(root: Path, claims: list[Claim], code_dir: Path, brief
                                   code="\n\n".join(parts) or texto("review.build_delivery_prompt.sin_codigo"))
 
 
-# Lo que el fiscal puede escribir en ``severity`` y cuánto pesa. Otra palabra queda en media y se avisa
-SEVERITY_WORDS = {"alta": "alta", "critica": "alta", "crítica": "alta", "critical": "alta", "high": "alta",
-                  "media": "media", "medium": "media", "baja": "baja", "low": "baja"}
+# Lo que el fiscal puede escribir en ``severity`` y cuánto pesa. Las tres claves valen siempre y no se traducen; las
+# otras formas de decirlo en cada idioma («crítica», «high») están en ``locales/<idioma>/lectura/review.json`` y
+# valen todas a la vez. Otra palabra queda en media y se avisa
+SEVERITIES = ("alta", "media", "baja")
+
+
+def _severity_word(raw) -> str:
+    return " ".join(unicodedata.normalize("NFC", str(raw)).lower().split())
+
+
+@armado
+def severity_words() -> dict:
+    out = {s: s for s in SEVERITIES}
+    for severity, words in (("alta", lectura_todos("review.severidad.alta")), ("media", lectura_todos("review.severidad.media")),
+                            ("baja", lectura_todos("review.severidad.baja"))):
+        for word in words:
+            if _severity_word(word):
+                out.setdefault(_severity_word(word), severity)       # una clave nunca cambia de peso
+    return out
 
 
 def normalize_findings(rows: list) -> list[dict]:
@@ -321,14 +353,15 @@ def normalize_findings(rows: list) -> list[dict]:
     grave sin decirlo sería peor que el aviso.
     """
     out = []
+    known = severity_words()
     for r in rows:
         if isinstance(r, dict) and r.get("finding"):
             raw = r.get("severity")
-            word = " ".join(unicodedata.normalize("NFC", str("media" if raw is None else raw)).lower().split())
-            row = {"claim_id": r.get("claim_id"), "severity": SEVERITY_WORDS.get(word or "media", "media"),
+            word = _severity_word("media" if raw is None else raw)
+            row = {"claim_id": r.get("claim_id"), "severity": known.get(word or "media", "media"),
                    "file": r.get("file"), "line": r.get("line"), "finding": str(r["finding"])[:500],
                    "test": str(r.get("test", ""))[:300]}
-            if word and word not in SEVERITY_WORDS:
+            if word and word not in known:
                 row["severity_unknown"] = " ".join(str(raw).split())[:40]
             out.append(row)
     note = unknown_severity_note(out)

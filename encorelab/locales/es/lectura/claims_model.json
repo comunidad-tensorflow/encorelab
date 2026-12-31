@@ -1,0 +1,7 @@
+{
+  "confianza": {
+    "confirmed": ["ok", "confirmado"],
+    "inferred": ["ojímetro", "al-ojimetro", "inferido"],
+    "gap": ["laguna"]
+  }
+}
