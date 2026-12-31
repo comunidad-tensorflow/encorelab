@@ -1,0 +1,17 @@
+{
+  "label_es.confirmed": "FIRME",
+  "label_es.inferred": "NO OLHÔMETRO",
+  "label_es.gap": "LACUNA",
+  "label_help.confirmed": "firme: o kernel abriu o arquivo e o código citado continua lá",
+  "label_help.inferred": "no olhômetro: deduzido, sem evidência direta",
+  "label_help.gap": "lacuna: falta informação; quem preenche é uma pessoa",
+  "normalize_confidence.confianza_desconocida_use_firme_ojimetro": "confiança desconhecida: {value} (use firme, ojimetro ou cacho)",
+  "claim.validate.id_invalido_formato_c_unit": "{id}: id inválido (formato C-<unit>-NNN)",
+  "claim.validate.kind_desconocido": "{id}: kind desconhecido '{kind}'",
+  "claim.validate.confidence_desconocida": "{id}: confidence desconhecida '{confidence}'",
+  "claim.validate.status_desconocido": "{id}: status desconhecido '{status}'",
+  "claim.validate.statement_vacio_o_demasiado_corto": "{id}: statement vazio ou curto demais",
+  "claim.validate.un_cacho_gap_debe_traer": "{id}: uma lacuna (gap) precisa trazer 'question' para a validação humana",
+  "claim.validate.firme_sin_evidencia_de_codigo": "{id}: FIRME sem evidência de código, artefato ou usuário",
+  "claim.validate.rango_de_lineas_invalido_en": "{id}: intervalo de linhas inválido em {path}"
+}

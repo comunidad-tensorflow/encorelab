@@ -81,6 +81,38 @@ Elecciones de términos que se repiten y no están en [`GLOSARIO.md`](GLOSARIO.m
 | cómo se recorre: … (rótulo) | Jeito de percorrer: … | · |
 | Ojo: | Atenção: | · |
 | no se toca: X, donde X es lo que dijo la persona | Não mexer em: X | Los dos puntos evitan contraer con su artículo |
+| no se puede leer (un archivo) | não dá para ler {archivo} | Con «não consegui ler» cuando lo intentó EncoreLab y falló |
+| revisa sus permisos, tu conexión | confira | «revise» queda para la revisión de decisiones y de código |
+| repite, prueba de nuevo | tente de novo | · |
+| bajar de versión | rebaixar a versão | Ya estaba en la línea de comandos |
+| manda la copia de usuario | vale a do usuário | · |
+| Ley 21.719 | LGPD | Lo pide `PLAN.md` |
+| motor de base de datos | sistema de banco de dados | En la tabla del esquema, el rótulo de columna es «Sistema» |
+| pg_dump … -d <base>, <archivo.db>, <indice> | <banco>, <arquivo.db>, <índice> | Huecos de un ejemplo |
+| clave primaria, foránea; borrados | chave primária, chave estrangeira; exclusões | · |
+| monto | valor em dinheiro | «montante» suena a banco |
+| lo que decidió, otras opciones que consideró | o que foi decidido; outras opções consideradas | Al lado de “O que eu teria perguntado”, «decidiu» cambia de persona |
+| «no sé», «pendiente» (respuesta) | “não sei”, “pendente” | Lo que diría la persona |
+| aprendizajes | aprendizados | · |
+| hipótesis inconclusa; retirarla | inconclusiva; retirá-la | · |
+| no se puede medir | não dá para medir | · |
+| lado (de la paridad); corrida parcial | lado; execução parcial | · |
+| paridad en rojo | paridade no vermelho | · |
+| misma vara | a mesma régua | · |
+| puntos calientes | pontos críticos | · |
+| trazabilidad | rastreabilidade | · |
+| deuda | dívida técnica | «dívida» sola es de dinero |
+| extracto | trecho | «extrato» es el del banco |
+| arreglo JSON | array JSON | «arranjo» no se usa en el oficio |
+| con reparos; sin sustento | com ressalvas; nada que sustente | · |
+| un fiscal (uno de los dos) / Los Fiscales | fiscal, en minúscula / Os Fiscais | Sigue a `cli` y `cards` |
+| modo dual | modo dual; em dupla | «dual» se queda cuando nombra el valor de `reviewers.mode` |
+| es solo de la persona | cabe só à pessoa | Frase fija |
+| no se fuerza una compuerta | ninguém força um gate | · |
+| este equipo (el computador) | este computador | «equipo» en PT es «equipe» o «equipamento» |
+| Símbolo del sistema | Prompt de Comando | Es el nombre en Windows en portugués |
+| Continuar, sigue, dale (reglas del asistente) | continuar, segue, pode ir | Sigue al glosario |
+| clave=valor (ejemplo) | chave=valor | · |
 
 Reglas que se siguieron:
 
@@ -102,3 +134,8 @@ Reglas que se siguieron:
 - `assisted.same_offer` y `assisted.event_words.left`: el código les pega el motivo de la persona con comillas « » escritas a mano (`assisted.py`, `_same_offer` y la bitácora). En portugués sale «muito longa» en vez de “muito longa”.
 - `assisted.reworded.*`, `assisted.*_words_det`: `{det}` llega del texto del agente. En portugués concuerdan «comando», «arquivo» (masculino) y «decisão», «permissão» (femenino): la tabla de lectura tiene que contar con que «permissão» es femenino.
 - `assisted.mode_rule.*` y los rótulos de `assisted`: la skill en portugués tiene que citar “COLE ISTO”, “PARA O AGENTE”, “DEPOIS” y “O que eu entendi” igual que aquí.
+- `db.render.id_severidad_tabla_problema_como` y `security.render.id_severidad_hallazgo_donde_como`: la columna trae la severidad como valor guardado (`media`, `baja`), y la línea de arriba dice “média” y “baixa”.
+- `hypothesis.check.hipotesis`, `hypothesis.carry_over.si_entonces` y la columna “Resultado” de `hipotesis.md`: `{status}` llega como valor guardado (`abierta`, `inconclusa`, `descartada`).
+- `decisions.render.impacto`: `{impact}` llega como valor guardado; se lee “impacto medio” o “impacto bajo”. Lo mismo en `decisions.add.decision_impacto`.
+- `plantillas/reglas.md`: cita “Rota: sob medida” y “Agora: …”, que salen de `memory.render_assisted.ruta_a_la_medida` y `memory.render_resume.ahora_con_fase_modo`. Si esos textos cambian, este también.
+- Los textos `export.shim_cmd.*` van sin tildes: la frase se armó con palabras que no las llevan (“falta o Python”, no «nao encontrei»).

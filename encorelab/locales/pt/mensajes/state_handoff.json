@@ -1,0 +1,21 @@
+{
+  "load_handoff.no_es_json_valido": "{p} não é JSON válido: {e}",
+  "load_handoff.el_handoff_debe_ser_un": "{p}: o handoff deve ser um objeto JSON",
+  "validate_handoff.falta_campo_obligatorio": "falta o campo obrigatório '{k}'",
+  "validate_handoff.schema_no_soportado": "schema não suportado: {schema}",
+  "validate_handoff.status_invalido_use": "status inválido '{status}' (use {handoff_status})",
+  "validate_handoff.summary_insuficiente_diga_que_se": "summary insuficiente: diga o que foi feito e por quê, não 'done'",
+  "validate_handoff.artifacts_debe_ser_una_lista": "artifacts deve ser uma lista de caminhos",
+  "validate_handoff.artifacts_debe_ser_una_lista_2": "artifacts deve ser uma lista de caminhos (texto) e traz {dumps}",
+  "validate_handoff.artefacto_declarado_no_existe": "o artefato declarado não existe: {a}",
+  "validate_handoff.completed_sin_artefactos_nada_que": "completed sem artefatos: nada para entregar",
+  "validate_handoff.claims_file_debe_ser_una": "claims_file deve ser um caminho (texto)",
+  "validate_handoff.claims_file_no_existe": "claims_file não existe: {cf}",
+  "validate_handoff.verification_debe_ser_un_objeto": "verification deve ser um objeto, por exemplo {\"result\": \"passed\"}",
+  "validate_handoff.verification_n_a_requiere_evidence": "verification n/a precisa de 'evidence' explicando por que não se aplica",
+  "validate_handoff.completed_exige_verification_result": "completed exige verification.result == passed (ou n/a com motivo)",
+  "validate_handoff.completed_con_unresolved_no_vacio": "completed com 'unresolved' preenchido: use status partial",
+  "validate_handoff.blocked_sin_open_questions_ni": "blocked sem open_questions nem risks",
+  "validate_handoff.run_debe_ser_un_texto": "run deve ser um texto ou uma lista de textos: os comandos para rodar o produto",
+  "validate_handoff.next_agent_es_obligatorio_o": "next.agent é obrigatório (ou 'human' / 'none')"
+}
