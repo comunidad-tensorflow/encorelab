@@ -24,6 +24,7 @@
   "open_text.riesgos": "riesgos",
   "open_text.punto_sin_resolver": "punto sin resolver",
   "open_text.puntos_sin_resolver": "puntos sin resolver",
+  "open_text.el_primero": " · «{first}»",
   "open_text.nada_quedo_abierto": "nada quedó abierto",
   "open_text.compuerta_forzada_en": "⚠ compuerta forzada en {forced} · ",
   "cost_text.declarados": " · {tok} declarados",

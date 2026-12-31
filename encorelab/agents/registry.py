@@ -25,7 +25,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from ..idioma import texto
+from ..idioma import lectura_todos, texto
 
 BUCKETS = ("core", "extended", "vendored", "incubating", "deprecated")
 ROLES = ("orchestrator", "phase-agent", "specialist", "renderer", "help", "vendored", "translator")
@@ -313,8 +313,9 @@ class Registry:
                 errs.append(texto("agents_registry.registry.doctor.un_orchestrator_debe_ser_model", name=a.name))
             if a.role in ("phase-agent", "specialist", "renderer") and a.invocation != "user":
                 errs.append(texto("agents_registry.registry.doctor.un_debe_ser_user_invoked", name=a.name, role=a.role))
-            # I3 descripciones de user-invoked sin listas de gatillos
-            if want_user and re.search(r'(digitar "|Use com "|Ative com |pedir "|Use cuando el usuario (escriba|digite))', a.description):
+            # I3 descripciones de user-invoked sin listas de gatillos. Cómo empieza una lista así depende del idioma
+            # en que esté escrito el agente: las frases de todos están en `lectura/agents_registry.json`
+            if want_user and any(x in a.description for x in lectura_todos("agents_registry.gatillos")):
                 errs.append(texto("agents_registry.registry.doctor.description_de_user_invoked_con", name=a.name))
             # I4 referencias a otros agentes deben existir
             body = a.path.read_text(encoding="utf-8", errors="replace")

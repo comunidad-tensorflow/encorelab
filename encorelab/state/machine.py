@@ -127,6 +127,9 @@ ROUTE_BLOCK = _K("ROUTE_BLOCK")
 # Cómo se nombra cada modo en los mensajes a mitad de frase.
 MODE_NAME = _K("MODE_NAME", lambda: {"paso": texto("state_machine.mode_name.paso"),
     "etapa": texto("state_machine.mode_name.etapa"), "piloto": texto("state_machine.mode_name.piloto")})
+# Y al empezar una frase. Es un texto aparte: no se saca de MODE_NAME quitándole letras por posición.
+MODE_TITLE = _K("MODE_TITLE", lambda: {"paso": texto("state_machine.mode_title.paso"),
+    "etapa": texto("state_machine.mode_title.etapa"), "piloto": texto("state_machine.mode_title.piloto")})
 # Variables que ponen los asistentes en los comandos que ejecutan: ahí quien teclea es un agente, no una persona,
 # aunque el proceso tenga una terminal de verdad.
 ASSISTANT_ENV = ("CLAUDECODE", "GEMINI_CLI")

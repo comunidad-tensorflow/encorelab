@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import ENCORE_DIR
-from .idioma import texto
+from .idioma import lectura, texto
 
 USAGE_FILE = f"{ENCORE_DIR}/usage.jsonl"
 _CODEX_TOKENS = re.compile(r"tokens used\s*[:\n]\s*([\d.,]+)", re.I)
@@ -174,16 +174,23 @@ def summarize(root: Path, state: dict, include_claude: bool = False) -> dict:
 
 
 def render_table(s: dict) -> str:
+    # Los signos de los números son de cada idioma: salen de `lectura/telemetry.json` (1.234 en español, 1,234 en inglés)
+    thousands = str(lectura("telemetry.numeros.miles") or ".")
+    decimal = str(lectura("telemetry.numeros.decimal") or ".")
+
     def f(n):
-        return f"{int(n):,}".replace(",", ".") if n else "·"
+        return f"{int(n):,}".replace(",", thousands) if n else "·"
+
+    def minutes(seconds):
+        return format(seconds / 60, '.1f').replace(".", decimal)
     lines = [texto("telemetry.render_table.fase_agente_tiempo_llamadas_a"),
              "|---|---|---|---|---|---|"]
     for p in s["phases"]:
-        mins = texto("telemetry.render_table.min", seconds=format(p['seconds'] / 60, '.1f')) if p["seconds"] else "·"
+        mins = texto("telemetry.render_table.min", seconds=minutes(p['seconds'])) if p["seconds"] else "·"
         cl = f"{f(p['claude_in'])} / {f(p['claude_out'])} / {f(p['claude_cache'])}" if s["claude_included"] else "—"
         lines.append(f"| {p['phase']} | {p['agent'] or '·'} | {mins} | {p['engine_calls'] or '·'} | {f(p['engine_tokens'])} | {cl} |")
     t = s["total"]
     cl = f"{f(t['claude_in'])} / {f(t['claude_out'])} / {f(t['claude_cache'])}" if s["claude_included"] else "—"
     lines.append(texto("telemetry.render_table.total_min",
-          seconds=format(t['seconds'] / 60, '.1f'), engine_calls=int(t['engine_calls']), f=f(t['engine_tokens']), cl=cl))
+          seconds=minutes(t['seconds']), engine_calls=int(t['engine_calls']), f=f(t['engine_tokens']), cl=cl))
     return "\n".join(lines)

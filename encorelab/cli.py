@@ -598,16 +598,18 @@ def _show_cards(sm: StateMachine, before: str, nxt: str, handoff) -> None:
 def _stage_closing(sm: StateMachine, before: str) -> str | None:
     """Al cerrar una etapa, el kernel lo dice: es donde se detienen los dos modos por etapas."""
     from .hooks.check_policy import STAGES, stage_of, work_mode
+    from .routes import stage_name
     mode, closed, after = work_mode(sm.state), stage_of(before), stage_of(sm.phase)
     if mode == "piloto" or not closed or closed == after:
         return None
+    # las etapas se comparan por su clave (`Forja`, `Giro`…); lo que se muestra es su nombre en el idioma de ahora
     if not after:
-        return (texto("cli.stage_closing.etapa_cerrada_y_ciclo_concluido", closed=closed))
+        return (texto("cli.stage_closing.etapa_cerrada_y_ciclo_concluido", closed=stage_name(closed)))
     if mode == "paso" and closed == "Preflight":         # confirmar el brief ya es pedir que siga
-        return (texto("cli.stage_closing.etapa_preflight_cerrada_el_si", after=after, stages=STAGES[after][0]))
+        return (texto("cli.stage_closing.etapa_preflight_cerrada_el_si", after=stage_name(after), stages=STAGES[after][0]))
     ask = texto("cli.stage_closing.pide_confirmacion_para_seguir_con") if mode == "paso" else texto("cli.stage_closing.di_que_la_siguiente_es")
     return (texto("cli.stage_closing.etapa_cerrada_detente_aqui_muestra",
-          closed=closed, ask=ask, after=after, stages=STAGES[after][0]))
+          closed=stage_name(closed), ask=ask, after=stage_name(after), stages=STAGES[after][0]))
 
 
 def cmd_agents(a):
@@ -1500,6 +1502,12 @@ MODE_LABEL = _K("MODE_LABEL", lambda: {
     "etapa": texto("cli.mode_label.etapa"),
     "piloto": texto("cli.mode_label.piloto"),
 })
+# El nombre corto de cada modo es un texto aparte: no se saca de MODE_LABEL cortándolo en los dos puntos.
+MODE_SHORT = _K("MODE_SHORT", lambda: {
+    "paso": texto("cli.mode_short.paso"),
+    "etapa": texto("cli.mode_short.etapa"),
+    "piloto": texto("cli.mode_short.piloto"),
+})
 
 
 def cmd_mode(a):
@@ -1514,8 +1522,8 @@ def cmd_mode(a):
             print(texto("cli.cmd_mode.esta_carpeta_esta_dentro_del", outer=outer))
             return 1
         # sin terminal, `encorelab init` a secas prepara el proyecto en paso a paso: se dice el comando completo
-        print(texto("cli.cmd_mode.este_proyecto_aun_no_tiene")
-              + {"piloto": " --autopilot", "etapa": " --mode etapa"}.get(a.value, ""))
+        print(texto("cli.cmd_mode.este_proyecto_aun_no_tiene",
+                    opcion={"piloto": " --autopilot", "etapa": " --mode etapa"}.get(a.value, "")))
         return 1
     from .state.machine import cycle_running, person_at_terminal, work_mode
     sm = _state(root)
@@ -1533,7 +1541,7 @@ def cmd_mode(a):
                   "project_mode": work_mode(sm.state)}, True)
             return 0
         print(texto("cli.cmd_mode.modo_manda_la_ruta_a", route_label=ROUTE_LABEL[r['mode']]))
-        print(texto("cli.cmd_mode.el_modo_del_proyecto_vuelve", partition=MODE_LABEL[work_mode(sm.state)].partition(':')[0]))
+        print(texto("cli.cmd_mode.el_modo_del_proyecto_vuelve", partition=MODE_SHORT[work_mode(sm.state)]))
         return 0
     if a.value:
         now, want = work_mode(sm.state), a.value
@@ -1556,7 +1564,7 @@ def cmd_mode(a):
             sm.event("mode", mode=want, autopilot=want == "piloto", **({"by": by} if by else {}))
             sm.save()
             from .decisions import _log
-            _log(root, texto("cli.cmd_mode.modo_cambiado_a", partition=MODE_LABEL[want].partition(':')[0]))
+            _log(root, texto("cli.cmd_mode.modo_cambiado_a", partition=MODE_SHORT[want]))
             sm._retire_draft()           # con el ciclo en curso y sin preguntas, un borrador de ruta a la medida se archiva
         sp = root / ENCORE_DIR / "setup.json"        # también si no cambió: la persona ya dijo cómo prefiere trabajar
         try:
@@ -1681,7 +1689,8 @@ def cmd_decide(a):
         print(texto("cli.cmd_decide.impacto",
               icon=dc.ICON.get(d.get('status'), '?'), id=d['id'], label=dc.LABEL.get(d.get('status'), '?'),
               dato=d.get('phase') or '—', dato2=d.get('agent') or '—', impact=d.get('impact')))
-        print(f"      ¿{d['question'].strip('¿?')[:110]}? → {d['chosen'][:110]}")
+        # los signos de pregunta los pone el texto de cada idioma, no se arman aquí
+        print(texto("cli.cmd_decide.pregunta_y_eleccion", question=d['question'].strip('¿?')[:110], chosen=d['chosen'][:110]))
         if d.get("status") == "cambiada":       # lo que indicó la persona es lo que hay que aplicar
             pend = texto("cli.cmd_decide.por_aplicar") if d.get("id") in todo else ""
             print(texto("cli.cmd_decide.la_persona_indico",
@@ -1742,13 +1751,17 @@ def cmd_recap(a):
             route = None
     stage = None
     if a.stage:
-        stage = next((n for n in STAGES if n.lower() == a.stage.lower()), None)
+        from . import routes
+        stage = routes.stage_key(a.stage)       # por su clave, o por su nombre en cualquier idioma
         if stage is None:
-            print(texto("cli.cmd_recap.no_existe_la_etapa_las", stage=a.stage, stages=', '.join(STAGES)), file=sys.stderr)
+            print(texto("cli.cmd_recap.no_existe_la_etapa_las", stage=a.stage,
+                        stages=', '.join(routes.stage_name(n) for n in STAGES)), file=sys.stderr)
             return 2
     if a.json:
         cyc = int(sm.state.get("cycle") or 1)
-        data = {"cycle": cyc, "phase": sm.phase, "cards": [c for c in cards.load(root) if c.get("cycle") == cyc],
+        # `stage` va con su clave, que no cambia; `alias` va en el idioma de ahora, no en el del día en que se guardó
+        data = {"cycle": cyc, "phase": sm.phase,
+                "cards": [cards.shown(c) for c in cards.load(root) if c.get("cycle") == cyc],
                 "next_step": cards.next_step(sm.state) if sm.phase == "concluido" else None}
         if route:
             data["assisted"] = {"status": route["status"],

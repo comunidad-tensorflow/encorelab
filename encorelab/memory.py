@@ -267,6 +267,9 @@ def resume_view(sm) -> dict:
         steps.append({"phase": ph, "mark": mark, "agent": spec.get("agent"), "alias": spec.get("alias"),
                       "command": command_of(ph) or spec.get("command")})
     last = _read_json(Path(sm.root) / ENCORE_DIR / "resume.json") or {}
+    if isinstance(last, dict) and "next_alias" in last and last.get("phase") in PHASES:
+        # el alias que quedó escrito está en el idioma de ese día: el de ahora sale de la fase, que no cambia
+        last = {**last, "next_alias": PHASES[last["phase"]].get("alias")}
     spec = PHASES.get(sm.phase, {})
     bit = memory_dir(sm.root, st) / "bitacora.md"
     route = st.get("route") or _proposed_route(sm)
@@ -302,10 +305,13 @@ def _ask_mode(sm) -> bool:
 
 
 def _setup_changes(sm) -> dict:
-    """Lo que la persona cambió con ``encorelab init --force`` cuando el brief ya estaba cerrado: entra en el siguiente."""
+    """Lo que la persona cambió con ``encorelab init --force`` cuando el brief ya estaba cerrado: entra en el siguiente.
+
+    ``{campo: [antes, ahora]}`` con la clave del campo (``route``, ``objective``…), también si ``setup.json`` lo
+    guardó con el rótulo en español, como hacía la 1.7.0. El rótulo se pone al mostrar (``BRIEF_FIELDS``)."""
+    from .setup_wizard import noted_changes
     setup = _read_json(Path(sm.root) / ENCORE_DIR / "setup.json")
-    changes = setup.get("pending_changes") if isinstance(setup, dict) else None
-    return {k: x for k, x in changes.items() if isinstance(x, list) and len(x) == 2} if isinstance(changes, dict) else {}
+    return noted_changes(setup) if isinstance(setup, dict) else {}
 
 
 def _manual_hypotheses(root) -> list[str]:
@@ -412,9 +418,11 @@ def render_resume(v: dict) -> str:
     lead = bool(a) and not a.get("open") and bool(a.get("lead"))
     if lead:
         out.extend([*a["lines"], ""])
-    for s in v["steps"]:
-        who = f"{s['alias']} ({s['agent']})" if s["agent"] else (s["alias"] or "")
-        out.append(f"  {s['mark']} {s['phase']:<15} {who:<44} {s['command'] or ''}")
+    from . import routes
+    who = [f"{s['alias']} ({s['agent']})" if s["agent"] else (s["alias"] or "") for s in v["steps"]]
+    wide = routes.fit(44, who)                      # la columna de siempre, o más ancha si un alias de este idioma no cabe
+    for s, name in zip(v["steps"], who):
+        out.append(f"  {s['mark']} {s['phase']:<15} {name:<{wide}} {s['command'] or ''}")
     last = v.get("last") or {}
     out.append("")
     if v.get("idea_lap") and v["phase"] != "concluido":
@@ -508,17 +516,20 @@ def render_resume(v: dict) -> str:
             from .hooks.check_policy import STAGES
             stage = v.get("stage") or "Preflight"
             by_step = v.get("mode") != "etapa"
+            name = routes.stage_name(stage)         # la clave de la etapa se compara; su nombre es lo que se muestra
             if v.get("stage_closed") and not (by_step and v["stage_closed"] == "Preflight"):    # el sí al brief ya la lanzó
-                out.append(CLOSED_RULE.format(closed=v["stage_closed"], stage=stage, command=STAGES[stage][0]))
+                out.append(CLOSED_RULE.format(closed=routes.stage_name(v["stage_closed"]), stage=name, command=STAGES[stage][0]))
             out.append((STAGE_RULE if v.get("mode") == "etapa" else STEP_RULE).format(
-                stage=stage, command=STAGES[stage][0], close=STEP_CLOSE_BRIEF if stage == "Preflight" else STEP_CLOSE, report=d.get("report") or "memoria/decisiones-piloto.md"))
+                stage=name, command=STAGES[stage][0], close=STEP_CLOSE_BRIEF if stage == "Preflight" else STEP_CLOSE, report=d.get("report") or "memoria/decisiones-piloto.md"))
         if early:
             out.extend(a["lines"])
         if v.get("ask_mode"):
             out.append(ASK_MODE)
         if v.get("setup_changes") and v["phase"] in ("init", "preflight"):
-            out.append(texto("memory.render_resume.la_persona_cambio_esto_con") + " · ".join(f"{k}: {x[0] or texto('memory.render_resume.sin_dato')} → {x[1] or texto('memory.render_resume.sin_dato')}" for k,
-                x in v["setup_changes"].items()))
+            from . import setup_wizard
+            none = texto("memory.render_resume.sin_dato")
+            out.append(texto("memory.render_resume.la_persona_cambio_esto_con") + " · ".join(
+                f"{setup_wizard.BRIEF_FIELDS.get(k, k)}: {x[0] or none} → {x[1] or none}" for k, x in v["setup_changes"].items()))
         if v.get("mode") != "paso":
             out.append(goal_line(v.get("goal")))
     if a and not a.get("open") and not early and not lead:

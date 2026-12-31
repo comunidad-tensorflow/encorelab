@@ -16,7 +16,7 @@ nunca haya corrido ``encorelab init``.
 from __future__ import annotations
 
 import textwrap
-from .idioma import constantes, texto
+from .idioma import constantes, en_todos, texto
 
 _K = constantes(globals(), "routes")
 
@@ -35,6 +35,44 @@ STAGE_WHAT = _K("STAGE_WHAT", lambda: {
     "Obra": texto("routes.stage_what.obra"),
     "Encore": texto("routes.stage_what.encore"),
 })
+# El nombre con que se muestra cada etapa. La clave (`Forja`) es lo que se guarda y se compara, y no se traduce.
+STAGE_NAME = _K("STAGE_NAME", lambda: {
+    "Preflight": texto("routes.stage_name.preflight"),
+    "Idea": texto("routes.stage_name.idea"),
+    "Forja": texto("routes.stage_name.forja"),
+    "Giro": texto("routes.stage_name.giro"),
+    "Oficio": texto("routes.stage_name.oficio"),
+    "Obra": texto("routes.stage_name.obra"),
+    "Encore": texto("routes.stage_name.encore"),
+})
+
+
+def stage_name(stage):
+    """Cómo se muestra una etapa. Una que no se conoce (o ninguna) sale tal cual."""
+    return STAGE_NAME.get(stage, stage) if isinstance(stage, str) else stage
+
+
+def stage_key(written) -> str | None:
+    """La clave de la etapa que alguien escribió: vale la clave o su nombre en cualquier idioma, con o sin mayúsculas."""
+    names = {
+        "Preflight": en_todos("routes.stage_name.preflight"),
+        "Idea": en_todos("routes.stage_name.idea"),
+        "Forja": en_todos("routes.stage_name.forja"),
+        "Giro": en_todos("routes.stage_name.giro"),
+        "Oficio": en_todos("routes.stage_name.oficio"),
+        "Obra": en_todos("routes.stage_name.obra"),
+    }
+    said = str(written or "").strip().casefold()
+    for key in names:                                  # primero las claves: un nombre traducido no le quita la suya a otra
+        if said == key.casefold():
+            return key
+    return next((key for key, shown in names.items() if said in {x.casefold() for x in shown}), None)
+
+
+def fit(base: int, texts, gap: int = 2) -> int:
+    """El ancho de una columna: el de siempre o, si un texto de este idioma no cabe, el del más largo más ``gap``."""
+    return max([base, *(len(str(t)) + gap for t in texts)])
+
 
 SCENARIOS: dict[str, dict] = _K("SCENARIOS", lambda: {
     "nuevo": {
@@ -197,7 +235,7 @@ def stages(route: str, ui: bool | None = None, database: bool | None = None) -> 
 
 def path_line(route: str, ui: bool | None = None, database: bool | None = None) -> str:
     """``Preflight → Forja → Giro → Oficio* → Obra → Encore``."""
-    return " → ".join(s["stage"] + ("*" if s["optional"] else "") for s in stages(route, ui, database))
+    return " → ".join(stage_name(s["stage"]) + ("*" if s["optional"] else "") for s in stages(route, ui, database))
 
 
 def start_command(route: str, mode: str | None = None) -> str:
@@ -212,8 +250,10 @@ def plan_lines(route: str, ui: bool | None = None, database: bool | None = None,
     sc = SCENARIOS[route]
     rows = stages(route, ui, database)
     out = [texto("routes.plan_lines.tu_ruta", route=route, title=sc['title'])]
-    for i, s in enumerate(rows, 1):
-        out.append(f"  {i}. {s['stage'] + ('*' if s['optional'] else ''):<10} {s['command']:<14} {s['what']}")
+    names = [stage_name(s["stage"]) + ("*" if s["optional"] else "") for s in rows]
+    wide = fit(10, names, 0)
+    for i, (s, name) in enumerate(zip(rows, names), 1):
+        out.append(f"  {i}. {name:<{wide}} {s['command']:<14} {s['what']}")
     if any(s["optional"] for s in rows) or any(p.endswith("*") for s in rows for p in s["phases"]):
         out.append("  " + NOTE)
     if mode == "piloto":
@@ -230,28 +270,37 @@ def render_route(route: str, ui: bool | None = None, database: bool | None = Non
     sc = SCENARIOS[route]
     rows = stages(route, ui, database)
     out = [texto("routes.render_route.ruta", route=route, title=sc['title']), ""]
-    out += _kv(texto("routes.render_route.parte_de"), sc["from"]) + _kv(texto("routes.render_route.llega_a"),
-        sc["to"]) + _kv(texto("routes.render_route.camino"), path_line(route, ui, database)) + [""]
-    for i, s in enumerate(rows, 1):
-        name = s["stage"] + ("*" if s["optional"] else "")
-        out.append(f"  {i}. {name:<10} {s['command']:<14} {s['what']}")
+    # los anchos son los de siempre mientras los rótulos de este idioma quepan; si no, la columna crece con ellos
+    label = {"from": texto("routes.render_route.parte_de"), "to": texto("routes.render_route.llega_a"),
+             "path": texto("routes.render_route.camino"), "parity": texto("routes.render_route.paridad"),
+             "mode": texto("routes.render_route.modo"), "start": texto("routes.render_route.empieza"),
+             "after": texto("routes.render_route.despues"), "phases": texto("routes.render_route.fases"),
+             "who": texto("routes.render_route.trabajan")}
+    pad = fit(12, [label[k] for k in ("from", "to", "path", "parity", "mode", "start", "after")])
+    names = [stage_name(s["stage"]) + ("*" if s["optional"] else "") for s in rows]
+    wide = fit(10, names, 0)
+    sub, under = fit(10, [label["phases"], label["who"]], 1), 21 + wide      # bajo la explicación de la etapa
+    out += _kv(label["from"], sc["from"], pad=pad) + _kv(label["to"], sc["to"], pad=pad) + _kv(
+        label["path"], path_line(route, ui, database), pad=pad) + [""]
+    for i, (s, name) in enumerate(zip(rows, names), 1):
+        out.append(f"  {i}. {name:<{wide}} {s['command']:<14} {s['what']}")
         if s["phases"]:
-            out += _kv(texto("routes.render_route.fases"), ", ".join(s["phases"]), indent=31, pad=10)
-            out += _kv(texto("routes.render_route.trabajan"), ", ".join(s["who"]), indent=31, pad=10)
+            out += _kv(label["phases"], ", ".join(s["phases"]), indent=under, pad=sub)
+            out += _kv(label["who"], ", ".join(s["who"]), indent=under, pad=sub)
     if any(s["optional"] for s in rows) or any(p.endswith("*") for s in rows for p in s["phases"]):
         out += ["", "  " + NOTE]
     n = next_step({"route": route, **({"next_folder": state.get("next_folder")} if state else {})})
     out.append("")
-    out += _kv(texto("routes.render_route.paridad"), sc["parity"])
-    out += _kv(texto("routes.render_route.modo"), f"{sc['mode']}: {sc['mode_why']}")
-    out += _kv(texto("routes.render_route.empieza"), texto("routes.render_route.por_etapas_con_en_piloto",
-        start_command=start_command(route)))
-    out += _kv(texto("routes.render_route.despues"), texto("routes.render_route.que", command=n['command'], what=n['what']))
-    out += _kv("", texto("routes.render_route.por_que", why=n['why']))
+    out += _kv(label["parity"], sc["parity"], pad=pad)
+    out += _kv(label["mode"], f"{sc['mode']}: {sc['mode_why']}", pad=pad)
+    out += _kv(label["start"], texto("routes.render_route.por_etapas_con_en_piloto",
+        start_command=start_command(route)), pad=pad)
+    out += _kv(label["after"], texto("routes.render_route.que", command=n['command'], what=n['what']), pad=pad)
+    out += _kv("", texto("routes.render_route.por_que", why=n['why']), pad=pad)
     if n["first"]:
-        out += _kv("", texto("routes.render_route.antes", first=n['first']))
+        out += _kv("", texto("routes.render_route.antes", first=n['first']), pad=pad)
     if n["also"]:
-        out += _kv("", texto("routes.render_route.ademas", also=n['also']))
+        out += _kv("", texto("routes.render_route.ademas", also=n['also']), pad=pad)
     if sc["tips"]:
         out += ["", texto("routes.render_route.consejos")]
         for t in sc["tips"]:
@@ -264,19 +313,19 @@ def render_index(current: str | None = None, ui: bool | None = None, database: b
     """Los seis escenarios en una pantalla. Con ``medida`` nombra al final la séptima ruta, a la medida, que se arma
     con ``encorelab medida`` y no es un escenario fijo."""
     from .hooks.check_policy import STAGES
+    head, title = texto("routes.render_index.ruta"), texto("routes.render_index.escenario")
+    wide, wider = fit(12, [head, *ORDER]), fit(50, [title, *(SCENARIOS[r]["title"] for r in ORDER)])
     out = [texto("routes.render_index.rutas_de_encorelab_elige_por"), "",
-           texto("routes.render_index.camino",
-                 dato=format(texto("routes.render_index.ruta"), '<12'),
-                 dato2=format(texto("routes.render_index.escenario"), '<50'))]
+           texto("routes.render_index.camino", dato=format(head, f"<{wide}"), dato2=format(title, f"<{wider}"))]
     for route in ORDER:
         mine = route == current
         line = path_line(route, ui if mine else None, database if mine else None)
-        out.append(f"{'▶' if mine else ' '} {route:<12}{SCENARIOS[route]['title']:<50}{line}")
+        out.append(f"{'▶' if mine else ' '} {route:<{wide}}{SCENARIOS[route]['title']:<{wider}}{line}")
     out += ["", "  " + NOTE,
             texto("routes.render_index.todas_terminan_en_el_encore"), "",
-            *_kv("", texto("routes.render_index.cada_etapa_es_un_comando") + " · ".join(f"{name} {cmd}" for name, (cmd,
-                _) in STAGES.items())
-                 + " · Encore /encoreloop", pad=0),
+            *_kv("", texto("routes.render_index.cada_etapa_es_un_comando") + " · ".join(
+                f"{stage_name(name)} {cmd}" for name, (cmd, _) in [*STAGES.items(), ("Encore", ("/encoreloop", ()))]),
+                pad=0),
             texto("routes.render_index.en_piloto_automatico_cualquiera_se"), "",
             texto("routes.render_index.despues_del_ciclo")]
     for need, what in AFTER:

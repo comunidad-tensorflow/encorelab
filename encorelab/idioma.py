@@ -16,7 +16,8 @@ Reglas (sección 3 de ``i18n/PLAN.md``):
 - Las constantes de texto de un módulo conservan su nombre. Cada una se registra con ``constantes()`` y ``usar()``
   la vuelve a armar en el idioma nuevo: el código y las pruebas las siguen usando por su nombre.
 - Lo que se **lee** (rótulos de un archivo, un sí, un no) se entiende en todos los idiomas a la vez:
-  ``en_todos()`` y ``lectura_todos()``. Lo que depende de la gramática de un idioma, solo en ese: ``lectura()``.
+  ``en_todos()`` y ``lectura_todos()``; un texto armado con varios, ``en_cada_idioma()``. Lo que depende de la
+  gramática de un idioma, solo en ese: ``lectura()``.
 
 Este módulo no importa nada del resto del paquete: cualquiera lo puede importar sin dar vueltas.
 """
@@ -177,6 +178,26 @@ def en_todos(clave: str, /, **datos) -> tuple[str, ...]:
             valor = _llenar(valor, datos) if datos else valor
             if valor not in out:
                 out.append(valor)
+    return tuple(out)
+
+
+def en_cada_idioma(armar: Callable) -> tuple:
+    """Lo que devuelve ``armar()`` con los textos de cada idioma que existe, sin repetir y con el español primero.
+
+    Para reconocer un texto compuesto (varios ``texto()`` juntos) que el programa escribió antes, sin saber en qué
+    idioma: la cabecera de un archivo, por ejemplo. Dentro de ``armar`` los textos se piden con ``texto()``. Las
+    constantes registradas no se tocan: siguen en el idioma activo, que al salir es el mismo de antes.
+    """
+    global _activo
+    antes, out = _activo, []
+    try:
+        for idioma in existentes():
+            _activo = idioma
+            valor = armar()
+            if valor not in out:
+                out.append(valor)
+    finally:
+        _activo = antes
     return tuple(out)
 
 

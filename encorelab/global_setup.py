@@ -501,21 +501,28 @@ def refresh_if_stale(agents_root: str | Path) -> dict | None:
         return None
 
 
+# Con esto empieza cada aviso de la renovación automática. No se traduce: `encorelab upgrade` corre un comando de la
+# versión recién instalada y reconoce sus avisos por este comienzo (también el `upgrade` de 1.7.0, que ya lo buscaba así).
+NOTICE = "encorelab:"
+
+
 def refresh_notice(res: dict | None) -> list[str]:
-    """Lo que el comando en curso le cuenta a la persona (por stderr) sobre la renovación automática."""
-    out: list[str] = []
+    """Lo que el comando en curso le cuenta a la persona (por stderr) sobre la renovación automática.
+
+    Cada línea empieza con `NOTICE`, que se escribe aquí y no dentro del texto: lo que se traduce es lo que sigue.
+    """
+    said: list[str] = []
     rows = (res or {}).get("targets") or []
     if any(r["installed"] or r["updated"] for r in rows):
-        out.append(texto("global_setup.refresh_notice.encorelab_comandos_de_usuario", version=__version__))
-    for note in dict.fromkeys(n for r in rows for n in retired_notes(r)):
-        out.append(f"encorelab: {note}")
+        said.append(texto("global_setup.refresh_notice.encorelab_comandos_de_usuario", version=__version__))
+    said.extend(dict.fromkeys(n for r in rows for n in retired_notes(r)))
     for r in rows:
         if r["error"]:
-            out.append(texto("global_setup.refresh_notice.encorelab_no_pude_renovar_los", dir=r['dir'], error=r['error']))
+            said.append(texto("global_setup.refresh_notice.encorelab_no_pude_renovar_los", dir=r['dir'], error=r['error']))
         elif r["kept"]:
-            out.append(texto("global_setup.refresh_notice.encorelab_no_renove_en_porque",
+            said.append(texto("global_setup.refresh_notice.encorelab_no_renove_en_porque",
                   kept=', '.join(r['kept']), dir=r['dir'], kept_hint=kept_hint(r)))
-    return out
+    return [f"{NOTICE} {line}" for line in said]
 
 
 def kept_hint(row: dict) -> str:

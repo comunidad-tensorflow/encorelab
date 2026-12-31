@@ -25,14 +25,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR
-from .idioma import constantes, texto
+from . import routes
+from .idioma import constantes, lectura, lectura_todos, texto
 
 _K = constantes(globals(), "cards")
 
 FILE = f"{ENCORE_DIR}/cards.json"
 REPORT = "resumen-etapas.md"
 WIDTH = 96               # ancho de la tarjeta: cabe en una terminal corriente sin cortar las líneas
-LABEL = 12               # columna de las etiquetas
+LABEL = 12               # columna de las etiquetas: crece si una etiqueta del idioma activo no cabe (`routes.fit`)
 MODE_LABEL = _K("MODE_LABEL", lambda: {"paso": texto("cards.mode_label.paso"), "etapa": texto("cards.mode_label.etapa"),
     "piloto": texto("cards.mode_label.piloto")})
 SHOW = _K("SHOW")
@@ -83,27 +84,50 @@ def _dur(seconds) -> str:
     return texto("cards.dur.min", m=m) if m < 60 else texto("cards.dur.h_min", m=m // 60, m2=format(m % 60, '02d'))
 
 
+def _decimal(number: str) -> str:
+    """Un número escrito con punto, con el signo decimal del idioma activo (``lectura/cards.json`` → ``numeros``)."""
+    mark = lectura("cards.numeros.decimal")
+    return number.replace(".", mark) if isinstance(mark, str) and mark else number
+
+
+def _measure(x) -> str:
+    """Una medida (la complejidad, cuánto cambió) con el signo decimal del idioma activo. En español lleva punto,
+    como siempre se mostró, y los tokens llevan coma: por eso es otra entrada de la tabla."""
+    mark = lectura("cards.numeros.decimal_medidas")
+    return str(x).replace(".", mark) if isinstance(mark, str) and mark else str(x)
+
+
 def _tokens(n) -> str:
     if not isinstance(n, (int, float)) or n <= 0:
         return ""
     if n >= 1_000_000:
-        return f"{n / 1_000_000:.1f}".replace(".", ",") + texto("cards.tokens.millones_de_tokens")
+        return _decimal(f"{n / 1_000_000:.1f}") + texto("cards.tokens.millones_de_tokens")
     return texto("cards.tokens.mil_tokens", n=round(n / 1000)) if n >= 1000 else texto("cards.tokens.tokens", n=int(n))
 
 
 def _pct(x) -> str:
-    return texto("cards.pct.n_d") if not isinstance(x, (int, float)) else f"{x * 100:.0f} %"
+    if not isinstance(x, (int, float)):
+        return texto("cards.pct.n_d")
+    shape = lectura("cards.numeros.por_ciento")          # cómo se escribe un porcentaje en el idioma activo
+    return (shape if isinstance(shape, str) and "{n}" in shape else "{n} %").replace("{n}", f"{x * 100:.0f}")
 
 
 def _plural(n: int, one: str, many: str) -> str:
     return f"{n} {one if n == 1 else many}"
 
 
-def _row(label: str, text: str, lines: int = 1) -> list[str]:
+def _row(label: str, text: str, lines: int = 1, wide: int = LABEL) -> list[str]:
     """Una fila ``Etiqueta    texto``; si el texto no cabe sigue en la línea de abajo (hasta ``lines``), alineado."""
-    body = textwrap.wrap(_flat(text) or "—", width=WIDTH - LABEL, max_lines=lines, placeholder="…",
+    body = textwrap.wrap(_flat(text) or "—", width=WIDTH - wide, max_lines=lines, placeholder="…",
                          break_on_hyphens=False) or ["—"]
-    return [f"{label:<{LABEL}}{body[0]}", *(" " * LABEL + x for x in body[1:])]
+    return [f"{label:<{wide}}{body[0]}", *(" " * wide + x for x in body[1:])]
+
+
+def _rows(rows: list[tuple], wide: int | None = None) -> list[str]:
+    """Las filas ``(etiqueta, texto, líneas)`` de una tarjeta, todas con la misma columna de etiquetas: la de siempre
+    o, si una etiqueta del idioma activo no cabe, una más ancha."""
+    wide = wide or routes.fit(LABEL, [r[0] for r in rows])
+    return [line for label, text, lines in rows for line in _row(label, text, lines, wide)]
 
 
 def _rule(title: str = "", ch: str = "━") -> str:
@@ -115,6 +139,22 @@ def _rule(title: str = "", ch: str = "━") -> str:
 
 def _who(alias, agent) -> str:
     return f"{alias} ({agent})" if alias and agent else (agent or alias or "—")
+
+
+def _alias(phase, saved=None):
+    """El alias de quien trabaja en una fase, en el idioma de ahora. El registro guarda la fase y el agente, que no
+    cambian; el alias que quedó escrito está en el idioma de ese día y solo vale si la fase ya no se conoce."""
+    from .state.machine import PHASES
+    return (PHASES.get(phase) or {}).get("alias") or saved
+
+
+def shown(card: dict) -> dict:
+    """Un registro de ``cards.json`` como se muestra hoy: los alias salen de la fase, no de lo que quedó escrito."""
+    nxt = card.get("next") if isinstance(card.get("next"), dict) else None
+    out = {**card, "alias": _alias(card.get("phase"), card.get("alias"))}
+    if nxt is not None:
+        out["next"] = {**nxt, "alias": _alias(nxt.get("phase"), nxt.get("alias"))}
+    return out
 
 
 # ------------------------------------------------------------------ registro
@@ -231,7 +271,8 @@ def _open_text(cards: list[dict]) -> str:
         if items:
             parts.append(_plural(len(items), one, many))
             first = first or items[0]
-    text = " · ".join(parts) + f" · «{_cut(first, 70)}»" if parts else texto("cards.open_text.nada_quedo_abierto")
+    text = (" · ".join(parts) + texto("cards.open_text.el_primero", first=_cut(first, 70)) if parts
+            else texto("cards.open_text.nada_quedo_abierto"))
     forced = [c.get("phase") for c in cards if c.get("forced")]
     return (texto("cards.open_text.compuerta_forzada_en", forced=', '.join(str(x) for x in forced)) if forced else "") + text
 
@@ -244,9 +285,10 @@ def _cost_text(seconds, tokens) -> str:
 # ------------------------------------------------------------------ tarjeta de fase
 def render_phase(card: dict) -> str:
     """La tarjeta de una fase: siempre las mismas ocho filas, en el mismo orden."""
+    card = shown(card)
     pos, nxt, d = card.get("position"), card.get("next") or {}, card.get("decisions")
     where = " · ".join(x for x in (
-        card.get("stage") or "—", texto("cards.render_phase.fase_de", pos=pos[0], pos2=pos[1]) if pos else "",
+        routes.stage_name(card.get("stage")) or "—", texto("cards.render_phase.fase_de", pos=pos[0], pos2=pos[1]) if pos else "",
             texto("cards.render_phase.ciclo",
               cycle=card.get('cycle', 1)),
         texto("cards.render_phase.ruta", route=card['route']) if card.get("route") else "", MODE_LABEL.get(card.get("mode"),
@@ -271,20 +313,22 @@ def render_phase(card: dict) -> str:
               phase=nxt['phase'], who=_who(nxt.get('alias'), nxt.get('agent')))
     else:
         then = texto("cards.render_phase.etapa_con",
-              stage=nxt['stage'], command=nxt.get('command'), phase=nxt['phase'],
+              stage=routes.stage_name(nxt['stage']), command=nxt.get('command'), phase=nxt['phase'],
               who=_who(nxt.get('alias'), nxt.get('agent')))
     return "\n".join([
         _rule(texto("cards.render_phase.fase_cerrada",
               phase=card.get('phase'), who=_who(card.get('alias'), card.get('agent')))),
-        *_row(texto("cards.render_phase.etapa"), where),
-        *_row(texto("cards.render_phase.que_hizo"),
-            card.get("summary") or texto("cards.render_phase.avanzo_sin_handoff_no_hay"), lines=2),
-        *_row(texto("cards.render_phase.archivos"), files),
-        *_row(texto("cards.render_phase.claims"), _claims_text(card.get("claims"))),
-        *_row(texto("cards.render_phase.decisiones"), dec),
-        *_row(texto("cards.render_phase.pendiente"), _open_text([card]), lines=2),
-        *_row(texto("cards.render_phase.duracion"), _cost_text(card.get("seconds"), card.get("tokens"))),
-        *_row(texto("cards.render_phase.sigue"), then),
+        *_rows([
+            (texto("cards.render_phase.etapa"), where, 1),
+            (texto("cards.render_phase.que_hizo"),
+                card.get("summary") or texto("cards.render_phase.avanzo_sin_handoff_no_hay"), 2),
+            (texto("cards.render_phase.archivos"), files, 1),
+            (texto("cards.render_phase.claims"), _claims_text(card.get("claims")), 1),
+            (texto("cards.render_phase.decisiones"), dec, 1),
+            (texto("cards.render_phase.pendiente"), _open_text([card]), 2),
+            (texto("cards.render_phase.duracion"), _cost_text(card.get("seconds"), card.get("tokens")), 1),
+            (texto("cards.render_phase.sigue"), then, 1),
+        ]),
         _rule(),
     ])
 
@@ -302,7 +346,8 @@ def _run_text(root: Path, st: dict, cards: list[dict]) -> str:
     """Dónde quedó el producto y cómo se ejecuta: lo declara la entrega (campo ``run`` del handoff)."""
     folder = st.get("next_folder") or DEFAULT_NEXT
     run = next((c["run"] for c in reversed(cards) if c.get("run")), None)
-    readme = next((f"{folder}/{n}" for n in ("README.md", "LEEME.md", "readme.md") if (root / folder / n).exists()), None)
+    # el nombre de la guía lo elige quien construye: se reconoce el de cualquier idioma (`lectura/cards.json` → `guias`)
+    readme = next((f"{folder}/{n}" for n in lectura_todos("cards.guias") if (root / folder / n).exists()), None)
     if not (root / folder).exists():
         return texto("cards.run_text.todavia_no_existe", folder=folder)
     if run:
@@ -312,21 +357,24 @@ def _run_text(root: Path, st: dict, cards: list[dict]) -> str:
     return f"{folder}/ · {how}" + (texto("cards.run_text.guia", readme=readme) if readme else "")
 
 
-def _stage_facts(root: Path, st: dict, stage: str, cards: list[dict]) -> list[tuple[str, str, int]]:
-    """Filas que solo tienen sentido en una etapa: lo que midió el kernel ahí. Una fila solo si el dato existe."""
+def _stage_facts(root: Path, st: dict, stage: str, cards: list[dict]) -> list[tuple[str, str, str, int]]:
+    """Filas que solo tienen sentido en una etapa: lo que midió el kernel ahí. Una fila solo si el dato existe.
+
+    Cada fila es ``(código, etiqueta, texto, líneas)``. El código (``datos``, ``seguridad``…) no cambia con el idioma:
+    con él se elige o se descarta una fila; la etiqueta es solo lo que se muestra."""
     enc, rows = root / ENCORE_DIR, []
     if stage == "Preflight":
         from .memory import ROUTE_LABEL, brief_goal
         route = st.get("route")
         if route:
-            rows.append((texto("cards.stage_facts.ruta"), f"{route} · {ROUTE_LABEL.get(route, '')}", 1))
+            rows.append(("ruta", texto("cards.stage_facts.ruta"), f"{route} · {ROUTE_LABEL.get(route, '')}", 1))
         goal = brief_goal(root)
         if goal.get("objective"):
-            rows.append((texto("cards.stage_facts.objetivo"), goal["objective"], 2))
+            rows.append(("objetivo", texto("cards.stage_facts.objetivo"), goal["objective"], 2))
     if stage == "Forja":
         rec = _read_json(enc / "review" / "reconcile.json")
         if isinstance(rec, dict):
-            rows.append((texto("cards.stage_facts.fiscales"),
+            rows.append(("fiscales", texto("cards.stage_facts.fiscales"),
                 texto("cards.stage_facts.muestra_de_claims_acuerdo_alucinacion",
                   plural=_plural(int(rec.get('reviewers') or 0), texto("cards.stage_facts.fiscal"),
                       texto("cards.stage_facts.fiscales_2")),
@@ -334,7 +382,7 @@ def _stage_facts(root: Path, st: dict, stage: str, cards: list[dict]) -> list[tu
                   pct2=_pct(rec.get('hallucination_rate'))), 1))
         db = _read_json(enc / "db-legacy.json")
         if isinstance(db, dict):
-            rows.append((texto("cards.stage_facts.datos"), texto("cards.stage_facts.en_la_base_del_sistema",
+            rows.append(("datos", texto("cards.stage_facts.datos"), texto("cards.stage_facts.en_la_base_del_sistema",
                   plural=_plural(len(db.get('tables') or []), texto("cards.stage_facts.tabla"),
                       texto("cards.stage_facts.tablas")),
                   plural2=_plural(len(db.get('findings') or []), texto("cards.stage_facts.hallazgo"),
@@ -342,19 +390,19 @@ def _stage_facts(root: Path, st: dict, stage: str, cards: list[dict]) -> list[tu
         sec = _read_json(enc / "security-legacy.json")
         if isinstance(sec, dict):
             n = sec.get("counts") or {}
-            rows.append((texto("cards.stage_facts.seguridad"), texto("cards.stage_facts.sistema_original_criticos_altos_no",
+            rows.append(("seguridad", texto("cards.stage_facts.seguridad"), texto("cards.stage_facts.sistema_original_criticos_altos_no",
                   plural=_plural(int(sec.get('total') or 0), texto("cards.stage_facts.hallazgo"),
                       texto("cards.stage_facts.hallazgos")),
                   critica=n.get('critica', 0), alta=n.get('alta', 0)), 2))
     if stage == "Giro":
         hyp = _hypotheses(root)
         if hyp:
-            rows.append((texto("cards.stage_facts.hipotesis"),
+            rows.append(("hipotesis", texto("cards.stage_facts.hipotesis"),
                 f"{_plural(len(hyp), texto('cards.stage_facts.apuesta_declarada'), texto('cards.stage_facts.apuestas_declaradas'))}: "
                          + ", ".join(str(x.get("id")) for x in hyp[:6]) + (" …" if len(hyp) > 6 else ""), 1))
         db = _read_json(enc / "db-target.json")
         if isinstance(db, dict):
-            rows.append((texto("cards.stage_facts.datos"), texto("cards.stage_facts.esquema_nuevo_con_problemas_altos",
+            rows.append(("datos", texto("cards.stage_facts.datos"), texto("cards.stage_facts.esquema_nuevo_con_problemas_altos",
                   plural=_plural(len(db.get('tables') or []), texto("cards.stage_facts.tabla"),
                       texto("cards.stage_facts.tablas")),
                   dato=int(db.get('open_high') or 0)), 1))
@@ -363,17 +411,17 @@ def _stage_facts(root: Path, st: dict, stage: str, cards: list[dict]) -> list[tu
     return rows
 
 
-def _delivery_facts(root: Path, st: dict, cards: list[dict]) -> list[tuple[str, str, int]]:
+def _delivery_facts(root: Path, st: dict, cards: list[dict]) -> list[tuple[str, str, str, int]]:
     enc, rows = root / ENCORE_DIR, []
     par = _read_json(enc / "parity-report.json")
     if isinstance(par, dict) and par.get("scenarios"):
-        rows.append((texto("cards.delivery_facts.paridad"), texto("cards.delivery_facts.de_escenarios_pasan",
+        rows.append(("paridad", texto("cards.delivery_facts.paridad"), texto("cards.delivery_facts.de_escenarios_pasan",
               passed=par.get('passed', 0), scenarios=par['scenarios'])
                      + ("" if par.get("ok") else texto("cards.delivery_facts.no_cierra") + _cut("; ".join(par.get("reasons") or []),
                          60)), 1))
     sec = _read_json(enc / "security-target.json")
     if isinstance(sec, dict):
-        rows.append((texto("cards.delivery_facts.seguridad"), texto("cards.delivery_facts.version_nueva_criticos_o_altos",
+        rows.append(("seguridad", texto("cards.delivery_facts.seguridad"), texto("cards.delivery_facts.version_nueva_criticos_o_altos",
               dato=int(sec.get('open_blocking') or 0),
               plural=_plural(int(sec.get('total') or 0), texto("cards.delivery_facts.hallazgo"),
                   texto("cards.delivery_facts.hallazgos"))), 1))
@@ -385,15 +433,16 @@ def _delivery_facts(root: Path, st: dict, cards: list[dict]) -> list[tuple[str, 
                  "descartada": (texto("cards.delivery_facts.retirada"), texto("cards.delivery_facts.retiradas")),
                      "abierta": (texto("cards.delivery_facts.abierta"), texto("cards.delivery_facts.abiertas")),
                  "inconclusa": (texto("cards.delivery_facts.inconclusa"), texto("cards.delivery_facts.inconclusas"))}
-        rows.append((texto("cards.delivery_facts.hipotesis"), " · ".join(_plural(n, *names[s]) for s,
+        rows.append(("hipotesis", texto("cards.delivery_facts.hipotesis"), " · ".join(_plural(n, *names[s]) for s,
             n in by.items() if n) or texto("cards.delivery_facts.sin_estado"), 1))
     q = (_read_json(enc / "quality.json") or {}).get("delta") if isinstance(_read_json(enc / "quality.json"), dict) else None
     cc = (q or {}).get("cc_per_function") if isinstance(q, dict) else None
     if isinstance(cc, dict) and cc.get("change_pct") is not None:
-        rows.append((texto("cards.delivery_facts.calidad"), texto("cards.delivery_facts.complejidad_por_funcion_antes_ahora",
-              before=cc.get('before'), after=cc.get('after'), change_pct=format(cc['change_pct'], '+g')), 1))
+        rows.append(("calidad", texto("cards.delivery_facts.calidad"), texto("cards.delivery_facts.complejidad_por_funcion_antes_ahora",
+              before=_measure(cc.get('before')), after=_measure(cc.get('after')),
+              change_pct=_measure(format(cc['change_pct'], '+g'))), 1))
     if st.get("route") != "forge":
-        rows.append((texto("cards.delivery_facts.producto"), _run_text(root, st, cards), 2))
+        rows.append(("producto", texto("cards.delivery_facts.producto"), _run_text(root, st, cards), 2))
     return rows
 
 
@@ -417,7 +466,7 @@ def render_stage(root, st: dict, stage: str, cards: list[dict] | None = None, cl
     cyc = int(st.get("cycle") or 1)
     mine = stage_cards(load(root) if cards is None else cards, cyc, stage)
     if not mine:
-        return texto("cards.render_stage.la_etapa_no_tiene_fases", stage=stage, cyc=cyc)
+        return texto("cards.render_stage.la_etapa_no_tiene_fases", stage=routes.stage_name(stage), cyc=cyc)
     last = mine[-1]
     high = [h for c in mine for h in (c.get("decisions") or {}).get("high") or []]
     taken = sum(len((c.get("decisions") or {}).get("ids") or []) for c in mine)
@@ -434,35 +483,32 @@ def render_stage(root, st: dict, stage: str, cards: list[dict] | None = None, cl
         then = texto("cards.render_stage.la_etapa_sigue_abierta_falta", phase=nxt.get('phase'))
     elif nxt.get("stage"):
         phases = [p for p in STAGES[nxt["stage"]][1] if p != "init"] if nxt["stage"] in STAGES else []
-        then = texto("cards.render_stage.con", stage=nxt['stage'],
+        then = texto("cards.render_stage.con", stage=routes.stage_name(nxt['stage']),
             command=nxt.get('command')) + (f": {', '.join(phases)}" if phases else "")
     else:
         then = texto("cards.render_stage.el_ciclo_concluyo_mira_la")
     command = STAGES[stage][0] if stage in STAGES else ""
     head = " · ".join(x for x in (texto("cards.render_stage.etapa",
-          dato=texto("cards.render_stage.cerrada") if closed else texto("cards.render_stage.en_curso"), stage=stage,
-          command=command), texto("cards.render_stage.ciclo",
+          dato=texto("cards.render_stage.cerrada") if closed else texto("cards.render_stage.en_curso"),
+          stage=routes.stage_name(stage), command=command), texto("cards.render_stage.ciclo",
           cyc=cyc),
                                   texto("cards.render_stage.ruta", route=st['route']) if st.get("route") else "") if x)
-    out = [_rule(head, "═"),
-           *_row(texto("cards.render_stage.fases"), f"{len(mine)}: " + ", ".join(c["phase"] for c in mine)),
-           *_row(texto("cards.render_stage.resultado"),
-               last.get("summary") or texto("cards.render_stage.la_ultima_fase_avanzo_sin"), lines=2),
-           *_row(texto("cards.render_stage.archivos"), _plural(len(arts), texto("cards.render_stage.entregado"),
-               texto("cards.render_stage.entregados")) + texto("cards.render_stage.en_la_etapa") if arts else texto("cards.render_stage.ninguno_declarado")),
-           *_row(texto("cards.render_stage.claims"), _claims_text(last.get("claims"), added=False))]
-    for label, text, lines in _stage_facts(root, st, stage, mine):
-        out += _row(label, text, lines=lines)
-    out += [*_row(texto("cards.render_stage.pendiente"), _open_text(mine), lines=2),
-        *_row(texto("cards.render_stage.decisiones"), dec, lines=2)]
+    rows = [(texto("cards.render_stage.fases"), f"{len(mine)}: " + ", ".join(c["phase"] for c in mine), 1),
+            (texto("cards.render_stage.resultado"),
+                last.get("summary") or texto("cards.render_stage.la_ultima_fase_avanzo_sin"), 2),
+            (texto("cards.render_stage.archivos"), _plural(len(arts), texto("cards.render_stage.entregado"),
+                texto("cards.render_stage.entregados")) + texto("cards.render_stage.en_la_etapa") if arts else texto("cards.render_stage.ninguno_declarado"), 1),
+            (texto("cards.render_stage.claims"), _claims_text(last.get("claims"), added=False), 1)]
+    rows += [fact[1:] for fact in _stage_facts(root, st, stage, mine)]
+    rows += [(texto("cards.render_stage.pendiente"), _open_text(mine), 2),
+             (texto("cards.render_stage.decisiones"), dec, 2)]
     for h in high[:3]:
-        out += _row(texto("cards.render_stage.alto"), f"{h['id']} · {_cut(h['question'], 60)} → {_cut(h['chosen'], 50)}",
-            lines=2)
+        rows.append((texto("cards.render_stage.alto"), f"{h['id']} · {_cut(h['question'], 60)} → {_cut(h['chosen'], 50)}", 2))
     if len(high) > 3:
-        out += _row("", texto("cards.render_stage.y_mas_de_impacto_alto", n_high=len(high) - 3))
-    out += [*_row(texto("cards.render_stage.duracion"), _cost_text(sum(secs) if secs else None, toks)),
-        *_row(texto("cards.render_stage.sigue"), then), _rule("", "═")]
-    return "\n".join(out)
+        rows.append(("", texto("cards.render_stage.y_mas_de_impacto_alto", n_high=len(high) - 3), 1))
+    rows += [(texto("cards.render_stage.duracion"), _cost_text(sum(secs) if secs else None, toks), 1),
+             (texto("cards.render_stage.sigue"), then, 1)]
+    return "\n".join([_rule(head, "═"), *_rows(rows), _rule("", "═")])
 
 
 # ------------------------------------------------------------------ el siguiente paso, según la ruta
@@ -512,58 +558,70 @@ def render_cycle(root, st: dict, cards: list[dict] | None = None) -> str:
           cyc=cyc,
               dato=texto("cards.render_cycle.concluido") if done else texto("cards.render_cycle.en_curso")) + (texto("cards.render_cycle.ruta",
           route=route, route_label=ROUTE_LABEL.get(route, '')) if route else "")
-    out = [_rule(head, "═"), texto("cards.render_cycle.que_dejo",
-          dato=format(texto("cards.render_cycle.etapa"), f"<{LABEL}"),
-          dato2=format(texto("cards.render_cycle.fases"), '<7'), dato3=format(texto("cards.render_cycle.duracion"), '<16'),
-          dato4=format(texto("cards.render_cycle.decis"), '<8'))]
-    phases = seconds = taken = 0
+    # Primero se junta todo lo que va en la tarjeta y después se escribe: así las columnas tienen el ancho de siempre
+    # o, si un rótulo o un nombre del idioma activo no cabe, el que haga falta para que nada quede pegado.
+    table, phases, seconds, taken = [], 0, 0, 0
     for stage in STAGES:
-        rows = stage_cards(mine, cyc, stage)
-        if not rows:
+        found = stage_cards(mine, cyc, stage)
+        if not found:
             continue
-        secs = [c["seconds"] for c in rows if isinstance(c.get("seconds"), (int, float))]
-        n = sum(len((c.get("decisions") or {}).get("ids") or []) for c in rows)
-        phases, seconds, taken = phases + len(rows), seconds + sum(secs), taken + n
-        out.append(f"{stage:<{LABEL}}{len(rows):<7}{_dur(sum(secs) if secs else None):<16}{n:<8}"
-                   + _cut(rows[-1].get("summary") or texto("cards.render_cycle.sin_resumen"), WIDTH - LABEL - 31))
+        secs = [c["seconds"] for c in found if isinstance(c.get("seconds"), (int, float))]
+        n = sum(len((c.get("decisions") or {}).get("ids") or []) for c in found)
+        phases, seconds, taken = phases + len(found), seconds + sum(secs), taken + n
+        table.append((routes.stage_name(stage), len(found), _dur(sum(secs) if secs else None), n,
+                      found[-1].get("summary") or texto("cards.render_cycle.sin_resumen")))
+    rows: list[tuple] = []
+    if mine:
+        rows.append((texto("cards.render_cycle.claims"), _claims_text(mine[-1].get("claims"), added=False), 1))
+        facts = _delivery_facts(root, st, mine) if any(c.get("stage") == "Obra" for c in mine) else []
+        if route == "forge" or not facts:
+            folder = st.get("output_folder") or DEFAULT_OUTPUT
+            # la fila de la base de datos se elige por su código, no por su rótulo, que cambia con el idioma
+            facts = [x for x in _stage_facts(root, st, "Forja", mine) if x[0] != "datos"] if any(c.get("stage") == "Forja" for c in mine) else []
+            if route == "forge":
+                facts.append(("producto", texto("cards.render_cycle.producto"),
+                    texto("cards.render_cycle.la_documentacion_del_sistema_en", folder=folder), 2))
+        rows += [fact[1:] for fact in facts]
+        pending, report = _decisions_total(root)
+        high = [h for c in mine for h in (c.get("decisions") or {}).get("high") or []]
+        dec = texto("cards.render_cycle.sin_preguntar", taken=taken) + (texto("cards.render_cycle.de_impacto_alto",
+            n_high=len(high)) if high else "")
+        rows.append((texto("cards.render_cycle.decisiones"), dec + (texto("cards.render_cycle.por_revisar", pending=pending,
+            report=report) if pending else texto("cards.render_cycle.ninguna_por_revisar")), 2))
+        forced = [c["phase"] for c in mine if c.get("forced")]
+        if forced:
+            rows.append((texto("cards.render_cycle.alertas"),
+                texto("cards.render_cycle.compuertas_forzadas_en") + ", ".join(forced), 1))
+        if done:
+            n = next_step(st)
+            rows += [(texto("cards.render_cycle.siguiente"), f"{n['command']} · {n['what']}", 2),
+                     (texto("cards.render_cycle.por_que"), n["why"], 2)]
+            for label, key in ((texto("cards.render_cycle.antes"), "first"), (texto("cards.render_cycle.ademas"), "also")):
+                if n[key]:
+                    rows.append((label, n[key], 2))
+        else:
+            last = mine[-1].get("next") or {}
+            rows.append((texto("cards.render_cycle.sigue"), texto("cards.render_cycle.con_fase",
+                  dato=routes.stage_name(last.get('stage')) or '—', dato2=last.get('command') or '—', phase=last.get('phase')), 1))
+    total = texto("cards.render_cycle.total")
+    heads = (texto("cards.render_cycle.etapa"), texto("cards.render_cycle.fases"), texto("cards.render_cycle.duracion"),
+             texto("cards.render_cycle.decis"))
+    wide = routes.fit(LABEL, [heads[0], total, *(t[0] for t in table), *(r[0] for r in rows)])
+    cols = (routes.fit(7, [heads[1]]), routes.fit(16, [heads[2], _dur(seconds), *(t[2] for t in table)]),
+            routes.fit(8, [heads[3]]))
+    out = [_rule(head, "═"), texto("cards.render_cycle.que_dejo",
+          dato=format(heads[0], f"<{wide}"), dato2=format(heads[1], f"<{cols[0]}"),
+          dato3=format(heads[2], f"<{cols[1]}"), dato4=format(heads[3], f"<{cols[2]}"))]
+    for name, count, took, n, summary in table:
+        out.append(f"{name:<{wide}}{count:<{cols[0]}}{took:<{cols[1]}}{n:<{cols[2]}}"
+                   + _cut(summary, WIDTH - wide - sum(cols)))
     if not mine:
         out.append(texto("cards.render_cycle.todavia_no_se_cierra_ninguna"))
         return "\n".join([*out, _rule("", "═")])
-    out.append(f"{texto('cards.render_cycle.total'):<{LABEL}}{phases:<7}{_dur(seconds):<16}{taken:<8}"
+    out.append(f"{total:<{wide}}{phases:<{cols[0]}}{_dur(seconds):<{cols[1]}}{taken:<{cols[2]}}"
                + (_tokens(sum(c.get("tokens") or 0 for c in mine)) + texto("cards.render_cycle.declarados") if any(c.get("tokens") for c in mine) else ""))
     out.append(_rule("", "─"))
-    out += _row(texto("cards.render_cycle.claims"), _claims_text(mine[-1].get("claims"), added=False))
-    facts = _delivery_facts(root, st, mine) if any(c.get("stage") == "Obra" for c in mine) else []
-    if route == "forge" or not facts:
-        folder = st.get("output_folder") or DEFAULT_OUTPUT
-        facts = [x for x in _stage_facts(root, st, "Forja", mine) if x[0] != "Datos"] if any(c.get("stage") == "Forja" for c in mine) else []
-        if route == "forge":
-            facts.append((texto("cards.render_cycle.producto"), texto("cards.render_cycle.la_documentacion_del_sistema_en",
-                folder=folder), 2))
-    for label, text, lines in facts:
-        out += _row(label, text, lines=lines)
-    pending, report = _decisions_total(root)
-    high = [h for c in mine for h in (c.get("decisions") or {}).get("high") or []]
-    dec = texto("cards.render_cycle.sin_preguntar", taken=taken) + (texto("cards.render_cycle.de_impacto_alto",
-        n_high=len(high)) if high else "")
-    out += _row(texto("cards.render_cycle.decisiones"), dec + (texto("cards.render_cycle.por_revisar", pending=pending,
-        report=report) if pending else texto("cards.render_cycle.ninguna_por_revisar")), lines=2)
-    forced = [c["phase"] for c in mine if c.get("forced")]
-    if forced:
-        out += _row(texto("cards.render_cycle.alertas"),
-            texto("cards.render_cycle.compuertas_forzadas_en") + ", ".join(forced))
-    if done:
-        n = next_step(st)
-        out += [*_row(texto("cards.render_cycle.siguiente"), f"{n['command']} · {n['what']}", lines=2),
-            *_row(texto("cards.render_cycle.por_que"), n["why"], lines=2)]
-        for label, key in ((texto("cards.render_cycle.antes"), "first"), (texto("cards.render_cycle.ademas"), "also")):
-            if n[key]:
-                out += _row(label, n[key], lines=2)
-    else:
-        last = mine[-1].get("next") or {}
-        out += _row(texto("cards.render_cycle.sigue"), texto("cards.render_cycle.con_fase",
-              dato=last.get('stage') or '—', dato2=last.get('command') or '—', phase=last.get('phase')))
-    return "\n".join([*out, _rule("", "═")])
+    return "\n".join([*out, *_rows(rows, wide), _rule("", "═")])
 
 
 # ------------------------------------------------------------------ lo que se guarda para la persona
@@ -595,7 +653,8 @@ def on_advance(sm, prev: str, nxt: str, handoff: dict | None = None, forced: boo
     stage, after = stage_of(prev), stage_of(nxt)
     if stage and stage != after:                         # cerró la etapa: su tarjeta incluye lo de esta última fase
         out = [render_stage(root, st, stage, cards)]
-        append_report(root, st, texto("cards.on_advance.etapa_cerrada_ultima_fase", stage=stage, prev=prev), out[0])
+        append_report(root, st, texto("cards.on_advance.etapa_cerrada_ultima_fase", stage=routes.stage_name(stage),
+            prev=prev), out[0])
     else:
         out = [render_phase(card)]
         append_report(root, st, texto("cards.on_advance.fase", prev=prev), out[0])
@@ -605,7 +664,7 @@ def on_advance(sm, prev: str, nxt: str, handoff: dict | None = None, forced: boo
         out.append(text)
     out.append(SHOW if len(out) == 1 else texto("cards.show_varias"))
     if work_mode(st) == "piloto" and stage and after and stage != after:
-        out.append(PILOT_STAGE.format(stage=after, command=command_of(nxt)))
+        out.append(PILOT_STAGE.format(stage=routes.stage_name(after), command=command_of(nxt)))
     return out
 
 

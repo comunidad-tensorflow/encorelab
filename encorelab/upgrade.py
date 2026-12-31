@@ -26,6 +26,7 @@ from pathlib import Path
 
 from . import __version__
 from .agents.installer import compare_versions
+from .global_setup import NOTICE
 from .idioma import texto
 
 PACKAGE = "encorelab"
@@ -171,7 +172,7 @@ def _refresh_doors() -> list[str]:
                            encoding="utf-8", errors="replace", timeout=120, stdin=subprocess.DEVNULL)
     except (OSError, subprocess.SubprocessError):
         return []
-    return [line for line in (r.stderr or "").splitlines() if line.startswith("encorelab:")]
+    return [line for line in (r.stderr or "").splitlines() if line.startswith(NOTICE)]
 
 
 def run(check: bool = False, say=print) -> dict:

@@ -33,7 +33,7 @@ from pathlib import Path
 
 from . import DEFAULT_FORWARD, DEFAULT_OUTPUT, ENCORE_DIR, __version__
 from . import routes as route_plan
-from .idioma import BASE, carpeta_skills, constantes, texto
+from .idioma import BASE, carpeta_skills, constantes, en_cada_idioma, en_todos, lectura, lectura_todos, texto
 
 _K = constantes(globals(), "setup_wizard")
 
@@ -58,16 +58,26 @@ LEVELS = _K("LEVELS", lambda: {
     "completo": {"doc_level": "completo", "sample": 20, "help": texto("setup_wizard.levels.completo.help")},
     "detallado": {"doc_level": "detallado", "sample": 40, "help": texto("setup_wizard.levels.detallado.help")},
 })
-ROUTES = _K("ROUTES", lambda: {
-    "nuevo": texto("setup_wizard.routes.nuevo"),
-    "mejora": texto("setup_wizard.routes.mejora"),
-    "forge": texto("setup_wizard.routes.forge"),
-    "evoluciona": texto("setup_wizard.routes.evoluciona"),
-    "rebuild": texto("setup_wizard.routes.rebuild"),
-})
+def _routes() -> dict:
+    """Los cinco caminos del menú con su frase, en el idioma activo."""
+    return {
+        "nuevo": texto("setup_wizard.routes.nuevo"),
+        "mejora": texto("setup_wizard.routes.mejora"),
+        "forge": texto("setup_wizard.routes.forge"),
+        "evoluciona": texto("setup_wizard.routes.evoluciona"),
+        "rebuild": texto("setup_wizard.routes.rebuild"),
+    }
+
+
+def _route_text() -> dict:
+    """Los mismos, más `shift`."""
+    return {**_routes(), "shift": texto("setup_wizard.route_text.shift")}
+
+
+ROUTES = _K("ROUTES", _routes)
 # `shift` no es una de las cinco opciones: entra con `--route shift`, por el brief o por la recomendación («No sé»,
 # cuando la persona dice que la versión nueva debe hacer exactamente lo mismo). Se ofrece en la lista a quien ya va por ahí.
-ROUTE_TEXT = _K("ROUTE_TEXT", lambda: {**ROUTES, "shift": texto("setup_wizard.route_text.shift")})
+ROUTE_TEXT = _K("ROUTE_TEXT", _route_text)
 ASK_ME = "recomienda"                  # la opción «No sé»: tres preguntas cerradas y el kernel propone la ruta
 # Va bajo la opción «No sé», en letra tenue: la ruta a la medida no se elige en este menú, se arma en el asistente.
 ASSISTED_NOTE = _K("ASSISTED_NOTE")
@@ -176,7 +186,8 @@ class UI:
             v = input(f"   {label} {self.c(DIM, f'[{d}]')} {self.c(AMBER, '›')} ").strip().lower()
         except EOFError:
             v = ""
-        return default if not v else v in ("s", "si", "sí", "y", "yes")
+        # el sí de cualquier idioma, sin mirar mayúsculas: ni las de la persona ni las de quien escribió la lista
+        return default if not v else v.casefold() in {str(x).strip().casefold() for x in lectura_todos("setup_wizard.si")}
 
     def progress(self, label: str, fn):
         bar = 30
@@ -337,11 +348,26 @@ def _brief_answers(root: Path, state: dict) -> dict:
             "models": _models_text(critic, cross) if critic else "", "sample": rev.get("sample")}
 
 
-def _noted_changes(setup: dict) -> dict:
-    """Lo que un ``init --force`` anterior dejó para el brief siguiente: ``{nombre: [antes, ahora]}``."""
+def _field_labels() -> dict:
+    """El rótulo de cada campo del brief en todos los idiomas. Solo para leer lo que guardó una versión anterior."""
+    return {"route": en_todos("setup_wizard.brief_fields.route"), "idea": en_todos("setup_wizard.brief_fields.idea"),
+            "scope": en_todos("setup_wizard.brief_fields.scope"),
+            "objective": en_todos("setup_wizard.brief_fields.objective"),
+            "models": en_todos("setup_wizard.brief_fields.models"), "sample": en_todos("setup_wizard.brief_fields.sample")}
+
+
+def noted_changes(setup: dict) -> dict:
+    """Lo que un ``init --force`` anterior dejó para el brief siguiente: ``{campo: [antes, ahora]}``.
+
+    En ``setup.json`` cada cambio va con la clave de su campo (``route``, ``objective``…), que no depende del idioma.
+    Hasta la 1.7.0 iba con el rótulo en español («camino», «objetivo»…): eso se sigue leyendo, y queda con la clave."""
     noted = _dict(setup.get("pending_changes"))
-    return {label: noted[label] for label in BRIEF_FIELDS.values()
-            if isinstance(noted.get(label), list) and len(noted[label]) == 2}
+    out = {}
+    for key, labels in _field_labels().items():
+        value = next((noted[name] for name in (key, *labels) if name in noted), None)
+        if isinstance(value, list) and len(value) == 2:
+            out[key] = value
+    return out
 
 
 def _brief_now(a: dict) -> dict:
@@ -352,16 +378,16 @@ def _brief_now(a: dict) -> dict:
 
 
 def _brief_changes(brief: dict, setup: dict, noted: dict, now: dict, asked: set) -> dict:
-    """Qué cambia de lo que fija el brief: ``{nombre: [antes, ahora]}``. ``asked``: lo que se pidió esta vez.
+    """Qué cambia de lo que fija el brief: ``{campo: [antes, ahora]}``. ``asked``: lo que se pidió esta vez.
 
     Lo que nadie pidió no es un cambio aunque ``setup.json`` diga otra cosa. Lo que volvió a como estaba deja de contar.
     """
     out = {}
-    for k, label in BRIEF_FIELDS.items():
-        if k in asked or label in noted:
-            was = brief.get(k) or (noted[label][0] if label in noted else setup.get(k)) or ""
+    for k in BRIEF_FIELDS:
+        if k in asked or k in noted:
+            was = brief.get(k) or (noted[k][0] if k in noted else setup.get(k)) or ""
             if was != (now[k] or ""):
-                out[label] = [was, now[k] or ""]
+                out[k] = [was, now[k] or ""]
     return out
 
 
@@ -417,8 +443,10 @@ def write_context(path: Path, setup: dict, prev: dict, quoted: bool = False) -> 
     if quoted:
         return "citado"
     data = path.read_bytes()                       # en bytes: lo demás queda idéntico, con sus fines de línea
-    # la 1.5.0 dejaba el área como se tecleó y `shift` sin explicación
-    known = [_context_head(prev, sep, routes) for sep in (", ", ",") for routes in (ROUTE_TEXT, ROUTES)] if prev else []
+    # la 1.5.0 dejaba el área como se tecleó y `shift` sin explicación. La cabecera pudo escribirse en otro idioma:
+    # se reconoce en cualquiera de los que existen
+    known = [old for sep in (", ", ",") for routes in (_route_text, _routes)
+             for old in en_cada_idioma(lambda: _context_head(prev, sep, routes()))] if prev else []
     for eol in (b"\n", b"\r\n"):
         new = head.encode("utf-8").replace(b"\n", eol)
         if new in data:
@@ -429,6 +457,22 @@ def write_context(path: Path, setup: dict, prev: dict, quoted: bool = False) -> 
                 path.write_bytes(data.replace(block, new, 1))
                 return "guardado"
     return "editado"
+
+
+def summary_box(ui: "UI", rows) -> list[str]:
+    """El recuadro del resumen, antes de instalar: ``rows`` son pares (rótulo, valor).
+
+    Mide 77 caracteres de ancho, como siempre. La columna de los rótulos es de 11, o más ancha si un rótulo de este
+    idioma no cabe: lo que gana ella lo pierde la de los valores, y el borde derecho no se mueve."""
+    rows = [(str(k), str(v)) for k, v in rows]
+    title = texto("setup_wizard.run_wizard.resumen")
+    wide = route_plan.fit(11, [k for k, _ in rows], 1)
+    room = 72 - wide
+    out = [ui.c(AMBER, title + "─" * max(1, 76 - len(title)) + "┐")]
+    for k, v in rows:
+        out.append(ui.c(AMBER, " │ ") + f"{k:<{wide}} {v[:room - 1]:<{room}}" + ui.c(AMBER, "│"))
+    out.append(ui.c(AMBER, " └" + "─" * 74 + "┘"))
+    return out
 
 
 def run_wizard(root: Path, args) -> int:
@@ -526,10 +570,14 @@ def _run_wizard(root: Path, args, writing: list) -> int:
     from . import assisted
     from .hooks.check_policy import ROUTE_BLOCKING
     assisted0 = assisted.resume_info(root, state0) if kept else None
-    damaged0 = list(assisted0["lines"]) if assisted0 and assisted0.get("label") == "dañada" else []
+    try:                                        # dañado es que no se puede leer: no se mira la palabra que lo dice
+        assisted.load(root)
+        damaged0 = []
+    except assisted.DamagedRoute:
+        damaged0 = list(assisted0["lines"]) if assisted0 else []
     assisted0 = assisted0 if assisted0 and assisted0.get("open") else None
     blocking0 = bool(assisted0) and assisted0.get("status") in ROUTE_BLOCKING
-    noted, saved = _noted_changes(prev), _setup_answers(prev)
+    noted, saved = noted_changes(prev), _setup_answers(prev)
     closed = bool(noted) or (kept and (phase0 not in ("init", "preflight") or (state0.get("cycle") or 1) != 1))
     brief0 = _brief_answers(root, state0) if closed else {}
     # el modelo del proyecto; sin setup.json (se instaló a mano o se dañó), el de su primer asistente
@@ -545,8 +593,8 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         brief0.update(primary=saved["primary"], secondary=saved["secondary"])
 
     def offered(key: str):
-        label = BRIEF_FIELDS.get(key) or BRIEF_FIELDS["models"]        # `primary` y `secondary` son los modelos
-        first, second = (saved, brief0) if label in noted else (brief0, saved)
+        field = key if key in BRIEF_FIELDS else "models"               # `primary` y `secondary` son los modelos
+        first, second = (saved, brief0) if field in noted else (brief0, saved)
         return first.get(key) or second.get(key)
 
     # El nivel vigente es el del estado, que es lo que leen los agentes en cada fase.
@@ -619,7 +667,7 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         ui.step(3, total, texto("setup_wizard.run_wizard.la_empresa_contexto_para_la"))
         a["company"] = ui.ask(texto("setup_wizard.run_wizard.empresa_u_organizacion"), a["company"])
         a["industry"] = ui.ask(texto("setup_wizard.run_wizard.rubro"), a["industry"])
-        a["country"] = ui.ask(texto("setup_wizard.run_wizard.pais"), a["country"] or texto("setup_wizard.run_wizard.chile"))
+        a["country"] = ui.ask(texto("setup_wizard.run_wizard.pais"), a["country"] or lectura("setup_wizard.pais_propuesto") or "")
         a["objective"] = ui.ask(texto("setup_wizard.run_wizard.que_quieres_lograr_en_este"), a["objective"])
 
         ui.step(4, total, texto("setup_wizard.run_wizard.modelo_primario"))
@@ -659,19 +707,18 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         a["extended"] = ui.yes(texto("setup_wizard.run_wizard.instalar_tambien_los_64_agentes"), False)
 
         ui.out()
-        ui.out(ui.c(AMBER, texto("setup_wizard.run_wizard.resumen") + "─" * 64 + "┐"))
-        for k, v in ((texto("setup_wizard.run_wizard.proyecto"), a["project"]), (texto("setup_wizard.run_wizard.camino"),
-            ROUTE_TEXT.get(a["route"], a["route"])),
-                     (texto("setup_wizard.run_wizard.etapas_2"), route_plan.path_line(a["route"], *_known(brief0))),
-                         (texto("setup_wizard.run_wizard.empresa"), " · ".join(x for x in (a["company"], a["industry"],
-                         a["country"]) if x) or texto("setup_wizard.run_wizard.sin_datos")),
-                     (texto("setup_wizard.run_wizard.primario"), MODELS[a["primary"]]["label"]),
-                     (texto("setup_wizard.run_wizard.secundario"),
-                         MODELS[a["secondary"]]["label"] if a["secondary"] != "none" else texto("setup_wizard.run_wizard.ninguno")),
-                     (texto("setup_wizard.run_wizard.nivel"), a["level"]), (texto("setup_wizard.run_wizard.modo"),
-                             MODE_SHORT[a["mode"]])):
-            ui.out(ui.c(AMBER, " │ ") + f"{k:<11} {str(v)[:60]:<61}" + ui.c(AMBER, "│"))
-        ui.out(ui.c(AMBER, " └" + "─" * 74 + "┘"))
+        for line in summary_box(ui, (
+                (texto("setup_wizard.run_wizard.proyecto"), a["project"]),
+                (texto("setup_wizard.run_wizard.camino"), ROUTE_TEXT.get(a["route"], a["route"])),
+                (texto("setup_wizard.run_wizard.etapas_2"), route_plan.path_line(a["route"], *_known(brief0))),
+                (texto("setup_wizard.run_wizard.empresa"), " · ".join(x for x in (a["company"], a["industry"],
+                    a["country"]) if x) or texto("setup_wizard.run_wizard.sin_datos")),
+                (texto("setup_wizard.run_wizard.primario"), MODELS[a["primary"]]["label"]),
+                (texto("setup_wizard.run_wizard.secundario"),
+                    MODELS[a["secondary"]]["label"] if a["secondary"] != "none" else texto("setup_wizard.run_wizard.ninguno")),
+                (texto("setup_wizard.run_wizard.nivel"), a["level"]),
+                (texto("setup_wizard.run_wizard.modo"), MODE_SHORT[a["mode"]]))):
+            ui.out(line)
         if not ui.yes(texto("setup_wizard.run_wizard.instalar_con_esta_configuracion"), True):
             ui.out(texto("setup_wizard.run_wizard.cancelado_no_se_escribio_nada_2"))
             return 1
@@ -819,7 +866,7 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         ui.out()
         ui.out(ui.c(RED, "   ! ") + ui.c(BOLD, title))
         for key, (was, new) in pending.items():
-            ui.out(f"     {key}: {was or texto('setup_wizard.run_wizard.sin_dato')} → {new or texto('setup_wizard.run_wizard.sin_dato')}")
+            ui.out(f"     {BRIEF_FIELDS[key]}: {was or texto('setup_wizard.run_wizard.sin_dato')} → {new or texto('setup_wizard.run_wizard.sin_dato')}")
         ui.out(f"     {after}")
     if hook_pending:                   # se pidió el bloqueo y no quedó: que no pase por un detalle
         ui.out()
