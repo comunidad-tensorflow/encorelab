@@ -1,0 +1,10 @@
+{
+  "description": "EncoreLab: redevelop software (legacy or AI-made) again and again, with governance. The agent claims, the kernel verifies: deterministic facts, claims with path:line evidence, dual Examiners, UI/UX design, and ODD construction.",
+  "export_plugin.marketplace_local_de_encorelab": "Local EncoreLab marketplace",
+  "shim_sh.comentario": "EncoreLab kernel (Claude Code plugin) for macOS, Linux, and Git Bash on Windows.\nIn cmd and PowerShell, run encorelab.cmd, which does the same.",
+  "hook_sh.comentario": "EncoreLab: hooks for the Claude Code plugin. Passes the event to check_policy.py.\nWith no argument it checks a write or a question (PreToolUse); with \"stop\" it handles the end of the turn (Stop).",
+  "shim_cmd.comentario": "EncoreLab kernel (Claude Code plugin) for cmd and PowerShell on Windows.\nIn Git Bash, run the \"encorelab\" file in this same folder, which does the same.",
+  "shim_sh.sin_python": "EncoreLab: could not find Python 3.9 or later. Install Python, open a new terminal, and run the command again.",
+  "hook_sh.sin_python": "EncoreLab: could not find Python 3.9 or later, and without Python this write cannot be checked, so it was stopped. Install Python, open a new terminal, and check that python --version responds.",
+  "shim_cmd.sin_python": "EncoreLab: could not find Python 3.9 or later. Install Python, open a new terminal, and run the command again."
+}

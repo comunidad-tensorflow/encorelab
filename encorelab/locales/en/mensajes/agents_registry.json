@@ -1,0 +1,19 @@
+{
+  "registry._load.nombre_duplicado_y": "{name}: duplicate name ({skill} and {path})",
+  "registry.problem.no_cambie_nada_si_usaste": " Nothing was changed. If you used --agents-root, check that path. If not, reinstall EncoreLab.",
+  "registry.flaw.no_encuentro_la_carpeta_de": "Could not find the agents folder: {root}.",
+  "registry.flaw.la_carpeta_de_agentes_no": "The agents folder has no agents in it: {root}.",
+  "registry.flaw.a_la_carpeta_de_agentes": "The agents folder is missing entry commands ({missing}): {root}.",
+  "registry.doctor.description_vacia": "{name}: empty description",
+  "registry.doctor.bucket_desconocido": "{name}: unknown bucket '{bucket}'",
+  "registry.doctor.role_desconocido": "{name}: unknown role '{role}'",
+  "registry.doctor.invocation_debe_ser_user_model": "{name}: invocation must be user|model",
+  "registry.doctor.disable_model_invocation_no_coincide": "{name}: disable-model-invocation={claude_user_invoked} does not match invocation={invocation}",
+  "registry.doctor.falta_agents_openai_yaml": "{name}: agents/openai.yaml is missing",
+  "registry.doctor.openai_yaml_allow_implicit_invocation": "{name}: openai.yaml allow_implicit_invocation is not in lockstep with invocation={invocation}",
+  "registry.doctor.un_orchestrator_debe_ser_model": "{name}: an orchestrator must be model-invoked",
+  "registry.doctor.un_debe_ser_user_invoked": "{name}: a {role} must be user-invoked (the orchestrator reaches it by reading its SKILL.md)",
+  "registry.doctor.description_de_user_invoked_con": "{name}: the description of a user-invoked agent has model triggers",
+  "registry.doctor.referencia_a_agente_inexistente": "{name}: reference to nonexistent agent {ref}",
+  "registry.doctor.declara_escritura_fuera_de_las": "{name}: declares writes outside the allowed folders: {w}"
+}

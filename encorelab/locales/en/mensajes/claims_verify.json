@@ -1,0 +1,5 @@
+{
+  "verify_claims.id_repetido": "duplicate id",
+  "verify_claims.sin_evidencia_verificable_vigente": "no current verifiable evidence",
+  "verify_claims.inferida_sin_ninguna_referencia": "inferred with no reference at all"
+}

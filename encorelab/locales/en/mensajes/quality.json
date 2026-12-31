@@ -1,0 +1,18 @@
+{
+  "measure.no_existe": "{root} does not exist",
+  "render_md.archivos_de_codigo": "Code files",
+  "render_md.lineas_de_codigo": "Lines of code",
+  "render_md.funciones": "Functions",
+  "render_md.complejidad_ciclomatica_total": "Total cyclomatic complexity",
+  "render_md.complejidad_por_funcion": "Complexity per function",
+  "render_md.complejidad_por_100_lineas": "Complexity per 100 lines",
+  "render_md.lineas_de_test_codigo": "Test lines / code",
+  "render_md.calidad_antes_vs_despues": "# Quality: before vs. after",
+  "render_md.medido_por_encorelab_quality_misma": "Measured by `encorelab quality` ({method}). Both sides are measured the same way.",
+  "render_md.metrica_legado_nueva_version_cambio": "| Metric | Legacy system | New version | Change |",
+  "render_md.legado": "Legacy system",
+  "render_md.nueva_version": "New version",
+  "render_md.puntos_calientes": "**Hotspots · {title}**",
+  "render_md.complejidad_lineas": "- `{path}` · complexity {cc} · {loc} lines",
+  "render_md.sin_codigo": "- (no code)"
+}
