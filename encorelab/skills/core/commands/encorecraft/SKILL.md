@@ -1,6 +1,6 @@
 ---
 name: encorecraft
-description: "EncoreCraft, Acto II de EncoreLab: diseño UX y UI de la nueva versión con criterio de estudio de diseño (Copuchento + Vitrinero, basado en frontend-design de Anthropic). Úsalo cuando el usuario escriba /encorecraft o encorecraft, o pida rediseñar la interfaz, la experiencia o la marca del sistema."
+description: "EncoreCraft, Acto III de EncoreLab: diseño UX y UI de la nueva versión con criterio de estudio de diseño (Copuchento + Vitrinero, basado en frontend-design de Anthropic). Úsalo cuando el usuario escriba /encorecraft o encorecraft, o pida rediseñar la interfaz, la experiencia o la marca del sistema."
 license: MIT
 compatibility: Claude Code, claude.ai (skill), Codex y demás engines compatibles con Agent Skills.
 metadata:

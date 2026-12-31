@@ -29,7 +29,9 @@ import os
 import random
 import re
 import subprocess
+import sys
 import time
+import unicodedata
 from collections import defaultdict
 from pathlib import Path
 
@@ -341,15 +343,46 @@ def build_delivery_prompt(root: Path, claims: list[Claim], code_dir: Path, brief
                                   code="\n\n".join(parts) or "(sin código)")
 
 
+# Lo que el fiscal puede escribir en ``severity`` y cuánto pesa. Otra palabra queda en media y se avisa
+SEVERITY_WORDS = {"alta": "alta", "critica": "alta", "crítica": "alta", "critical": "alta", "high": "alta",
+                  "media": "media", "medium": "media", "baja": "baja", "low": "baja"}
+
+
 def normalize_findings(rows: list) -> list[dict]:
+    """Los hallazgos del fiscal con los campos del kernel y la severidad en ``alta``, ``media`` o ``baja``.
+
+    Sin severidad, un hallazgo queda en media. Con una palabra que el kernel no conoce también, pero lleva
+    ``severity_unknown`` con esa palabra y se avisa en una línea (``unknown_severity_note``): bajar un hallazgo
+    grave sin decirlo sería peor que el aviso.
+    """
     out = []
     for r in rows:
         if isinstance(r, dict) and r.get("finding"):
-            sev = str(r.get("severity", "media")).lower()
-            out.append({"claim_id": r.get("claim_id"), "severity": sev if sev in ("alta", "media", "baja") else "media",
-                        "file": r.get("file"), "line": r.get("line"), "finding": str(r["finding"])[:500],
-                        "test": str(r.get("test", ""))[:300]})
+            raw = r.get("severity")
+            word = " ".join(unicodedata.normalize("NFC", str("media" if raw is None else raw)).lower().split())
+            row = {"claim_id": r.get("claim_id"), "severity": SEVERITY_WORDS.get(word or "media", "media"),
+                   "file": r.get("file"), "line": r.get("line"), "finding": str(r["finding"])[:500],
+                   "test": str(r.get("test", ""))[:300]}
+            if word and word not in SEVERITY_WORDS:
+                row["severity_unknown"] = " ".join(str(raw).split())[:40]
+            out.append(row)
+    note = unknown_severity_note(out)
+    if note:
+        print(f"! {note}", file=sys.stderr)
     return out
+
+
+def unknown_severity_note(findings: list[dict]) -> str:
+    """La línea que avisa de los hallazgos con una severidad que el kernel no conoce; vacía si no hay ninguno."""
+    words = [str(f["severity_unknown"]) for f in findings if isinstance(f, dict) and f.get("severity_unknown")]
+    if not words:
+        return ""
+    seen = ", ".join(f"«{w}»" for w in dict.fromkeys(words))
+    if len(words) == 1:
+        return (f"1 hallazgo traía una severidad que no conozco ({seen}) y quedó en media. Revísalo, puede ser más "
+                "grave: en el archivo de hallazgos lleva `severity_unknown`.")
+    return (f"{len(words)} hallazgos traían una severidad que no conozco ({seen}) y quedaron en media. Revísalos, "
+            "pueden ser más graves: en el archivo de hallazgos llevan `severity_unknown`.")
 
 
 # ------------------------------------------------------------------ records

@@ -20,7 +20,7 @@ Se ejecuta en este orden. Un paso se marca hecho cuando cumple su «Listo cuando
 | Paso | Estado |
 |---|---|
 | 1.1 Glosario cerrado y red de seguridad | hecho |
-| 1.3 Fallas que ya existen | sin empezar |
+| 1.3 Fallas que ya existen | hecho |
 | 1.4 Motor, textos a sus archivos y skills a `locales/es/` | sin empezar |
 | 1.2 Separar lo que el programa lee de lo que muestra | sin empezar |
 | 1.5 Elegir y cambiar idioma | sin empezar |
@@ -68,3 +68,37 @@ Se marca cada equipo al pasar las pruebas de paridad y de citas.
 - **2026-12-30.** Se midió el texto, se leyó el código por áreas y se escribieron los cuatro archivos de esta carpeta. Se probaron en una copia, sin tocar el repositorio, los cambios más delicados: leer respuestas en los tres idiomas, el filtro de nombres internos con una tabla por idioma y el cambio de skills con la función de actualizar que ya existe. Los tres funcionan.
 - **2026-12-30, revisión.** Tres lecturas independientes: que se pueda construir, que no falte nada y que los nombres suenen bien en inglés y portugués. Se probó en una copia mover las skills a `locales/es/` (12 líneas en 10 archivos, la suite pasa) y sacar los textos de `routes.py` y parte de `assisted.py` (sus pruebas pasan sin tocarlas). Salieron 77 observaciones y se aplicaron casi todas; donde dos se contradecían, se eligió lo más simple. Las que más cambiaron el plan: la pregunta de los instaladores se enciende después de publicar, el idioma del computador y el del proyecto se deciden por separado, los nombres se aprueban antes de los mensajes, y una falla nueva: con una carpeta de agentes que no existe, `update` borra los agentes del proyecto.
 - **2026-12-31, paso 1.1.** Glosario cerrado con el visto bueno. Las 5 pruebas que leían «la última entrada» del `CHANGELOG` ahora piden la 1.7.0 por su número. La red de seguridad es una captura de todo lo que el programa muestra hoy (la ayuda de cada comando, el ejemplo completo, unos 130 comandos sueltos y todas las constantes): se guarda fuera del repositorio y se compara después de cada paso.
+
+## Paso 1.3: lo que quedó anotado
+
+Las doce fallas de la sección 9 del inventario están corregidas, con 367 pruebas nuevas en `tests/test_fallas18_*.py`.
+Tres revisores independientes las repasaron y corrigieron cuatro detalles. La suite completa pasa: 1.876 pruebas.
+
+Encontrado de paso y **sin corregir**. Lo de las instrucciones de los agentes se resuelve en la segunda entrega, antes
+de traducir:
+
+- Más restos de portugués en las instrucciones: `01-<fluxo>.feature` (encore-migrate), `<ID>-r<rodada>`
+  (encore-debugger-debate), `<razao>`, `<origem>` y «digitados» (encore-pricing-estimate), `<PedidoCriado>` con
+  «Pagamento, Estoque» (encore-migration-designer), `interfaces/<nome>.md` (encore-plan), `tela-login.txt` y
+  `name: nome` (encore-screen-translator), `dados.csv` y `dados.json` (encore-highcharts-visualizer), «JSONs
+  intermediários» (encore-docs-mapper) y el ejemplo `042-pagamento-pix` de precios. Cuidado: `origem` y `precos` son
+  claves fijas de `product-schema.json` y no se traducen.
+- `encore-docs-publisher` nombra como productor a `encore-security-auditor`, un agente que no existe.
+- Ningún agente escribe `.encorelab/chronicle.md`: la línea de tiempo del mini-sitio solo sale si el equipo escribe
+  ese archivo a mano. Falta decidir si se crea ese agente o se quita la página.
+- `confidence-report-template.md` de encore-reviewer enseña un informe distinto del que escribe `encorelab metrics`.
+- `encore-extract-soul` dice que el nivel por defecto es `completo`; el programa usa `esencial` con `--bare`.
+- `doc_language: Español` en encore-n8n y encore-greenfield, donde el programa usa `es`.
+- La tabla del Director dice Forge, Shift, Craft y Build; el README dice Forja, Giro, Oficio y Obra.
+- Diez archivos de instrucciones citan rutas que el paquete no trae (`templates/documentation/…`,
+  `templates/migration/…`).
+
+Del programa, límites que se conocen y se dejan así:
+
+- `decisions.py`: «¿Cómo se manejan los reembolsos? ¿Se devuelve el total?», con la decisión «no» y la respuesta
+  «sí», sigue quedando confirmada, igual que en la 1.7.0. Una condición sin coma ni «¿» tampoco se distingue.
+- `hypothesis.py`: `--target nan` e `inf` se aceptan, como en la 1.7.0.
+- `db.py`: los nombres con tilde o ñ («Teléfono», «contraseña») no se detectan. `rutempresa` o `rutalumno` («rut» más
+  vocal) tampoco, porque no se distinguen de «ruta».
+- `update --json` con un catálogo roto deja el error en stderr y nada en stdout.
+- El programa escribe una raya larga en `questions.md` cuando una claim no tiene pregunta o evidencia.

@@ -81,7 +81,7 @@ Los patrones compartidos de Three.js, iluminación, controles y rendimiento vive
 Los datos pueden venir de:
 
 - **JSON inline**: el usuario entrega `modules.json` (lista de módulos) y/o `deps.json` (grafo de dependencias).
-- **Ruta de archivo**: el usuario apunta a JSONs en `_encore_docs/assets/data/` (generados por el agente `/encore-documentation`).
+- **Ruta de archivo**: el usuario apunta a JSONs en `_encore_docs/assets/data/` (generados por el agente `/encore-docs`).
 - **Solicitados al usuario**: si la skill se invoca sin datos, pregunta la ruta o pide que los pegue inline.
 
 **Schema esperado de `modules.json`**:
@@ -184,7 +184,7 @@ Consulta `references/THREE_PATTERNS.md` para el setup base (renderer, escena, c�
 
 El output es siempre HTML standalone. Guárdalo en la ruta indicada por el agente orquestador (generalmente `_encore_docs/arquitectura.html`).
 
-Cuando se invoque fuera del contexto de `/encore-documentation`, pregunta la ruta de destino o usa `<modo>-<timestamp>.html` en el directorio actual.
+Cuando se invoque fuera del contexto de `/encore-docs`, pregunta la ruta de destino o usa `<modo>-<timestamp>.html` en el directorio actual.
 
 ## Directrices de calidad
 

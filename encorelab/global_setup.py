@@ -45,10 +45,9 @@ from pathlib import Path
 
 from . import __version__
 from .agents.installer import USER_LEVEL, _files, _matches, _put_skill, _same_path, _sha, _sweep, _write_json, compare_versions
-from .agents.registry import RENAMED, current_name
+from .agents.registry import DOORS, RENAMED, current_name
 
 SCHEMA = "encorelab.global/1"
-DOORS = ("encorelab", "encoreauto", "encoreidea")
 TARGETS = {
     "claude": {"label": "Claude Code", "rel": (".claude", "skills"), "bins": ("claude",),
                "use": "/encorelab · /encoreauto · /encoreidea"},

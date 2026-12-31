@@ -125,8 +125,8 @@ Nunca borres ni reescribas el `esencia.md` original sin confirmación explícita
 
 `doc_level` controla la profundidad de la Spec. Siempre 1 archivo (`esencia.md`), nunca varios.
 
-| Aspecto | essencial | completo | detalhado |
-|---------|-----------|----------|-----------|
+| Aspecto | esencial | completo | detallado |
+|---------|----------|----------|-----------|
 | Entidades centrales | 5 | 7 a 8 | hasta 10 |
 | Decisiones fundadoras | 3 | 4 a 5 | 5 a 7 |
 | Diagrama de relaciones | en texto, formato lista | Mermaid simplificado | Mermaid expandido con cardinalidades |
@@ -186,9 +186,9 @@ Lista de 5 a 10 entidades (según `doc_level`), cada una con:
 
 #### Diagrama
 
-En `essencial`: lista textual en el formato `EntidadA --1:N--> EntidadB`.
+En `esencial`: lista textual en el formato `EntidadA --1:N--> EntidadB`.
 
-En `completo` y `detalhado`: bloque Mermaid `erDiagram` o `classDiagram` enxuto, solo con las entidades centrales identificadas. Sin atributos detallados (eso es del Architect).
+En `completo` y `detallado`: bloque Mermaid `erDiagram` o `classDiagram` breve, solo con las entidades centrales identificadas. Sin atributos detallados (eso es del Architect).
 
 ### 3. Decisiones fundadoras
 

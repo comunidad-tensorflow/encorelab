@@ -34,6 +34,7 @@ from pathlib import Path
 from . import DEFAULT_FORWARD, DEFAULT_OUTPUT, ENCORE_DIR, __version__
 from . import routes as route_plan
 
+AGENTS_ROOT = Path(__file__).resolve().parent / "skills"        # el catálogo de agentes que trae el paquete
 AMBER, DIM, BOLD, GREEN, RED, RESET = "\033[38;5;42m", "\033[2m", "\033[1m", "\033[32m", "\033[31m", "\033[0m"
 
 BANNER = r"""
@@ -248,6 +249,36 @@ def keep_or_backup_state(root: Path, say) -> bool:
     return False
 
 
+def asked_level(args) -> str | None:
+    """El nivel pedido en un argumento de ``init``: ``--level`` o, con el nombre que guarda el estado, ``--doc-level``."""
+    level = getattr(args, "level", None)
+    if level:
+        return level
+    doc = getattr(args, "doc_level", None)
+    return next((k for k, v in LEVELS.items() if v["doc_level"] == doc), None) if doc else None
+
+
+def asked_languages(args) -> dict:
+    """Los idiomas que se pidieron en un argumento de ``init`` (``--chat-language``, ``--doc-language``).
+
+    Solo los que traen valor. Sin pedirlo, un proyecto nuevo parte en «es» y uno ya preparado sigue con el que tenía,
+    también si se cambió con ``encorelab state set``.
+    """
+    return {k: v for k in ("chat_language", "doc_language") for v in [str(getattr(args, k, None) or "").strip()] if v}
+
+
+def apply_languages(sm, langs: dict) -> bool:
+    """Deja en un estado ya existente los idiomas pedidos que no sean los suyos. True si cambió algo (falta guardar).
+
+    Lo anota igual que ``encorelab state set``. La fase, los eventos anteriores y el modo no se tocan.
+    """
+    new = {k: v for k, v in langs.items() if sm.state.get(k) != v}
+    if new:
+        sm.state.update(new)
+        sm.event("set", fields=sorted(new))
+    return bool(new)
+
+
 def _line(value) -> str:
     return " ".join(str(value or "").split())
 
@@ -433,7 +464,8 @@ def _choose_route(ui: "UI", root: Path, routes: dict, current: str) -> str:
 
 
 def _run_wizard(root: Path, args, writing: list) -> int:
-    from .agents.installer import MANIFEST, compare_versions, install, location_problem, manifest_status, newer_message, update
+    from .agents.installer import (MANIFEST, catalogue_problem, compare_versions, install, location_problem,
+                                   manifest_status, newer_message, update)
     from .agents.registry import ENGINES
     from .state.machine import StateMachine, cycle_running, in_assistant_session, person_at_terminal, work_mode
 
@@ -458,6 +490,11 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         if compare_versions(before, __version__) == 1:         # un proyecto más nuevo no se reinstala con un kernel viejo
             print(f"✗ {newer_message(before)}", file=sys.stderr)
             return 1
+    agents_root = AGENTS_ROOT
+    problem = catalogue_problem(root, agents_root)
+    if problem:                        # carpeta de agentes vacía o sin las puertas: se dice antes de preguntar o escribir
+        print(f"✗ {problem}", file=sys.stderr)
+        return 1
     # con --force sobre un proyecto preparado el ciclo se conserva y lo que ya se respondió es el valor por defecto
     kept = prepared and _state_readable(root)
     state0 = _read_json(root / ENCORE_DIR / "state.json") if kept else {}
@@ -515,7 +552,7 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         "objective": getattr(args, "objective", "") or offered("objective") or "",
         "primary": getattr(args, "primary", None) or offered("primary") or own or next((k for k in MODELS if det[k]), "claude"),
         "secondary": getattr(args, "secondary", None) or offered("secondary") or "none",
-        "level": getattr(args, "level", None) or level0 or "completo",
+        "level": asked_level(args) or level0 or "completo",
         "mode": getattr(args, "mode", None) or ("piloto" if getattr(args, "autopilot", False) else None) or mode0 or "paso",
         # Quien ya dijo que no al bloqueo no lo recibe por repetir la instalación. Sin setup.json ni un rechazo anotado
         # nunca se le preguntó: ese `false` lo deja `agents install` cuando no se le pide el bloqueo
@@ -540,7 +577,7 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         asked.add("models")
     proposed = _brief_now(a)
     said_other = (f"{ENCORE_DIR}/setup.json decía nivel {said_level}, pero el ciclo va en {level0} y así se propone."
-                  if kept and said_level and said_level != level0 and not getattr(args, "level", None) else "")
+                  if kept and said_level and said_level != level0 and not asked_level(args) else "")
 
     if interactive:
         if color:
@@ -633,7 +670,6 @@ def _run_wizard(root: Path, args, writing: list) -> int:
     if registered and not interactive and "models" not in asked:       # sin pedirlo, no se suma un asistente al proyecto
         engines = [e for e in engines if e in registered] or registered
     lvl = LEVELS[a["level"]]
-    agents_root = Path(__file__).resolve().parent / "skills"
     buckets = ("core", "extended", "vendored") if a["extended"] else ("core",)
     # un ciclo en curso sigue escribiendo donde ya escribía
     out_folder = (state0.get("output_folder") if kept else None) or getattr(args, "output", DEFAULT_OUTPUT) or DEFAULT_OUTPUT
@@ -643,6 +679,7 @@ def _run_wizard(root: Path, args, writing: list) -> int:
 
     # El nivel vale desde ahora aunque el ciclo esté en curso: los agentes lo leen del estado en cada fase.
     doc_level = lvl["doc_level"]
+    langs = asked_languages(args)      # el idioma del chat y el de los documentos: solo lo que se pidió
     now = _brief_now(a)
     if interactive:                    # en la entrevista, un Enter acepta lo propuesto: pedir algo es cambiarlo
         asked |= {k for k in BRIEF_FIELDS if k != "sample" and now[k] != proposed[k]}
@@ -654,16 +691,22 @@ def _run_wizard(root: Path, args, writing: list) -> int:
     def do_state():
         if kept:                       # --force no reinicia el ciclo: la fase y los eventos quedan como estaban
             sm = StateMachine(root)
-            if (sm.state.get("doc_level"), sm.state.get("project"), work_mode(sm.state)) != (doc_level, a["project"], a["mode"]):
+            was = (sm.state.get("doc_level"), sm.state.get("project"), work_mode(sm.state))
+            changed = was != (doc_level, a["project"], a["mode"])
+            if changed:
                 sm.state.update(doc_level=doc_level, project=a["project"])
                 sm.set_mode(a["mode"])
                 sm.event("setup", doc_level=doc_level, mode=a["mode"])
+            if apply_languages(sm, langs) or changed:      # los idiomas: solo los que se pidieron en un argumento
                 sm.save()
             return
         if prepared:                   # un state.json ilegible no se borra: se aparta con fecha en el nombre
             keep_or_backup_state(root, lambda t: ui.out("\n" + ui.c(RED, f"   ! {t}")))
         sm = StateMachine(root)
-        sm.state = StateMachine.fresh(project=a["project"], doc_level=lvl["doc_level"], engines=engines, output_folder=out_folder)
+        sm.state = StateMachine.fresh(project=a["project"], user=str(getattr(args, "user", "") or "").strip(),
+                                      doc_level=lvl["doc_level"], engines=engines, output_folder=out_folder,
+                                      chat_language=langs.get("chat_language", "es"),
+                                      doc_language=langs.get("doc_language", "es"))
         sm.set_mode(a["mode"])
         sm.save()
 

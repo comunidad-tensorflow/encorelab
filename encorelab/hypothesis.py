@@ -11,7 +11,8 @@ El kernel guarda las hipótesis en ``.encorelab/hypotheses.json`` y las resume e
 
 - ``quality.<campo>``  → ``.encorelab/quality.json`` (``loc``, ``functions``, ``cc_total``, ``cc_per_function``,
   ``cc_per_100_loc``, ``test_ratio``, ``files``). El objetivo puede ser absoluto (``2.5``) o relativo al legado
-  (``-30%``, ``+10%``).
+  (``-30%``, ``+10%``). Vale con punto o con coma decimal; ``1.000`` no se acepta, porque puede ser mil o uno: se
+  escribe ``1000`` o ``1.0``.
 - ``parity.ratio`` / ``parity.passed`` / ``parity.failed`` → ``.encorelab/parity-report.json``.
 - ``security.open_blocking`` / ``security.total`` → ``.encorelab/security-target.json``.
 - ``db.open_high`` → ``.encorelab/db-target.json``.
@@ -113,14 +114,53 @@ def validate_metric(metric: str) -> str | None:
     return None
 
 
+def _number(text: str, shown: str) -> float:
+    """El número de un objetivo, escrito con punto o con coma: «2,5» y «2.5» valen 2.5. ``ValueError`` si no se entiende.
+
+    - Con los dos signos, el último es el decimal y el otro separa miles: «1.234,5» y «1,234.5» valen 1234.5.
+    - El mismo signo repetido separa miles: «1.234.567».
+    - Un solo signo con tres cifras justas después y de 1 a 3 cifras antes, que no sean 0, se puede leer como miles o
+      como decimales («1.000», «12,345»): no se adivina. «0,125» y «1234.567» no tienen esa duda.
+    """
+    unknown = f"no entiendo «{shown}» como número para `--target`. Escríbelo con cifras, por ejemplo 2.5, 1000 o -30%"
+    m = re.fullmatch(r"([+-]?)([\d.,]*\d[\d.,]*)", text)
+    if m:
+        sign, body = m.groups()
+        used = [c for c in body if c in ".,"]
+        if len(set(used)) == 2:
+            whole, frac = body.rsplit(used[-1], 1)
+            if not re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", whole) or used[-1] in whole or not frac:
+                raise ValueError(unknown)
+            text = f"{sign}{re.sub('[.,]', '', whole)}.{frac}"
+        elif len(used) > 1:
+            if not re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", body):
+                raise ValueError(unknown)
+            text = sign + re.sub("[.,]", "", body)
+        elif used:
+            whole, frac = body.split(used[0])
+            if len(frac) == 3 and 1 <= len(whole) <= 3 and int(whole):
+                pct = "%" if shown.endswith("%") else ""
+                other = frac.rstrip("0") or "0"
+                other = other if len(other) < 3 else frac + "0"
+                raise ValueError(
+                    f"no sé cuánto es «{shown}»: {'el punto' if used[0] == '.' else 'la coma'} puede separar miles o "
+                    f"decimales. Si son miles, escríbelo sin separador ({sign}{whole}{frac}{pct}). Si son decimales, "
+                    f"escríbelo con otra cantidad de cifras ({sign}{whole}{used[0]}{other}{pct})")
+    try:
+        return float(text.replace(",", "."))
+    except ValueError:
+        raise ValueError(unknown) from None
+
+
 def _parse_target(target: str | float | None) -> tuple[float | None, bool]:
-    """``-30%`` → (-30.0, True) relativo; ``2.5`` → (2.5, False) absoluto."""
+    """``-30%`` → (-30.0, True) relativo; ``2.5`` → (2.5, False) absoluto. ``ValueError`` si el número no se entiende o
+    se puede leer de dos formas (ver ``_number``)."""
     if target is None or target == "":
         return None, False
-    s = str(target).strip().replace(",", ".")
+    s = str(target).strip()
     if s.endswith("%"):
-        return float(s[:-1]), True
-    return float(s), False
+        return _number(s[:-1].strip(), s), True
+    return _number(s, s), False
 
 
 def _relative_problem(root: Path, metric: str, st: dict) -> str | None:
@@ -229,8 +269,15 @@ def evaluate(h: dict, root: Path) -> dict:
     if h["status"] in ("descartada",) or h["metric"] == "manual":
         return h
     value, base, why = _measure(root, h["metric"])
-    target, relative = _parse_target(h["target"])
     res = dict(h, evaluated_at=_now(), baseline=base)
+    try:
+        target, relative = _parse_target(h["target"])
+    except ValueError as e:
+        # un objetivo que hoy no se aceptaría al declararla («1.000», de una versión anterior): no se mide contra un
+        # número adivinado
+        res.update(status="inconclusa", value=value, note=f"{e}. Esta hipótesis ya está guardada: ciérrala como "
+                                                          "descartada y declárala de nuevo con el objetivo bien escrito")
+        return res
     if value is None:
         res.update(status="inconclusa", value=None, note=why)
         return res

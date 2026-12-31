@@ -503,6 +503,8 @@ Hoy calzan en español 304 citas entre comillas de las skills con textos del pro
 ## 9. Fallas que ya existen hoy
 
 Aparecieron al leer el código. No dependen de los idiomas, pero conviene corregirlas antes de copiarlas tres veces.
+**Las doce quedaron corregidas en el paso 1.3**, cada una con su prueba (`tests/test_fallas18_*.py`). Los números de
+línea son los de la 1.7.0. Lo que se encontró de paso y no se corrigió está en `PROGRESO.md`.
 
 | Falla | Dónde |
 |---|---|

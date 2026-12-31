@@ -27,7 +27,7 @@ _encore_bugs/
 ├── README.md                    este contrato
 ├── taxonomy.yaml                vocabulario controlado de area/module/feature
 └── <contexto>/                  ej.: sistema-de-credito/, carrito-de-compras/
-    ├── bugs/BUG-<data>-<sufixo>-<slug>/   carpeta única del bug (dirección INMUTABLE, nunca se mueve)
+    ├── bugs/BUG-<fecha>-<sufijo>-<slug>/  carpeta única del bug (dirección INMUTABLE, nunca se mueve)
     │   ├── bug.md               registro canónico
     │   ├── evidence/  ├── debate/  └── fix/
     ├── inspections/<barrido>/ informes del peinado fino del contexto
@@ -70,7 +70,7 @@ Un bug NO puede quedar `resolved: fixed` con `traceability.specs`, `root_cause` 
 
 ## Convenciones
 
-- ID canónico: `BUG-<YYYYMMDD>-<sufixo>` (merge-safe). `display_number` es un apodo humano.
+- ID canónico: `BUG-<YYYYMMDD>-<sufijo>` (merge-safe). `display_number` es un apodo humano.
 - Referencias siempre por ID; las vistas resuelven la ruta.
 - Evidencias en `evidence/`, nunca logs gigantes dentro del Markdown.
 - Schema completo: ver `bug-schema` en la documentación de EncoreLab (agents/encore-debugger/references/).

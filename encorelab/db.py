@@ -71,9 +71,45 @@ _ENG_RX = [(fam, name, re.compile(rx, re.I)) for fam, name, rx in ENGINES]
 _ORM_RX = [(name, re.compile(rx, re.I)) for name, rx in ORMS]
 
 MONEY = re.compile(r"(price|precio|amount|monto|total|saldo|balance|importe|costo|cost|valor)", re.I)
-SENSITIVE = re.compile(r"(password|passwd|contrasena|clave|secret|token|rut|dni|ssn|cedula|curp|email|correo|phone|telefono|"
-                       r"celular|card|tarjeta|iban|cuenta|birth|nacimiento|address|direccion|salud|diagnos)", re.I)
+# Dato personal o sensible, por el nombre de la columna: ver ``is_sensitive``. Estas valen en cualquier parte del
+# nombre, también pegadas a otra palabra: «passwordhash», «fechanacimiento», «diagnostico»
+SENSITIVE = re.compile(r"(password|passwd|contrasena|clave|token|cedula|email|correo|phone|telefono|"
+                       r"celular|tarjeta|cuenta|birth|nacimiento|address|diagnos)", re.I)
+_LETTER = r"[^\W\d_]"
+# Estas se buscan con el nombre ya separado en palabras, porque un trozo suyo aparece dentro de otras:
+# - «rut», «dni», «ssn», «curp» e «iban» valen solo como palabra completa: «valor_bruto», «ruta», «midnight» y
+#   «classname» no son un dato personal;
+# - «secret», «card», «direccion» y «salud» valen también pegadas («clientsecret», «creditcard»), menos en palabras
+#   que son otra cosa: «secretaria», «discarded», «wildcard», «scorecard», «cardinality», «redireccion», «saludo»
+_CODES = "rut|dni|ssn|curp|iban"
+SENSITIVE_WORD = re.compile(
+    rf"(?<!{_LETTER})(?:{_CODES})s?(?!{_LETTER})|secret(?!ar)"
+    rf"|(?<!dis)(?<!wild)(?<!wild_)(?<!score)(?<!score_)card(?!inal)"
+    rf"|(?<!(?<!{_LETTER})re)direccion|salud(?!os?(?!{_LETTER})|able)", re.I)
+# donde empieza una palabra sin separador: «clienteRut», «RUTCliente»
+_WORD_START = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
+# el otro paso de mayúscula: la sigla entera en mayúsculas y la palabra que sigue en minúsculas, «RUTcliente»
+_CODE_THEN_WORD = re.compile(rf"(?<![A-Z])(?:{_CODES.upper()})(?=[a-z])")
+# el código pegado a otra palabra sin nada que los separe, como en el volcado de un sistema antiguo: «rutcliente»,
+# «RUTCLIENTE», «nrorut», «numdni». Vale al final de la palabra, y al principio si lo que sigue no la vuelve otra:
+# tras «rut» tiene que venir una consonante («ruta» y «rutina» no cuentan). «iban» no entra: «escriban», «reciban»
+_CODE_GLUED = re.compile(rf"(?<!{_LETTER})(?:rut(?=[b-df-hj-np-tv-z])|(?:dni|ssn|curp)(?={_LETTER}))"
+                         rf"|(?<={_LETTER})(?:rut|dni|ssn|curp)(?!{_LETTER})", re.I)
+_CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")          # para esa regla, solo el paso de minúscula a mayúscula separa
 TIMESTAMP = re.compile(r"(created|updated|creado|actualizado|fecha_?crea|modified)", re.I)
+
+
+def is_sensitive(column: str) -> bool:
+    """¿El nombre de la columna habla de un dato personal o sensible?
+
+    Las palabras de un nombre las separa un guion, un guion bajo, un número o un cambio de mayúscula («clienteRut»,
+    «RUTcliente»): «rut», «RUT_CLIENTE» y «clienteRut» cuentan; «valor_bruto», «ruta» y «brutos» no. Un código pegado
+    al principio o al final de otra palabra también cuenta («rutcliente», «nrorut»): ver ``_CODE_GLUED``.
+    """
+    name = str(column or "")
+    words = _WORD_START.sub("_", name)
+    return bool(SENSITIVE.search(name) or SENSITIVE_WORD.search(words) or _CODE_THEN_WORD.search(name)
+                or _CODE_GLUED.search(_CAMEL.sub("_", name)))
 
 
 def _now() -> str:
@@ -201,10 +237,15 @@ _ALTER_FK = re.compile(r"ALTER\s+TABLE\s+(?:ONLY\s+)?([\w\".`\[\]]+)\s+ADD\s+(?:
 _OBJECTS = re.compile(r"CREATE\s+(?:OR\s+REPLACE\s+)?(?:DEFINER\s*=\s*\S+\s+)?(MATERIALIZED\s+VIEW|VIEW|TRIGGER|PROCEDURE|FUNCTION|SEQUENCE)\s+(?:IF\s+NOT\s+EXISTS\s+)?([\w\".`\[\]]+)", re.I)
 
 
-def _name(s: str) -> str:
+def _written(s: str) -> str:
+    """El identificador como está escrito en el volcado, sin comillas ni esquema."""
     s = s.strip().strip('"`[]')
     s = re.sub(r'["`\[\]]', "", s)
-    return s.split(".")[-1].lower()
+    return s.split(".")[-1]
+
+
+def _name(s: str) -> str:
+    return _written(s).lower()
 
 
 def _cols(s: str) -> list[str]:
@@ -270,6 +311,9 @@ def parse_ddl(sql: str, source: str = "") -> dict:
             mtype = re.match(r"\s*\S+\s+([\w ]+?(?:\([^)]*\))?)(?=\s+(?:NOT|NULL|PRIMARY|REFERENCES|DEFAULT|UNIQUE|CHECK|AUTO_INCREMENT|IDENTITY|GENERATED|COLLATE|CONSTRAINT)\b|\s*$)", part, re.I)
             if mtype:
                 col["type"] = mtype.group(1).strip().lower()
+            written = _written(tok[0])
+            if written not in (written.lower(), written.upper()):
+                col["written"] = written           # «clienteRut»: sus mayúsculas dicen dónde empieza cada palabra
             t["columns"].append(col)
             if "PRIMARY KEY" in up:
                 t["pk"] = [col["name"]]
@@ -354,7 +398,7 @@ def lint(schema: dict) -> list[dict]:
             if MONEY.search(c["name"]) and re.match(r"(float|real|double)", c["type"] or ""):
                 add("DB-MONEY-FLOAT", "media", name, f"Monto «{c['name']}» guardado como {c['type']}: errores de redondeo.",
                     "Usar NUMERIC/DECIMAL con precisión fija, o enteros en la unidad mínima (centavos, pesos).", c["name"])
-            if SENSITIVE.search(c["name"]):
+            if is_sensitive(c.get("written") or c["name"]):
                 add("DB-SENSITIVE", "media", name, f"Columna «{c['name']}» con dato personal o sensible.",
                     "Clasificarla, minimizarla, cifrarla o enmascararla según la ley de datos (en Chile, Ley 21.719); avisar a El Sereno.", c["name"])
         non_pk = [c for c in t["columns"] if c["name"] not in t["pk"]]

@@ -1,5 +1,30 @@
 # Cambios
 
+## Sin publicar
+
+Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa a ser su entrada.
+
+- **Fallas corregidas.** Aparecieron al preparar EncoreLab para tres idiomas.
+  - `encorelab update` con una carpeta de agentes que no existe, que está vacía o que no trae los tres comandos de
+    entrada ya no borra los agentes del proyecto. Ahora se detiene, dice por qué y no cambia nada. Lo mismo vale para
+    `init` y `agents install`.
+  - `encorelab init --chat-language pt --doc-language pt` ahora guarda los dos idiomas. Antes los ignoraba, salvo con
+    `--bare`. Lo mismo pasaba con `--user` y `--doc-level`.
+  - Una respuesta «sí» a una pregunta como «Cuando se cancela un pedido, ¿se reembolsa?», con la decisión «no», ya no
+    queda como confirmada. Queda como un cambio.
+  - Una meta escrita «1.000» o «1,000» ya no se lee como 1. EncoreLab la rechaza y pide escribirla sin separador
+    (1000) o con otra cantidad de decimales (1.0). «1.234,5» ahora vale 1234.5. Una hipótesis ya guardada con una meta
+    así queda inconclusa, con una nota que dice cómo corregirla.
+  - Una severidad «critica», «crítica», «critical» o «high» del segundo modelo cuenta como alta. Antes bajaba a media
+    sin aviso. Una palabra desconocida queda en media y EncoreLab lo avisa.
+  - Una columna como `valor_bruto` ya no se marca como dato personal por contener «rut». `rut_cliente`, `clienteRut` y
+    `rutcliente` se siguen marcando.
+  - `encorelab agents doctor` con una carpeta sin agentes ya no responde que todo está íntegro.
+  - En las instrucciones de los agentes: la plantilla de pruebas de paridad usa «Característica», que es la palabra
+    que acepta Gherkin en español. Ya no se citan `/encore-documentation` ni `/encore-chronicler`, que no existen. Los
+    niveles se escriben `esencial` y `detallado`. Se tradujeron restos de portugués. Los actos se numeran igual en
+    todas partes: 0, I, II, III y IV. La plantilla de preguntas enseña el formato que el programa lee.
+
 ## 1.7.0 · 2026-12-30
 
 - **Ruta a la medida, la séptima ruta.** Para algo puntual, o cuando no sabes qué ruta tomar ni qué agentes usar.

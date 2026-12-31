@@ -1,6 +1,6 @@
 ---
 name: encorebuild
-description: "EncoreBuild, Acto II de EncoreLab: construye la nueva versión desde las specs con ODD (Organic Driven Development) verificado por el kernel, paridad y acta de entrega de Los Fiscales. Úsalo cuando el usuario escriba /encorebuild o encorebuild, o pida generar o reconstruir el código de la nueva versión."
+description: "EncoreBuild, Acto IV de EncoreLab: construye la nueva versión desde las specs con ODD (Organic Driven Development) verificado por el kernel, paridad y acta de entrega de Los Fiscales. Úsalo cuando el usuario escriba /encorebuild o encorebuild, o pida generar o reconstruir el código de la nueva versión."
 argument-hint: "[feature]"
 license: MIT
 compatibility: Claude Code, claude.ai (skill), Codex y demás engines compatibles con Agent Skills.

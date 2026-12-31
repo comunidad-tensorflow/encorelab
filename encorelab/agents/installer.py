@@ -21,6 +21,8 @@ Reglas que valen para instalar, poner al día y desinstalar:
 - El manifiesto anota cada instalación pedida (``selections``), no solo la última, y el estado real del bloqueo de
   Claude Code (``hook_status``). La versión se anota solo cuando todo lo de EncoreLab quedó en ella, y un proyecto
   de un kernel más nuevo no se baja de versión sin pedirlo.
+- Una carpeta de agentes que no existe, está vacía o no trae las tres puertas de entrada es un error
+  (``CatalogueError``): no se instala, no se pone al día y no se retira nada desde ahí (``catalogue_problem``).
 """
 from __future__ import annotations
 
@@ -35,9 +37,10 @@ from pathlib import Path
 
 from .. import DEFAULT_FORWARD, DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR, WRITABLE_FOLDERS, __version__
 from ..state.machine import StateMachine
-from .registry import BUCKETS, ENGINES, RENAMED, Registry, current_name
+from .registry import BUCKETS, ENGINES, RENAMED, CatalogueError, Registry, current_name
 
 MANIFEST = f"{ENCORE_DIR}/manifest.json"
+PACKAGE_SKILLS = Path(__file__).resolve().parent.parent / "skills"       # el catálogo que trae este paquete
 HOOK_SRC = Path(__file__).resolve().parent.parent / "hooks" / "check_policy.py"
 HOOK_REL = f"{ENCORE_DIR}/hooks/check_policy.py"
 CLAUDE_SETTINGS = ".claude/settings.json"
@@ -786,6 +789,8 @@ def _retire(root: Path, old_files: dict[str, str], installable: set[str]) -> tup
     """
     retired: list[dict] = []
     kept: list[dict] = []
+    if not installable:         # un catálogo sin agentes no dice qué sobra: no se retira nada (ver `catalogue_problem`)
+        return retired, kept
     doors = None
     for (d, name), rels in sorted(_installed_agents(old_files).items()):
         if name in installable:
@@ -842,6 +847,37 @@ def _state_json(root: Path) -> dict:
     return st if isinstance(st, dict) else {}
 
 
+def _kernel_only() -> bool:
+    """¿Este kernel va dentro del paquete para claude.ai (``encorelab export claude-ai``)?
+
+    Ese paquete no trae catálogo: los agentes van como referencias (``references/agents/``) que el asistente lee, y
+    no hay nada que copiar a un proyecto.
+    """
+    skill = PACKAGE_SKILLS.parent.parent.parent     # <skill>/scripts/encorelab/skills
+    return not PACKAGE_SKILLS.exists() and (skill / "references" / "agents").is_dir()
+
+
+def _catalogue_problem(reg: Registry, old: dict | None) -> str | None:
+    """Por qué no se puede instalar ni poner al día desde este catálogo (``Registry.problem``). None: se puede.
+
+    Una sola salvedad: el paquete para claude.ai no trae catálogo y prepara el proyecto sin agentes. Vale solo con su
+    propia carpeta y solo si el proyecto no tiene agentes anotados: así no hay nada que copiar ni que retirar. Si los
+    tiene, el motivo dice que ese paquete no sirve para ponerlos al día.
+    """
+    problem = reg.problem()
+    if problem and _kernel_only() and _same_path(reg.root, PACKAGE_SKILLS):
+        if not _installed_agents((old or {}).get("files")):
+            return None
+        return ("Este proyecto tiene agentes instalados y el paquete de EncoreLab para claude.ai no los trae. No cambié "
+                "nada. Ponlo al día desde un computador con EncoreLab instalado: encorelab update")
+    return problem
+
+
+def catalogue_problem(project_root: str | Path, agents_root: str | Path) -> str | None:
+    """Lo mismo que frenaría a ``install`` y a ``update``, para preguntarlo antes de empezar (``encorelab init``)."""
+    return _catalogue_problem(Registry(agents_root), _load_manifest(Path(project_root).resolve()))
+
+
 def install(project_root: str | Path, agents_root: str | Path, engines: list[str], buckets: tuple[str, ...] = ("core", "extended", "vendored"),
             project: str = "", user: str = "", chat_language: str = "es", doc_language: str = "es",
             output_folder: str = DEFAULT_OUTPUT, forward_folder: str = DEFAULT_FORWARD, merge_entry: bool = True,
@@ -852,10 +888,14 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
     ``refresh``: además de instalar lo que falta, reemplaza lo que EncoreLab instaló antes y sigue intacto.
     ``claude_hook``: True pide el bloqueo de Claude Code, False lo descarta y None deja lo que estaba anotado.
     ``selections`` y ``also`` los pasa ``update``: todo lo instalado en llamadas anteriores, no solo en la última.
+    Con una carpeta de agentes vacía o sin las puertas de entrada lanza ``CatalogueError`` antes de tocar nada.
     """
     root = Path(project_root).resolve()
     reg = Registry(agents_root)
     old = _load_manifest(root)
+    problem = _catalogue_problem(reg, old)
+    if problem:
+        raise CatalogueError(problem)
     old_files: dict[str, str] = dict(old.get("files", {})) if old else {}
     this = _selection(engines, buckets, only)
     if selections is None:
@@ -1099,7 +1139,8 @@ def update(project_root: str | Path, agents_root: str | Path, downgrade: bool = 
     de cada selección. No instala nada donde no había: sin manifiesto no hay qué poner al día. Si el proyecto es de
     un kernel más nuevo que este no lo toca, salvo con ``downgrade``. ``claude_hook`` es lo que la persona pide para
     el bloqueo de Claude Code: True vuelve a crear el `.claude/settings.json` que falta, False deja anotado que este
-    proyecto no lo quiere (no borra nada) y None lo deja como estaba.
+    proyecto no lo quiere (no borra nada) y None lo deja como estaba. Con una carpeta de agentes vacía o sin las puertas
+    de entrada lanza ``CatalogueError`` antes de tocar nada: de un catálogo así no se deduce que un agente fue retirado.
     """
     root = Path(project_root).resolve()
     empty = {"created": [], "skipped": [], "updated": [], "kept": [], "retired": [], "agents": 0, "engines": []}
@@ -1117,6 +1158,9 @@ def update(project_root: str | Path, agents_root: str | Path, downgrade: bool = 
         return {"installed": True, "newer": True, "from": before, "to": __version__, **empty,
                 "notes": [newer_message(before)]}
     reg = Registry(agents_root)
+    problem = _catalogue_problem(reg, old)
+    if problem:
+        raise CatalogueError(problem)
     state = _state_json(root)
     files = old.get("files") or {}
     also: dict[str, set] = {}                       # todo lo anotado, carpeta por carpeta: es lo que se renueva

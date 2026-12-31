@@ -316,7 +316,7 @@ Analiza el estado del proyecto y sugiere el próximo paso natural:
 |---|---|
 | Hay `_encore_sdd/` pero no `_encore_forward/` | `/encore-forward` para empezar a codificar |
 | Hay `_encore_forward/` activo | continuar el ciclo forward |
-| Sin `.encorelab/chronicle.md` | `/encore-chronicler` para registrar el historial |
+| Sin `.encorelab/chronicle.md` | avisar que el mini-sitio salió sin línea de tiempo: aparece cuando existe ese archivo, que escribe el equipo (un evento por viñeta o título, con fecha ISO-8601). Ningún agente lo genera |
 | Mini-sitio ejecutado por primera vez | sugerir compartirlo con el equipo |
 
 ## Backup automático

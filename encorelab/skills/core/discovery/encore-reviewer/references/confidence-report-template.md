@@ -42,7 +42,7 @@ Elementos que permanecieron sin confirmación después de la revisión:
 
 ### [Nombre de la Spec]
 - **[Afirmación]** — [por qué no fue posible confirmarla]
-  - Pregunta correspondiente: `questions.md#pregunta-N`
+  - Pregunta correspondiente: la entrada `## <id de la claim>` de `questions.md`
   - Supuesto adoptado en piloto automático, si lo hubo: [supuesto] (decisión `D-00N`)
 
 ---

@@ -123,11 +123,19 @@ def cmd_init(a):
                 return 1
             from .setup_wizard import keep_or_backup_state
             kept = keep_or_backup_state(root, print)      # `--force` no reinicia el ciclo: el estado legible se conserva
+        from .setup_wizard import apply_languages, asked_languages
+        langs = asked_languages(a)                        # --chat-language y --doc-language: solo los que se pidieron
         if not kept:
             sm = StateMachine(root)
-            sm.state = StateMachine.fresh(project=a.project or root.name, user=a.user, chat_language=a.chat_language,
-                                          doc_language=a.doc_language, output_folder=a.output, doc_level=a.doc_level)
+            sm.state = StateMachine.fresh(project=a.project or root.name, user=a.user,
+                                          chat_language=langs.get("chat_language", "es"),
+                                          doc_language=langs.get("doc_language", "es"),
+                                          output_folder=a.output, doc_level=a.doc_level or "esencial")
             sm.save()
+        elif langs:                                       # el ciclo sigue igual: solo cambian los idiomas que se pidieron
+            sm = StateMachine(root)
+            if apply_languages(sm, langs):
+                sm.save()
         cfg = root / ENCORE_DIR / "config.json"
         if not cfg.exists():
             cfg.write_text(json.dumps({"version": 1, "allowLegacyEdits": False, "allowedPaths": []}, indent=2) + "\n", encoding="utf-8")
@@ -603,6 +611,8 @@ def cmd_agents(a):
         return 0
     if a.action == "doctor":
         errs = reg.doctor()
+        if not reg.agents:      # sin carpeta o sin agentes no hay nada que revisar: decirlo, no dar un visto bueno
+            errs = [reg.flaw()]
         for e in errs:
             print("✗", e)
         print(f"{len(reg.agents)} agentes · " + ("✓ invariantes íntegras" if not errs else f"✗ {len(errs)} violación(es)"))
@@ -1925,8 +1935,11 @@ def build_parser() -> argparse.ArgumentParser:
                                    "preparado. Si el proyecto ya está preparado, lo que corresponde es `encorelab update`.")
     s.set_defaults(fn=cmd_init)
     s.add_argument("--project", default=""); s.add_argument("--user", default="")
-    s.add_argument("--chat-language", default="es"); s.add_argument("--doc-language", default="es")
-    s.add_argument("--doc-level", default="esencial", choices=["esencial", "completo", "detallado"])
+    # sin valor por defecto: así se sabe si se pidieron, y `init --force` no pisa los que el proyecto ya tenía
+    s.add_argument("--chat-language", default=None, help="idioma en que el asistente te habla (proyecto nuevo: es)")
+    s.add_argument("--doc-language", default=None, help="idioma de los documentos (proyecto nuevo: es)")
+    s.add_argument("--doc-level", default=None, choices=["esencial", "completo", "detallado"],
+                   help="cuánto detalle llevan los documentos (proyecto nuevo: esencial con --bare, completo sin él)")
     s.add_argument("--output", default=DEFAULT_OUTPUT)
     s.add_argument("--force", action="store_true",
                    help="proyecto ya preparado: reinstala agentes y contexto; el ciclo (fase, eventos, modo) no se reinicia")

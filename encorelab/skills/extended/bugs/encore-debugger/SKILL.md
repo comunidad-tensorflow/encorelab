@@ -149,7 +149,7 @@ Todo bug pertenece a un contexto: la feature, módulo o caso de uso del que habl
 Anotar va ANTES de registrar. Un desahogo del usuario suele contener varios problemas mezclados, con capturas en medio; tu primera función es ser el escribano:
 
 1. Crea `_encore_bugs/<contexto>/intake/relato-<YYYYMMDD-HHMM>.md` y ve anotando cada problema reportado, en orden, con las palabras del usuario y tus observaciones
-2. Toda imagen, captura o documento que pase el usuario: guárdalo en `intake/` junto al reporte (nombres descriptivos, ej.: `intake/teleprompter-retangulo-vermelho.png`) y haz la referencia en el punto correcto del reporte
+2. Toda imagen, captura o documento que pase el usuario: guárdalo en `intake/` junto al reporte (nombres descriptivos, ej.: `intake/teleprompter-rectangulo-rojo.png`) y haz la referencia en el punto correcto del reporte
 3. Pregunta lo que falte de cada problema (esperado vs observado, pasos, frecuencia), sin repetir lo que el usuario ya contó
 4. Sigue anotando hasta que el usuario indique que terminó. Solo entonces pregunta severidad y prioridad, mediante un menú con `critical/high/medium/low` y `P0..P3` explicadas, en un ÚNICO mensaje que cubra todos los problemas anotados (una línea por problema), nunca un turno por problema (paso a paso; en piloto automático el intake se cierra con lo recibido, ver *En piloto automático*)
 
@@ -169,7 +169,7 @@ Antes de crear, busca duplicados:
 
 ### 2.2 Identidad
 
-1. ID canónico: `BUG-<YYYYMMDD>-<sufixo>`, donde el sufijo son 4 caracteres base32 derivados de un hash corto de título+fecha+hora. Merge-safe: nunca reutilices ni "arregles" IDs.
+1. ID canónico: `BUG-<YYYYMMDD>-<sufijo>`, donde el sufijo son 4 caracteres base32 derivados de un hash corto de título+fecha+hora. Merge-safe: nunca reutilices ni "arregles" IDs.
 2. `display_number`: el mayor `display_number` existente en CUALQUIER contexto + 1 (apodo humano global; una colisión entre branches no es un error, el ID canónico es la identidad).
 3. Valida que el ID no exista en ningún `_encore_bugs/*/bugs/`. Si existe (improbable), genera otro sufijo.
 
@@ -193,7 +193,7 @@ Antes de crear, busca duplicados:
 
 ### 2.6 Creación de la carpeta del bug
 
-Crea `_encore_bugs/<contexto>/bugs/BUG-<data>-<sufixo>-<slug>/`:
+Crea `_encore_bugs/<contexto>/bugs/BUG-<fecha>-<sufijo>-<slug>/`:
 
 1. `bug.md` según `references/bug-schema.md` (schema_version 1, `status: open`, `phase: triaging`, closure.policy del README)
 2. `evidence/` con las evidencias de ESE defecto copiadas desde `intake/` (el intake preserva el reporte bruto original; nunca logs gigantes dentro del Markdown; el cuerpo apunta a rutas relativas)

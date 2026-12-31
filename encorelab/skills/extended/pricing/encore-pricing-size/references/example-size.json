@@ -37,5 +37,5 @@
   "risk_adjustment_classes": 1,
   "size_score": 60,
   "complexity_class": "L",
-  "notes": "Feature grande por ajuste de risco: classe base M subiu para L por 5 pontos de risco, incluindo 1 duvida alta."
+  "notes": "Feature grande por ajuste de riesgo: la clase base M subió a L por 5 puntos de riesgo, incluida 1 duda alta."
 }

@@ -1,11 +1,13 @@
 """Máquina de estados del ciclo EncoreLab con compuertas (gates) verificables.
 
-El ciclo tiene tres actos y un *encore*:
+El ciclo tiene cuatro actos y un *encore*. Antes de ellos va el Acto 0, que deja el brief:
 
-  Acto 0 · Preflight (/encorelab)      init → preflight
-  Acto I · Forge     (/encoreforge)    reconocimiento → excavacion → interpretacion → generacion → revision
-  Acto II· Shift/Craft/Build           arquitectura (/encoreshift) → diseno (/encorecraft) → construccion → entrega (/encorebuild)
-  Encore · Loop      (/encoreloop)     concluido → nuevo ciclo (preflight) con lo aprendido
+  Acto 0   · Preflight (/encorelab)     init → preflight
+  Acto I   · Forja     (/encoreforge)   reconocimiento → excavacion → interpretacion → generacion → revision
+  Acto II  · Giro      (/encoreshift)   arquitectura
+  Acto III · Oficio    (/encorecraft)   diseno
+  Acto IV  · Obra      (/encorebuild)   construccion → entrega
+  Encore   · Loop      (/encoreloop)    concluido → nuevo ciclo (preflight) con lo aprendido
 
 La ruta la decide el brief del preflight (``.encorelab/brief.json``). Cinco caminos de entrada:
 

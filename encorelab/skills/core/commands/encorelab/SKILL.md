@@ -38,8 +38,8 @@ Si la compuerta rechaza, muestras las razones literalmente y vuelves al agente.
 | Base de datos | `/encoredatos` | datos (base actual, en la Forja) · datos-objetivo (base nueva, tras la arquitectura) | *El Bodeguero* |
 | Seguridad | `/encoresereno` | ronda (legado, tras la Forja) · control (código nuevo, antes de la entrega) | *El Sereno* |
 | II · Shift | `/encoreshift` | arquitectura | Architect (*El Maestro*) |
-| II · Craft | `/encorecraft` | diseño (solo si hay UI) | UX + UI Designer (*El Vitrinero*) |
-| II · Build | `/encorebuild` | construcción → control → entrega | Developer (*El Maestro Técnico*), El Sereno, Los Fiscales |
+| III · Craft | `/encorecraft` | diseño (solo si hay UI) | UX + UI Designer (*El Vitrinero*) |
+| IV · Build | `/encorebuild` | construcción → control → entrega | Developer (*El Maestro Técnico*), El Sereno, Los Fiscales |
 | Retomar | `/encoreresume` | cualquiera | mapa de la ruta y dónde quedó el último agente |
 | Encore | `/encoreloop` | nuevo ciclo | todos, con lo aprendido |
 | Piloto automático | `/encoreauto` | todas las de la ruta, sin pausas ni preguntas | El Director: decide, deja cada decisión escrita y sigue |

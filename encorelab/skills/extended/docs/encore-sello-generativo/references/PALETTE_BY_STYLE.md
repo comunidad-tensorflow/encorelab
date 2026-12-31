@@ -1,6 +1,6 @@
 # Paletas por estilo visual
 
-Tabla de las paletas que usa el sello, derivadas del estilo visual elegido por el usuario en `/encore-documentation`.
+Tabla de las paletas que usa el sello, derivadas del estilo visual elegido por el usuario en `/encore-docs`.
 
 Cada paleta tiene 4 campos:
 

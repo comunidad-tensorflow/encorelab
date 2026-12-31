@@ -317,6 +317,17 @@ La tarea pide decidir lo ambiguo con lo más simple y anotarlo. Todas se pueden 
 | Ayuda de los comandos | Las palabras «usage» y «options» salen en inglés en los tres idiomas, como hoy. Las pone Python |
 | Documentos ya escritos en un proyecto | No se traducen al cambiar de idioma |
 
+Decididas al ejecutar el paso 1.3 (fallas):
+
+| Tema | Decisión |
+|---|---|
+| Una meta ya guardada como «1.000» | Queda inconclusa, con una nota que dice cómo corregirla. Seguir leyéndola como 1 era la falla |
+| Códigos personales pegados a otra palabra (`rutcliente`, `nrorut`) | Se marcan si el código va al final de la palabra, o al principio seguido de consonante. Así un volcado antiguo no pierde avisos, y «ruta» o «bruto» no se marcan |
+| El paquete para claude.ai y un proyecto que ya tiene agentes | `update` e `init --force` se detienen y dicen que ese paquete no trae agentes. No borran nada |
+| `init --doc-level` sin `--bare` | Vale lo mismo que `--level` (esencial es ligero). Si vienen los dos, manda `--level` |
+| Un catálogo cortado que todavía trae los tres comandos de entrada | La regla del paso 1.3 no lo detecta. Se cierra en el paso 1.5: lo que se retira se calcula contra el catálogo en español, y un idioma al que le falten agentes es un error |
+| Registro de cambios | Los cambios de la próxima versión se anotan bajo «Sin publicar». Al publicar la 1.8.0 pasan a ser su entrada |
+
 ## 12. Riesgos
 
 | Riesgo | Cómo se controla |

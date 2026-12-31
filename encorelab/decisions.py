@@ -295,9 +295,9 @@ _PHRASES = ((re.compile(r"[✓✔✅👍👌]"), " ok "),
                         r"|tal cual|sin problemas?|no hay problemas?)\b(?! que\b)"), " ok "),
             (re.compile(r"\b(?:claro que s[ií]|por supuesto que s[ií]|s[ií],? (?:claro|por supuesto|obvio))\b"), " sí "),
             (re.compile(r"\bpor favor\b"), " "))
-# «¿Qué motor conviene?» no se responde con sí o no; «¿Hay base de datos?», sí
+# «¿Qué motor conviene?» no se responde con sí o no; «¿Hay base de datos?», sí. Ver ``_asks_for_data``
 _OPEN_QUESTION = re.compile(r"^[¿\s]*(?:(?:a|en|con|de|para|por|desde|hasta|sobre)\s+)?"
-                            r"(?:qu[eé]|cu[aá]l(?:es)?|c[oó]mo|cu[aá]nt[oa]s?|d[oó]nde|cu[aá]ndo|qui[eé]n(?:es)?)\b", re.IGNORECASE)
+                            r"(qu[eé]|cu[aá]l(?:es)?|c[oó]mo|cu[aá]nt[oa]s?|d[oó]nde|cu[aá]ndo|qui[eé]n(?:es)?)\b", re.IGNORECASE)
 
 
 def find_head(lines: list[str], i: int, exact: re.Pattern, marked: re.Pattern, fields: re.Pattern) -> str | None:
@@ -403,6 +403,40 @@ def is_doubt(answer: str) -> bool:
             or bool(_DOUBT.match(plain) and not _HAS_VALUE.search(plain)))
 
 
+def _asks_for_data(question) -> bool:
+    """¿La pregunta pide un dato («¿Qué motor conviene?») y no un sí o un no («¿Hay base de datos?»)?
+
+    Cuenta lo que se pregunta, no cómo parte la frase: en «Cuando se cancela un pedido, ¿se reembolsa?» la pregunta
+    es «¿se reembolsa?». Si el texto parte preguntando, decide esa primera pregunta. Si antes hay texto (una
+    condición, una explicación, una pregunta citada), el «sí» puede responder cualquiera de las que vengan: tienen
+    que pedir un dato todas, y con tilde («El legado no reembolsa. ¿Qué hacemos? ¿Lo mantenemos?» es de sí o no).
+    Ante la duda es de sí o no: ahí un «sí» se compara con lo decidido en vez de confirmarlo.
+    """
+    parts = unicodedata.normalize("NFC", str(question or "")).split("?")
+    if len(parts) > 1 and "¿" not in parts[-1]:
+        parts.pop()                                          # lo que queda después de la última pregunta
+    asked = [q[max(q.find("¿"), 0):] for q in parts]
+    if not parts[0][:max(parts[0].find("¿"), 0)].strip():
+        return _one_asks_for_data(asked[0])
+    return all(_one_asks_for_data(q, sure=True) for q in asked if q.strip())
+
+
+def _one_asks_for_data(asked: str, sure: bool = False) -> bool:
+    """Lo mismo para una sola pregunta, desde su «¿» y sin el «?».
+
+    Con tilde, «qué», «cuándo» o «cómo» siempre preguntan. Sin tilde también abren una condición o una comparación
+    («cuando se cancela», «como máximo»): con ``sure`` no cuentan; sin él cuentan, como antes, salvo que después
+    venga una coma, y ahí decide lo que sigue a la última («Cuando se cancela un pedido, se reembolsa» es de sí o no).
+    """
+    m = _OPEN_QUESTION.match(asked)
+    if not m:
+        return False
+    if set(m.group(1).lower()) & set("áéó"):
+        return True
+    parts = re.split(r",\s+", asked)
+    return not sure and (len(parts) == 1 or bool(_OPEN_QUESTION.match(parts[-1])))
+
+
 def _kind(answer: str, d: dict) -> str:
     """Qué quiso decir la persona: ``ok`` (confirma), ``change`` (dice lo que corresponde) o ``unclear``.
 
@@ -431,7 +465,7 @@ def _kind(answer: str, d: dict) -> str:
     ok, yes, no = core & OK, core & YES, core & NO
     if core & REJECT or (no and (ok or yes)):                # la rechaza, pero no dice qué corresponde
         return "unclear"
-    if _OPEN_QUESTION.match(d.get("question") or ""):
+    if _asks_for_data(d.get("question")):
         return "unclear" if no else "ok"
     chose = _polarity(d.get("chosen"))
     if ok:

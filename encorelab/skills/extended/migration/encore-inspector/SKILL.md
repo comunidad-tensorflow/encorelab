@@ -135,7 +135,7 @@ Criterios de "paridad aceptada" obligatorios:
 
 Si `_encore_sdd/migration/screen_modernization_decision.md` existe y no está en `skipped`:
 
-- En modo **literal**: agrega el modo de validación **golden file comparison** a `parity_specs.md`. Para cada pantalla con entrada en `_encore_sdd/screens/golden/manifest.yaml`, exige una comparación byte a byte (o equivalente a nivel de píxel) entre el output de la implementación objetivo y el golden file, dentro de las `normalizationRules` declaradas en el manifest. Crea un escenario Gherkin por pantalla en `parity_tests/screens/<NN>-<tela>.feature` con el tag `@paridad-visual`.
+- En modo **literal**: agrega el modo de validación **golden file comparison** a `parity_specs.md`. Para cada pantalla con entrada en `_encore_sdd/screens/golden/manifest.yaml`, exige una comparación byte a byte (o equivalente a nivel de píxel) entre el output de la implementación objetivo y el golden file, dentro de las `normalizationRules` declaradas en el manifest. Crea un escenario Gherkin por pantalla en `parity_tests/screens/<NN>-<pantalla>.feature` con el tag `@paridad-visual`.
 - En modo **modernizado**: agrega el modo de validación **contract test de pantalla**. Para cada pantalla en `target_screens.md`, exige que la implementación respete la jerarquía de componentes, los eventos declarados, el contenido textual y los 4 estados (idle, loading, error, success). No hay comparación byte a byte.
 - En modo **híbrido**: aplica cada estrategia según el modo declarado de la pantalla en `screen_modernization_decision.md`.
 - En estado `skipped` (legado sin UI): omite esta sección; no se genera ningún escenario de paridad visual.
@@ -165,14 +165,14 @@ Lista los flujos que necesitan cobertura Gherkin:
 - Flujos críticos identificados en `code-analysis.md` o `sequences/`.
 - Flujos derivados de reglas `BR-MIGRAR-XXX` marcadas como críticas.
 
-Para cada flujo, genera un archivo `parity_tests/<NN>-<nome-curto>.feature` usando la plantilla en `references/templates/parity_test.feature`.
+Para cada flujo, genera un archivo `parity_tests/<NN>-<nombre-corto>.feature` usando la plantilla en `references/templates/parity_test.feature`.
 
 Cada `.feature` debe:
 
 - Contener un front-matter de comentario con `spec-id`, trazabilidad al `process_flows`, a la `target_architecture` y al paradigma objetivo.
 - Cubrir el escenario positivo, el edge case relevante y (cuando el paradigma lo exija) los escenarios de idempotencia y orden.
 - Usar tags consistentes (`@paridad`, `@critico`, `@idempotencia`, `@orden`, `@regulatorio` cuando aplique).
-- Estar en **Gherkin válido** (Funcionalidad / Escenario / Dado / Cuando / Entonces).
+- Estar en **Gherkin válido** (`# language: es` y las palabras clave del español: Característica / Escenario / Dado / Cuando / Entonces).
 
 ### 5. Reutilizar characterization_specs
 

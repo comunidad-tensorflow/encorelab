@@ -9,7 +9,7 @@
 #   target_architecture: <ref a un componente en target_architecture.md>
 #   paradigma_destino: <de paradigm_decision.md>
 
-Funcionalidad: <Nombre del flujo>
+Característica: <Nombre del flujo>
   Como <actor>
   Quiero <acción>
   Para <objetivo>

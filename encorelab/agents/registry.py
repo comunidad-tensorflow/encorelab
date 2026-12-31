@@ -28,6 +28,17 @@ from pathlib import Path
 
 BUCKETS = ("core", "extended", "vendored", "incubating", "deprecated")
 ROLES = ("orchestrator", "phase-agent", "specialist", "renderer", "help", "vendored", "translator")
+# Las tres puertas de entrada: los comandos con que la persona empieza. Un catálogo que no las trae no sirve para
+# instalar ni poner al día un proyecto (``Registry.problem``). Las mismas que copia ``encorelab setup``.
+DOORS = ("encorelab", "encoreauto", "encoreidea")
+
+
+class CatalogueError(FileNotFoundError):
+    """La carpeta de agentes no sirve para instalar ni poner al día: no existe, está vacía o le falta una puerta.
+
+    Es un ``FileNotFoundError`` para que el CLI lo muestre en una línea y con código 1, sin volcado de Python.
+    """
+
 
 # Agentes que cambiaron de nombre: el anterior → el actual. `encorelab update` y `encorelab setup` quitan la copia
 # anterior que nadie modificó y dejan la actual en su lugar; la que la persona cambió se conserva y se avisa.
@@ -246,6 +257,29 @@ class Registry:
 
     def installable(self, buckets: tuple[str, ...] = ("core", "extended", "vendored")) -> list[AgentSpec]:
         return [a for a in self.agents.values() if a.bucket in buckets]
+
+    def problem(self) -> str | None:
+        """Por qué este catálogo no sirve para instalar, poner al día ni retirar agentes. None: sirve.
+
+        No sirve si la carpeta no existe, si no trae ningún agente o si le falta alguna puerta de entrada (``DOORS``).
+        El registro no lo exige al cargar: ``agents list``, ``agents doctor`` y la ruta a la medida también leen
+        catálogos vacíos o parciales. Lo exige quien copia o retira agentes de un proyecto (``installer``), y siempre
+        antes de tocar nada: por eso el mensaje puede decir que no cambió nada.
+        """
+        flaw = self.flaw()
+        return flaw and flaw + " No cambié nada. Si usaste --agents-root, revisa esa ruta. Si no, vuelve a instalar EncoreLab."
+
+    def flaw(self) -> str | None:
+        """Qué le falta a esta carpeta para ser un catálogo desde el que instalar, en una frase. None: nada."""
+        if not self.root.is_dir():
+            return f"No encuentro la carpeta de agentes: {self.root}."
+        if not self.agents:
+            return f"La carpeta de agentes no trae ningún agente: {self.root}."
+        have = {a.name for a in self.installable()}
+        missing = [d for d in DOORS if d not in have]
+        if missing:
+            return f"A la carpeta de agentes le faltan comandos de entrada ({', '.join(missing)}): {self.root}."
+        return None
 
     # ----------------------------------------------------------------- doctor
     def doctor(self) -> list[str]:

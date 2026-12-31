@@ -66,7 +66,7 @@ Inspirada en el patrón Art Blocks (aleatoriedad con semilla) y en la skill `alg
 
 ## Cuándo usar
 
-- **Hero de `index.html`** del mini-sitio generado por `/encore-documentation`.
+- **Hero de `index.html`** del mini-sitio generado por `/encore-docs`.
 - **Mini-sello en el header** de cada página del mini-sitio (versión reducida).
 - **Portada de slides** en `deck.html`.
 - **Identidad visual** de cualquier artefacto generado por EncoreLab que necesite una marca distintiva.
@@ -107,7 +107,7 @@ El seed es una cadena hexadecimal de 64 caracteres. La skill extrae de ella vari
 
 ### 2. Elegir la paleta
 
-La paleta deriva del estilo visual elegido por el usuario en `/encore-documentation`, o puede entregarse directamente.
+La paleta deriva del estilo visual elegido por el usuario en `/encore-docs`, o puede entregarse directamente.
 
 Consulta `references/PALETTE_BY_STYLE.md` para la tabla completa de paletas por estilo. Las 4 paletas base son:
 

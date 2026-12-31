@@ -210,7 +210,7 @@ Si el usuario escribe `cancelar`, guarda el estado actual en `.state.json` (con 
 >   - Linux: `xdg-open _encore_docs/index.html`
 > - **Para hot-reload durante la edición**: `python -m http.server 8080` en la carpeta `_encore_docs/` y accede a `http://localhost:8080/`.
 >
-> Siguiente agente sugerido: [contextual: `/encore-forward` si hay specs, `/encore-chronicler` si no hay una crónica reciente, etc.]
+> Siguiente paso sugerido: [contextual: `/encore-forward` si hay specs, escribir el historial en `.encorelab/chronicle.md` si faltó la línea de tiempo, etc.]
 >
 > Escribe **CONTINUAR** para seguir, o simplemente cierra para salir."
 

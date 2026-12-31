@@ -31,7 +31,7 @@
       "precio_minimo": 4800.0,
       "precio_maximo": 12000.0,
       "precio_total": 8400.0,
-      "explanation_es": "Faixa baseada em 32 a 80h para complexidade L, senioridade senior, custo directo, reserva tributaria de 15% e markup de projeto de 35%."
+      "explanation_es": "Rango basado en 32 a 80 h para complejidad L, seniority senior, costo directo, reserva tributaria de 15% y markup de proyecto de 35%."
     },
     "value": {
       "available": true,
@@ -47,7 +47,7 @@
       "precio_maximo": 7200.0,
       "payback_months_min": 1.2,
       "payback_months_max": 3.6,
-      "explanation_es": "Faixa baseada em captura de 10% a 30% do valor anual declarado, com payback aproximado de 1.2 a 3.6 meses."
+      "explanation_es": "Rango basado en una captura de 10% a 30% del valor anual declarado, con payback aproximado de 1,2 a 3,6 meses."
     },
     "market": {
       "available": true,
@@ -67,8 +67,8 @@
       "precio_minimo": 3200.0,
       "precio_maximo": 16000.0,
       "fallback_applied": false,
-      "explanation_es": "Faixa derivada de benchmark horario BR senior e 32 a 80h para complexidade L."
+      "explanation_es": "Rango derivado del benchmark por hora de BR senior y de 32 a 80 h para complejidad L."
     }
   },
-  "guidance_es": "O Valor declarado gera uma faixa menor que o Esforco medio. Use Esforco como piso defensavel e Mercado como referencia externa. Para este cliente, cobre abaixo de 4800 BRL apenas se houver motivo estrategico claro."
+  "guidance_es": "El Valor declarado genera un rango menor que el Esfuerzo medio. Usa Esfuerzo como piso defendible y Mercado como referencia externa. Para este cliente, cobra por debajo de 4.800 BRL solo si hay un motivo estratégico claro."
 }

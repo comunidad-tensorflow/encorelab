@@ -205,7 +205,7 @@ Tras generar los tres artefactos de la spec, prepara el estado para que `/encore
 - `user_name`: si ya está completado en otro state existente, mantenerlo; si no, preguntar al usuario antes del handoff
 - `chat_language`: `es` por defecto (o seguir lo que el usuario usó en la conversación)
 - `doc_language`: `Español` por defecto
-- `doc_level`: `essencial` (la spec de N8N ya es compacta, el pipeline no necesita expandir mucho)
+- `doc_level`: `esencial` (la spec de N8N ya es compacta, el pipeline no necesita expandir mucho)
 - `output_folder`: `_encore_sdd` (default del pipeline principal)
 - `phase`: `null` (dejar que `/encorelab` defina `reconocimiento` al iniciar)
 - `engines`: lista vacía (la completará /encorelab)

@@ -16,7 +16,7 @@ sources:
 
   - id: chronicle
     path: ".encorelab/chronicle.md"
-    producer: "encore-chronicler"
+    producer: "(humano: hoy ningún agente lo escribe)"
     consumed_by:
       - "Analyst (timeline.html)"
     required_for:
