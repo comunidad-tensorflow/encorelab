@@ -351,11 +351,14 @@ def _answer_rx(template: str) -> tuple[re.Pattern, str] | None:
     return rx, (parts[2].strip() if len(parts) > 2 else "")
 
 
-class _Reading:
-    """Lo que el kernel entiende al leer el informe y las respuestas, armado con todos los idiomas que existen."""
+class _Labels:
+    """Los rótulos de ``decisiones-piloto.md`` en todos los idiomas que existen: con qué se reconoce cada parte del informe.
+
+    Van aparte de ``_Reading`` porque ``encorelab resume`` lee el informe cada vez, casi siempre sin respuestas, y armar
+    el vocabulario de todos los idiomas cuesta más que todo lo demás: eso se hace solo si hay una respuesta que entender.
+    """
 
     def __init__(self):
-        # --- rótulos de decisiones-piloto.md
         heads = [r"###\s+(D-\d{3,})\s*"] + [rx for t in en_todos("decisions.render.impacto") if (rx := _head_rx(t))]
         self.head = re.compile("^(?:" + "|".join(dict.fromkeys(heads)) + ")$")
         asked = en_todos("decisions.render.lo_que_habria_preguntado")
@@ -367,7 +370,12 @@ class _Reading:
         self.section = re.compile("^(?:" + some(_section_rx(t) for t in titles) + r")\s*$")
         self.review = re.compile("^(?:" + some(_review_rx(t) for t in en_todos("decisions.render.revision")) + ")")
         self.answers = list({(a[0].pattern, a[1]): a for a in map(_answer_rx, answer) if a}.values())
-        # --- cómo empieza una respuesta y qué quiere decir
+
+
+class _Reading:
+    """Lo que el kernel entiende en una respuesta (cómo empieza y qué quiere decir), con todos los idiomas que existen."""
+
+    def __init__(self):
         later = "(?:" + _alt(lectura_todos("decisions.despues")) + r")\b"
         self.approves = re.compile(r"\b(?:" + _expr(lectura_todos("decisions.expresiones.visto_bueno")) + r")\b(?! (?:"
                                    + _alt(lectura_todos("decisions.no_es_visto_bueno_antes_de")) + r")\b)")
@@ -410,7 +418,7 @@ class _Reading:
         return re.findall(r"[^\W_]+", plain)
 
 
-_lee = armado(_Reading)
+_rotulos, _lee = armado(_Labels), armado(_Reading)
 
 
 def find_head(lines: list[str], i: int, exact: re.Pattern, marked: re.Pattern, fields: re.Pattern) -> str | None:
@@ -427,12 +435,12 @@ def find_head(lines: list[str], i: int, exact: re.Pattern, marked: re.Pattern, f
 
 
 def _decision_head(lines: list[str], i: int) -> str | None:
-    return find_head(lines, i, _lee().head, _MARKED_HEAD_RE, _lee().fields)
+    return find_head(lines, i, _rotulos().head, _MARKED_HEAD_RE, _rotulos().fields)
 
 
 def _answer_start(line: str) -> tuple[str, str] | None:
     """Si en esa línea empieza una respuesta: (lo escrito ahí, lo que el rótulo de ese idioma trae después del dato)."""
-    for rx, tail in _lee().answers:
+    for rx, tail in _rotulos().answers:
         m = rx.match(line)
         if m:
             return m.group(1).strip(), tail
@@ -445,10 +453,10 @@ def _parse_answers(text: str) -> dict[str, str]:
     tails: dict[str, str] = {}
     did, open_ = None, False
     lines = text.splitlines()
-    reading = _lee()
+    labels = _rotulos()
     for i, line in enumerate(lines):
         head = _decision_head(lines, i)
-        if head or reading.section.match(line):
+        if head or labels.section.match(line):
             did, open_ = head, False
             continue
         if did is None:
@@ -458,7 +466,7 @@ def _parse_answers(text: str) -> dict[str, str]:
             open_ = True
             out.setdefault(did, []).append(start[0])
             tails[did] = start[1]
-        elif open_ and reading.review.match(line):
+        elif open_ and labels.review.match(line):
             open_ = False
         elif open_:                                     # la respuesta puede seguir en las líneas de abajo
             out[did].append(line.rstrip())
@@ -474,7 +482,7 @@ def _foreign(text: str) -> bool:
     reescribirlo borraría lo que la persona respondió ahí, porque no se puede leer."""
     lines = text.splitlines()
     return (any(_ANY_HEAD_RE.match(x) for x in lines)
-            and not any(_lee().fields.match(x) or _answer_start(x) for x in lines))
+            and not any(_rotulos().fields.match(x) or _answer_start(x) for x in lines))
 
 
 def read_text(path: Path) -> str | None:
