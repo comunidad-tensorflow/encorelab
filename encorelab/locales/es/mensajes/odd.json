@@ -5,7 +5,7 @@
   "check_features.carpeta_de_tareas_vacia_cree": "carpeta de tareas vacía (cree un documento con `encorelab odd new`)",
   "check_features.sin_tareas_con_formato_t": "sin tareas con formato `- [ ] T-001 … · claims: … · acepta: …`",
   "check_features.id_duplicado": "{where}: ID duplicado",
-  "check_features.falta_claims_ids_del_forge": "{where}: falta `claims:` (IDs del Forge que implementa, o `nuevo: <motivo>`)",
+  "check_features.falta_claims_ids_del_forge": "{where}: falta `claims:` (IDs de la Forja que implementa, o `nuevo: <motivo>`)",
   "check_features.falta_acepta_criterio_de_aceptacion": "{where}: falta `acepta:` (criterio de aceptación observable)",
   "check_features.marcada_x_sin_evidencia_observada": "{where}: marcada [x] sin `evidencia:` observada",
   "check_features.cita_que_no_existe_en": "{where}: cita {cid}, que no existe en el almacén de claims",

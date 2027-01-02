@@ -189,7 +189,7 @@ El español es el original. Cada `SKILL.md` se traduce entero, archivo por archi
 5. las mismas marcas y símbolos;
 6. la misma cantidad y nivel de títulos, tablas y bloques de código;
 7. las citas a otras skills y a sus secciones, sin ninguna rota;
-8. una `description` de 1.024 bytes o menos, y `short_description` igual a su comienzo.
+8. una `description` de 1.024 bytes o menos. Si la `short_description` española es su comienzo, la traducida también.
 
 Las `description` son la forma en que el asistente decide activar una skill. No se traducen literal: llevan las palabras con que una persona pediría eso en su idioma.
 
@@ -380,7 +380,6 @@ Decididas al ejecutar los pasos 1.5 y 1.6 (elegir el idioma y mensajes en inglé
 | El idioma de un paquete exportado | Lo dice su lanzador y no la carpeta de agentes: un idioma sin agentes propios se exporta con los del español |
 | `update` desde un paquete en otro idioma | Se detiene y dice las dos salidas. Seguir les cambiaba el idioma a los agentes sin que nadie lo pidiera. Vale también para `init --force` y `agents install` |
 | `setup`, `init` y `export` con `--lang` | Mismo nombre del valor en la ayuda y misma validación (`idioma.publicado`) |
-| El bloqueo | Acepta códigos y no nombres de idioma, porque corre suelto, sin el resto del programa |
 | La ayuda principal | Pasó a una plantilla. En Python 3.9 a 3.12 pierde dos espacios de sangría y queda como en 3.13 |
 | Niveles, fases y etapas | Se ven con su nombre en cada idioma. En los comandos se escribe siempre la clave (`--level ligero`) |
 | Conteos | Un texto para uno y otro para varios. Los que dicen «(s)» se dejaron: no están mal y cambiarlos movía las pantallas |
@@ -403,6 +402,21 @@ Decididas en la revisión final (paso 1.7):
 | Una pregunta que pide un dato con un texto antes («El legado no reembolsa. ¿Qué hacemos?») | Un «sí» a secas confirma lo decidido, igual que cuando la pregunta va sola. Cambia la lectura frente a la 1.7.0, que volvía a preguntar: a una pregunta así no se responde que sí, así que el «sí» habla de la decisión |
 | La frase «respuesta de la persona a D-001» que guarda una claim | Se sigue guardando en español, porque después se busca ahí. `resume` la muestra en el idioma del proyecto |
 | Lo que cuesta leer en tres idiomas | `resume` y `decide` arman los rótulos del informe siempre y el vocabulario de las respuestas solo si hay una que leer. Sin respuestas escritas tardan unos 10 ms más que la 1.7.0. Con una respuesta sin aplicar, unos 55 ms más: costo conocido |
+
+Decididas al empezar la segunda entrega:
+
+| Tema | Decisión |
+|---|---|
+| `short_description` | Una línea de hasta 120 letras. Si la española es el comienzo de su `description`, la traducida también. No se obliga a las 17 españolas que dicen otra cosa: cumplen su función y cambiarlas no mejora nada |
+| `init` dentro de un paquete exportado | Con `ENCORELAB_LANG` o el computador en otro idioma se detiene, igual que con `--lang`. Si la variable no es un idioma, usa el del paquete. Ahí no pregunta |
+| `agents install` e `init --force` sin agentes | Se detienen si el paquete trae otro idioma que el del proyecto |
+| Las preguntas `[S/n]` | Lo que no se entiende se pregunta de nuevo, y a la tercera queda la opción marcada. «Cancelar» y «salir» son un no |
+| Instalar una versión anterior a la 1.8 con la pregunta encendida | El idioma cuenta como apagado: esa versión solo trae español |
+| El bloqueo | Entiende también los nombres de idioma («English»), con una copia de la lista que una prueba compara |
+| Los cuatro scripts de las skills | Los mismos bytes en los tres idiomas. Hablan el del proyecto y, fuera de uno, el de la variable. No miran qué idiomas están publicados |
+| `/encoreauto hasta <etapa>` | Acepta `hasta`, `until` y `até`, y el nombre de la etapa en los tres idiomas. Se detiene al llegar, sin hacerla |
+| Plantillas de `.encorelab/templates/` | Nadie las crea. Las skills siguen la del proyecto si existe y, si no, las secciones escritas ahí |
+| Los decimales en portugués | Con coma en `quality`, `metrics` e `hypothesis`. La meta de una hipótesis sale como la escribió la persona |
 
 ## 12. Riesgos
 

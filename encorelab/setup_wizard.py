@@ -207,7 +207,7 @@ class UI:
                 v = input(f"   {label} {self.c(DIM, f'[{d}]')} {self.c(AMBER, '›')} ").strip()
             except EOFError:
                 v = ""
-            said = yes_no(v, lectura_todos("setup_wizard.si")) if v else default
+            said = yes_no(v, lectura_todos("setup_wizard.si"), lectura_todos("setup_wizard.no")) if v else default
             if said is not None:
                 return said
             self.out(self.c(RED, texto("setup_wizard.ui.yes.no_te_entendi") if left else

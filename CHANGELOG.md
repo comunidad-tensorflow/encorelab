@@ -75,7 +75,7 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
   - La ayuda de `init` ahora explica `--chat-language`, `--doc-language` y `--doc-level`. Antes solo mostraba sus nombres.
   - `encorelab init` con la entrada cerrada (`<&-`) ya no termina en un error de Python. Tampoco una respuesta «²» en un
     menú, ni un número de miles de cifras: se vuelve a preguntar.
-  - Las preguntas que terminan en `[S/n]` entienden más respuestas: «vale», «claro», «ok», «no, gracias». Antes todo lo que
+  - Las preguntas que terminan en `[S/n]` entienden más respuestas: «vale», «claro», «ok», «no, gracias», «cancelar». Antes todo lo que
     no era «s», «sí», «y» o «yes» contaba como un no. Una respuesta que no se entiende se vuelve a preguntar, hasta tres
     veces. Después sigue con la opción marcada y lo dice.
   - El puntuador de especificaciones ya no marca «logo» como palabra vaga ni descuenta dos veces «fácil de usar». Acepta

@@ -17,11 +17,15 @@
   "vendored/frontend/impeccable/reference/critique.md": {
    "codigo": {
     "«NO» en mayúsculas": "El original prohíbe con minúsculas. La mayúscula es de la traducción al español."
+   },
+   "simbolos": {
+    "falta →": "La nota del piloto automático está dicha de otra forma, sin flecha."
    }
   },
   "vendored/frontend/impeccable/reference/new-work.md": {
    "codigo": {
-    "«nunca»": "El original dice una de esas prohibiciones con «not» y no con «never»."
+    "«nunca»": "El original dice una de esas prohibiciones con «not» y no con «never».",
+    "el español dice que no": "El original lo dice con palabras que no son una negación («soft», «before», «while maintaining», «tones down»). El sentido es el mismo."
    }
   },
   "vendored/frontend/impeccable/reference/distill.md": {
@@ -38,6 +42,9 @@
    "estructura": {
     "sobra una viñeta": "El original trae al final viñetas que la traducción al español no tiene.",
     "sobra un título": "El original trae al final un título («Pitfalls») que la traducción al español no tiene."
+   },
+   "largo": {
+    "¿falta una?": "El original lo dice en menos frases."
    }
   },
   "vendored/frontend/impeccable/*": {
@@ -45,6 +52,55 @@
     "termina sin salto de línea": "Varios archivos del original terminan así.",
     "Traducción al español de EncoreLab": "El inglés es el original sin cambios: no lleva el aviso de que fue traducido. Si alguien edita un archivo, sí lleva su aviso."
    }
+  },
+  "vendored/frontend/impeccable/ENCORELAB-NOTICE.md": {
+   "codigo": {
+    "falta la cifra 14": "El aviso cuenta otra historia: en inglés no hay traducción desde la 1.4."
+   },
+   "largo": {
+    "¿falta una?": "El aviso cuenta otra historia: en inglés no hay textos traducidos que avisar."
+   }
+  },
+  "vendored/frontend/impeccable/SKILL.md": {
+   "simbolos": {
+    "falta →": "La nota del piloto automático está dicha de otra forma, sin flecha."
+   }
+  },
+  "vendored/frontend/impeccable/reference/degraded/asset-producer.md": {
+   "estructura": {
+    "línea 2 del español": "El comentario del original va en la línea 1: en español baja una por el aviso de traducción."
+   }
+  },
+  "vendored/frontend/impeccable/reference/degraded/documenter.md": {
+   "estructura": {
+    "línea 2 del español": "El comentario del original va en la línea 1: en español baja una por el aviso de traducción."
+   }
+  },
+  "vendored/frontend/impeccable/reference/degraded/finish-reviewer.md": {
+   "estructura": {
+    "línea 2 del español": "El comentario del original va en la línea 1: en español baja una por el aviso de traducción."
+   }
+  },
+  "vendored/frontend/impeccable/reference/degraded/manual-edit-applier.md": {
+   "estructura": {
+    "línea 2 del español": "El comentario del original va en la línea 1: en español baja una por el aviso de traducción."
+   }
+  },
+  "vendored/frontend/impeccable/reference/live.md": {
+   "largo": {
+    "¿falta una?": "El original lo dice en menos frases."
+   },
+   "codigo": {
+    "el español dice que no": "El original lo dice con palabras que no son una negación («soft», «before», «while maintaining», «tones down»). El sentido es el mismo."
+   }
+  },
+  "vendored/frontend/impeccable/scripts/command-metadata.json": {
+   "codigo": {
+    "el español dice que no": "El original lo dice con palabras que no son una negación («soft», «before», «while maintaining», «tones down»). El sentido es el mismo."
+   }
+  },
+  "vendored/frontend/impeccable/reversa-bundle.json": {
+   "bytes": "El campo `modifications` cuenta qué se cambió: en inglés los textos son los originales."
   }
  }
 }

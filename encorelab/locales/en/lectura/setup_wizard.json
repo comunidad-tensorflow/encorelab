@@ -1,4 +1,5 @@
 {
   "si": ["y", "yes", "yeah", "yep", "yup", "sure", "of course", "absolutely", "definitely"],
+  "no": ["cancel", "quit", "exit", "stop", "abort"],
   "pais_propuesto": ""
 }

@@ -243,9 +243,10 @@ SI = ("s", "S", "si", "sí", "Sí.", "y", "Y.", "yes", "yes.", "Yes!", "sim", "S
       "de acuerdo", "claro", "claro que sí", "sí, gracias", "ya", "yep", "sure", "of course", "go ahead", "yes, please", "pode",
       "pode sim", "beleza", "com certeza", "sim, por favor", "👍", "no hay problema", "no problem", unicodedata.normalize("NFD", "sí"))
 NO = ("n", "N", "no", "No.", "NO", "nope", "não", "Não.", "nao", "no, gracias", "No gracias", "no, thanks", "não, obrigado", "no, no",
-      "don't", "of course not", "incorrecto", unicodedata.normalize("NFD", "não"))
+      "don't", "of course not", "incorrecto", "cancelar", "Cancelar.", "cancel", "salir", "sair", "quit", "stop", unicodedata.normalize("NFD", "não"))
 NO_SE_SABE = ("x", "q", "1", "0", "nein", "quizás", "maybe", "talvez", "no sé", "not sure", "não sei", "¿sí?", "ok?", "sí y no",
-              "not bad", "no está mal", "sí, pero sin Claude", "después", "...", "S/n", "n/a", "gracias")
+              "not bad", "no está mal", "sí, pero sin Claude", "después", "...", "S/n", "n/a", "gracias",
+              "don't stop", "no canceles", "para mañana")
 
 
 @pytest.mark.parametrize("activo", TRES)

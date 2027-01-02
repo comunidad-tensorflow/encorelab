@@ -125,6 +125,6 @@ Elecciones que no están en `GLOSARIO.md`. Una línea cada una: español, inglé
 
 ## Dudas
 
-- `routes.scenarios.rebuild.tips.1`: `/encoreauto hasta arquitectura` queda tal cual. Falta saber si el comando en inglés va a aceptar "until arquitectura".
+- `routes.scenarios.rebuild.tips.1`: `/encoreauto until architecture`. La skill en inglés acepta `until` y el nombre de la etapa en los tres idiomas.
 - `assisted.reworded.del`: en inglés la palabra va después ("the `allowLegacyEdits` option") y el filtro la busca antes. La tabla `filtro` en inglés no alcanza para ese orden.
 - `render_markdown.render_questions.las_escribio_la_persona_y` y `decisions.render.ok_la_confirma_cualquier_otro` citan "I don't know" y "pending": la tabla de lectura en inglés tiene que entender los dos como sin responder.

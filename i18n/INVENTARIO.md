@@ -198,7 +198,7 @@ Dentro de cada `SKILL.md` se traducen el cuerpo y estos campos del encabezado: `
 | `encore-arquitectura-3d` | `SKILL.md`, `agents/openai.yaml`, `references/ARCH_TOUR.md`, `references/CALL_GRAPH_3D.md`, `references/CODE_CITY.md`, `references/DEPENDENCY_GRAPH_3D.md`, `references/ERRORS.md`, `references/LAYER_STACK.md`, `references/THREE_PATTERNS.md` | 8.331 | · | · |
 | `encore-docs-analyst` | `SKILL.md`, `agents/openai.yaml` | 1.472 | · | · |
 | `encore-docs-mapper` | `SKILL.md`, `agents/openai.yaml`, `references/extraction-policy.md` | 1.967 | · | · |
-| `encore-docs-publisher` | `SKILL.md`, `agents/openai.yaml` | 2.963 | `references/auxiliary_sources.yaml`, `references/vendor-pins.yaml` | · |
+| `encore-docs-publisher` | `SKILL.md`, `agents/openai.yaml`, `references/chasis.md` | 3.800 | `references/auxiliary_sources.yaml`, `references/vendor-pins.yaml` | · |
 | `encore-docs-storyteller` | `SKILL.md`, `agents/openai.yaml` | 1.781 | · | · |
 | `encore-docs` | `SKILL.md`, `agents/openai.yaml` | 2.774 | `references/config-schema.json`, `references/expected_sources.yaml` | · |
 | `encore-especialista-d3` | `SKILL.md`, `agents/openai.yaml`, `references/api-core.md`, `references/interactividad.md`, `references/layouts-complejos.md` | 1.044 | · | · |
@@ -362,7 +362,7 @@ Queda idéntico en los tres idiomas. Son claves: el programa o los agentes las c
 | Avance que anotan los agentes | `progress=`, `context=`, `order=`, `modules_pending=`, `modules_done=` |
 | Archivos y carpetas del proyecto | `esencia.md`, `bitacora.md`, `decisiones-piloto.md`, `questions.md`, `datos/esquema.md`, `seguridad/legado.md`, `ideacion/vuelta-NN.md`, `_encore_sdd/`, `_encore_next/`, `_encore_bugs/`, `_encore_refactor/`, `_encore_docs/` y los demás |
 | Archivos de documentación | `MANUAL.md`, `RUTAS.md`, `EN-4-PASOS.md`, `INSTALACION.md`, `AGENTES.md`, `METODO-ENCORE.md`: mismo nombre en cada idioma |
-| Marcas ocultas y símbolos | `<!-- encorelab:… -->`, `<!-- NAV_LINKS -->`, `<<<` `>>>`, 🟢 🟡 🔴 ⛔ ✓ ✗ ⚠ ○, `[x]`, `[DUDA]` |
+| Marcas ocultas y símbolos | `<!-- encorelab:… -->`, `<!-- NAV_LINKS -->`, `<<<` `>>>`, 🟢 🟡 🔴 ⛔ ✓ ✗ ⚠ ○, `[x]`, `[DUDA]`, `[INDEFINIDO]` |
 | Números de registro | `C-`, `D-`, `H-`, `T-`, `S-`, `P-`, `RF-`, `RNF-`, `BUG-`, `OPP-`, `CHG-` y los demás |
 | Acuerdos entre agentes | `regla-alterada`, `regla-nueva`, `componente-nuevo`, `coding-en-progreso`; claves de precios (`guidance_es`, `name_es`…); páginas del minisitio (`arquitetura.html`, `modulos.html`…) |
 | Huellas guardadas | «en questions.md decía: » (`decisions.py:627`), «respuesta de la persona a D-…» (`decisions.py:875`), «ya permite» (`assisted.py:673`) |

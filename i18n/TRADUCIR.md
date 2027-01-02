@@ -85,7 +85,9 @@ Primero que diga exactamente lo mismo; después que suene natural.
    error, se anota y se arregla en los tres idiomas.
 4. `python tests/paridad_agentes.py <en|pt> <equipo/skill>` hasta que no diga nada. Una regla que de verdad no corresponde va en
    `tests/datos/agentes_excepciones.json` con su motivo.
-5. Se lee la traducción sola, sin el español al lado, como la leería el agente. Lo que suene traducido se escribe de nuevo.
+5. `python i18n/parrafos.py --revisar <en|pt> <equipo/skill>` dice dónde un párrafo repetido no quedó como en la tabla. Si el español gana un
+   párrafo repetido nuevo, `--faltan` lo muestra.
+6. Se lee la traducción sola, sin el español al lado, como la leería el agente. Lo que suene traducido se escribe de nuevo.
 
 ## Qué se traduce y qué no
 

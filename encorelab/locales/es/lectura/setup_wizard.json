@@ -1,4 +1,5 @@
 {
   "si": ["s", "si", "sí", "y", "yes", "claro", "por supuesto", "obvio", "ya"],
+  "no": ["cancelar", "cancela", "salir", "parar", "para", "detener", "detente"],
   "pais_propuesto": "Chile"
 }

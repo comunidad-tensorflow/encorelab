@@ -549,21 +549,22 @@ def is_doubt(answer: str) -> bool:
             or bool(reading.doubt.match(plain) and not reading.has_value.search(plain)))
 
 
-def yes_no(text, yes=()) -> bool | None:
+def yes_no(text, yes=(), no=()) -> bool | None:
     """Lo que contestó la persona a una pregunta de sí o no: True, False, o None si no se entiende.
 
     Lee con el mismo vocabulario que las respuestas de ``decisiones-piloto.md``, en todos los idiomas a la vez: «ok»,
-    «vale», «no, gracias» o «não» se entienden con cualquiera activo. ``yes`` son otras palabras que en esa
-    pregunta son un sí. Una duda, una pregunta de vuelta, un sí junto a un no («no está mal») o una palabra que no está
-    en las listas no se adivinan: quien pregunta vuelve a preguntar.
+    «vale», «no, gracias» o «não» se entienden con cualquiera activo. ``yes`` y ``no`` son
+    otras palabras que en esa pregunta son un sí o un no. Los de ``no`` («cancelar») valen solos: junto a otra palabra
+    pueden decir lo contrario («don't stop»). Una duda, una pregunta de vuelta, un sí junto a un no («no está mal») o una
+    palabra que no está en las listas no se adivinan: quien pregunta vuelve a preguntar.
     """
     reading = _lee()
     if is_doubt(text):
         return None
     words = _words(_plain(text))
-    also = {" ".join(_words(_plain(w))) for w in yes} - {""}
-    if " ".join(words) in also:
-        return True
+    also, also_no = ({" ".join(_words(_plain(w))) for w in extra} - {""} for extra in (yes, no))
+    if " ".join(words) in also | also_no:
+        return " ".join(words) in also
     core = set(words) - reading.filler
     said, no, reject = core & (reading.ok | reading.yes | also), core & reading.no, core & reading.reject
     if not core or not core <= said | no | reject or sum(map(bool, (said, no, reject))) > 1:

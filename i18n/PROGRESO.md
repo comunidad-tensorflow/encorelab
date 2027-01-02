@@ -4,14 +4,15 @@ Memoria del trabajo de idiomas. Quien retome lee primero este archivo, después 
 
 ## Dónde estamos
 
-**Primera entrega terminada, sin fusionar.** Visto bueno de la persona el 2026-12-30: empezar, con los nombres del glosario aprobados.
+**Primera entrega fusionada en `main` el 2027-01-02 (PR 25), sin publicar: la versión sigue en 1.7.0. La segunda está en curso en la rama
+`claude/i18n-traducciones`.** Fusionarla y publicar en PyPI necesitan cada uno el visto bueno de la persona.
 
 | Paso | Estado |
 |---|---|
 | Inventario, plan y glosario | hecho y revisado, 2026-12-30 |
 | Visto bueno del plan y de los nombres del glosario | dado, 2026-12-30 |
-| Primera entrega (el programa), pasos 1.1 a 1.7 | hecha: falta el visto bueno para fusionarla |
-| Segunda entrega (las traducciones), pasos 2.1 a 2.9 | sin empezar |
+| Primera entrega (el programa), pasos 1.1 a 1.7 | fusionada en `main`, 2027-01-02 |
+| Segunda entrega (las traducciones), pasos 2.1 a 2.9 | en curso: ver «Segunda entrega» |
 
 ## Primera entrega, paso a paso
 
@@ -30,7 +31,8 @@ Se ejecuta en este orden. Un paso se marca hecho cuando cumple su «Listo cuando
 
 ## Para retomar
 
-- Base: `a7f116a`, versión 1.7.0. La suite pasa completa: 1.509 pruebas, 8 saltadas, unos 2 minutos en Linux.
+- Base de la segunda entrega: `b23f306`. La suite tiene unas 3.350 pruebas y tarda 7 minutos en Linux.
+- Mientras falten agentes en inglés y portugués fallan nueve pruebas: las que publican un idioma y cuentan sus agentes (ver «Segunda entrega»).
 - El orden importa. Primero separar claves de textos con todo en español, después mover los textos, después traducir los mensajes, después los agentes y al final las guías.
 - Un paso termina cuando se cumple su columna «Listo cuando» de la sección 10 del plan.
 - Los puntos donde el programa vuelve a leer su propio texto están en la sección 8 del inventario. Es lo primero que hay que tener a la vista al tocar un módulo.
@@ -75,24 +77,7 @@ Se marca cada equipo al pasar las pruebas de paridad y de citas.
 Las doce fallas de la sección 9 del inventario están corregidas, con 367 pruebas nuevas en `tests/test_fallas18_*.py`.
 Tres revisores independientes las repasaron y corrigieron cuatro detalles. La suite completa pasa: 1.876 pruebas.
 
-Encontrado de paso y **sin corregir**. Lo de las instrucciones de los agentes se resuelve en la segunda entrega, antes
-de traducir:
-
-- Más restos de portugués en las instrucciones: `01-<fluxo>.feature` (encore-migrate), `<ID>-r<rodada>`
-  (encore-debugger-debate), `<razao>`, `<origem>` y «digitados» (encore-pricing-estimate), `<PedidoCriado>` con
-  «Pagamento, Estoque» (encore-migration-designer), `interfaces/<nome>.md` (encore-plan), `tela-login.txt` y
-  `name: nome` (encore-screen-translator), `dados.csv` y `dados.json` (encore-highcharts-visualizer), «JSONs
-  intermediários» (encore-docs-mapper) y el ejemplo `042-pagamento-pix` de precios. Cuidado: `origem` y `precos` son
-  claves fijas de `product-schema.json` y no se traducen.
-- `encore-docs-publisher` nombra como productor a `encore-security-auditor`, un agente que no existe.
-- Ningún agente escribe `.encorelab/chronicle.md`: la línea de tiempo del mini-sitio solo sale si el equipo escribe
-  ese archivo a mano. Falta decidir si se crea ese agente o se quita la página.
-- `confidence-report-template.md` de encore-reviewer enseña un informe distinto del que escribe `encorelab metrics`.
-- `encore-extract-soul` dice que el nivel por defecto es `completo`; el programa usa `esencial` con `--bare`.
-- `doc_language: Español` en encore-n8n y encore-greenfield, donde el programa usa `es`.
-- La tabla del Director dice Forge, Shift, Craft y Build; el README dice Forja, Giro, Oficio y Obra.
-- Diez archivos de instrucciones citan rutas que el paquete no trae (`templates/documentation/…`,
-  `templates/migration/…`).
+Lo que se encontró de paso en las instrucciones de los agentes quedó corregido al empezar la segunda entrega.
 
 Del programa, límites que se conocen y se dejan así:
 
@@ -196,9 +181,6 @@ tenga la misma forma que la del español; que la letra del «S/n» de cada idiom
   abierta, pero sin «¿» no se sabe qué contesta un «sí» a secas. Queda del lado seguro: se vuelve a preguntar.
 - Las etiquetas de las opciones de una pregunta se aceptan solo en el idioma activo; el número y el valor, siempre.
 - Nombres de columna con tilde, ñ o ç (`endereço`) no se reconocen; sin ellas sí (`endereco`).
-- `encorelab quality`, `metrics`, `review reconcile` y `hypothesis` imprimen números sin la tabla de cada idioma. En
-  portugués salen con punto («50.0%», «+21.5%») donde las tarjetas y el texto usan coma («1,0», «+21,5%»). Al
-  arreglarlo, `hypothesis` tiene que usar `cards._measure`, que en español deja el punto, y solo en la nota.
 - Las tres líneas de avance del instalador («Instalando agentes… [ OK ]») tienen ancho fijo.
 - `rutas --json` entrega la clave de cada etapa, sin el nombre que se muestra.
 - Cuatro uniones con « o » en la ruta a la medida no pasan por la lista del idioma: con tres elementos dicen «a o b
@@ -284,15 +266,11 @@ no tiene agentes propios.
   - **Los pasos 2.8 y 2.9 van seguidos.** Entre los dos el instalador habla español: `--lang` no cambia nada, pero con
     `ENCORELAB_LANG` o con un idioma ya guardado `encorelab setup` contesta en ese idioma, y con la variable lo deja
     guardado.
-  - **Por decidir antes del 2.9:** encendida, `ENCORELAB_VERSION=1.7.0` con `--lang en` o con la variable habla inglés
-    e instala una versión que solo trae español. El arreglo sería que una versión anterior a la 1.8 cuente como
-    apagado, pero cambia lo decidido en el paso 1.5.
+  - Con una versión fijada anterior a la 1.8 (`ENCORELAB_VERSION=1.7.0`) el idioma cuenta como apagado: esa versión solo trae español.
 - **Lo que las skills traducidas citan igual que el programa:** en portugués “COLE ISTO”, “PARA O AGENTE”, “DEPOIS”, “O que
   eu entendi”, “rota expressa”, `Agora: …` y “Rota: sob medida”; en inglés “PASTE THIS”, “FOR THE AGENT”, “THEN” y
   `Now: …`. Los textos están en `locales/<idioma>/mensajes/`.
-- **`/encoreauto hasta arquitectura`** sigue en español en los consejos de la ruta rebuild. Hay que decidir si la skill en
-  inglés y portugués acepta también «until» y «até».
-- **`/encorelab`, `/encoreauto` y `/encoreidea`** tienen que revisar primero el idioma del proyecto (sección 5 del plan).
+- **`/encoreauto until architecture`** y **`/encoreauto até arquitetura`**: así lo dice el programa. Las skills traducidas lo aceptan.
 - **`encorelab lang` y `--lang`** faltan en el `README` y en `docs/`.
 - Las descripciones de `agents list` salen de las skills: siguen en español hasta traducirlas.
 
@@ -352,24 +330,11 @@ otras tres repitieron cada hallazgo. Fueron 22 y ninguno se refutó. Lo decidido
 
 ### Anotado para la segunda entrega
 
-- **Antes de publicar los idiomas:** dentro de un paquete exportado, `encorelab init` con `ENCORELAB_LANG` en otro idioma
-  tiene que detenerse con el mismo error que da `--lang`. Hoy prepararía el proyecto en el idioma de la variable con los
-  agentes del paquete. Va solo en `init`: cambiar `idioma.decidir` afecta también a los comandos sin proyecto.
-- **En las preguntas `[S/n]` del asistente de `init`,** «ok», «yes.» o «sim.» se leen como no, igual que «vale» en la
-  1.7.0. Hay que volver a preguntar lo que no se entiende, con una lista de noes. Cambia el español: pide aprobación.
-- **Los números de `hypothesis`, `quality` y `metrics` en portugués:** ver «Límites conocidos que no se tocaron».
 - **`doctor` no avisa** en un proyecto que quedó entero en un idioma sin publicar (`state.json` y `manifest.json`): habla
   español y dice «proyecto: ✓». `encorelab update` pasa a español los agentes y las reglas, pero `state.json` conserva
   ese idioma y la regla sigue diciendo que el asistente responde en él. Para dejarlo todo en español: `encorelab lang es`.
   Hoy nadie tiene un proyecto así.
-- **`agents install` o `init --force` desde un plugin en otro idioma, en un proyecto sin agentes** (`init --bare`),
-  instalan los agentes de ese idioma y no cambian el del proyecto. Con agentes ya instalados sí se detienen.
-- **El bloqueo no entiende el nombre del idioma.** Con `ENCORELAB_LANG=English` (el nombre y no el código), en una carpeta
-  sin preparar, el programa habla inglés y el bloqueo español. O el bloqueo entiende los mismos nombres, o la variable
-  acepta solo códigos.
-- **Los nombres de idioma con la tilde como carácter aparte** («inglés» pegado desde macOS) no se entienden. Leído, sin
-  ejecutar.
-- **Una respuesta de más de 4.300 dígitos en un menú** termina en un error de Python. Solo se llega pegando texto.
+- Lo demás de esta lista quedó hecho al empezar la segunda entrega.
 
 ### Límites y sospechas
 
@@ -432,3 +397,39 @@ Quedó esto:
   `ENCORELAB_DRY_RUN`, exigir que no haya llamadas a `encorelab`; y hacer de verdad tres casos con `a_setup`:
   `--lang en` espera `en`, `ENCORELAB_LANG=pt-BR` espera `pt` y el idioma guardado espera que no viaje ninguno. Probado
   solo en Linux.
+
+## Segunda entrega
+
+### Antes de traducir (2027-01-02)
+
+Tres trabajos, cada uno revisado por otra persona:
+
+- **El español de las skills.** Salieron los restos de portugués, las citas a agentes, rutas, plantillas y secciones que no existen y los nombres
+  en inglés de las etapas. `/encorelab`, `/encoreauto` y `/encoreidea` miran primero el idioma del proyecto. Lo cuida
+  `tests/test_espanol18_skills.py`.
+- **El programa.** Lo que estaba anotado en los pasos 1.5 a 1.7. Lo cuenta el `CHANGELOG`, «Sin publicar».
+- **La comparación entre idiomas.** `tests/paridad_agentes.py` (herramienta), `tests/test_agentes18.py` (prueba), `tests/datos/huecos.json`,
+  `restos_espanol.json` y `agentes_excepciones.json`, y los párrafos repetidos en `i18n/parrafos.json`. Cómo se usan está en
+  [`TRADUCIR.md`](TRADUCIR.md).
+
+Lo que la comparación no ve: el sentido de una frase bien armada, si suena natural, una frase perdida en un párrafo de más de doce, y una palabra
+española que en portugués se escribe igual. De eso se ocupa quien revisa.
+
+Anotado y sin tocar:
+
+- Ningún agente escribe la etiqueta `encore-category` en los HTML auxiliares, así que esa búsqueda de `encore-docs-publisher` normalmente no encuentra nada.
+- Con `state.json` dañado, los cuatro scripts de las skills hablan español. El programa recupera el idioma de `manifest.json`.
+- `install.ps1` no se pudo correr al escribirlo, porque en Linux no hay PowerShell. Lo prueba el trabajo `idioma` de GitHub.
+
+### Las pruebas que fallan hasta terminar
+
+Con `locales/en/skills` o `locales/pt/skills` a medias, estas pruebas publican el idioma y encuentran menos agentes. Tienen que pasar solas al
+completar los 96: `test_cierre18_programa.py` (niveles, asistente de `init`, plan cerrado, retirado en singular y de punta a punta con los tres
+idiomas), `test_elegir18_exportar.py::test_en_espanol_lo_exportado_solo_gana_la_linea_que_anota_el_idioma`,
+`test_final18_publicado.py::test_un_proyecto_anotado_en_un_idioma_sin_publicar_habla_espanol_y_no_pierde_lo_anotado` y
+`test_valores18.py` (11 y 12b).
+
+### Las tandas
+
+Dieciocho por idioma, de unas 13.000 palabras, más seis de `vendored` solo en portugués. Cada una la traduce una persona y la revisa otra. El avance
+va en la tabla «Traducción de los agentes».

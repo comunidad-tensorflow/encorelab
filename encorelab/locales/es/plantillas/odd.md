@@ -13,7 +13,7 @@
 - No incluye:
 
 ## Restricciones
-- Claims que gobiernan esta feature: (IDs del Forge)
+- Claims que gobiernan esta feature: (IDs de la Forja)
 - TDD: {tdd} · runner: `{runner}`
 - Entrega: rebanadas de ~{slice} líneas de cambio por commit; una unidad de alto riesgo va sola.
 

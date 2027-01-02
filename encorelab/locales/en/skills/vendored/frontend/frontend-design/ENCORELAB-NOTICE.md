@@ -5,4 +5,4 @@ at https://github.com/anthropics/skills (`skills/frontend-design/`) under the **
 
 Copyright in the original work: Anthropic, PBC. EncoreLab distributes it alongside the `encore-ui-designer` agent
 (The Display Artist), which reads it as its design method. The adaptations to EncoreLab live in
-`core/design/encore-ui-designer/SKILL.md`, not in this folder.
+`core/design/encore-ui-designer/SKILL.md`.
