@@ -419,7 +419,7 @@
   "cmd_lang.como_cambiar_los_dos": "Para cambiar los dos: encorelab lang {otros}",
   "cmd_lang.como_cambiar_el_proyecto": "Para cambiar solo el proyecto: encorelab lang {otros} --project-only",
   "cmd_lang.como_cambiar_el_computador": "Para cambiar el computador: encorelab lang {otros}",
-  "cmd_lang.solo_hay_uno": "Por ahora EncoreLab está solo en {nombre}.",
+  "cmd_lang.solo_hay_uno": "Este EncoreLab trae un solo idioma: {nombre}.",
   "cmd_lang.solo_el_proyecto_sin_proyecto": "esta carpeta no tiene un proyecto de EncoreLab y pediste cambiar solo el proyecto: no cambié nada. Sin --project-only se cambia el idioma de tu computador.",
   "cmd_lang.no_pude_guardar": "no pude escribir en {donde} ({error}). No cambié nada. Revisa de quién es esa carpeta y repite el comando.",
   "cmd_lang.proyecto_cambio": "✓ Este proyecto ahora está en {nombre}.",

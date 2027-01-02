@@ -90,7 +90,7 @@ def test_lang_json_da_lo_mismo_como_datos(listo, capsys, monkeypatch, tmp_path):
 
 def test_con_un_solo_idioma_publicado_lang_lo_dice(tmp_path, capsys):
     rc, out, _ = correr(capsys, tmp_path, "lang")
-    assert rc == 0 and out.splitlines()[-1] == "Por ahora EncoreLab está solo en Español."
+    assert rc == 0 and out.splitlines()[-1] == "Este EncoreLab trae un solo idioma: Español."
 
 
 # ------------------------------------------------------------------ 2 y 3 · cambiarlo: el recorrido completo
