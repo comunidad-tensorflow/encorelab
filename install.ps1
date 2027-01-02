@@ -22,6 +22,7 @@
 #
 # Mientras el idioma este apagado (ASK_LANGUAGE en 0, aqui abajo), este instalador habla siempre espanol:
 # un idioma pedido con ENCORELAB_LANG se acepta, pero todavia no cambia nada.
+# Con una version anterior a la 1.8 (ENCORELAB_VERSION), que solo trae espanol, hace lo mismo aunque este encendido.
 # Encendido, el idioma sale, en este orden, de ENCORELAB_LANG, del que ya tiene el computador
 # (.encorelab\lang en tu carpeta de usuario, que escribe `encorelab setup`) y de la primera pregunta. Si nadie
 # elige, es espanol. Los textos van aqui adentro en los tres idiomas, porque el instalador corre antes de que
@@ -354,10 +355,9 @@ function Install-EncoreLab {
     # El interruptor de arriba, o ENCORELAB_ASK_LANG en las pruebas. Apagado no hay pregunta ni otro idioma que el
     # espanol: solo se revisa que lo pedido sea un idioma, y la variable queda como venia.
     $languageOn = (($ASK_LANGUAGE -eq 1) -or (Test-Flag $env:ENCORELAB_ASK_LANG))
-    # La pregunta se hace solo si esta encendida y nunca cuando se pide una version anterior a la 1.8, que solo trae
-    # espanol.
-    $asksLanguage = $languageOn
-    if (-not $env:ENCORELAB_SOURCE -and "$env:ENCORELAB_VERSION" -match '^[vV]?(0\.|1\.[0-7]([^0-9]|$))') { $asksLanguage = $false }
+    # Con una version anterior a la 1.8, que solo trae espanol, es como si estuviera apagado. Si se instala desde una
+    # ruta local (ENCORELAB_SOURCE), esa version no cuenta: no es lo que se instala.
+    if (-not $env:ENCORELAB_SOURCE -and "$env:ENCORELAB_VERSION" -match '^[vV]?([01]$|0\.|1\.[0-7]([^0-9]|$))') { $languageOn = $false }
     $langChosen = $false     # lo eligio la persona: viaja a `encorelab setup`
     $savedLanguage = $false  # ya tenia idioma: no se vuelve a preguntar y se dice en una linea
     if ($env:ENCORELAB_LANG) {
@@ -377,9 +377,9 @@ function Install-EncoreLab {
         $saved = Get-SavedLanguage
         if ($saved) {
             $lang = $saved
-            $savedLanguage = $asksLanguage
+            $savedLanguage = $true
         }
-        elseif ($asksLanguage -and (Test-Person)) {
+        elseif (Test-Person) {
             $answered = Read-Language
             if ($answered) {
                 $lang = $answered

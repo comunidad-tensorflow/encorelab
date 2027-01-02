@@ -1018,7 +1018,7 @@ def exportado(tmp_path_factory):
 def test_un_paquete_exportado_sin_los_agentes_en_espanol_funciona_entero(exportado, tmp_path, lang):
     """``init`` fallaba aquí con «No encuentro la carpeta de agentes». También un proyecto en español tiene que andar.
 
-    Lo único que no hace con un proyecto en español es ponerlo al día: le cambiaría el idioma a sus agentes.
+    Lo que no hace con un proyecto en español es prepararlo ni ponerlo al día: le dejaría los agentes en otro idioma.
     """
     root = tmp_path / "p"
     root.mkdir()
@@ -1027,9 +1027,13 @@ def test_un_paquete_exportado_sin_los_agentes_en_espanol_funciona_entero(exporta
         r = exportado(root, *argv, lang=lang)
         assert r.returncode == 0, (argv, r.stdout, r.stderr)
         return r.stdout
-    bien("init", "--yes", "--primary", "claude", "--secondary", "none")
+    if lang == "zz":
+        bien("init", "--yes", "--primary", "claude", "--secondary", "none")
+    else:
+        preparar(root)                                                       # lo preparó el EncoreLab instalado
     puerta = root / ".claude" / "skills" / "encorelab" / "SKILL.md"
-    assert MARCA in puerta.read_text(encoding="utf-8") and estado(root)["lang"] == lang == anotado(root)["lang"]
+    assert (MARCA in puerta.read_text(encoding="utf-8")) is (lang == "zz")
+    assert estado(root)["lang"] == lang == anotado(root)["lang"]
     hay = set(anotado(root)["agents"])
     if lang == "zz":
         bien("update")
@@ -1039,7 +1043,8 @@ def test_un_paquete_exportado_sin_los_agentes_en_espanol_funciona_entero(exporta
         assert r.returncode == 1 and "encorelab lang zz --project-only" in r.stderr, (r.stdout, r.stderr)
         assert {p: p.read_bytes() for p in root.rglob("*") if p.is_file()} == antes
     assert set(anotado(root)["agents"]) == hay and {"encorelab", "encore-scout"} <= hay      # nada se dio por retirado
-    assert MARCA in bien("agents", "show", "encorelab") and "encore-scout" in bien("agents", "list")
+    dice = bien("agents", "show", "encorelab")                               # el instalado en el proyecto
+    assert (MARCA in dice) is (lang == "zz") and "encore-scout" in bien("agents", "list")
     bien("agents", "doctor")
     assert json.loads(bien("rutas", "medida", "--json"))                     # la ruta a la medida se arma con ese catálogo
     assert "medida" in bien("rutas")

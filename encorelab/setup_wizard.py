@@ -190,18 +190,29 @@ class UI:
                 v = ""
             if not v:
                 return options[default - 1][0]
-            if v.isdecimal() and 1 <= int(v) <= len(options):
-                return options[int(v) - 1][0]
+            if _option(v, len(options)):
+                return options[_option(v, len(options)) - 1][0]
             self.out(self.c(RED, texto("setup_wizard.ui.choose.elige_un_numero_entre_1", n_options=len(options))))
 
     def yes(self, label: str, default: bool = True) -> bool:
+        """Una pregunta de sí o no. Entiende el sí y el no de cualquier idioma (``decisions.yes_no``).
+
+        Enter, o que nadie pueda responder, es lo marcado. Lo que no se entiende se pregunta de nuevo; a la tercera
+        queda lo marcado, como en ``ask_language``.
+        """
+        from .decisions import yes_no
         d = texto("setup_wizard.ui.yes.s_n") if default else texto("setup_wizard.ui.yes.s_n_2")
-        try:
-            v = input(f"   {label} {self.c(DIM, f'[{d}]')} {self.c(AMBER, '›')} ").strip().lower()
-        except EOFError:
-            v = ""
-        # el sí de cualquier idioma, sin mirar mayúsculas: ni las de la persona ni las de quien escribió la lista
-        return default if not v else v.casefold() in {str(x).strip().casefold() for x in lectura_todos("setup_wizard.si")}
+        for left in (2, 1, 0):
+            try:
+                v = input(f"   {label} {self.c(DIM, f'[{d}]')} {self.c(AMBER, '›')} ").strip()
+            except EOFError:
+                v = ""
+            said = yes_no(v, lectura_todos("setup_wizard.si")) if v else default
+            if said is not None:
+                return said
+            self.out(self.c(RED, texto("setup_wizard.ui.yes.no_te_entendi") if left else
+                            texto("setup_wizard.ui.yes.sigo_con_lo_marcado")))
+        return default
 
     def progress(self, label: str, fn):
         bar = 30
@@ -211,6 +222,13 @@ class UI:
         res = fn()
         self.out(("\r   " if self.color else "   ") + f"{label:<42} " + self.c(GREEN, "[ OK ]") + " " * 26)
         return res
+
+
+def _option(typed: str, total: int) -> int | None:
+    """El número de una opción, de 1 a ``total``; None si lo escrito no es uno. Uno larguísimo no se convierte: con más
+    de 4.300 cifras, ``int`` termina en un error."""
+    digits = typed.lstrip("0")
+    return int(digits) if digits.isdecimal() and len(digits) <= 3 and 1 <= int(digits) <= total else None
 
 
 def ask_language(ui: "UI | None" = None) -> str:
@@ -243,8 +261,8 @@ def ask_language(ui: "UI | None" = None) -> str:
             break
         if not v:
             break
-        if v.isdecimal() and 1 <= int(v) <= len(codes):
-            return codes[int(v) - 1]
+        if _option(v, len(codes)):
+            return codes[_option(v, len(codes)) - 1]
         if publicado(v):
             return publicado(v)
     return default

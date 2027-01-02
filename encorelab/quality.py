@@ -17,7 +17,7 @@ from pathlib import Path
 from . import DEFAULT_FORWARD, DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR
 from .facts.languages import CODE_LANGS, EXCLUDED_DIRS, is_test_file, language_of
 from .facts.scanner import _walk
-from .idioma import count, texto
+from .idioma import count, medida, texto
 
 QUALITY_FILE = f"{ENCORE_DIR}/quality.json"
 SKIP = {ENCORE_DIR, DEFAULT_OUTPUT, DEFAULT_FORWARD, DEFAULT_NEXT, ".claude", ".agents"}
@@ -147,8 +147,8 @@ def render_md(q: dict) -> str:
            texto("quality.render_md.medido_por_encorelab_quality_misma", method=q['before']['method']), "",
            texto("quality.render_md.metrica_legado_nueva_version_cambio"), "|---|---:|---:|---:|"]
     for k, d in q["delta"].items():
-        ch = "" if d["change_pct"] is None else f"{d['change_pct']:+.1f}%"
-        out.append(f"| {labels.get(k, k)} | {d['before']} | {d['after']} | {ch} |")
+        ch = "" if d["change_pct"] is None else medida(f"{d['change_pct']:+.1f}%")
+        out.append(f"| {labels.get(k, k)} | {medida(d['before'])} | {medida(d['after'])} | {ch} |")
     for side, title in (("before", texto("quality.render_md.legado")), ("after", texto("quality.render_md.nueva_version"))):
         out += ["", texto("quality.render_md.puntos_calientes", title=title), ""]
         out += [count(h["loc"], texto("quality.render_md.complejidad_una_linea", path=h["path"], cc=h["cc"]),

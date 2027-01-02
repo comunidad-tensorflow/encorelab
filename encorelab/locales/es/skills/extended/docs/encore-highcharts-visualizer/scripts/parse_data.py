@@ -7,17 +7,119 @@ Salida: JSON listo para embeberse en las opciones de Highcharts.
 
 Uso:
     python parse_data.py <archivo> [--format categories|timeseries|xy|pie]
-    python parse_data.py dados.csv --sheet "Plan1" --encoding utf-8
-    python parse_data.py dados.json --output formatted.json
+    python parse_data.py datos.xlsx --sheet "Hoja1"
+    python parse_data.py datos.csv --encoding utf-8
+    python parse_data.py datos.json --output formatted.json
 
 Salida:
     JSON con: { categories, series, metadata }
 """
 
-import sys
-import json
+from __future__ import annotations
+
 import argparse
+import functools
+import json
+import os
+import re
+import sys
+import unicodedata
 from pathlib import Path
+
+
+# ─── El idioma ───────────────────────────────────────────────────────────────
+# Este archivo corre solo y es el mismo en los tres idiomas: sus mensajes van aquí adentro, en TEXTOS.
+# El idioma es el del proyecto (`lang` en .encorelab/state.json, buscando desde la carpeta actual hacia arriba; si no
+# lo dice, español). Fuera de un proyecto, el de la variable ENCORELAB_LANG y, si no hay, español.
+
+NOMBRES = {
+    "en": "en eng english ingles inglés inglês",
+    "es": "es esp spa espanol español spanish castellano espanhol",
+    "pt": "pt por ptbr portugues portugués português portuguese brasileiro brazilian",
+}
+
+
+def codigo_de(valor):
+    """El código (en, es, pt) de un idioma escrito como sea: `pt-BR`, `English`, `português`. None si no es ninguno."""
+    texto = unicodedata.normalize("NFC", valor).strip().lower() if isinstance(valor, str) else ""
+    formas = (texto, texto.replace("-", "").replace("_", ""), re.split(r"[-_.@ ]", texto)[0])
+    return next((codigo for forma in formas for codigo, nombres in NOMBRES.items() if forma in nombres.split()), None)
+
+
+@functools.lru_cache(maxsize=None)
+def idioma():
+    """El idioma en que se muestran los mensajes."""
+    try:
+        carpeta = Path.cwd()
+    except OSError:
+        carpeta = Path("/")
+    for base in (carpeta, *carpeta.parents):
+        estado = os.path.join(str(base), ".encorelab", "state.json")
+        if os.path.isfile(estado):
+            try:
+                with open(estado, encoding="utf-8-sig") as f:
+                    datos = json.load(f)
+            except (OSError, ValueError, RecursionError):
+                datos = None
+            return codigo_de(datos.get("lang") if isinstance(datos, dict) else None) or "es"
+    return codigo_de(os.environ.get("ENCORELAB_LANG")) or "es"
+
+
+def t(clave, **datos):
+    """El mensaje de esa clave en el idioma decidido, con sus datos."""
+    return TEXTOS[idioma()][clave].format(**datos)
+
+
+TEXTOS = {
+    "es": {
+        "desc": "Convierte datos al formato Highcharts",
+        "arg_archivo": "Ruta del archivo de datos",
+        "arg_codificacion": "Codificación del archivo CSV",
+        "arg_delimitador": "Delimitador del CSV",
+        "arg_hoja": "Nombre de la hoja de Excel",
+        "arg_salida": "Guardar el resultado en un archivo",
+        "pocas_filas": "Archivo con menos de 2 filas",
+        "json_no": "Formato JSON no reconocido",
+        "hoja_pocas_filas": "Hoja con menos de 2 filas",
+        "no_encontrado": "[ERROR] Archivo no encontrado: {ruta}",
+        "formato_no": "[ERROR] Formato no soportado: {ext}",
+        "filas": "[INFO] Filas: {filas}, Columnas: {columnas}",
+        "serie": "[INFO]   Serie '{nombre}': {n} puntos",
+        "guardado": "[INFO] Guardado en: {ruta}",
+    },
+    "en": {
+        "desc": "Converts data to the Highcharts format",
+        "arg_archivo": "Path to the data file",
+        "arg_codificacion": "Encoding of the CSV file",
+        "arg_delimitador": "Delimiter of the CSV file",
+        "arg_hoja": "Name of the Excel sheet",
+        "arg_salida": "Save the result to a file",
+        "pocas_filas": "The file has fewer than 2 rows",
+        "json_no": "JSON format not recognized",
+        "hoja_pocas_filas": "The sheet has fewer than 2 rows",
+        "no_encontrado": "[ERROR] File not found: {ruta}",
+        "formato_no": "[ERROR] Unsupported format: {ext}",
+        "filas": "[INFO] Rows: {filas}, Columns: {columnas}",
+        "serie": "[INFO]   Series '{nombre}': points={n}",
+        "guardado": "[INFO] Saved to: {ruta}",
+    },
+    "pt": {
+        "desc": "Converte os dados para o formato do Highcharts",
+        "arg_archivo": "Caminho do arquivo de dados",
+        "arg_codificacion": "Codificação do arquivo CSV",
+        "arg_delimitador": "Delimitador do CSV",
+        "arg_hoja": "Nome da planilha do Excel",
+        "arg_salida": "Salvar o resultado em um arquivo",
+        "pocas_filas": "O arquivo tem menos de 2 linhas",
+        "json_no": "Formato JSON não reconhecido",
+        "hoja_pocas_filas": "A planilha tem menos de 2 linhas",
+        "no_encontrado": "[ERROR] Arquivo não encontrado: {ruta}",
+        "formato_no": "[ERROR] Formato não suportado: {ext}",
+        "filas": "[INFO] Linhas: {filas}, Colunas: {columnas}",
+        "serie": "[INFO]   Série '{nombre}': pontos={n}",
+        "guardado": "[INFO] Salvo em: {ruta}",
+    },
+}
 
 
 def detect_encoding(filepath: str) -> str:
@@ -74,7 +176,7 @@ def parse_csv(filepath: str, encoding: str = 'utf-8', delimiter: str = None) -> 
     rows = list(reader)
 
     if len(rows) < 2:
-        return {"error": "Archivo con menos de 2 filas"}
+        return {"error": t("pocas_filas")}
 
     headers = [h.strip() for h in rows[0]]
     data_rows = rows[1:]
@@ -147,7 +249,7 @@ def parse_json_data(filepath: str) -> dict:
             "metadata": {"rows": len(data) - 1, "format": "array_of_arrays"}
         }
 
-    return {"error": "Formato JSON no reconocido", "raw": data}
+    return {"error": t("json_no"), "raw": data}
 
 
 def parse_excel(filepath: str, sheet: str = None) -> dict:
@@ -163,7 +265,7 @@ def parse_excel(filepath: str, sheet: str = None) -> dict:
 
     rows = list(ws.iter_rows(values_only=True))
     if len(rows) < 2:
-        return {"error": "Hoja con menos de 2 filas"}
+        return {"error": t("hoja_pocas_filas")}
 
     headers = [str(h).strip() if h else f"Col_{i}" for i, h in enumerate(rows[0])]
     data_rows = rows[1:]
@@ -195,17 +297,17 @@ def parse_excel(filepath: str, sheet: str = None) -> dict:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Convierte datos al formato Highcharts")
-    parser.add_argument("filepath", help="Ruta del archivo de datos")
-    parser.add_argument("--encoding", default=None, help="Codificación del archivo CSV")
-    parser.add_argument("--delimiter", default=None, help="Delimitador del CSV")
-    parser.add_argument("--sheet", default=None, help="Nombre de la hoja de Excel")
-    parser.add_argument("--output", "-o", help="Guardar el resultado en un archivo")
+    parser = argparse.ArgumentParser(description=t("desc"))
+    parser.add_argument("filepath", help=t("arg_archivo"))
+    parser.add_argument("--encoding", default=None, help=t("arg_codificacion"))
+    parser.add_argument("--delimiter", default=None, help=t("arg_delimitador"))
+    parser.add_argument("--sheet", default=None, help=t("arg_hoja"))
+    parser.add_argument("--output", "-o", help=t("arg_salida"))
     args = parser.parse_args()
 
     path = Path(args.filepath)
     if not path.exists():
-        print(f"[ERROR] Archivo no encontrado: {path}", file=sys.stderr)
+        print(t("no_encontrado", ruta=path), file=sys.stderr)
         sys.exit(1)
 
     ext = path.suffix.lower()
@@ -218,7 +320,7 @@ def main():
     elif ext in ('.xlsx', '.xls'):
         result = parse_excel(str(path), sheet=args.sheet)
     else:
-        print(f"[ERROR] Formato no soportado: {ext}", file=sys.stderr)
+        print(t("formato_no", ext=ext), file=sys.stderr)
         sys.exit(1)
 
     if "error" in result:
@@ -226,18 +328,18 @@ def main():
         sys.exit(1)
 
     meta = result.get("metadata", {})
-    print(f"[INFO] Filas: {meta.get('rows', '?')}, "
-          f"Columnas: {meta.get('columns', len(result.get('series', [])) + 1)}", file=sys.stderr)
+    print(t("filas", filas=meta.get("rows", "?"), columnas=meta.get("columns", len(result.get("series", [])) + 1)),
+          file=sys.stderr)
     if 'series' in result:
         for s in result['series']:
-            print(f"[INFO]   Serie '{s['name']}': {len(s['data'])} puntos", file=sys.stderr)
+            print(t("serie", nombre=s["name"], n=len(s["data"])), file=sys.stderr)
 
     output = json.dumps(result, ensure_ascii=False, indent=2)
 
     if args.output:
         with open(args.output, 'w', encoding='utf-8') as f:
             f.write(output)
-        print(f"[INFO] Guardado en: {args.output}", file=sys.stderr)
+        print(t("guardado", ruta=args.output), file=sys.stderr)
     else:
         print(output)
 

@@ -71,7 +71,7 @@
   "scenarios.rebuild.mode": "stage by stage up to the Shift stage, then autopilot",
   "scenarios.rebuild.mode_why": "the blocking gaps and the choice of technology change everything that comes after",
   "scenarios.rebuild.tips.0": "Conservative, in two cycles: first the `forge` route; then `/encoreloop evolve` with `rebuild` and `reuse_forge: true`, which skips the Forge stage and starts at `/encoreshift`.",
-  "scenarios.rebuild.tips.1": "Mixed, with autopilot: `/encoreauto hasta arquitectura` runs the brief and the Forge stage and stops before the Shift stage; you review and type `/encoreauto` again.",
+  "scenarios.rebuild.tips.1": "Mixed, with autopilot: `/encoreauto until architecture` runs the brief and the Forge stage and stops before the Shift stage; you review and type `/encoreauto` again.",
   "scenarios.rebuild.tips.2": "If the migration changes paradigm or has many screens, inside the Shift stage: `/encore-migrate` (on-demand team) looks deeper into where each rule ends up.",
   "scenarios.shift.title": "Migrate while keeping the exact behavior",
   "scenarios.shift.from": "a system that has to move to another technology without changing what it does",

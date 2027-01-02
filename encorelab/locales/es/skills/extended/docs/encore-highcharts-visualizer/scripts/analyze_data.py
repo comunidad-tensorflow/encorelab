@@ -7,17 +7,143 @@ para recomendar tipos de gráfico adecuados.
 
 Uso:
     python analyze_data.py <archivo> [--format json|text]
-    python analyze_data.py dados.csv --suggest-chart
+    python analyze_data.py datos.csv --suggest-chart
 
 Salida:
     Estadísticas + sugerencias de tipos de gráfico.
 """
 
-import sys
-import json
+from __future__ import annotations
+
 import argparse
+import functools
+import json
+import os
 import re
+import sys
+import unicodedata
 from pathlib import Path
+
+
+# ─── El idioma ───────────────────────────────────────────────────────────────
+# Este archivo corre solo y es el mismo en los tres idiomas: sus mensajes van aquí adentro, en TEXTOS.
+# El idioma es el del proyecto (`lang` en .encorelab/state.json, buscando desde la carpeta actual hacia arriba; si no
+# lo dice, español). Fuera de un proyecto, el de la variable ENCORELAB_LANG y, si no hay, español.
+
+NOMBRES = {
+    "en": "en eng english ingles inglés inglês",
+    "es": "es esp spa espanol español spanish castellano espanhol",
+    "pt": "pt por ptbr portugues portugués português portuguese brasileiro brazilian",
+}
+
+
+def codigo_de(valor):
+    """El código (en, es, pt) de un idioma escrito como sea: `pt-BR`, `English`, `português`. None si no es ninguno."""
+    texto = unicodedata.normalize("NFC", valor).strip().lower() if isinstance(valor, str) else ""
+    formas = (texto, texto.replace("-", "").replace("_", ""), re.split(r"[-_.@ ]", texto)[0])
+    return next((codigo for forma in formas for codigo, nombres in NOMBRES.items() if forma in nombres.split()), None)
+
+
+@functools.lru_cache(maxsize=None)
+def idioma():
+    """El idioma en que se muestran los mensajes."""
+    try:
+        carpeta = Path.cwd()
+    except OSError:
+        carpeta = Path("/")
+    for base in (carpeta, *carpeta.parents):
+        estado = os.path.join(str(base), ".encorelab", "state.json")
+        if os.path.isfile(estado):
+            try:
+                with open(estado, encoding="utf-8-sig") as f:
+                    datos = json.load(f)
+            except (OSError, ValueError, RecursionError):
+                datos = None
+            return codigo_de(datos.get("lang") if isinstance(datos, dict) else None) or "es"
+    return codigo_de(os.environ.get("ENCORELAB_LANG")) or "es"
+
+
+def t(clave, **datos):
+    """El mensaje de esa clave en el idioma decidido, con sus datos."""
+    return TEXTOS[idioma()][clave].format(**datos)
+
+
+def numero(valor):
+    """Un número como se escribe en un texto: en portugués, con coma."""
+    return str(valor).replace(".", ",") if idioma() == "pt" else str(valor)
+
+
+TEXTOS = {
+    "es": {
+        "desc": "Analiza datos y sugiere gráficos",
+        "arg_archivo": "Ruta del archivo",
+        "formato_no": "[ERROR] Formato no soportado: {ext}",
+        "line": "Datos temporales — ideal para mostrar la tendencia a lo largo del tiempo",
+        "area": "Datos temporales — el área enfatiza el volumen/magnitud",
+        "stacked_area": "Múltiples series temporales — muestra la composición a lo largo del tiempo",
+        "column": "{n} categorías — bueno para comparación directa",
+        "bar": "Muchas categorías — las barras horizontales facilitan la lectura de las etiquetas",
+        "pie": "Una serie con pocas categorías — muestra proporción/composición",
+        "scatter": "Múltiples series numéricas — muestra la correlación entre variables",
+        "heatmap": "Muchas categorías × series — el heatmap revela patrones matriciales",
+        "solidgauge": "Valor único — ideal para KPI/indicador de progreso",
+        "stacked_column": "Múltiples series positivas — muestra la composición por categoría",
+        "resumen": "=== Resumen de los datos ===",
+        "categorias": "Categorías: {n} ({tipo})",
+        "temporal": "temporal",
+        "categorico": "categórico",
+        "series": "Series: {n}",
+        "serie": "  • {nombre}: min={min}, max={max}, media={media}, {n} puntos",
+        "sugeridos": "\n=== Gráficos sugeridos ===",
+        "sugerido": "  {i}. {tipo} (score: {score})",
+    },
+    "en": {
+        "desc": "Analyzes data and suggests charts",
+        "arg_archivo": "Path to the file",
+        "formato_no": "[ERROR] Unsupported format: {ext}",
+        "line": "Time-based data: ideal for showing the trend over time",
+        "area": "Time-based data: the area emphasizes the volume or magnitude",
+        "stacked_area": "Several time series: shows how the composition changes over time",
+        "column": "Categories: {n}. Good for a direct comparison",
+        "bar": "Many categories: horizontal bars make the labels easier to read",
+        "pie": "One series with few categories: shows proportion and composition",
+        "scatter": "Several numeric series: shows the correlation between variables",
+        "heatmap": "Many categories × series: the heatmap reveals patterns in the matrix",
+        "solidgauge": "A single value: ideal for a KPI or a progress indicator",
+        "stacked_column": "Several positive series: shows the composition by category",
+        "resumen": "=== Data summary ===",
+        "categorias": "Categories: {n} ({tipo})",
+        "temporal": "time-based",
+        "categorico": "categorical",
+        "series": "Series: {n}",
+        "serie": "  • {nombre}: min={min}, max={max}, mean={media}, points={n}",
+        "sugeridos": "\n=== Suggested charts ===",
+        "sugerido": "  {i}. {tipo} (score: {score})",
+    },
+    "pt": {
+        "desc": "Analisa os dados e sugere gráficos",
+        "arg_archivo": "Caminho do arquivo",
+        "formato_no": "[ERROR] Formato não suportado: {ext}",
+        "line": "Dados temporais: ideal para mostrar a tendência ao longo do tempo",
+        "area": "Dados temporais: a área destaca o volume ou a magnitude",
+        "stacked_area": "Várias séries temporais: mostra a composição ao longo do tempo",
+        "column": "Categorias: {n}. Bom para uma comparação direta",
+        "bar": "Muitas categorias: as barras horizontais facilitam a leitura dos rótulos",
+        "pie": "Uma série com poucas categorias: mostra proporção e composição",
+        "scatter": "Várias séries numéricas: mostra a correlação entre as variáveis",
+        "heatmap": "Muitas categorias × séries: o heatmap revela padrões na matriz",
+        "solidgauge": "Um único valor: ideal para um KPI ou um indicador de progresso",
+        "stacked_column": "Várias séries positivas: mostra a composição por categoria",
+        "resumen": "=== Resumo dos dados ===",
+        "categorias": "Categorias: {n} ({tipo})",
+        "temporal": "temporal",
+        "categorico": "categórico",
+        "series": "Séries: {n}",
+        "serie": "  • {nombre}: min={min}, max={max}, média={media}, pontos={n}",
+        "sugeridos": "\n=== Gráficos sugeridos ===",
+        "sugerido": "  {i}. {tipo} (pontuação: {score})",
+    },
+}
 
 
 def is_temporal(values: list) -> bool:
@@ -82,63 +208,63 @@ def suggest_charts(categories: list, series_analysis: list, n_series: int) -> li
     if temporal:
         suggestions.append({
             "type": "line", "score": 95,
-            "reason": "Datos temporales — ideal para mostrar la tendencia a lo largo del tiempo"
+            "reason": t("line")
         })
         suggestions.append({
             "type": "area", "score": 85,
-            "reason": "Datos temporales — el área enfatiza el volumen/magnitud"
+            "reason": t("area")
         })
         if n_series > 1 and all_positive:
             suggestions.append({
                 "type": "stacked_area", "score": 80,
-                "reason": "Múltiples series temporales — muestra la composición a lo largo del tiempo"
+                "reason": t("stacked_area")
             })
 
     # Pocos puntos categóricos → column/bar
     if n_categories <= 20:
         suggestions.append({
             "type": "column", "score": 90 if not temporal else 70,
-            "reason": f"{n_categories} categorías — bueno para comparación directa"
+            "reason": t("column", n=n_categories)
         })
         if n_categories > 8:
             suggestions.append({
                 "type": "bar", "score": 85,
-                "reason": "Muchas categorías — las barras horizontales facilitan la lectura de las etiquetas"
+                "reason": t("bar")
             })
 
     # Una serie con pocos ítems → pie
     if n_series == 1 and n_categories <= 8 and all_positive:
         suggestions.append({
             "type": "pie", "score": 80,
-            "reason": "Una serie con pocas categorías — muestra proporción/composición"
+            "reason": t("pie")
         })
 
     # Dos series numéricas → scatter
     if n_series >= 2 and all(s.get("type") == "numeric" for s in series_analysis):
         suggestions.append({
             "type": "scatter", "score": 70,
-            "reason": "Múltiples series numéricas — muestra la correlación entre variables"
+            "reason": t("scatter")
         })
 
     # Muchos datos → considerar heatmap
     if n_categories > 20 and n_series > 5:
         suggestions.append({
             "type": "heatmap", "score": 75,
-            "reason": "Muchas categorías × series — el heatmap revela patrones matriciales"
+            "reason": t("heatmap")
         })
 
     # KPI único → gauge
     if n_series == 1 and n_categories == 1:
         suggestions.append({
             "type": "solidgauge", "score": 85,
-            "reason": "Valor único — ideal para KPI/indicador de progreso"
+            "reason": t("solidgauge")
         })
 
     # Stacked para composición
     if n_series > 1 and n_categories <= 15 and all_positive:
         suggestions.append({
             "type": "stacked_column", "score": 75,
-            "reason": "Múltiples series positivas — muestra la composición por categoría"
+            "reason": t("stacked_column")
         })
 
     # Ordenar por score
@@ -147,8 +273,8 @@ def suggest_charts(categories: list, series_analysis: list, n_series: int) -> li
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Analiza datos y sugiere gráficos")
-    parser.add_argument("filepath", help="Ruta del archivo")
+    parser = argparse.ArgumentParser(description=t("desc"))
+    parser.add_argument("filepath", help=t("arg_archivo"))
     parser.add_argument("--format", choices=["json", "text"], default="json")
     parser.add_argument("--suggest-chart", action="store_true", default=True)
     parser.add_argument("--encoding", default=None)
@@ -171,7 +297,7 @@ def main():
     elif ext in ('.xlsx', '.xls'):
         parsed = parse_excel(str(path), sheet=args.sheet)
     else:
-        print(f"[ERROR] Formato no soportado: {ext}", file=sys.stderr)
+        print(t("formato_no", ext=ext), file=sys.stderr)
         sys.exit(1)
 
     if "error" in parsed:
@@ -203,15 +329,15 @@ def main():
     if args.format == "json":
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
-        print(f"=== Resumen de los datos ===")
-        print(f"Categorías: {len(categories)} ({'temporal' if is_temporal(categories) else 'categórico'})")
-        print(f"Series: {len(series_analysis)}")
+        print(t("resumen"))
+        print(t("categorias", n=len(categories), tipo=t("temporal") if is_temporal(categories) else t("categorico")))
+        print(t("series", n=len(series_analysis)))
         for s in series_analysis:
-            print(f"  • {s['name']}: min={s.get('min')}, max={s.get('max')}, "
-                  f"media={s.get('mean')}, {s.get('count')} puntos")
-        print(f"\n=== Gráficos sugeridos ===")
+            print(t("serie", nombre=s["name"], min=numero(s.get("min")), max=numero(s.get("max")),
+                    media=numero(s.get("mean")), n=s.get("count")))
+        print(t("sugeridos"))
         for i, sug in enumerate(suggestions, 1):
-            print(f"  {i}. {sug['type']} (score: {sug['score']})")
+            print(t("sugerido", i=i, tipo=sug["type"], score=sug["score"]))
             print(f"     {sug['reason']}")
 
 

@@ -19,7 +19,7 @@ from pathlib import Path
 from ..brief import name_digest, safe_path
 from ..claims import model as claims_model
 from ..claims.model import EMOJI, Claim
-from ..idioma import armado, constantes, count, en_todos, texto
+from ..idioma import armado, constantes, count, en_todos, medida, texto
 
 _K = constantes(globals(), "render_markdown")
 
@@ -188,17 +188,17 @@ def render_confidence_report(output_dir: Path, metrics: dict, verification: dict
              texto("render_markdown.render_confidence_report.resumen"), "",
                  texto("render_markdown.render_confidence_report.nivel_cantidad"), "|---|---:|---:|"]
     for k in ("confirmed", "inferred", "gap"):
-        lines.append(f"| {EMOJI[k]} {claims_model.LABEL_ES[k]} | {d[k]} | {d[k] / total * 100:.1f}% |")
+        lines.append(f"| {EMOJI[k]} {claims_model.LABEL_ES[k]} | {d[k]} | {medida(format(d[k] / total * 100, '.1f'))}% |")
     lines += [texto("render_markdown.render_confidence_report.total_100", claims_total=m['claims_total']), "",
               texto("render_markdown.render_confidence_report.indice_de_confianza_interno_1",
-                    confidence_index=m['confidence_index']),
+                    confidence_index=medida(m['confidence_index'])),
               texto("render_markdown.render_confidence_report.densidad_de_trazabilidad_evidencias",
-                    traceability_density=m['traceability_density']),
+                    traceability_density=medida(m['traceability_density'])),
               texto("render_markdown.render_confidence_report.cachos_bloqueantes_preguntas_abiertas",
                     blocking_gaps=m['blocking_gaps'], open_questions=m['open_questions'])]
     if m.get("expert_precision") is not None:
         lines.append(texto("render_markdown.render_confidence_report.precision_validada_por_humano",
-              expert_precision=m['expert_precision'],
+              expert_precision=medida(m['expert_precision']),
               validated=count(m["validated"], texto("render_markdown.render_confidence_report.una_aceptada"),
                               texto("render_markdown.render_confidence_report.aceptadas", n=m["validated"])),
               rejected=count(m["rejected"], texto("render_markdown.render_confidence_report.una_rechazada"),
@@ -207,10 +207,10 @@ def render_confidence_report(output_dir: Path, metrics: dict, verification: dict
     lines += ["", texto("render_markdown.render_confidence_report.cobertura"), "",
               texto("render_markdown.render_confidence_report.archivos_de_codigo_con_evidencia",
                     covered=fc['covered'],
-                        total=fc['total']) + (f" ({fc['ratio'] * 100:.1f}%)" if fc['ratio'] is not None else ""),
+                        total=fc['total']) + (medida(f" ({fc['ratio'] * 100:.1f}%)") if fc['ratio'] is not None else ""),
               texto("render_markdown.render_confidence_report.modulos_con_al_menos_una",
                     covered=uc['covered'],
-                        total=uc['total']) + (f" ({uc['ratio'] * 100:.1f}%)" if uc['ratio'] is not None else "")]
+                        total=uc['total']) + (medida(f" ({uc['ratio'] * 100:.1f}%)") if uc['ratio'] is not None else "")]
     if uc.get("uncovered"):
         lines.append(texto("render_markdown.render_confidence_report.modulos_sin_claims") + ", ".join(f"`{u}`" for u in uc["uncovered"][:20]))
     if verification:
@@ -228,7 +228,7 @@ def render_confidence_report(output_dir: Path, metrics: dict, verification: dict
         texto("render_markdown.render_confidence_report.unidad_claims_indice_bloqueantes"),
         "|---|---:|---:|---:|---:|---:|---:|"]
     for u, r in m["by_unit"].items():
-        lines.append(f"| `{u}` | {r['claims']} | {r['confirmed']} | {r['inferred']} | {r['gap']} | {r['index']}% | {r['blocking_gaps']} |")
+        lines.append(f"| `{u}` | {r['claims']} | {r['confirmed']} | {r['inferred']} | {r['gap']} | {medida(r['index'])}% | {r['blocking_gaps']} |")
     p = output_dir / "confidence-report.md"
     p.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return p
@@ -449,7 +449,7 @@ def render_inventory(output_dir: Path, facts: dict) -> Path:
     ts = facts["test_summary"]
     lines += ["", texto("render_markdown.render_inventory.tests"), "",
         texto("render_markdown.render_inventory.archivos_de_test_ratio_frameworks",
-          files=ts['files'], ratio=ts['ratio'],
+          files=ts['files'], ratio=medida(ts['ratio']),
           dato=', '.join(ts['frameworks']) or texto("render_markdown.render_inventory.ninguno_detectado_2"))]
     lines += ["", texto("render_markdown.render_inventory.modulos_por_carpeta"), "",
         texto("render_markdown.render_inventory.modulo_archivos_loc_depende_de"), "|---|---:|---:|---|---|"]

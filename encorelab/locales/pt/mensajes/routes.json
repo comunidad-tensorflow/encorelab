@@ -71,7 +71,7 @@
   "scenarios.rebuild.mode": "etapa por etapa até a Guinada e, daí em diante, piloto automático",
   "scenarios.rebuild.mode_why": "as lacunas bloqueantes e a escolha da tecnologia mudam tudo o que vem depois",
   "scenarios.rebuild.tips.0": "Conservadora, em dois ciclos: primeiro a rota `forge`; depois `/encoreloop evolve` com `rebuild` e `reuse_forge: true`, que pula a Forja e começa em `/encoreshift`.",
-  "scenarios.rebuild.tips.1": "Mista, com piloto: `/encoreauto hasta arquitectura` roda o briefing e a Forja e para antes da Guinada; você revisa e digita `/encoreauto` de novo.",
+  "scenarios.rebuild.tips.1": "Mista, com piloto: `/encoreauto até arquitetura` roda o briefing e a Forja e para antes da Guinada; você revisa e digita `/encoreauto` de novo.",
   "scenarios.rebuild.tips.2": "Se a migração muda de paradigma ou tem muitas telas, dentro da Guinada: `/encore-migrate` (equipe sob demanda) detalha o destino de cada regra.",
   "scenarios.shift.title": "Migrar mantendo exatamente o mesmo comportamento",
   "scenarios.shift.from": "um sistema que precisa ir para outra tecnologia sem mudar o que ele faz",

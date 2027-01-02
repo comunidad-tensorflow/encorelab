@@ -263,10 +263,12 @@ def test_the_level_reading_finds_a_wrong_value_in_each_of_its_forms():
 
 def test_the_portuguese_spellings_of_the_levels_are_gone_from_every_skill():
     """La lectura de arriba mira tres formas de nombrar un nivel. En las demás («(`detallado`)», «`ligero` → `esencial`»)
-    tampoco puede volver la palabra en portugués, que en español no existe."""
+    tampoco puede volver la palabra en portugués, que en español no existe. Los cuatro scripts no cuentan: son el mismo
+    archivo en los tres idiomas y llevan adentro sus mensajes en portugués (``test_scripts18_skills.py``)."""
     spelled = re.compile(r"\b(?:essencia(?:l|is)|detalhad[oa]s?)\b")
     assert spelled.findall("(`detalhado`); `ligero` → `essencial`; lo esencial, detallado") == ["detalhado", "essencial"]
-    assert [f"{name}: {word}" for name, text in skill_texts().items() for word in sorted(set(spelled.findall(text.lower())))] == []
+    assert [f"{name}: {word}" for name, text in skill_texts().items() if not name.endswith(".py")
+            for word in sorted(set(spelled.findall(text.lower())))] == []
 
 
 # ------------------------------------------------------------------ 4. sin restos de portugués en textos en español

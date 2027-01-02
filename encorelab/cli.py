@@ -26,7 +26,7 @@ from .state.handoff import load_handoff, validate_handoff
 from .state.machine import ORDER, GateError, StateMachine
 from . import review, telemetry
 from . import idioma
-from .idioma import constantes, count, plantilla, texto
+from .idioma import constantes, count, medida, plantilla, texto
 
 _K = constantes(globals(), "cli")
 
@@ -391,7 +391,7 @@ def cmd_metrics(a):
         d = m["confidence_distribution"]
         print(texto("cli.cmd_metrics.claims_firme_al_ojimetro_cacho",
               claims_total=m['claims_total'], confirmed=d['confirmed'], inferred=d['inferred'], gap=d['gap'],
-              confidence_index=m['confidence_index'], traceability_density=m['traceability_density'],
+              confidence_index=medida(m['confidence_index']), traceability_density=medida(m['traceability_density']),
               blocking_gaps=m['blocking_gaps']))
         print(f"→ {ENCORE_DIR}/metrics.json  → {p.relative_to(root)}")
     return 0
@@ -1011,7 +1011,7 @@ def cmd_update(a):
 
 # ---------------------------------------------------------------- el idioma
 def _wrong_language(asked) -> str | None:
-    """Por qué no sirve el idioma que se pidió (`--lang` o `encorelab lang <idioma>`). None: sirve."""
+    """Por qué no sirve el idioma que se pidió (`--lang`, `encorelab lang <idioma>` o, en `init`, la variable). None: sirve."""
     code = idioma.publicado(asked)
     if not code:
         return texto("cli.main.no_tengo_ese_idioma", pedido=asked,
@@ -1557,7 +1557,7 @@ def cmd_loop(a):
             if m.exists():
                 mm = json.loads(m.read_text(encoding="utf-8"))
                 print(texto("cli.cmd_loop.ciclo_claims_indice_bloqueantes",
-                      name=d.name, claims_total=mm.get('claims_total'), confidence_index=mm.get('confidence_index'),
+                      name=d.name, claims_total=mm.get('claims_total'), confidence_index=medida(mm.get('confidence_index')),
                       blocking_gaps=mm.get('blocking_gaps')))
         return 0
     from .state.machine import ROUTE_BLOCK, ROUTE_BLOCKING, route_state
@@ -1613,8 +1613,8 @@ def cmd_quality(a):
         if a.json:
             return _out(data["delta"], True) and 0
         for k, d in data["delta"].items():
-            ch = "" if d["change_pct"] is None else f" ({d['change_pct']:+.1f}%)"
-            print(f"{k:16} {d['before']} → {d['after']}{ch}")
+            ch = "" if d["change_pct"] is None else medida(f" ({d['change_pct']:+.1f}%)")
+            print(f"{k:16} {medida(d['before'])} → {medida(d['after'])}{ch}")
         return 0
     data = {"before": b}
     if sm:
@@ -1625,7 +1625,7 @@ def cmd_quality(a):
           files=count(b["files"], texto("cli.count.archivo"), texto("cli.count.archivos", n=b["files"])),
           loc=count(b["loc"], texto("cli.count.linea"), texto("cli.count.lineas", n=b["loc"])),
           functions=count(b["functions"], texto("cli.count.funcion"), texto("cli.count.funciones", n=b["functions"])), cc_total=b['cc_total'],
-          cc_per_function=b['cc_per_function'], test_ratio=b['test_ratio']))
+          cc_per_function=medida(b['cc_per_function']), test_ratio=medida(b['test_ratio'])))
     print(texto("cli.cmd_quality.sin_nueva_version_en_todavia", name=after.name))
     return 0
 
@@ -2675,8 +2675,11 @@ def _settle_language(a, peeked: tuple, decided: tuple) -> int:
 
     - Si lo leído no es lo que se vio antes de armar los comandos, se decide de nuevo con lo leído.
     - Un ``--lang`` que no es un idioma publicado es un error, y muestra los que hay. También lo es, dentro de un
-      paquete exportado, uno cuyas skills no viajaron.
-    - Si nadie eligió idioma y corresponde, se pregunta: es lo primero que sale, antes de cualquier otro mensaje.
+      paquete exportado, uno cuyas skills no viajaron. ``init`` da ese mismo error si el idioma viene de
+      ``ENCORELAB_LANG`` o del computador: dejaría un proyecto en un idioma con los agentes de otro. Los demás
+      comandos siguen, y un proyecto ya preparado manda sobre la variable: ahí no hay nada que frenar.
+    - Si nadie eligió idioma y corresponde, se pregunta: es lo primero que sale, antes de cualquier otro mensaje. Dentro
+      de un paquete exportado ``init`` no pregunta: trae un solo idioma y prepara el proyecto en ese.
     - Deja en ``a.language`` el idioma y de dónde salió (``idioma.ORIGENES``), y resuelve ``--agents-root``: sin
       pedir otra, es la carpeta de agentes de ese idioma.
     """
@@ -2686,12 +2689,18 @@ def _settle_language(a, peeked: tuple, decided: tuple) -> int:
         decided = idioma.decidir(scope, a.root, asked)
         idioma.usar(decided[0])
     wrong = _wrong_language(asked) if asked is not None else None
+    if not wrong and a.fn is cmd_init and decided[1] in ("variable", "computador"):
+        wrong = _wrong_language(decided[0])
     if wrong:
         print(f"✗ {wrong}", file=sys.stderr)
         return 2
-    if decided[1] == "defecto" and _may_ask_language(a):
-        from .setup_wizard import ask_language
-        decided = (ask_language(), "pregunta")
+    if decided[1] == "defecto":                          # nadie eligió, o la variable dice algo que no es un idioma
+        package = idioma.del_paquete() if a.fn is cmd_init else None
+        if package:
+            decided = (package, "defecto")
+        elif _may_ask_language(a):
+            from .setup_wizard import ask_language
+            decided = (ask_language(), "pregunta")
         idioma.usar(decided[0])
     a.language = decided
     if getattr(a, "agents_root", "") is None:

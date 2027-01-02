@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import sys
 import time
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -253,7 +254,7 @@ def test_install_ps1_asks_and_decides_like_install_sh():
     # El orden: lo pedido con la variable, lo guardado, la pregunta (encendida y con una persona), español.
     order = ["if ($env:ENCORELAB_LANG) {", "$wanted = Get-LangCode $env:ENCORELAB_LANG", "if ($languageOn) {", "$lang = $wanted",
              "elseif ($languageOn) {", "$saved = Get-SavedLanguage", "if ($saved) {",
-             "elseif ($asksLanguage -and (Test-Person)) {", "$answered = Read-Language", "if ($answered) {", "$lang = $answered"]
+             "elseif (Test-Person) {", "$answered = Read-Language", "if ($answered) {", "$lang = $answered"]
     places = [main.index(line) for line in order]
     assert places == sorted(places) and ps.count("Read-Language") == 2 and ps.index('$lang = "es"') < ps.index("$languageOn = ")
     # Ya tiene idioma: lo dice en una línea, justo bajo el título, como install.sh.
@@ -292,10 +293,12 @@ def test_the_switch_is_one_line_at_the_top_the_same_in_both_and_off():
     assert f"\nfunction Install-EncoreLab {{\n    {SWITCH}\n    $ASK_LANGUAGE = 0\n" in ps     # lo primero de la función
     assert sh.index("ASK_LANGUAGE=0") < sh.index("() {")                                       # antes de cualquier función
     assert len(re.findall(r"^\s*ASK_LANGUAGE=", sh, re.M)) == 1 and len(re.findall(r"\$ASK_LANGUAGE\s*=", ps)) == 1
-    assert '\nlanguage_on() { [ "$ASK_LANGUAGE" = "1" ] || flag "${ENCORELAB_ASK_LANG:-}"; }\n' in sh
-    assert "\nasks_language() {\n  language_on || return 1\n" in sh
+    assert '\nlanguage_on() {\n  [ "$ASK_LANGUAGE" = "1" ] || flag "${ENCORELAB_ASK_LANG:-}" || return 1\n' in sh
     assert "\n    $languageOn = (($ASK_LANGUAGE -eq 1) -or (Test-Flag $env:ENCORELAB_ASK_LANG))\n" in ps
-    assert "\n    $asksLanguage = $languageOn\n" in ps
+    # Con una versión anterior a la 1.8 es el mismo interruptor: no hay otra regla que diga si se pregunta.
+    assert len(re.findall(r"\$languageOn = ", ps)) == 2 and "{ $languageOn = $false }\n" in ps
+    for text in (sh, ps):
+        assert "\n# Con una version anterior a la 1.8 (ENCORELAB_VERSION), que solo trae espanol, hace lo mismo aunque este encendido.\n" in text
     # La cabecera no ofrece un idioma que todavía no se habla: dice que está apagado, y dónde.
     for text in (sh, ps):
         assert "\n# Mientras el idioma este apagado (ASK_LANGUAGE en 0, aqui abajo), este instalador habla siempre espanol:" in text
@@ -359,9 +362,9 @@ def _scenarios():
         w.set("pipx_list", "encorelab 1.4.0\n")
         return {"env": {"ENCORELAB_DRY_RUN": "1"}}
 
-    def version_fijada(w):
+    def version_fijada(w):                              # una que habla los tres idiomas; las de antes van más abajo
         w.have("pipx")
-        return {"env": {"ENCORELAB_VERSION": "1.5.0"}}
+        return {"env": {"ENCORELAB_VERSION": "1.8.0"}}
 
     def version_fijada_que_falla(w):
         w.set("pipx_install_rc", 1)
@@ -397,7 +400,7 @@ def _scenarios():
     def version_vieja_fijada(w):
         w.have("pipx")
         w.package("viejo")
-        return {"env": {"ENCORELAB_VERSION": "1.4.0"}}
+        return {"env": {"ENCORELAB_VERSION": "1.8.0"}}
 
     def version_vieja_del_indice(w):
         w.have("pipx")
@@ -429,7 +432,7 @@ def _scenarios():
     def uv_fijado_que_falla(w):
         w.have("uv")
         w.set("uv_install_rc", 2)
-        return {"env": {"ENCORELAB_VERSION": "1.5.0"}}
+        return {"env": {"ENCORELAB_VERSION": "1.8.0"}}
 
     def uv_no_toca_la_shell(w):
         w.have("uv")
@@ -619,9 +622,9 @@ def test_switched_off_install_ps1_only_checks_that_it_is_a_language():
         $saved = Get-SavedLanguage
         if ($saved) {
             $lang = $saved
-            $savedLanguage = $asksLanguage
+            $savedLanguage = $true
         }
-        elseif ($asksLanguage -and (Test-Person)) {
+        elseif (Test-Person) {
             $answered = Read-Language
             if ($answered) {
                 $lang = $answered
@@ -754,6 +757,11 @@ def test_the_installers_understand_the_same_forms_as_the_program(world, monkeypa
         r = _ok(world.run(env={**DRY, "ENCORELAB_LANG": form}))
         assert said(expected, "dry_done") in r.stdout, form
         assert ps_lang_code(form) == expected, form
+    for form in ("inglés", "inglês", "Español", "português", "Portugués"):          # la tilde como carácter aparte (macOS)
+        apart = unicodedata.normalize("NFD", form)
+        assert apart != form and idioma.normalizar(apart) == ps_lang_code(apart), form
+        r = _ok(world.run(env={**DRY, "ENCORELAB_LANG": apart}))
+        assert said(idioma.normalizar(form), "dry_done") in r.stdout, form
     for form in ("xx", "de", "german", "e", "p", "1", "ens", "ptx", "esperanto", "-", "français", "e n", "xx pt"):
         assert idioma.normalizar(form) is None, form
         _fails(world.run(env={**DRY, "ENCORELAB_LANG": form}), "en, es o pt")
@@ -870,32 +878,65 @@ def test_switched_off_the_saved_language_is_not_used_nor_said(world, tmp_path, s
 
 @posix
 @pytest.mark.parametrize("version, asks", [("1.7.0", False), ("1.5.1", False), ("1.7", False), ("1.7.0rc1", False),
-                                           ("0.9.0", False), ("v1.7.0", False), ("v1.8.0", True), ("1.8.0", True), ("1.8.0rc1", True), ("1.10.0", True),
+                                           ("0.9.0", False), ("v1.7.0", False), ("1", False), ("0", False), ("v1.8.0", True), ("1.8.0", True), ("1.8.0rc1", True), ("1.10.0", True),
                                            ("1.70.0", True), ("2.0.0", True)])
 def test_an_older_version_is_not_asked(world, version, asks):
     world.have("pipx")
     rc, screen = tty(world, *(["3"] if asks else []), env={**DRY, "ENCORELAB_VERSION": version})
     assert rc == 0 and (QUESTION in screen) is asks, screen
     assert said("pt" if asks else "es", "dry_run", f"pipx install --force encorelab=={version}") in screen
-    # Con un idioma ya guardado tampoco se avisa: en esa versión `encorelab lang` no existe.
+    # Con un idioma ya guardado tampoco se avisa ni se habla: en esa versión `encorelab lang` no existe.
     save(world.home, "pt\n")
     rc, screen = tty(world, env={**DRY, "ENCORELAB_VERSION": version})
     assert rc == 0 and QUESTION not in screen and (said("pt", "saved_language") in screen) is asks, screen
+    assert said("pt" if asks else "es", "dry_done") in screen, screen
     # install.ps1 decide con la misma regla.
     ps = INSTALL_PS1.read_text(encoding="ascii")
-    rule = re.search(r'if \(-not \$env:ENCORELAB_SOURCE -and "\$env:ENCORELAB_VERSION" -match \'([^\']+)\'\) \{ \$asksLanguage = \$false \}', ps)
+    rule = re.search(r'if \(-not \$env:ENCORELAB_SOURCE -and "\$env:ENCORELAB_VERSION" -match \'([^\']+)\'\) \{ \$languageOn = \$false \}', ps)
     assert rule and bool(re.search(rule.group(1), version)) is (not asks)
 
 
 @posix
-def test_a_local_source_is_asked_whatever_the_version_says_and_pinning_it_does_not_silence_lang(world):
+def test_a_local_source_is_asked_whatever_the_version_says(world):
     world.have("pipx")
     wheel = world.root / "encorelab-1.8.0-py3-none-any.whl"
     wheel.write_bytes(b"")
     rc, screen = tty(world, "1", env={**DRY, "ENCORELAB_SOURCE": str(wheel), "ENCORELAB_VERSION": "1.7.0"})
     assert rc == 0 and screen.startswith(asked() + "1\n"), screen             # la ruta manda sobre la versión
-    r = _ok(world.run(env={**ASK, "ENCORELAB_VERSION": "1.5.0", "ENCORELAB_LANG": "pt"}))
-    assert said("pt", "ready") in r.stdout and world.setup_lang() == "pt"      # la 1.7.0 ignora la variable: no falla
+    r = _ok(world.run(env={**DRY, "ENCORELAB_SOURCE": str(wheel), "ENCORELAB_VERSION": "1.7.0", "ENCORELAB_LANG": "pt"}))
+    assert said("pt", "dry_done") in r.stdout
+
+
+@posix
+@pytest.mark.parametrize("combo", _combos(("sh", "tuberia"), ("dash", "archivo")))
+@pytest.mark.parametrize("version", ["1.7.0", "v1.5.0"])
+def test_switched_on_an_older_version_behaves_as_switched_off(tmp_path, stubs, combo, version):
+    """Encendido y con una versión anterior a la 1.8, que solo trae español: lo mismo que el instalador de la 1.7.0, letra
+    por letra. Antes hablaba el idioma pedido o guardado, y `setup` contestaba en español."""
+    for way, how in sorted(WAYS.items()):
+        for name in ("pipx", "se_trae_uv", "simulacion", "setup_no_deja_todo"):
+            pinned = {**how, "env": {**how.get("env", {}), "ENCORELAB_VERSION": version}}
+            before, w = _play(tmp_path / "mundo", stubs, combo, name, script=INSTALL_1_7, **pinned)
+            calls_before, lang_before = w.calls(), w.setup_lang()
+            now, w = _play(tmp_path / "mundo", stubs, combo, name, **{**pinned, "env": {**pinned["env"], **ASK}})
+            assert (now.returncode, now.stdout, now.stderr) == (before.returncode, before.stdout, before.stderr), (way, name)
+            assert (w.calls(), w.setup_lang()) == (calls_before, lang_before), (way, name)
+    # Lo que no es un idioma se sigue diciendo, como apagado.
+    r, _ = _play(tmp_path / "mundo", stubs, combo, "pipx", env={**ASK, "ENCORELAB_VERSION": version, "ENCORELAB_LANG": "klingon"})
+    _fails(r, "en, es o pt")
+
+
+@posix
+def test_switched_on_a_person_who_pins_an_older_version_sees_the_1_7_installer(every_world):
+    world = every_world
+    world.have("pipx")
+    save(world.home, "en\n")
+    for how in ({"env": {"ENCORELAB_VERSION": "1.7.0"}}, {"args": ("--lang", "pt"), "env": {"ENCORELAB_VERSION": "1.7.0"}}):
+        expected = tty(world, script=INSTALL_1_7, **how)
+        (world.user_bin / "encorelab").unlink()
+        assert tty(world, **{**how, "env": {**how["env"], **ASK}}) == expected and expected[0] == 0
+        assert QUESTION not in expected[1] and world.setup_lang() == "sin variable"
+        (world.user_bin / "encorelab").unlink()
 
 
 # ---------------------------------------------------------------- 5. el idioma viaja en la variable
@@ -908,7 +949,7 @@ def test_the_language_travels_in_the_variable_and_only_setup_writes_the_file():
     before, call, after = "if ($langChosen) { $env:ENCORELAB_LANG = $lang }", "& $exe setup\n", "$env:ENCORELAB_LANG = $langBefore"
     assert ps.index("$langBefore = $env:ENCORELAB_LANG") < ps.index(before) < ps.index(call) < ps.index(after)
     assert "setup --lang" not in ps and ps.count("$langChosen = $true") == 2          # pedido o respondido, no el guardado
-    assert "$lang = $saved\n            $savedLanguage = $asksLanguage" in ps
+    assert "$lang = $saved\n            $savedLanguage = $true" in ps
     # Ninguno escribe el idioma del computador: lo leen.
     assert sh.count("lang_file") == 3 and '< "$lang_file"; } 2>/dev/null' in sh
     assert not re.search(r">+\s*\"?\$\{?(lang_file|ENCORELAB_HOME|HOME)", sh)
@@ -1073,7 +1114,8 @@ def test_the_smoke_script_that_ci_runs_passes_against_install_sh(tmp_path, stubs
                  "con terminal, Enter, viniendo de la 1.7.0",
                  "sin terminal", "con terminal y CI", "con terminal y CLAUDECODE", "con terminal y GEMINI_CLI",
                  "con terminal y un idioma ya guardado", "con terminal y ENCORELAB_LANG=pt-BR", "con terminal y --lang en",
-                 "con terminal y ENCORELAB_VERSION=1.7.0", "apagada, con terminal",
+                 "con terminal y ENCORELAB_VERSION=1.7.0", "con terminal y ENCORELAB_VERSION=1.7.0 y ENCORELAB_LANG=pt-BR",
+                 "con terminal y ENCORELAB_VERSION=1.7.0 y un idioma ya guardado", "apagada, con terminal",
                  "apagada, con terminal y ENCORELAB_LANG=pt-BR", "apagada, con terminal y un idioma ya guardado",
                  "apagada, con terminal y --lang en"):
         assert f"=== {name}\n" in r.stdout, name
@@ -1090,15 +1132,35 @@ def test_the_smoke_script_fails_when_the_installer_does_not_ask(tmp_path, stubs)
     assert r.returncode != 0 and "FALLA: con terminal, responde 1: la pregunta no es lo primero que sale" in r.stdout + r.stderr
 
 
-# Tres instaladores que, apagados, dejarían pasar un idioma, cada uno por un solo camino: (la línea de `choose_language`
-# que lo impide, por cuál se cambia, el caso del script de CI que tiene que notarlo).
-_OFF_LEAKS = {
-    "la variable": ('    language_on || return 0\n  else\n', '    [ "$from" = "--lang" ] && ! language_on && return 0\n  else\n',
-                    "apagada, con terminal y ENCORELAB_LANG=pt-BR"),
-    "lo guardado": ('  else\n    language_on || return 0\n', '  else\n', "apagada, con terminal y un idioma ya guardado"),
-    "la opcion": ('    language_on || return 0\n  else\n', '    [ "$from" = "--lang" ] || language_on || return 0\n  else\n',
-                  "apagada, con terminal y --lang en"),
-}
+def _smoke_against(tmp_path, stubs, there, instead):
+    """Corre probar_idioma.py contra una copia de install.sh con un cambio: `there` por `instead`."""
+    text = _read(INSTALL_SH)
+    assert text.count(there) == 1
+    copy = tmp_path / "repo"
+    (copy / ".github" / "scripts").mkdir(parents=True)
+    shutil.copy(SMOKE, copy / ".github" / "scripts" / "probar_idioma.py")
+    _write(copy / "install.sh", text.replace(there, instead))
+    return _smoke_world(tmp_path, stubs, script=copy / ".github" / "scripts" / "probar_idioma.py")
+
+
+# Instaladores que, apagados o con una versión anterior a la 1.8, dejarían pasar un idioma, cada uno por un solo camino:
+# (la línea de `choose_language` que lo impide, por cuál se cambia, el caso del script de CI que tiene que notarlo).
+def _leaks():
+    asked = ('    language_on || return 0\n  else\n', '    { [ "$from" = "%s" ] && %s; } || language_on || return 0\n  else\n')
+    kept = ('  else\n    language_on || return 0\n    chosen="$(saved_language)"\n',
+            '  else\n    chosen="$(saved_language)"\n    { [ -n "$chosen" ] && %s; } || language_on || return 0\n')
+    off, old = '[ -z "${ENCORELAB_ASK_LANG:-}" ]', '[ "${ENCORELAB_ASK_LANG:-}" = 1 ]'
+    return {
+        "la variable": (asked[0], asked[1] % ("ENCORELAB_LANG", off), "apagada, con terminal y ENCORELAB_LANG=pt-BR"),
+        "lo guardado": (kept[0], kept[1] % off, "apagada, con terminal y un idioma ya guardado"),
+        "la opcion": (asked[0], asked[1] % ("--lang", off), "apagada, con terminal y --lang en"),
+        "la variable, con la 1.7.0": (asked[0], asked[1] % ("ENCORELAB_LANG", old),
+                                      "con terminal y ENCORELAB_VERSION=1.7.0 y ENCORELAB_LANG=pt-BR"),
+        "lo guardado, con la 1.7.0": (kept[0], kept[1] % old, "con terminal y ENCORELAB_VERSION=1.7.0 y un idioma ya guardado"),
+    }
+
+
+_OFF_LEAKS = _leaks()
 
 
 @posix
@@ -1106,16 +1168,45 @@ _OFF_LEAKS = {
 def test_the_smoke_script_fails_when_a_switched_off_installer_speaks_another_language(tmp_path, stubs, leak):
     """Cada caso «apagada» del script de CI nota lo suyo. Solo ese script ejecuta install.ps1 apagado y con un idioma pedido."""
     guard, without, case = _OFF_LEAKS[leak]
-    text = _read(INSTALL_SH)
-    assert text.count(guard) == 1
-    copy = tmp_path / "repo"
-    (copy / ".github" / "scripts").mkdir(parents=True)
-    shutil.copy(SMOKE, copy / ".github" / "scripts" / "probar_idioma.py")
-    _write(copy / "install.sh", text.replace(guard, without))
-    r = _smoke_world(tmp_path, stubs, script=copy / ".github" / "scripts" / "probar_idioma.py")
+    r = _smoke_against(tmp_path, stubs, guard, without)
     assert r.returncode != 0 and f"FALLA: {case}: el instalador no hablo en es" in r.stdout + r.stderr
     # Todo lo anterior pasó, con ese mismo instalador: ese caso es el primero que falla, y no por otra cosa.
     assert re.findall(r"^=== (.*)$", r.stdout, re.M)[-1] == case and (r.stdout + r.stderr).count("FALLA:") == 1
+
+
+# Cuatro instaladores encendidos que hablan el idioma correcto y le pasan otra cosa a `encorelab setup`. Ninguno se veía
+# cuando estos casos eran una simulación: (lo que hay en install.sh, por qué se cambia, el caso que lo nota, qué dice).
+_ON_LEAKS = {
+    "la opcion no llega": ('  ENCORELAB_LANG="$chosen"\n  export ENCORELAB_LANG\n',
+                           '  [ "$from" = "--lang" ] && return 0\n  ENCORELAB_LANG="$chosen"\n  export ENCORELAB_LANG\n',
+                           "con terminal y --lang en", "a setup le llego ENCORELAB_LANG=None, esperaba 'en'"),
+    "la variable no llega": ('  ENCORELAB_LANG="$chosen"\n  export ENCORELAB_LANG\n',
+                             '  [ "$from" = "ENCORELAB_LANG" ] && { unset ENCORELAB_LANG; return 0; }\n'
+                             '  ENCORELAB_LANG="$chosen"\n  export ENCORELAB_LANG\n',
+                             "con terminal y ENCORELAB_LANG=pt-BR", "a setup le llego ENCORELAB_LANG=None, esperaba 'pt'"),
+    "con uno guardado viaja otro": ('      SAVED_LANGUAGE="si"\n      return 0\n',
+                                    '      SAVED_LANGUAGE="si"\n      ENCORELAB_LANG="en"; export ENCORELAB_LANG\n      return 0\n',
+                                    "con terminal y un idioma ya guardado", "a setup le llego ENCORELAB_LANG='en', esperaba None"),
+}
+
+
+@posix
+@pytest.mark.parametrize("leak", sorted(_ON_LEAKS))
+def test_the_smoke_script_notices_what_reaches_setup(tmp_path, stubs, leak):
+    """Con `--lang`, con la variable y con un idioma guardado el script instala de verdad y mira qué le llegó a `setup`."""
+    there, instead, case, says = _ON_LEAKS[leak]
+    r = _smoke_against(tmp_path, stubs, there, instead)
+    assert r.returncode != 0 and f"FALLA: {case}: {says}" in r.stdout + r.stderr, r.stdout[-2000:] + r.stderr[-2000:]
+    assert re.findall(r"^=== (.*)$", r.stdout, re.M)[-1] == case and (r.stdout + r.stderr).count("FALLA:") == 1
+
+
+@posix
+def test_the_smoke_script_notices_a_dry_run_that_calls_encorelab(tmp_path, stubs):
+    """Una simulación que corre `encorelab setup` de verdad le cambia el computador a quien solo quería mirar."""
+    there = '    note "$(msg dry_run "encorelab setup")"\n'
+    r = _smoke_against(tmp_path, stubs, there, there + '    "$HOME/.local/bin/encorelab" setup >/dev/null 2>&1\n')
+    said_ = r.stdout + r.stderr
+    assert r.returncode != 0 and "la simulacion llamo a encorelab: [{" in said_ and said_.count("FALLA:") == 1, said_[-2000:]
 
 
 def test_the_witness_notes_how_each_python_was_called(tmp_path):
