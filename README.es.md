@@ -1,3 +1,5 @@
+<p align="center"><a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/README.md"><img src="https://img.shields.io/badge/English-6B7280?style=for-the-badge" alt="English"></a> <a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/README.es.md"><img src="https://img.shields.io/badge/Espa%C3%B1ol-22C55E?style=for-the-badge" alt="Español"></a> <a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/README.pt.md"><img src="https://img.shields.io/badge/Portugu%C3%AAs-6B7280?style=for-the-badge" alt="Português"></a></p>
+
 <p align="center">
   <img src="https://raw.githubusercontent.com/comunidad-tensorflow/encorelab/main/docs/assets/banner.png" alt="EncoreLab: otra vez, y mejor. El agente declara, el kernel verifica." width="100%">
 </p>
@@ -8,6 +10,7 @@
   <a href="https://pypi.org/project/encorelab/"><img src="https://img.shields.io/pypi/pyversions/encorelab?style=flat-square" alt="Python"></a>
   <img src="https://img.shields.io/badge/dependencias-0-success?style=flat-square" alt="cero dependencias">
   <img src="https://img.shields.io/badge/agentes-96-22C55E?style=flat-square" alt="96 agentes">
+  <img src="https://img.shields.io/badge/idiomas-EN%20%C2%B7%20ES%20%C2%B7%20PT-22C55E?style=flat-square" alt="idiomas: inglés, español y portugués">
   <a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-blue?style=flat-square" alt="MIT"></a>
   <img src="https://img.shields.io/badge/hecho%20en-Chile%20🇨🇱-D52B1E?style=flat-square" alt="Hecho en Chile">
 </p>
@@ -126,6 +129,11 @@ curl -fsSL https://raw.githubusercontent.com/comunidad-tensorflow/encorelab/main
 ```powershell
 powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/comunidad-tensorflow/encorelab/main/install.ps1 | iex"
 ```
+
+Lo primero que pregunta es el idioma: inglés, español o portugués. Enter acepta el marcado. En ese idioma quedan los
+mensajes, los agentes y los documentos que escriben, y lo cambias cuando quieras con `encorelab lang en`,
+`encorelab lang es` o `encorelab lang pt`. Para instalar sin que pregunte, mira
+[Elegir el idioma](https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/INSTALACION.md#elegir-el-idioma).
 
 Eso es todo. El instalador no pide permisos de administrador: instala el comando `encorelab` (con pipx si lo tienes
 y, si no, con uv, que no necesita que instales Python) y corre `encorelab setup`, que deja `/encorelab`,
@@ -384,6 +392,13 @@ y el plugin exportado lo necesita. Mira la
 [guía de instalación](https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/INSTALACION.md).
 </details>
 
+<details><summary><b>¿En qué idiomas funciona?</b></summary>
+
+En inglés, español y portugués de Brasil: los mensajes de la terminal, los 96 agentes, las reglas de tu asistente, los
+documentos que escriben y estas guías. Cada proyecto guarda el suyo. `encorelab lang` lo muestra y `encorelab lang pt` lo
+cambia, sin tocar los documentos ya escritos.
+</details>
+
 <details><summary><b>¿Cómo sé si hay una versión nueva?</b></summary>
 
 Corre `encorelab upgrade --check` en la terminal. `encorelab upgrade`, sin nada más, la instala. Después corre
@@ -428,7 +443,7 @@ Sí. Esa es la idea: lo que se construye barato se puede rehacer, siempre que ha
 
 - [x] **Etapa 1 · Fortalecer el framework:** kernel verificable, cuatro actos y un encore, Fiscales que se complementan, instalador, piloto automático, medición de costo, cinco caminos de entrada, El Sereno, El Bodeguero y memoria compartida
 - [ ] **Etapa 2 · Validación experimental:** 2-3 sistemas reales de distinto tamaño contra una línea base de un solo modelo (horas, tokens, alucinaciones, paridad)
-- [ ] **Etapa 3 · Publicación profesional:** ✅ GitHub y PyPI · ⏳ marketplace público del plugin y documentación en inglés
+- [ ] **Etapa 3 · Publicación profesional:** ✅ GitHub y PyPI · ✅ inglés, español y portugués · ⏳ marketplace público del plugin
 - [ ] **Etapa 4 · Difusión y comunidad:** early adopters en Chile y Latam
 - [ ] **Etapa 5 · Paper académico** (cs.SE) con Gilded Rose como primer caso de estudio
 
@@ -453,10 +468,11 @@ encorelab/            kernel (CLI `encorelab`, solo biblioteca estándar)
   routes.py           rutas recomendadas · `encorelab rutas`
   assisted.py         ruta a la medida · `encorelab medida`
   parity/ render/     paridad legado ↔ nuevo · specs Markdown desde claims
-  idioma.py           el idioma de los textos · `locales/`
-  locales/es/         los textos en español: mensajes/, plantillas/ y skills/, con los 96 agentes
+  idioma.py           el idioma de los textos · `encorelab lang`
+  locales/            en/, es/ y pt/: en cada uno los mensajes, las plantillas y los 96 agentes
                       (core 30 · extended 64 · vendored 2)
 docs/                 manual en 4 pasos, manual de uso, rutas recomendadas, guía de los agentes, instalación y presentación
+                      (en español · en/ en inglés · pt/ en portugués)
 install.sh install.ps1  instaladores de una línea (macOS y Linux · Windows)
 examples/             demo sin LLM y prueba real Gilded Rose
 tests/                pruebas del kernel (pytest)
@@ -474,8 +490,8 @@ Si EncoreLab te sirve, **dale una ⭐**: ayuda a que más equipos lo encuentren.
 
 - EncoreLab: MIT, André Santiago. Cítalo con [`CITATION.cff`](https://github.com/comunidad-tensorflow/encorelab/blob/main/CITATION.cff).
 - Origen: [Reversa](https://github.com/sandeco/reversa) (sandeco, MIT, arXiv:2605.18684); 64 agentes extendidos portados con contrato.
-- `locales/es/skills/vendored/frontend/frontend-design`: skill de Anthropic, Apache-2.0, traducida al español.
-- `locales/es/skills/vendored/frontend/impeccable`: de Paul Bakaus, Apache-2.0, con los textos traducidos al español.
+- `vendored/frontend/frontend-design`: skill de Anthropic, Apache-2.0. En inglés, la original; en español y portugués, traducida.
+- `vendored/frontend/impeccable`: de Paul Bakaus, Apache-2.0. En inglés, los textos originales; en español y portugués, traducidos.
 - ODD: Organic Driven Development de Gentleman Programming (gentle-shell).
 - Marco estratégico: Board of Innovation (Three Waves, AI Strategy Framework, Playbook AI-first).
 - Kata Gilded Rose: Emily Bache, MIT.

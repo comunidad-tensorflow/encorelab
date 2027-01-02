@@ -485,7 +485,7 @@ def test_the_routes_page_names_the_six_routes_and_only_what_exists():
             slugs = {re.sub(r"[^\w\- ]", "", h.strip().lower()).replace(" ", "-")
                      for h in re.findall(r"^#{1,6} (.+)$", doc.read_text(encoding="utf-8"), re.M)}
             assert anchor in slugs, target
-    for name in ("README.md", "docs/MANUAL.md"):
+    for name in ("README.es.md", "docs/MANUAL.md"):
         assert "RUTAS.md" in (docs.parent / name).read_text(encoding="utf-8"), name
 
 

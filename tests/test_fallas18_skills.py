@@ -361,7 +361,7 @@ _ACT = r"(0|[IVX]+)"
 
 def acts_of_the_readme():
     """``{comando: número de acto}`` según la sección «Cuatro actos y un encore» del README, que es la referencia."""
-    section = re.split(r"^## .*Cuatro actos y un encore\s*$", read(REPO / "README.md"), flags=re.M)[1].split("\n## ", 1)[0]
+    section = re.split(r"^## .*Cuatro actos y un encore\s*$", read(REPO / "README.es.md"), flags=re.M)[1].split("\n## ", 1)[0]
     table = {cmd: n for n, cmd in re.findall(r"^\| " + _ACT + r" · [^|]+\| `/(\w+)` \|", section, re.M)}
     drawn = {cmd: n for n, cmd in re.findall(r"Acto " + _ACT + r" · /(\w+)", section)}
     assert table == drawn and sorted(set(table.values()) - {"0"}) == ["I", "II", "III", "IV"]      # cuatro actos, y el 0

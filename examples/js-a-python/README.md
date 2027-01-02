@@ -1,3 +1,5 @@
+<p align="center"><a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/examples/js-a-python/README.en.md"><img src="https://img.shields.io/badge/English-6B7280?style=for-the-badge" alt="English"></a> <a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/examples/js-a-python/README.md"><img src="https://img.shields.io/badge/Espa%C3%B1ol-22C55E?style=for-the-badge" alt="Español"></a> <a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/examples/js-a-python/README.pt.md"><img src="https://img.shields.io/badge/Portugu%C3%AAs-6B7280?style=for-the-badge" alt="Português"></a></p>
+
 # Ejemplo: de JavaScript a Python pasando por specs
 
 Un sistema de pedidos legado en **JavaScript** (IVA 19 %, tramos de descuento, cupón de primera compra, despacho

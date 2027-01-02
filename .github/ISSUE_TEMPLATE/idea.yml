@@ -1,9 +1,9 @@
-name: Idea o mejora
-description: Propón un agente, un comando o una mejora del ciclo
+name: Idea · Idea · Ideia
+description: Propón un agente, un comando o una mejora · Suggest an agent, a command or an improvement · Proponha um agente, um comando ou uma melhoria
 labels: [enhancement]
 body:
   - type: textarea
-    attributes: {label: Problema, description: "¿Qué cuesta hoy y a quién?"}
+    attributes: {label: Problema · Problem · Problema, description: "¿Qué cuesta hoy y a quién? · What is hard today, and for whom? · O que é difícil hoje, e para quem?"}
     validations: {required: true}
   - type: textarea
-    attributes: {label: Propuesta, description: "Qué cambiarías y cómo se verificaría"}
+    attributes: {label: Propuesta · Proposal · Proposta, description: "Qué cambiarías y cómo se verificaría · What you would change and how it would be verified · O que você mudaria e como seria verificado"}

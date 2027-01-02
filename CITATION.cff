@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "Si usas EncoreLab en una investigación, cítalo así."
-title: "EncoreLab: re-desarrollar software con agentes de IA y gobierno"
+message: "If you use EncoreLab in your research, please cite it as follows."
+title: "EncoreLab: redeveloping software with AI agents, with governance"
 type: software
 authors:
   - family-names: "Santiago"

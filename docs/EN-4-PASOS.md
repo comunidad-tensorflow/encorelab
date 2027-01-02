@@ -1,3 +1,5 @@
+<p align="center"><a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/en/EN-4-PASOS.md"><img src="https://img.shields.io/badge/English-6B7280?style=for-the-badge" alt="English"></a> <a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/EN-4-PASOS.md"><img src="https://img.shields.io/badge/Espa%C3%B1ol-22C55E?style=for-the-badge" alt="Español"></a> <a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/pt/EN-4-PASOS.md"><img src="https://img.shields.io/badge/Portugu%C3%AAs-6B7280?style=for-the-badge" alt="Português"></a></p>
+
 # EncoreLab en 4 pasos
 
 EncoreLab se instala una sola vez en tu computador y después se usa carpeta por carpeta: cada carpeta es un proyecto.
@@ -44,7 +46,10 @@ En Windows, en PowerShell:
 powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/comunidad-tensorflow/encorelab/main/install.ps1 | iex"
 ```
 
-Esa línea instala el comando `encorelab` y corre por ti `encorelab setup`, que deja `/encorelab`, `/encoreauto` y
+Primero te pregunta el idioma: inglés, español o portugués. Enter acepta el marcado. Si después quieres otro, es
+`encorelab lang en`, `encorelab lang es` o `encorelab lang pt`.
+
+Después instala el comando `encorelab` y corre por ti `encorelab setup`, que deja `/encorelab`, `/encoreauto` y
 `/encoreidea` dentro de tu asistente, en todas tus carpetas. Si termina con «Abre una terminal nueva», ábrela y sigue
 con el paso 2.
 
@@ -66,7 +71,7 @@ encorelab setup
 ```
 
 El primero deja solo el comando `encorelab` en tu terminal: tu asistente todavía no conoce `/encorelab`. El segundo es
-el que se lo enseña, y se corre una sola vez en ese computador. El detalle por sistema está en la
+el que se lo enseña: te pregunta el idioma y se corre una sola vez en ese computador. El detalle por sistema está en la
 [guía de instalación](INSTALACION.md).
 
 ## Paso 2 · Comprobar (una vez por computador)

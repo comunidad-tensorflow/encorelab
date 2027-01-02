@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "encorelab"
 version = "1.7.0"
-description = "Re-desarrollar software con agentes de IA y gobierno: el agente declara, el kernel verifica."
+description = "Redevelop software with AI agents, with governance: the agent claims, the kernel verifies."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
@@ -16,6 +16,8 @@ classifiers = [
   "Development Status :: 4 - Beta",
   "Environment :: Console",
   "Intended Audience :: Developers",
+  "Natural Language :: English",
+  "Natural Language :: Portuguese (Brazilian)",
   "Natural Language :: Spanish",
   "Operating System :: OS Independent",
   "Operating System :: MacOS",
@@ -40,9 +42,9 @@ dev = ["pytest>=7"]
 
 [project.urls]
 Homepage = "https://github.com/comunidad-tensorflow/encorelab"
-Documentation = "https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/MANUAL.md"
+Documentation = "https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/en/MANUAL.md"
 Issues = "https://github.com/comunidad-tensorflow/encorelab/issues"
-Installation = "https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/INSTALACION.md"
+Installation = "https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/en/INSTALACION.md"
 Changelog = "https://github.com/comunidad-tensorflow/encorelab/blob/main/CHANGELOG.md"
 
 [project.scripts]

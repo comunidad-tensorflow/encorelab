@@ -1,3 +1,5 @@
+<p align="center"><a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/en/MANUAL.md"><img src="https://img.shields.io/badge/English-6B7280?style=for-the-badge" alt="English"></a> <a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/MANUAL.md"><img src="https://img.shields.io/badge/Espa%C3%B1ol-22C55E?style=for-the-badge" alt="Español"></a> <a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/pt/MANUAL.md"><img src="https://img.shields.io/badge/Portugu%C3%AAs-6B7280?style=for-the-badge" alt="Português"></a></p>
+
 # Manual de uso · EncoreLab
 
 Guía práctica para correr EncoreLab sobre un sistema real con Claude Code (y Codex como segundo fiscal). Si es tu
@@ -377,6 +379,7 @@ agentes de IA de verdad o si todavía figura «sin corrida real».
 | Comando | Qué hace |
 |---|---|
 | `encorelab setup` · `setup --status` · `setup --force` · `setup --uninstall` | una vez por computador: deja `/encorelab`, `/encoreauto` y `/encoreidea` disponibles en todos tus proyectos. `--force` reemplaza también lo que modificaste y guarda antes una copia |
+| `encorelab lang` · `lang en` · `lang en --project-only` | el [idioma](INSTALACION.md#elegir-el-idioma) del proyecto y de tu computador: ver · cambiar los dos · cambiar solo el proyecto. Los códigos son `en`, `es` y `pt` |
 | `encorelab doctor` | revisa la instalación: sistema, Python, asistentes encontrados, comandos de usuario y proyecto. Marca con ✗ lo que hay que arreglar y termina con código 1 si hay alguno |
 | `encorelab upgrade` · `upgrade --check` | busca una versión nueva del programa y la instala · solo revisa si hay |
 | `encorelab update` · `update --claude-hook` · `update --no-claude-hook` · `update --downgrade` | pone al día los agentes, el bloqueo y las reglas de un proyecto después de actualizar el paquete, y agrega «Tu respuesta» a un `decisiones-piloto.md` anterior; no toca el ciclo. Mira [Actualizar](INSTALACION.md#actualizar) |

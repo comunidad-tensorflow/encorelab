@@ -1,3 +1,5 @@
+<p align="center"><a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/en/INSTALACION.md"><img src="https://img.shields.io/badge/English-6B7280?style=for-the-badge" alt="English"></a> <a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/INSTALACION.md"><img src="https://img.shields.io/badge/Espa%C3%B1ol-22C55E?style=for-the-badge" alt="Español"></a> <a href="https://github.com/comunidad-tensorflow/encorelab/blob/main/docs/pt/INSTALACION.md"><img src="https://img.shields.io/badge/Portugu%C3%AAs-6B7280?style=for-the-badge" alt="Português"></a></p>
+
 # Instalar EncoreLab · macOS, Windows y Linux
 
 Esta guía cubre los requisitos, la instalación paso a paso en cada sistema, cómo actualizar, cómo desinstalar y qué
@@ -7,6 +9,7 @@ hacer cuando algo no aparece. Si solo quieres empezar, corre el instalador de un
 - [Requisitos](#requisitos)
 - [Instalación rápida](#instalación-rápida-una-línea)
 - [Instalación manual por sistema](#instalación-manual-por-sistema): [macOS](#macos) · [Windows](#windows) · [Linux](#linux)
+- [Elegir el idioma](#elegir-el-idioma)
 - [Primer uso](#primer-uso)
 - [Por qué hay un paso además de instalar el paquete](#por-qué-hay-un-paso-además-de-instalar-el-paquete)
 - [Qué se instala y dónde](#qué-se-instala-y-dónde)
@@ -57,12 +60,13 @@ wget -qO- https://raw.githubusercontent.com/comunidad-tensorflow/encorelab/main/
 powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/comunidad-tensorflow/encorelab/main/install.ps1 | iex"
 ```
 
-Qué hace el instalador, en orden:
+Lo primero es una pregunta: en qué idioma quieres EncoreLab. Enter acepta la opción marcada, y la respuesta vale también
+para todo lo que sigue. El detalle está en [Elegir el idioma](#elegir-el-idioma). Después, el instalador hace esto, en orden:
 
 1. Instala el paquete `encorelab` con pipx si lo tienes o con uv si no. Si no hay ninguno, instala uv en tu carpeta
    de usuario. Si EncoreLab ya estaba instalado con una de las dos herramientas, usa esa y lo actualiza.
 2. Corre `encorelab setup` con el comando que acaba de instalar: deja `/encorelab`, `/encoreauto` y `/encoreidea`
-   disponibles en todos tus proyectos.
+   disponibles en todos tus proyectos, en el idioma que elegiste.
 3. Si la carpeta del comando no estaba en el PATH de tu terminal, la agrega y termina con «Abre una terminal nueva
    para que el comando encorelab quede disponible.» También lo pide siempre que tuvo que instalar uv. Ábrela antes de
    seguir.
@@ -96,6 +100,7 @@ Son variables de entorno, con el mismo nombre en los dos instaladores:
 | Variable | Efecto |
 |---|---|
 | `ENCORELAB_VERSION=1.5.1` | Instala esa versión exacta |
+| `ENCORELAB_LANG=en`, `es` o `pt` | Instala en ese idioma, sin preguntarlo. En `install.sh` sirve también la opción `--lang` |
 | `ENCORELAB_INSTALLER=pipx` o `uv` | Elige la herramienta |
 | `ENCORELAB_NO_SETUP=1` | Solo instala el paquete, sin `encorelab setup`. El instalador termina recordándote que falta ese paso |
 | `ENCORELAB_DRY_RUN=1` | Muestra lo que haría, sin cambiar nada |
@@ -124,7 +129,8 @@ Para fijar el instalador a una versión publicada, cambia `main` por la etiqueta
 
 ## Instalación manual por sistema
 
-Son siempre los mismos tres pasos: tener uv o pipx, instalar el paquete y correr `encorelab setup`. Entre el primero
+Son siempre los mismos tres pasos: tener uv o pipx, instalar el paquete y correr `encorelab setup`, que empieza
+preguntando el [idioma](#elegir-el-idioma). Entre el primero
 y el segundo, abre una terminal nueva: el instalador de uv y `pipx ensurepath` cambian el PATH de las terminales que
 abras después, no el de la que ya tienes abierta.
 
@@ -226,6 +232,44 @@ Si después de eso la terminal no encuentra `encorelab`, corre `uv tool update-s
 No instales con `pip install encorelab` ni con `sudo pip`: en Debian, Ubuntu, Arch y Homebrew el sistema lo rechaza
 (`externally-managed-environment`) y en Windows el comando puede quedar fuera del PATH.
 
+## Elegir el idioma
+
+EncoreLab viene en inglés, español y portugués de Brasil. Es la primera pregunta de la instalación y sale en los tres
+idiomas a la vez:
+
+```text
+Language / Idioma / Idioma:
+  [1] English   [2] Español   [3] Português
+  > [2]
+```
+
+Enter acepta la opción marcada, que es el idioma de tu sistema. Si tu sistema está en otro idioma, la marcada es
+Español. También puedes escribir el número, el código (`en`, `es`, `pt`) o el nombre.
+
+En ese idioma quedan los mensajes de la terminal, los agentes, las reglas de tu asistente y los documentos que escriben.
+En tu computador y en tus proyectos se copia solo el idioma elegido. El paquete trae los tres, para que puedas cambiar sin
+conexión.
+
+| Quieres | Qué escribes |
+|---|---|
+| Instalar en inglés sin que pregunte, en macOS y Linux | `curl -fsSL https://raw.githubusercontent.com/comunidad-tensorflow/encorelab/main/install.sh \| sh -s -- --lang en` |
+| Lo mismo en Windows | `$env:ENCORELAB_LANG = "en"` antes de la línea del instalador |
+| Elegirlo al instalar a mano | `encorelab setup --lang en` |
+| Preparar un proyecto en otro idioma | `encorelab init --lang pt` |
+| Ver el idioma del proyecto y el de tu computador | `encorelab lang` |
+| Cambiar los dos | `encorelab lang pt` |
+| Cambiar solo el proyecto | `encorelab lang pt --project-only` |
+
+Lo que conviene saber:
+
+- **Cada proyecto guarda su idioma**, y en ese proyecto manda siempre. El de tu computador vale para los proyectos nuevos
+  y para la terminal fuera de un proyecto.
+- **Cambiar de idioma no toca tu trabajo.** `encorelab lang` cambia los agentes, las reglas y los mensajes. Los documentos
+  ya escritos quedan como están, y un agente que editaste también: te dice cuál. La única excepción es
+  `inputs/contexto.md`, que cambia si nadie lo ha editado.
+- **Si ya usabas EncoreLab antes de la 1.8,** tu computador y tus proyectos siguen en español hasta que los cambies.
+- **Sin una persona en la terminal** (CI, scripts) no pregunta: usa `ENCORELAB_LANG` o, si no está, el español.
+
 ## Primer uso
 
 Si el instalador te pidió abrir una terminal nueva, hazlo primero. Después:
@@ -295,7 +339,7 @@ sistema.
 | Comando `encorelab` | `~/.local/bin/encorelab` | `%USERPROFILE%\.local\bin\encorelab.exe` |
 | Comandos de usuario para Claude Code | `~/.claude/skills/` | `%USERPROFILE%\.claude\skills\` |
 | Comandos de usuario para Codex, Gemini CLI y Antigravity | `~/.agents/skills/` | `%USERPROFILE%\.agents\skills\` |
-| Registro de lo instalado y copias de respaldo | `~/.encorelab/global.json` y `~/.encorelab/respaldos/` | `%USERPROFILE%\.encorelab\` |
+| Registro de lo instalado, idioma elegido y copias de respaldo | `~/.encorelab/global.json`, `~/.encorelab/lang` y `~/.encorelab/respaldos/` | `%USERPROFILE%\.encorelab\` |
 | En cada proyecto | `.encorelab/`, las carpetas de skills de tus asistentes (`.claude/skills/`, `.agents/skills/`), un bloque en `CLAUDE.md`, `AGENTS.md` o `GEMINI.md` según tus asistentes, y `.claude/settings.json` si usas Claude Code y no existía | igual |
 
 La carpeta del comando es la habitual de pipx y de uv. Si la tuya es otra, el instalador muestra la ruta exacta
@@ -388,6 +432,10 @@ Con uv, si instalaste una versión fija, `uv tool upgrade` la respeta y no sube.
 línea ya lo hace. Sin ese paso, `/encorelab` sigue sin aparecer en los proyectos nuevos. Desde ahí, los comandos de
 usuario se renuevan solos la próxima vez que uses `encorelab` con una versión más nueva del paquete. Esa renovación
 no toca un comando que modificaste y nunca baja de versión.
+
+**Si vienes de la 1.7 o de una anterior**, EncoreLab sigue en español. Para usarlo en otro idioma, corre
+`encorelab lang en` o `encorelab lang pt` en cada proyecto: cambia ese proyecto y tu computador. Mira
+[Elegir el idioma](#elegir-el-idioma).
 
 `encorelab upgrade` actualiza el programa. Los proyectos que ya tenías preparados se ponen al día aparte, en la carpeta
 de cada uno, con:
@@ -535,6 +583,10 @@ del proyecto. `encorelab doctor` avisa cuando la versión del proyecto y la del 
 redirigir con `>`, también con `--json`. Usa PowerShell 7. Si no puedes, corre antes
 `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8` en esa terminal, o redirige desde cmd:
 `cmd /c "encorelab decide list > decisiones.txt"`.
+
+**EncoreLab me habla en otro idioma.** `encorelab lang` muestra el del proyecto y el de tu computador, y de dónde salió
+cada uno. `encorelab lang es` los cambia a español. Si tienes la variable `ENCORELAB_LANG` en tu terminal, decide el idioma
+fuera de tus proyectos.
 
 **Quiero empezar de cero en un proyecto.** `encorelab agents uninstall` quita lo instalado y borra `.encorelab/`, con
 el estado del ciclo. `encorelab init` lo vuelve a preparar. Tus carpetas `_encore_sdd/` y `_encore_next/` no se

@@ -301,7 +301,7 @@ def test_a_damaged_state_starts_again_with_the_languages_asked_for(tmp_path, cap
 # ------------------------------------------------------------------ falla 3: cuatro actos y un encore
 def test_the_state_machine_counts_the_acts_like_the_readme():
     """El README es la referencia: «Cuatro actos y un encore», con el Acto 0 antes y cada acto con su comando."""
-    section = (REPO / "README.md").read_text(encoding="utf-8").split("Cuatro actos y un encore", 1)[1].split("\n## ", 1)[0]
+    section = (REPO / "README.es.md").read_text(encoding="utf-8").split("Cuatro actos y un encore", 1)[1].split("\n## ", 1)[0]
     in_readme = dict(re.findall(r'"Acto (0|[IV]+) · (/encore\w+)', section))
     in_doc = dict(re.findall(r"^\s*Acto (0|[IV]+)\s*·[^(\n]*\((/encore\w+)\)", machine.__doc__, re.M))
     assert list(in_readme) == ["0", "I", "II", "III", "IV"] and in_doc == in_readme

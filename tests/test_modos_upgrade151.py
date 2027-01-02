@@ -499,7 +499,7 @@ def test_the_agent_guide_lists_every_agent_once_and_none_else():
     uses = [u for _, u in index]
     for label, use in (("En el flujo estándar", "flujo"), ("De apoyo", "apoyo"), ("A pedido", "a pedido")):
         assert f"| [{label}](#{_slug(label)}) | {uses.count(use)} |" in text
-    assert text.startswith(f"# Los {len(names)} agentes de EncoreLab")
+    assert f"\n# Los {len(names)} agentes de EncoreLab\n" in text[:1500]                 # después de los botones de idioma
 
 
 def test_every_agent_that_runs_a_phase_is_in_the_standard_flow():

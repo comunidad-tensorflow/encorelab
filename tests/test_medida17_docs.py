@@ -27,7 +27,7 @@ DIRECTOR = AGENTS_ROOT / "core/commands/encorelab"
 REFERENCE = DIRECTOR / "references/ruta-a-la-medida.md"
 RESUME = AGENTS_ROOT / "core/commands/encoreresume/SKILL.md"
 HELP = AGENTS_ROOT / "core/shared/encore-agents-help/SKILL.md"
-GUIDES = ("docs/RUTAS.md", "docs/MANUAL.md", "docs/EN-4-PASOS.md", "docs/AGENTES.md", "README.md", "CHANGELOG.md")
+GUIDES = ("docs/RUTAS.md", "docs/MANUAL.md", "docs/EN-4-PASOS.md", "docs/AGENTES.md", "README.es.md", "CHANGELOG.md")
 LONG_DASHES = (chr(0x2014), chr(0x2013))
 EXAMPLE = "tengo código fuente y solo quiero revisar la seguridad"
 
@@ -376,7 +376,7 @@ def test_every_agent_saves_its_handoff_under_its_own_name():
 
 def test_the_new_texts_have_no_long_dashes_and_people_never_read_kernel():
     rutas, manual = read(REPO / "docs/RUTAS.md"), read(REPO / "docs/MANUAL.md")
-    four, readme = read(REPO / "docs/EN-4-PASOS.md"), read(REPO / "README.md")
+    four, readme = read(REPO / "docs/EN-4-PASOS.md"), read(REPO / "README.es.md")
     for_agents = {"director": section(read(DIRECTOR / "SKILL.md"), "## Ruta a la medida\n", "## Bucle por fase"),
                   "referencia": read(REFERENCE),
                   "resume": section(read(RESUME), "## Si `resume` dice «Ruta: a la medida»", "## En piloto automático")}
@@ -857,7 +857,7 @@ def test_the_guides_say_it_as_the_program_does_it(tmp_path, capsys, monkeypatch)
     for command in ("mode por-etapas", "mode seguidas", "leave"):
         assert f"`encorelab medida {command} --by human`" in after[0], command
     # el README no salta de «cinco caminos» a «séptima»
-    readme = read(REPO / "README.md")
+    readme = read(REPO / "README.es.md")
     readme = section(readme, "**¿Algo puntual, o no sabes por dónde empezar?**", "**¿Qué ruta y en qué")
     assert "séptima" not in readme
     assert "Va aparte de los caminos de la tabla y se llama [ruta a la medida](" in flat(readme)
