@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -59,12 +60,22 @@ def test_el_programa_y_el_bloqueo_publican_los_mismos_idiomas():
     assert set(cp.PUBLISHED) <= set(cp.LANGS) == set(cp.TEXTS)
 
 
-def test_ninguna_variable_del_entorno_publica_un_idioma():
+def test_ninguna_variable_del_entorno_publica_un_idioma(monkeypatch, tmp_path):
     """Sin puerta trasera: las dos listas son una tupla escrita, no algo que se arma al cargar el programa."""
     for archivo, linea in (("idioma.py", 'PUBLICADOS = ("es",)'), ("hooks/check_policy.py", 'PUBLISHED = ("es",)')):
         codigo = leer(PAQUETE / archivo)
         nombre = linea.split(" ")[0]
         assert codigo.count(f"\n{linea}") == 1 and codigo.count(f"{nombre} =") == 1, archivo
+    # los dos archivos que deciden qué idioma vale leen del entorno solo esto: quien sume una variable pasa por aquí
+    leen = {"idioma.py": {"VARIABLE", '"ENCORELAB_HOME"', "variable"},           # `variable`: LC_ALL, LC_MESSAGES y LANG
+            "hooks/check_policy.py": {"LANG_ENV", '"ENCORELAB_HOME"', '"CLAUDE_PROJECT_DIR"'}}
+    for archivo, esperadas in leen.items():
+        assert set(re.findall(r"\benviron(?:\.get)?[\[(]([^\])]+)[\])]", leer(PAQUETE / archivo))) == esperadas, archivo
+    # el interruptor de los instaladores enciende su pregunta, no los idiomas del programa
+    for variable in ("ENCORELAB_ASK_LANG", "ENCORELAB_PUBLICADOS", "ENCORELAB_PUBLISHED"):
+        monkeypatch.setenv(variable, "1")
+    monkeypatch.setenv("ENCORELAB_LANG", "pt")
+    assert idioma.disponibles() == ("es",) and idioma.decidir("computador") == ("es", "defecto") and cp.hook_lang(tmp_path) == "es"
 
 
 # ------------------------------------------------------------------ la variable
@@ -232,6 +243,17 @@ def test_lo_exportado_habla_espanol_aunque_la_terminal_pida_un_idioma_sin_public
         assert habla.returncode == 0 and LO_DICE[otro] not in habla.stdout, (argv, habla.stderr)
 
 
+def test_un_paquete_que_no_anota_su_idioma_no_toma_de_la_variable_uno_sin_publicar(idioma_falso, monkeypatch):
+    """Un paquete de antes: su lanzador no dice el idioma y no viaja ninguna skill. Ahí vale la variable, si está publicada."""
+    monkeypatch.setattr(idioma, "_exportado", lambda: True)
+    monkeypatch.setattr(idioma, "_del_lanzador", lambda: None)
+    monkeypatch.setenv("ENCORELAB_LANG", idioma_falso)
+    assert idioma_falso in idioma.existentes() and not any((idioma.RAIZ / x / "skills").is_dir() for x in idioma.existentes())
+    assert idioma.del_paquete() == "es" and not idioma.no_viaja("es")
+    publicar(monkeypatch, idioma_falso)
+    assert idioma.del_paquete() == idioma_falso
+
+
 # ------------------------------------------------------------------ el bloqueo
 def test_el_bloqueo_tal_como_se_entrega_habla_solo_espanol(otro, monkeypatch, tmp_path):
     suelto = tmp_path / "suelto" / "check_policy.py"
@@ -298,6 +320,18 @@ def test_con_ci_encendida_setup_no_pregunta_el_idioma(tres, persona, monkeypatch
     preguntas = persona("3", nadie=not pregunta)
     assert cli.main(["setup", "--engine", "claude"]) == 0
     assert (len(preguntas), guardado()) == ((1, "pt\n") if pregunta else (0, None))
+
+
+def test_con_ci_encendida_init_tampoco_pregunta_el_idioma(tres, persona, monkeypatch, tmp_path, capsys):
+    """La misma regla vale para `init`: con `CI` hace la entrevista, como en la 1.7.0, pero no pregunta el idioma."""
+    con, sin = tmp_path / "con", tmp_path / "sin"
+    con.mkdir(), sin.mkdir()
+    monkeypatch.setenv("CI", "true")
+    persona(nadie=True)
+    assert run_cli(con, "init") == 0 and estado(con)["lang"] == "es" and guardado() is None
+    monkeypatch.setenv("CI", "false")
+    preguntas = persona("3")
+    assert run_cli(sin, "init") == 0 and estado(sin)["lang"] == "pt" and (len(preguntas), guardado()) == (1, "pt\n")
 
 
 @pytest.mark.parametrize("argv", [("init", "--yes"), ("init",), ("init", "--bare")])
