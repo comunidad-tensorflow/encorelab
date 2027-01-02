@@ -186,7 +186,8 @@ def test_trae_las_mismas_plantillas_con_los_mismos_datos(codigo):
 # ------------------------------------------------------------------ lo que el programa entiende
 # Tablas donde la clave también es una palabra del idioma («archivo»: «archivos», «del»: «de»): se compara el tipo de
 # sus valores, no las claves.
-_POR_PALABRA = {("filtro", "contracciones"), ("filtro", "archivo", "nombres"), ("filtro", "comando", "nombres")}
+_POR_PALABRA = {("filtro", "contracciones"), ("filtro", "se_juntan"), ("filtro", "archivo", "nombres"),
+                ("filtro", "comando", "nombres")}
 
 
 def _forma(valor, camino=()):

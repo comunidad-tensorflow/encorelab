@@ -78,6 +78,17 @@
     "i'm good",
     "i’m good"
   ],
+  "si": [
+    "yes",
+    "yeah",
+    "yep",
+    "yup"
+  ],
+  "no": [
+    "no",
+    "nope",
+    "nah"
+  ],
   "palabras_del_objetivo": {
     "con_sistema": {
       "seguridad": [
@@ -411,7 +422,15 @@
         "these",
         "those",
         "some",
-        "other"
+        "other",
+        "the",
+        "its",
+        "his",
+        "her",
+        "my",
+        "your",
+        "our",
+        "their"
       ]
     },
     "articulos": [
@@ -661,7 +680,14 @@
         "an",
         "this",
         "that",
-        "another"
+        "another",
+        "its",
+        "his",
+        "her",
+        "my",
+        "your",
+        "our",
+        "their"
       ],
       "nombres": [
         "agent",
@@ -696,6 +722,87 @@
         "logged",
         "written down"
       ]
-    }
+    },
+    "detras": {
+      "determinantes": [
+        "the",
+        "a",
+        "an",
+        "this",
+        "its",
+        "his",
+        "her",
+        "my",
+        "your",
+        "our",
+        "their",
+        "each",
+        "every",
+        "another"
+      ],
+      "de_la_carpeta": [],
+      "tras_la_coma": [
+        "and",
+        "or"
+      ],
+      "archivo": [
+        "file",
+        "config file",
+        "configuration file",
+        "settings file",
+        "state file",
+        "data file",
+        "JSON file",
+        "JSONL file"
+      ],
+      "archivos": [
+        "files",
+        "config files",
+        "configuration files",
+        "data files",
+        "JSON files",
+        "JSONL files"
+      ],
+      "comando": [
+        "command"
+      ],
+      "comandos": [
+        "commands"
+      ],
+      "carpeta": [
+        "folder",
+        "subfolder",
+        "directory"
+      ],
+      "permiso": [
+        "permission",
+        "option",
+        "setting",
+        "flag",
+        "field",
+        "parameter"
+      ],
+      "agente": [
+        "agent",
+        "subagent"
+      ],
+      "decision": [
+        "decision",
+        "decisions"
+      ],
+      "no_es_un_agente": [
+        "folder",
+        "directory",
+        "repository",
+        "repo",
+        "project",
+        "package",
+        "branch",
+        "module",
+        "library",
+        "table"
+      ]
+    },
+    "se_juntan": {}
   }
 }

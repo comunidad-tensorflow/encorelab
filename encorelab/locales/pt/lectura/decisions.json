@@ -336,6 +336,7 @@
     "que"
   ],
   "pregunta": {
+    "alternativa": ["ou"],
     "antes": [
       "a",
       "ao",

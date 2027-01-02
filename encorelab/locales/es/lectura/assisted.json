@@ -3,6 +3,13 @@
     "no",
     "nada"
   ],
+  "si": [
+    "sí",
+    "si"
+  ],
+  "no": [
+    "no"
+  ],
   "palabras_del_objetivo": {
     "con_sistema": {
       "seguridad": [
@@ -399,6 +406,21 @@
       "ya_dicho": [
         "anotad"
       ]
-    }
+    },
+    "detras": {
+      "determinantes": [],
+      "de_la_carpeta": [],
+      "tras_la_coma": [],
+      "archivo": [],
+      "archivos": [],
+      "comando": [],
+      "comandos": [],
+      "carpeta": [],
+      "permiso": [],
+      "agente": [],
+      "decision": [],
+      "no_es_un_agente": []
+    },
+    "se_juntan": {}
   }
 }
