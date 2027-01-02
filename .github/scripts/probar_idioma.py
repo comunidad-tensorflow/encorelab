@@ -1,6 +1,7 @@
 """La pregunta de idioma de los instaladores, con una terminal de verdad (la corre CI en Linux, macOS y Windows).
 
-En `main` la pregunta está apagada hasta que la 1.8.0 esté en PyPI (paso 2.9 de `i18n/PLAN.md`). Aquí se enciende
+En `main` el idioma está apagado hasta que la 1.8.0 esté en PyPI (paso 2.9 de `i18n/PLAN.md`): los instaladores no
+preguntan y hablan siempre español, aunque se les pida otro idioma o el computador ya tenga uno. Aquí se enciende
 con `ENCORELAB_ASK_LANG=1` y se instala desde el código del repositorio (`ENCORELAB_SOURCE`), con el instalador
 llegando por tubería, que es la forma documentada: `curl ... | sh` y `irm ... | iex`.
 
@@ -12,7 +13,8 @@ Qué comprueba:
 - si el computador viene de la 1.7.0, la opción marcada es Español;
 - sin terminal, en CI o dentro de un asistente no pregunta ni se queda esperando;
 - con un idioma ya guardado, o pedido con `ENCORELAB_LANG` o `--lang`, no pregunta;
-- el idioma elegido le llega a `encorelab setup` en la variable `ENCORELAB_LANG`, nunca con `--lang`.
+- el idioma elegido le llega a `encorelab setup` en la variable `ENCORELAB_LANG`, nunca con `--lang`;
+- apagado, como está en `main`, habla español también con `ENCORELAB_LANG`, con `--lang` y con un idioma ya guardado.
 
 Pasa tanto si el paquete ya trae ese idioma como si todavía no. Lo que se mira es con qué variable se llamó al
 programa, no en qué idioma respondió: para eso cada Python que arranca deja anotado cómo lo llamaron (el testigo).
@@ -401,10 +403,19 @@ def main():
     salida, veces, _ = correr(nombre, espera=180, ENCORELAB_DRY_RUN="1", ENCORELAB_SOURCE=None, ENCORELAB_VERSION="1.7.0")
     sin_pregunta(nombre, salida, "es")
 
-    # Apagada, que es como está en main: con una persona en la terminal hace lo mismo que siempre, en español.
-    nombre = "apagada, con terminal"
-    salida, veces, _ = correr(nombre, espera=180, ENCORELAB_DRY_RUN="1", ENCORELAB_ASK_LANG=None)
-    sin_pregunta(nombre, salida, "es")
+    # Apagada, que es como está en main: con una persona en la terminal hace lo mismo que siempre, en español, aunque se
+    # pida otro idioma o el computador ya tenga uno. Lo pedido se acepta sin decir nada.
+    apagada = {"espera": 180, "ENCORELAB_DRY_RUN": "1", "ENCORELAB_ASK_LANG": None}
+    casos = [("apagada, con terminal", {}),
+             ("apagada, con terminal y ENCORELAB_LANG=pt-BR", {"ENCORELAB_LANG": "pt-BR"}),
+             ("apagada, con terminal y un idioma ya guardado", {"guardado": "pt"})]
+    if not WINDOWS:
+        casos.append(("apagada, con terminal y --lang en", {"opciones": "--lang en"}))
+    for nombre, extra in casos:
+        salida, veces, _ = correr(nombre, **apagada, **extra)
+        sin_pregunta(nombre, salida, "es")
+        for texto in YA_TIENE.values():
+            comprobar(junto(texto) not in junto(salida), f"{nombre}: hablo del idioma guardado y no debia")
 
     print("\nOK: la pregunta de idioma, verificada en", sys.platform)
 
