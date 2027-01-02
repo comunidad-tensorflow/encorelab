@@ -450,6 +450,11 @@ def test_setup_uninstall_borra_tambien_el_idioma_guardado(dos, capsys):
     idioma.guardar_computador("zz")                                          # sin comandos instalados, también se va
     assert cli.main(["setup", "--uninstall"]) == 0 and guardado() is None
     assert gs.uninstall()["lang_removed"] is False
+    for _ in range(2):                                                       # con comandos instalados y sin ellos, se dice
+        idioma.guardar_computador("zz")
+        assert "idioma guardado" in _salida(capsys, "setup", "--uninstall")
+        gs.install(cli.AGENTS_ROOT, ["claude"])
+    assert "idioma" not in _salida(capsys, "setup", "--uninstall")           # si no había, no se nombra
 
 
 def test_el_idioma_guardado_es_del_computador_y_no_de_un_proyecto(dos, tmp_path):
@@ -921,6 +926,38 @@ def test_los_comandos_de_usuario_se_renuevan_sin_los_agentes_en_espanol(solo_zz)
     assert res and res["ok"] and _global()["version"] == __version__ and MARCA in _puerta_de_usuario()
     assert (casa() / ".claude" / "skills" / "encoreidea" / "SKILL.md").exists() and gs.refresh_if_stale() is None
 
+
+def test_un_plugin_en_otro_idioma_no_deja_los_comandos_del_computador_mal_anotados(zz_con_agentes, monkeypatch):
+    """El computador está en español y corre un plugin en «zz» más nuevo que los comandos instalados: los renueva con lo
+    que trae y anota «zz», no español. Así el programa instalado los devuelve al español, y el plugin no insiste."""
+    gs.install(cli.AGENTS_ROOT, ["claude"], lang="es")
+    espanol = _puerta_de_usuario()
+    _envejecer(version="1.3.0")
+    with monkeypatch.context() as m:                                         # dentro del plugin: solo viaja «zz»
+        m.setattr(idioma, "del_paquete", lambda: "zz")
+        m.setattr(idioma, "carpeta_agentes", lambda codigo=None: zz_con_agentes)
+        res = gs.refresh_if_stale()
+        assert res and MARCA in _puerta_de_usuario() and _global()["lang"] == "zz"
+        assert gs.refresh_notice(res) and gs.language_hint() is None         # no ofrece un idioma que no trae
+    assert gs.language_hint()
+    assert gs.refresh_if_stale()["ok"] and _puerta_de_usuario() == espanol and _global()["lang"] == "es"
+    with monkeypatch.context() as m:
+        m.setattr(idioma, "del_paquete", lambda: "zz")
+        m.setattr(idioma, "carpeta_agentes", lambda codigo=None: zz_con_agentes)
+        assert gs.refresh_if_stale() is None and _puerta_de_usuario() == espanol
+
+
+@pytest.mark.parametrize("falla", [PermissionError(13, "sin permiso"), RuntimeError("sin carpeta de usuario")])
+def test_si_el_idioma_del_computador_no_se_puede_guardar_init_igual_termina(tres, persona, monkeypatch, tmp_path, capsys, falla):
+    """Antes el proyecto quedaba con su ``state.json`` y sin agentes, y repetir ``init`` decía «ya está preparado»."""
+    def no_se_puede(_):
+        raise falla
+    monkeypatch.setattr(sw, "guardar_computador", no_se_puede)
+    persona("3")
+    assert run_cli(tmp_path, "init") == 0
+    assert estado(tmp_path)["lang"] == "pt" and anotado(tmp_path)["agents"] and guardado() is None
+    out = capsys.readouterr().out
+    assert "no pude guardarlo para tu computador" in out and "encorelab lang pt" in out
 
 @pytest.fixture
 def exportado(tmp_path_factory):

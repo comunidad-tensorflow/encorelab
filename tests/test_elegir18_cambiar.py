@@ -287,10 +287,13 @@ def test_si_la_copia_se_corta_repetir_el_comando_la_termina(listo, capsys, monke
         assert "Repite el comando para terminar" in err and guardado() == "zz\n"
     marcas = [MARCA in leer(f) for f in (listo / ".claude" / "skills").rglob("SKILL.md")]
     assert any(marcas) and not all(marcas) and anotado(listo)["lang"] == "es"
+    rc, out, _ = correr(capsys, listo, "doctor")                             # a medias no es «proyecto: ✓»
+    assert rc == 1 and "un cambio de idioma no terminó" in out and "`encorelab lang zz --project-only`" in out
     rc, out, _ = correr(capsys, listo, "lang", "zz")
     assert rc == 0 and "ya estaba en zz" in out and anotado(listo)["kept"] == [] and anotado(listo)["lang"] == "zz"
     assert all(MARCA in leer(f) for f in (listo / ".claude" / "skills").rglob("SKILL.md"))
     assert estado(listo)["chat_language"] == "zz" and guardado() == "zz\n" and MARCA in leer(casa() / PUERTA)
+    assert "no terminó" not in correr(capsys, listo, "doctor")[1]
 
 
 def test_si_el_estado_no_se_puede_guardar_no_cambia_nada(listo, capsys, monkeypatch):
@@ -302,13 +305,17 @@ def test_si_el_estado_no_se_puede_guardar_no_cambia_nada(listo, capsys, monkeypa
     assert rc == 1 and out == "" and "No cambié nada" in err and foto(listo, casa()) == antes
 
 
-def test_si_el_computador_no_se_puede_guardar_el_proyecto_cambia_y_lo_dice(listo, capsys, monkeypatch):
+def test_si_el_computador_no_se_puede_guardar_el_proyecto_cambia_y_lo_dice(listo, tmp_path, capsys, monkeypatch):
     def sin_permiso(*_):
         raise PermissionError(13, "sin permiso")
     with monkeypatch.context() as m:
         m.setattr(idioma, "guardar_computador", sin_permiso)
         rc, _, err = correr(capsys, listo, "lang", "zz")
     assert rc == 1 and "No pude guardar el idioma de este computador" in err and MARCA in leer(listo / PUERTA)
+    with monkeypatch.context() as m:                                         # fuera de un proyecto: no cambió nada
+        m.setattr(idioma, "guardar_computador", sin_permiso)
+        rc, out, _ = correr(capsys, tmp_path, "lang", "zz")
+    assert rc == 1 and out == ""
     with monkeypatch.context() as m:                                         # otro comando está instalando los comandos
         m.setattr(gs, "install", lambda *a, **k: (_ for _ in ()).throw(gs.Busy("ocupado")))
         rc, _, err = correr(capsys, listo, "lang", "zz")

@@ -1279,6 +1279,11 @@ def project_checkup(project_root: str | Path, on_path: bool = True) -> dict:
             bad.append(texto("agents_installer.project_checkup.los_agentes_de_este_proyecto", v=v, version=__version__))
         elif v != __version__:
             bad.append(texto("agents_installer.project_checkup.los_agentes_de_este_proyecto_2", v=v, version=__version__))
+        lang, says = idioma.anotado_en(root)
+        copied = idioma.normalizar(m.get("lang")) or BASE
+        if says == "estado" and copied != lang:     # `encorelab lang` guarda el idioma antes de copiar, y se cortó ahí
+            bad.append(texto("agents_installer.project_checkup.cambio_de_idioma_a_medias",
+                             nombre=idioma.nombre(lang), antes=idioma.nombre(copied), codigo=lang))
         if m["missing"]:
             bad.append(texto("agents_installer.project_checkup.faltan_archivo_s_que_encorelab",
                   n_missing=len(m['missing']), missing=m['missing'][0]))

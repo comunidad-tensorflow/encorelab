@@ -399,6 +399,7 @@
   "build_parser.setup_idioma_del_computador": "idioma de EncoreLab en este computador: {opciones}. Queda guardado para los proyectos nuevos",
   "build_parser.setup_sin_preguntas": "sin preguntas: no pregunta el idioma",
   "main.no_tengo_ese_idioma": "no tengo el idioma «{pedido}». Los que hay: {hay}",
+  "cmd_setup.idioma_borrado": "También borré el idioma guardado en este computador.",
   "cmd_setup.idioma_de_este_computador": "Idioma de este computador: {nombre}. Para cambiarlo: encorelab lang {otros}",
   "cmd_state.reglas_del_asistente_rehechas": "Las reglas de tu asistente ya dicen ese idioma: {redone}",
   "build_parser.lang_ver_o_cambiar": "ver o cambiar el idioma de este proyecto y de tu computador",

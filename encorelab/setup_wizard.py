@@ -873,7 +873,13 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         sm.set_mode(a["mode"])
         sm.save()
         if lang_from == "pregunta":    # la respuesta a la pregunta vale para este proyecto y para los que vengan
-            guardar_computador(lang)
+            try:
+                guardar_computador(lang)
+            except (OSError, RuntimeError) as e:       # RuntimeError: este usuario no tiene carpeta
+                # el proyecto no depende de esto: se termina de instalar y se dice al final
+                unsaved.append(str(getattr(e, "strerror", None) or e))
+
+    unsaved: list[str] = []            # por qué no se pudo guardar el idioma en el computador, si pasó
 
     def do_agents():
         # --force sobre un proyecto preparado: primero todo lo que ya estaba queda en esta versión (lo mismo que hace
@@ -937,6 +943,8 @@ def _run_wizard(root: Path, args, writing: list) -> int:
                + (texto("setup_wizard.run_wizard.y_otras") if len(res["kept"]) > 5 else ""))
     if lang_kept:
         ui.out(f"   {lang_kept}")
+    if unsaved:
+        ui.out(ui.c(RED, "   ! ") + texto("setup_wizard.run_wizard.no_pude_guardar_el_idioma", error=unsaved[0], codigo=lang))
     if kept and level0 and level0 != a["level"]:
         ui.out(texto("setup_wizard.run_wizard.nivel_vale_desde_ahora_lo", level0=level0, level=a['level']))
     elif said_other and not interactive:

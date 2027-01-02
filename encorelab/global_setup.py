@@ -529,11 +529,15 @@ def refresh_if_stale(agents_root: str | Path | None = None) -> dict | None:
             return None
         lang = idioma.del_computador() or idioma.BASE
         age = compare_versions(data.get("version"), __version__)
-        if not (age == -1 or (age == 0 and _copied_in(data) != lang)):
+        # Un paquete exportado trae los agentes de un solo idioma. Si no es el del computador, ahí solo se renueva una
+        # versión anterior, y se anota el idioma que de verdad se copió: el programa instalado lo devuelve al suyo.
+        travels = not idioma.no_viaja(lang)
+        if not (age == -1 or (age == 0 and travels and _copied_in(data) != lang)):
             return None
         if not any(t in TARGETS for t in data["targets"]):
             return None
-        return install(agents_root or idioma.carpeta_agentes(lang), refresh=True, lang=lang)
+        return install(agents_root or idioma.carpeta_agentes(lang), refresh=True,
+                       lang=lang if travels else idioma.del_paquete())
     except Exception:
         return None
 
@@ -544,7 +548,7 @@ def language_hint() -> str | None:
     None si no hay nada que elegir (un solo idioma publicado) o si el computador ya tiene el suyo guardado. La
     muestran ``encorelab upgrade`` y la renovación automática: quien viene de la 1.7.0 no pierde nada ni cambia solo.
     """
-    offered = idioma.opciones()
+    offered = [x for x in idioma.opciones() if not idioma.no_viaja(x)]       # en un paquete exportado, solo el suyo
     if len(offered) < 2 or idioma.del_computador():
         return None
     return texto("global_setup.language_hint.este_computador_sigue_en_espanol",

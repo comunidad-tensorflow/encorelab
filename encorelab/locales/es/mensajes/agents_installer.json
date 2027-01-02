@@ -68,5 +68,6 @@
   "chat_language_name.es": "español",
   "chat_language_name.en": "inglés",
   "chat_language_name.pt": "portugués",
-  "language_rule.regla": "EncoreLab siempre le responde a la persona en {idioma}, sin importar en qué idioma estén el código o los documentos."
+  "language_rule.regla": "EncoreLab siempre le responde a la persona en {idioma}, sin importar en qué idioma estén el código o los documentos.",
+  "project_checkup.cambio_de_idioma_a_medias": "este proyecto está en {nombre}, pero sus agentes y reglas siguen en {antes}: un cambio de idioma no terminó. Para terminarlo: `encorelab lang {codigo} --project-only`"
 }

@@ -843,11 +843,15 @@ def cmd_setup(a):
                 _out(res, True); return 0
             if not res["installed"]:
                 print(texto("cli.cmd_setup.no_habia_comandos_de_usuario"))
+                if res["lang_removed"]:
+                    print(texto("cli.cmd_setup.idioma_borrado"))
                 return 0
             print(texto("cli.cmd_setup.quitados_archivos_conservados_los",
                   n_removed=len(res['removed']), n_kept=len(res['kept'])))
             for k in res["kept"]:
                 print(f"  = {k}")
+            if res["lang_removed"]:
+                print(texto("cli.cmd_setup.idioma_borrado"))
             print(texto("cli.cmd_setup.los_proyectos_ya_preparados_con"))
             return 0
         recorded = (gs.load() or {}).get("version")
@@ -1194,7 +1198,7 @@ def cmd_lang(a):
         _print_computer_language(computer)
     if outer:
         print(texto("cli.cmd_lang.dentro_de_un_proyecto", outer=outer))
-    elif not project:
+    elif not project and computer["saved"]:
         print(texto("cli.cmd_lang.sin_proyecto"))
     if variable:
         print("! " + _variable_line(variable))
