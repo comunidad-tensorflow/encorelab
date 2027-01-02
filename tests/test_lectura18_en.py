@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import time
 
 import pytest
 
@@ -109,14 +110,20 @@ RESPUESTAS = {
         Please go ahead|go for it|go with it|Let’s do that|lets go ahead|proceed|good to go|no problem|no objections|makes sense
         I'm fine with it|I am OK with this|as proposed|good call|good idea|exactly|alright|it's ok|It's okay for me|everything looks good
         I think it's fine|ok to all|approve all|Good enough|The decision is correct|Of course, go ahead|sure, go ahead|I trust you|Go with your recommendation|sgtm
-        I am agree|I am agree with this|is ok|For me is fine|all right|ok from my side""",
+        I am agree|I am agree with this|is ok|For me is fine|all right|ok from my side
+        I agree with your decision|I agree with the proposal|Agree 100%|That's a good idea|great choice|it's the right call|You can proceed|im ok with that
+        that'd be fine|No objections from me|I have no problem with that|I don't have any objections|Fair enough|It's good as it is|fine as is
+        sounds like a plan|That works|I like it|Everything's good|roger that|You got it|That's it|happy with it|I'm agreed|thumbs up|no comments|okey-dokey""",
     "oocu": """yes|Yes.|yes!|Yes, please|yeah|yep|yup|y|Y|yes, thanks|Yes, of course|yes, absolutely|Yes, we do|yes it is|Yes, we can|Yes, it would|yes, it does
-        Yes, we should|Yes, I do|of course yes""",
+        Yes, we should|Yes, I do|of course yes|Sure, yes|hell yes|yess|yeh""",
     "ucou": """no|No.|nope|nah|No, thank you|no, we don't|No, we don’t|No we do not|No, it isn't|no, it doesn't|not really|definitely not
-        of course not|don't|please don't|don't do it|do not do it|no need|not necessary|It isn't necessary|Not at all""",
+        absolutely not|of course not|don't|please don't|don't do it|do not do it|no need|not necessary|It isn't necessary|Not at all""",
     "uuuu": """wrong|that's wrong|This is wrong|incorrect|not ok|it's not ok|not good|that's not right|not approved|rejected|I disagree
         I don't agree|We don't agree|I am not agree|don't approve it|don't go ahead|sure|Of course|absolutely|definitely|continue|go on
-        keep going|leave it|leave it as is|keep it as is|as is|I think so|I guess so|I don't think so|probably|I don't like it|This doesn't work for us|No, I disagree|I'm not convinced|yes and no|no way""",
+        keep going|leave it|leave it as is|keep it as is|as is|I think so|I guess so|I don't think so|probably|I don't like it|This doesn't work for us|No, I disagree|I'm not convinced|yes and no|no way
+        no comment|why not|I think so, yes|yes, I guess|Ok, I guess|probably not|most likely|I hope so|not a good idea|that's a bad idea|not quite right|I can't approve this
+        I don't agree with that decision|I disagree with the decision|I don't think that's right|this doesn't look right|that makes no sense
+        it doesn't work for me|no changes needed|don't change anything""",
     "uuuu?": """I don't know|i dont know|I don’t know|I do not know|I don't know yet|I really don't know|honestly, I don't know|Sorry, I don't know
         We don't know yet|idk|dunno|no idea|I have no idea|I've got no idea|I don't have idea|no clue|not sure|I'm not sure|I am not sure about this
         I'm not really sure|I'm not 100% sure|unsure|I don't understand the question|I don't remember|I forgot|I can't decide|pending|Pending.
@@ -127,13 +134,29 @@ RESPUESTAS = {
         it doesn't matter|either is fine|not now|skip this one|what do you recommend?|What do you think|which one is better?|what does that mean?
         can you explain it?|I need more information|n/a|thanks|Thank you|Thanks a lot|I don't know which one to use|I don't know what is better
         not sure if we should use Postgres|I don't know, I'll ask|I'm not sure but I'll ask|I'm waiting for an answer|I don't know, you choose
-        hmm, not sure|well, I don't know|no sure|I'll answer later|under review|is this right|Is that ok|does this work|should we|haven't decided yet|We haven't decided|hold on|Wait, let me check|No preference, you choose|you know best|do what you think is best|I'd like to check first|I'm fine either way|maybe, I'll ask""",
+        hmm, not sure|well, I don't know|no sure|I'll answer later|under review|is this right|Is that ok|does this work|should we|haven't decided yet|We haven't decided|hold on|Wait, let me check|No preference, you choose|you know best|do what you think is best|I'd like to check first|I'm fine either way|maybe, I'll ask
+        are you sure that's right|Are you sure this is ok|ok, is it needed|looks good, are you sure|fine, do we need it|ok, should we|so is it correct
+        why was this approved|when did we agree|how do we know it's right|should be confirmed|it has to be approved|We will confirm|I'll approve it later
+        I want to approve it later|can't confirm|I can't confirm it yet|unable to confirm|We need approval|ok, later|yes, maybe|maybe not|ok, wait
+        yes, but I'm not sure|ok but not sure|right, let me check|fine, I'll ask|good question, I don't know|Good question|not approved yet
+        I need to check it with Ana|I have to decide first
+        frankly, no idea|to be honest, not sure|tbh, I don't know|actually, not sure|right now I don't know|at the moment, no idea|for now I don't know
+        as of now, undecided|yet to be defined|we not know|who knows|hard to say|I'm still waiting for the client|still checking|looking into it
+        you can choose one|totally up to you|do you agree|when was this agreed|what if it fails|how come|it's all the same to me
+        I don't know: give me a recommendation|please recommend one|what do you advise here|what is this|could you clarify that|need more details first
+        they will approve it""",
     "cccc": """MySQL 8|use MySQL|ok, but 4 hours|Ok but only for new customers|yes, but only for 5 years|Yes, keep it for 5 years|no, use Redis
         No, delete it|30 days|200 thousand rows and it doesn't grow|I don't know, but use 30 days|I'm not sure, but use MySQL|I don't know, use MySQL
         not sure, just use Postgres|I don't know, I think MySQL|Not sure, but I'd go with MySQL|for now use SQLite|it should be MySQL|partial refund
         only administrators|let's go with MySQL|we need to keep the history for 7 years|We have to ask the customer for the receipt|Not yet
         keep both|none|never|all of them|two|Pending orders are not refunded|Later orders win|ask the customer for the receipt
-        whatever the customer chose|Depends on the customer type|skip canceled orders|wait until March|No, we can't|We can't accept cash|can you use MySQL|No refunds after 30 days""",
+        whatever the customer chose|Depends on the customer type|skip canceled orders|wait until March|No, we can't|We can't accept cash|can you use MySQL|No refunds after 30 days
+        I want to see all orders|I need to review each refund over the limit|I must confirm every refund by phone|Must be approved by a manager
+        It should be confirmed by email|We review orders every morning|looks good but change the name|all good except the limit|ok if Ana agrees
+        not sure, I'd go with MySQL|I don't know, I prefer MySQL|not sure, let's try MySQL|I don't know, for now MySQL|not sure, in the meantime MySQL
+        no idea, meanwhile MySQL|I don't know, MySQL by default|not sure, at least a month|not sure, at most a month|I don't know, better to archive it
+        not sure, better use MySQL
+        In March, we do the closing|Yes, that is what we use|approved orders|accept returns|when the order is paid""",
 }
 
 
@@ -156,6 +179,37 @@ def test_un_no_dicho_con_una_palabra_de_visto_bueno_nunca_confirma():
             not fine by me|it could be good|I don't think it's fine|I can't say I agree|this is not good enough|it doesn't look good|don't go for it
             I do not approve the decision|good, but no|is this correct|almost right|no good|neither is good|I no longer agree"""):
         assert all(dc._kind(dicho, d) != "ok" for d in DECISIONES[:2]), dicho
+
+
+def test_una_duda_o_una_pregunta_alrededor_de_un_visto_bueno_nunca_confirma():
+    """La regla y no los ejemplos: con cualquier visto bueno, una pregunta, una duda o un «después» no confirman."""
+    for bueno in _partes("""ok|okay|fine|good|right|correct|perfect|agreed|approved|it's ok|that's fine|looks good|sounds good|makes sense|I agree
+            go ahead|no objections|a good idea|fair enough|fine as is|that'd be fine"""):
+        for frase in ("{}?", "are you sure {}", "is it {}", "is that {}", "so is it {}", "do you think {}", "how is it {}", "why is that {}",
+                      "maybe {}", "if {}", "I doubt {}", "I don't think {}", "not sure {}", "not {}", "never {}", "don't say {}",
+                      "{}, is it needed", "{}, are you sure", "{}, do we", "{}, should we", "{}, does it", "{}, maybe", "{}, I guess", "{}, or not",
+                      "{}, but not sure", "{}, later", "{}, but later", "{}, wait", "{} if possible", "{} unless it fails", "{}, no"):
+            dicho = frase.format(bueno)
+            assert all(dc._kind(dicho, d) != "ok" for d in DECISIONES), dicho
+
+
+def test_un_verbo_que_la_pregunta_ofrece_no_confirma_lo_contrario():
+    """«Do we accept or reject…?» · «accept»: es la otra respuesta, no un visto bueno a «reject»."""
+    for pregunta, elegido, dicho in (("Do we accept or reject late orders?", "reject", "accept"), ("Do we proceed or wait?", "wait", "proceed"),
+                                     ("Do we approve or cancel them?", "cancel", "approve"), ("Do we confirm or discard it?", "discard", "Confirm.")):
+        d = {"question": pregunta, "chosen": elegido}
+        assert dc._kind(dicho, d) == "unclear" and dc._kind("I agree", d) == "ok" and dc._kind("ok", d) == "ok"
+
+
+def test_una_respuesta_larga_y_repetida_no_se_queda_pegada():
+    """Sin retroceso catastrófico: cada trozo de las expresiones, repetido miles de veces, se lee en un momento."""
+    trozos = {t for lista in TABLA["decisions"]["expresiones"].values() for e in lista for t in re.findall(r"[a-z']+", e)}
+    for trozo in sorted(trozos) + ["ok, ", "yes, but ", "sorry, ", "i don't ", ", ", ". ", "hm"]:
+        for largo in ((trozo + " ") * 800, trozo * 800 + "!x"):
+            antes = time.perf_counter()
+            dc._kind(largo, DECISIONES[0])
+            dc._asks_for_data(largo)
+            assert time.perf_counter() - antes < 3, trozo
 
 
 def test_una_palabra_que_tambien_es_un_dato_no_confirma_si_la_pregunta_la_nombra():
@@ -217,7 +271,7 @@ def test_las_respuestas_que_citan_los_mensajes_en_ingles_se_entienden():
 
 
 @pytest.mark.parametrize("dicho", ["no", "No", "nothing", "Nothing else", "No, nothing", "No, nothing else", "nope", "No thanks",
-                                   "That's all", "No, that's it", "no, that’s all", "None", "I don't think so"])
+                                   "That's all", "Nothing else.", "No, that’s all.", "Not really.", "That's all, thanks.", "No, that's it", "no, that’s all", "None", "I don't think so"])
 def test_nada_mas_en_ingles(dicho):
     for activo in ("en", "es"):
         idioma.usar(activo)
@@ -234,7 +288,7 @@ def test_el_instalador_entiende_el_si_en_ingles_y_no_propone_un_pais(monkeypatch
     for clave in ("setup_wizard.ui.yes.s_n", "setup_wizard.ui.yes.s_n_2"):
         si, _, no = idioma.texto(clave).partition("/")
         assert contesta(si, False) is True and contesta(no, True) is False
-    assert all(contesta(x, False) for x in ("y", "Y", "yes", "YES", "Yeah", "yep", "sure", "s", "sí"))
+    assert all(contesta(x, False) for x in ("y", "Y", "yes", "YES", "Yeah", "yep", "yup", "sure", "s", "sí"))
     assert not any(contesta(x, True) for x in ("n", "N", "no", "nope", "not now", "x"))
     assert contesta("", True) is True and contesta("", False) is False
     assert idioma.lectura("setup_wizard.pais_propuesto") == "" and idioma.lectura("setup_wizard.pais_propuesto", "es") == "Chile"
@@ -243,23 +297,23 @@ def test_el_instalador_entiende_el_si_en_ingles_y_no_propone_un_pais(monkeypatch
 # ------------------------------------------------------------------ la ruta a la medida
 OBJETIVOS = {
     True: {
-        "seguridad": "find out whether my sales system is secure|I want to know if it's safe|see if it has vulnerabilities|we were hacked last month",
+        "seguridad": "check the security of my app|is my app secure?|we had a data leak|find out whether my sales system is secure|I want to know if it's safe|see if it has vulnerabilities|we were hacked last month",
         "base-de-datos": "review the database|check if my database is well designed|look at the data model",
-        "entender": "I want to understand how the system works|I inherited this code and I don't know what it does",
+        "entender": "I want to understand how the system works|I inherited this code and I don't know what it does|figure out what this system does|explain the code to me",
         "documentar": "document the system|I need documentation|document how billing works",
         "arreglar": "fix the billing bug|the login is broken|it crashes every morning|it doesn't work since Monday|it doesn’t work",
         "ordenar": "clean up the code|refactor the billing module|the code is a mess|reduce technical debt",
         "rapido": "make it run faster|my store is very slow|speed up the reports|pages take too long to load",
-        "probado": "know how well tested it is|does it have unit tests|see the test coverage",
+        "probado": "we have no tests|write tests|know how well tested it is|does it have unit tests|see the test coverage",
         "agregar": "add online payments|a new feature for invoices",
         "renovar": "modernize it|migrate to another technology|rewrite it in Java|rebuild the system",
         None: """improve my business|review my address book|manage my customers' documents|control the budget|hackathon platform for schools
             employee performance reviews|I want something specific|manage fixed assets|social security forms|subscription renewals
-            fix the security holes|migrate the database"""},
+            fix the security holes|migrate the database|add tests|make sure the system works|tidying services"""},
     False: {
         "ordenar-idea": "I have an idea for a store|clarify what I want|brainstorm with me",
         "especificar": "put in writing what it must do|write down the requirements",
-        "construir": "build an online store|create an app for my gym|develop a booking system|make a website for my bakery",
+        "construir": "make me a website|I need an app for my clinic|build an online store|create an app for my gym|develop a booking system|make a website for my bakery",
         None: "build my idea|creative agency|something specific|building management|a loyalty program|sell online"}}
 
 
@@ -296,6 +350,14 @@ FILTRADO = {
     "This decision D-002 was recorded.": "This decision was recorded.",
     "Choose D-001 or D-002.": "Choose one of 2 recorded decisions.",
     "I left it in D-001, D-002, and D-003.": "I left it in 3 recorded decisions.",
+    "These files .encorelab/state.json and .encorelab/facts.json stay.": "These 2 internal EncoreLab files stay.",
+    "See the path .encorelab/state.json.": "See an internal EncoreLab file.",
+    "Run encorelab facts again and encorelab resume first.": "Run an EncoreLab command again and an EncoreLab command first.",
+    "Use the command below: encorelab facts": "Use an EncoreLab command",
+    "Change the value of allowLegacyEdits.": "Change the value of the permission to apply changes.",
+    "See the decision recorded D-001.": "See a recorded decision.",
+    "See decision number D-002.": "See a recorded decision.",
+    "See the decision D-001 and the decision D-002.": "See 2 recorded decisions.",
     "It is in the folder .encorelab.": "It is in the internal EncoreLab folder.",
     "See e.g. the file .encorelab/state.json. The command encorelab facts works.": "See e.g. an internal EncoreLab file. An EncoreLab command works.",
     "The folder encore-store and the repository encore-web are yours.": "The folder encore-store and the repository encore-web are yours.",
@@ -310,6 +372,8 @@ def test_el_filtro_de_nombres_internos_lee_en_ingles():
     for dicho in ("The .encorelab/state.json file is missing.", "Turn on the allowLegacyEdits option.", "Ask the encore-scout agent."):
         leido = assisted._person_words(dicho, PROPIO)            # el orden propio del inglés: por lo menos, sin nombres internos
         assert not re.search(r"\.encorelab|allowLegacyEdits|encore-", leido)
+    assert assisted._old_notice_code("This project already allows it (allowLegacyEdits).") == "aplica"
+    assert assisted._old_notice_code("Turn on allowLegacyEdits first.") == "cambios"
     assert assisted._and(["a", "index"]) == "a and index"        # en inglés la «y» no cambia
 
 
@@ -390,14 +454,31 @@ def test_los_campos_de_una_tarea_la_confianza_y_la_severidad_en_ingles(tmp_path)
             ["C-pay-001"], "the test passes", "pytest, 3 passed", "abc1234", "high", ["H-002"])
         assert [claims_model.normalize_confidence(w) for w in ("Firm", "eyeballed", "gap", "firme", "ojímetro", "cacho")] == [
             "confirmed", "inferred", "gap"] * 2
-        rows = review.normalize_findings([{"severity": w, "finding": "f"} for w in ("Critical", "high", "major", "medium", "moderate", "low", "minor")])
-        assert [r["severity"] for r in rows] == ["alta"] * 3 + ["media"] * 2 + ["baja"] * 2
-        assert not any("severity_unknown" in r for r in rows)
+        rows = review.normalize_findings([{"severity": w, "finding": "f"} for w in ("Critical", "high", "major", "medium", "moderate", "low", "minor", "trivial")])
+        assert [r["severity"] for r in rows] == ["alta"] * 3 + ["media"] * 2 + ["baja"] * 2 + ["media"]
+        # «trivial» también se escribe en español, donde no es una severidad conocida: se avisa igual que siempre
+        assert [r.get("severity_unknown") for r in rows] == [None] * 7 + ["trivial"]
     for campo, formas in TABLA["odd"]["campos"].items():         # una clave nunca pasa a ser otra forma de otro campo
         assert not set(formas) & set(odd.FIELDS), campo
     idioma.usar("en")                                            # y la plantilla en inglés se lee entera
     (t,) = odd.parse_tasks(odd.new_feature(tmp_path / "t", "Charge").read_text(encoding="utf-8"))
     assert t["accept"] and t["claims"] and t["hypotheses"]
+
+
+def test_cada_forma_inglesa_de_un_campo_una_confianza_o_una_severidad_es_la_suya(con_idiomas):
+    """Una por una y solo con el inglés de más: si falta una palabra en la tabla, se nota."""
+    con_idiomas("es", "en")
+    campos = {"claims": ["claim"], "acepta": ["accepts", "accept", "acceptance", "acceptance criteria", "acceptance criterion"],
+              "evidencia": ["evidence"], "commit": ["commits"], "riesgo": ["risk", "risks"], "hipotesis": ["hypothesis", "hypotheses"]}
+    nombres, _ = odd._fields()
+    assert {f: campo for campo, formas in campos.items() for f in formas}.items() <= nombres.items()
+    confianza = {"firm": "confirmed", "eyeballed": "inferred", "eyeball": "inferred", "gap": "gap", "gaps": "gap"}
+    assert {w: claims_model.normalize_confidence(w) for w in confianza} == confianza
+    severidad = {"critical": "alta", "high": "alta", "severe": "alta", "major": "alta", "medium": "media", "moderate": "media", "low": "baja",
+                 "minor": "baja"}
+    assert severidad.items() <= review.severity_words().items()
+    assert TABLA["review"]["severidad"] == {k: [w for w, s in severidad.items() if s == k] for k in ("alta", "media", "baja")}
+    assert "readme.md" in idioma.lectura_todos("cards.guias")
 
 
 def _etiqueta(texto):
@@ -443,7 +524,7 @@ EN_ESPANOL = """ok|okay|sí|si|no|n|s|yes|confirmo|dale|vale|bien|perfecto|no s�
     no tengo idea, use la otra|30 días|postgres|¿cuál conviene?|tbd|tbd, gracias|uf, tbd|n/a|lo reviso|después|más tarde|👍|7|a|x|de acuerdo
     no, son archivos|sí, por 5 años|creo que sí|mejor no|mientras tanto sí|por ahora no|sí y no|ok y gracias|no y no|la a|la I|el i|opción I
     la fase I|a o b|me gusta|me sirve|as|has|son dos|sin eso|once|come|pan|para mí ok|con Ana|se usa|no has dicho|no me sirve|no a todo
-    cuando se pueda|donde corre hoy|como está|que siga igual|ok d|ok a|d|i|me""".replace("\n", "|")
+    cuando se pueda|trivial|don Pedro|na|im|el pass|no, don Pedro|donde corre hoy|como está|que siga igual|ok d|ok a|d|i|me""".replace("\n", "|")
 PREGUNTAS = ["¿Qué motor conviene?", "¿Hay base de datos?", "Cuando se cancela un pedido, ¿se reembolsa?", "¿Como máximo 30 días?", "que motor conviene",
              "El legado no reembolsa. ¿Qué hacemos? ¿Lo mantenemos?", "¿Exacto o con tolerancia?", "Cuando se cancela un pedido, se reembolsa", "¿Para cuándo?"]
 ELEGIDO = ["PostgreSQL", "Sí, por 5 años", "No, se archiva", "exacto"]

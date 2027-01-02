@@ -44,7 +44,39 @@
     "no, i don't think so",
     "no, i don’t think so",
     "nothing comes to mind",
-    "all good"
+    "all good",
+    "nope.",
+    "none.",
+    "nothing.",
+    "nothing else.",
+    "nothing more.",
+    "no, nothing.",
+    "no, nothing else.",
+    "no, thanks.",
+    "no thanks.",
+    "no, thank you.",
+    "that's all.",
+    "that’s all.",
+    "that's it.",
+    "that’s it.",
+    "that is all.",
+    "no, that's all.",
+    "no, that’s all.",
+    "no, that's it.",
+    "no, that’s it.",
+    "not really.",
+    "i don't think so.",
+    "i don’t think so.",
+    "nothing else, thanks",
+    "nothing else, thanks.",
+    "that's all, thanks",
+    "that’s all, thanks",
+    "that's all, thanks.",
+    "that’s all, thanks.",
+    "not that i can think of",
+    "nothing i can think of",
+    "i'm good",
+    "i’m good"
   ],
   "palabras_del_objetivo": {
     "con_sistema": {
@@ -87,7 +119,18 @@
         "the security of",
         "its security",
         "improve security",
-        "about security"
+        "about security",
+        "check security",
+        "check the security",
+        "app secure",
+        "system secure",
+        "site secure",
+        "store secure",
+        "hack us",
+        "hack me",
+        "hack into",
+        "hack proof",
+        "data leak*"
       ],
       "base-de-datos": [
         "database*",
@@ -119,7 +162,11 @@
         "what the code does",
         "what this code does",
         "make sense of",
-        "comprehend"
+        "comprehend",
+        "what this system does",
+        "explain the code",
+        "explain this code",
+        "learn how"
       ],
       "documentar": [
         "documentation",
@@ -136,7 +183,9 @@
         "document everything",
         "write the docs",
         "write docs",
-        "the docs"
+        "the docs",
+        "no docs",
+        "no documentation"
       ],
       "arreglar": [
         "fix",
@@ -188,7 +237,9 @@
         "clean the code",
         "clean code",
         "cleaner code",
-        "tidy*",
+        "tidy",
+        "tidy up",
+        "tidying up",
         "refactor*",
         "messy",
         "a mess",
@@ -238,7 +289,12 @@
         "automated test*",
         "automatic test*",
         "test coverage",
-        "code coverage"
+        "code coverage",
+        "add tests",
+        "add unit tests",
+        "write tests",
+        "no tests",
+        "more tests"
       ],
       "agregar": [
         "add",
@@ -313,7 +369,15 @@
         "make a website",
         "make a system",
         "make a program",
-        "make a tool"
+        "make a tool",
+        "make me an app",
+        "make me a website",
+        "build me",
+        "need an app",
+        "need a website",
+        "want an app",
+        "want a website",
+        "code a"
       ]
     }
   },
