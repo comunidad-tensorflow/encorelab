@@ -26,17 +26,24 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
   - **Los instaladores** (`install.sh` e `install.ps1`) hablan los tres idiomas. Los dos aceptan `ENCORELAB_LANG`, e
     `install.sh` también `--lang`, pero mientras su pregunta esté apagada hablan siempre español. Se enciende cuando la
     1.8.0 esté publicada. Si piden un idioma que no es `en`, `es` ni `pt`, se detienen y lo dicen en los tres idiomas.
-    Antes esa variable no se miraba.
+    Antes esa variable no se miraba. Con una versión fijada anterior a la 1.8 (`ENCORELAB_VERSION=1.7.0`) no preguntan y
+    hablan español aunque la pregunta esté encendida: esa versión solo trae español.
   - **Exportar en un idioma:** `encorelab export plugin --lang pt` y `encorelab export claude-ai --lang pt` llevan los
     agentes y los textos de ese idioma, y el EncoreLab que va adentro habla en él.
-  - **Un plugin exportado no le cambia el idioma a un proyecto que ya tiene agentes.** Si el proyecto está en otro
-    idioma, `encorelab update`, `init --force` y `agents install` corridos desde ese plugin se detienen, no tocan nada y
-    dicen las dos salidas. El paquete para claude.ai no trae agentes para instalar: ahí también se detienen y mandan a
-    un computador con EncoreLab.
+  - **Un plugin exportado no mezcla idiomas.** Si el proyecto está en otro idioma, `encorelab update`, `init --force` y
+    `agents install` corridos desde ese plugin se detienen, no tocan nada y dicen las dos salidas. Un proyecto todavía
+    sin agentes tampoco recibe agentes en otro idioma. Y preparar un proyecto nuevo desde el plugin con `ENCORELAB_LANG`
+    en otro idioma se detiene igual que con `--lang`. El paquete para claude.ai no trae agentes para instalar: con
+    agentes ya instalados también se detiene y manda a un computador con EncoreLab.
   - Si a la carpeta de agentes de un idioma le faltan agentes que sí existen en español, `update`, `init`, `lang` y
     `export` se detienen y dicen cuántos faltan y cuáles (si son más de cinco, los primeros). Así no se dan por
     retirados.
-  - **El bloqueo** de Claude Code explica en el idioma del proyecto por qué no deja escribir.
+  - **El bloqueo** de Claude Code explica en el idioma del proyecto por qué no deja escribir. Entiende los mismos nombres
+    que el programa: `pt`, `pt-BR`, `português` o `English`.
+  - **Cuatro scripts de las skills hablan los tres idiomas:** el que puntúa una especificación (`spec_scorer.py`) y los
+    tres que preparan datos para gráficos. Usan el idioma del proyecto. Fuera de un proyecto, el de `ENCORELAB_LANG`. El
+    puntuador también lee especificaciones en los tres: la misma saca la misma nota.
+  - En portugués, `quality`, `metrics` e `hypothesis` escriben los decimales con coma.
   - `encorelab doctor` dice si los comandos del computador y los del proyecto están en otro idioma o son de otra versión,
     con el comando para arreglarlo. También avisa si un cambio de idioma quedó a medias.
   - Las fases, las etapas, los niveles, los estados, el impacto y las severidades se muestran con su nombre en cada
@@ -66,7 +73,13 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
     con las dos formas: «1 violación(es)».
   - La ayuda de `init` ahora explica `--chat-language`, `--doc-language` y `--doc-level`. Antes solo mostraba sus nombres.
   - `encorelab init` con la entrada cerrada (`<&-`) ya no termina en un error de Python. Tampoco una respuesta «²» en un
-    menú: se vuelve a preguntar.
+    menú, ni un número de miles de cifras: se vuelve a preguntar.
+  - Las preguntas que terminan en `[S/n]` entienden más respuestas: «vale», «claro», «ok», «no, gracias». Antes todo lo que
+    no era «s», «sí», «y» o «yes» contaba como un no. Una respuesta que no se entiende se vuelve a preguntar, hasta tres
+    veces. Después sigue con la opción marcada y lo dice.
+  - El puntuador de especificaciones ya no marca «logo» como palabra vaga ni descuenta dos veces «fácil de usar». Acepta
+    también los títulos en español («3. Objetivos»).
+  - Los scripts que preparan datos para gráficos ya funcionan en Python 3.9.
   - `encorelab init --l ligero` sigue funcionando como atajo de `--level`, aunque ahora también exista `--lang`.
   - En Python 3.9 a 3.12, la lista de comandos de `encorelab --help` ya no empieza cada línea con dos espacios. Se ve igual
     que en Python 3.13.
