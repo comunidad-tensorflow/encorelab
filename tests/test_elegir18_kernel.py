@@ -525,6 +525,7 @@ def test_en_windows_sin_variables_el_idioma_del_sistema_es_el_de_sus_pantallas(m
         solo_aqui.delenv("LANG")
         solo_aqui.setattr(kernel32, "GetUserDefaultUILanguage", lambda: 1 // 0)   # si Windows no contesta, no se cae
         sin_respuesta = idioma._del_sistema()
+        solo_aqui.setattr(kernel32, "GetUserDefaultUILanguage", lambda: 0x0416)   # contestaría «pt», pero…
         solo_aqui.setattr(idioma.os, "name", "posix")                        # fuera de Windows no se le pregunta a nadie
         fuera = idioma._del_sistema()
     assert (dice, con_variable, sin_respuesta, fuera) == (codigo, "pt_BR.UTF-8", "", "")

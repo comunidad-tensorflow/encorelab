@@ -213,12 +213,25 @@ lo exportado. Ese recorrido es una prueba: `tests/test_cierre18_programa.py`.
 
 El inglés y el portugués ya están en `encorelab/locales/`, pero no se ofrecen. Publicarlos, cuando los agentes estén
 traducidos (paso 2.8), es cambiar dos listas que tienen que ser iguales: `PUBLICADOS` en `encorelab/idioma.py` y la que
-lleva adentro el bloqueo, en `encorelab/hooks/check_policy.py`, porque corre suelto. Al hacerlo hay que ajustar las pruebas
-que cuentan con un solo idioma: las de `tests/test_final18_publicado.py`; `publicar_en` en `tests/conftest.py`; en
-`tests/test_elegir18_kernel.py`, la que mira `PUBLICADOS` y `test_lang_vacio_es_un_error_y_no_lo_mismo_que_no_pedirlo`;
-en `tests/test_elegir18_cambiar.py`, `test_con_un_solo_idioma_publicado_lang_lo_dice`; y en
-`tests/test_init_upgrade151.py`, `test_an_intermediate_version_says_which_one_is_missing`, porque `upgrade` suma el aviso
-del idioma. No hay variable que publique un idioma.
+lleva adentro el bloqueo, en `encorelab/hooks/check_policy.py`, porque corre suelto. No hay variable que publique un
+idioma.
+
+Al hacerlo hay que ajustar las pruebas que cuentan con un solo idioma. Con las dos listas en `("es", "en", "pt")` y la
+suite entera, en una copia, fallan 44 casos en seis archivos. Salen de tres lugares:
+
+- `publicar_en`, en `tests/conftest.py`, busca la línea `("es",)` en una copia del programa. La usan pruebas de
+  `test_elegir18_exportar.py`, `test_elegir18_kernel.py`, `test_elegir18_cambiar.py` y `test_cierre18_programa.py`.
+- `tests/test_final18_publicado.py` prueba qué pasa con un idioma sin publicar, y su fixture `otro` exige que solo esté
+  el español.
+- Cuatro pruebas dicen que hay un solo idioma: en `tests/test_elegir18_kernel.py`, la que mira `PUBLICADOS` y
+  `test_lang_vacio_es_un_error_y_no_lo_mismo_que_no_pedirlo`; en `tests/test_elegir18_cambiar.py`,
+  `test_con_un_solo_idioma_publicado_lang_lo_dice`; y en `tests/test_init_upgrade151.py`,
+  `test_an_intermediate_version_says_which_one_is_missing`, porque `upgrade` suma el aviso del idioma.
+
+Antes de publicar, apenas `en` y `pt` tengan su carpeta de agentes, fallan dos más:
+`test_en_espanol_lo_exportado_solo_gana_la_linea_que_anota_el_idioma` (`tests/test_elegir18_exportar.py`) y
+`test_de_punta_a_punta_con_los_tres_idiomas` (`tests/test_cierre18_programa.py`), que cuenta con que el inglés todavía
+no tiene agentes propios.
 
 ### Qué se construyó
 
@@ -227,8 +240,9 @@ del idioma. No hay variable que publique un idioma.
 - **`setup` e `init`** preguntan el idioma una sola vez y solo a una persona en la terminal.
 - **`encorelab lang`** muestra el idioma del proyecto y el del computador, y los cambia.
 - **`install.sh` e `install.ps1`** hablan los tres idiomas cuando su pregunta está encendida. Apagada, como queda ahora,
-  hablan siempre español, salvo el error de un idioma que no existe (`--lang klingon`), que sale en los tres y detiene la
-  instalación. Encendida, el idioma viaja a `encorelab setup` en `ENCORELAB_LANG`, y `setup` lo guarda.
+  hablan siempre español, salvo el error de un idioma que no existe (`ENCORELAB_LANG=klingon` en los dos, o
+  `--lang klingon`, que solo tiene `install.sh`), que sale en los tres y detiene la instalación. Encendida, el idioma
+  viaja a `encorelab setup` en `ENCORELAB_LANG`, y `setup` lo guarda.
 - **`export --lang`** arma el plugin y el paquete para claude.ai en un idioma. Viajan los mensajes de todos y los agentes de
   uno solo. El idioma queda anotado en `run.py` y en `policy-hook.sh`.
 - **El bloqueo** (`hooks/check_policy.py`) lleva sus textos adentro en los tres idiomas y decide el idioma por su cuenta.
@@ -307,10 +321,14 @@ Salen en los tres idiomas. Se dejan para después de esta entrega:
   mirar solo `is_dir()`: tratar cualquier error de lectura como estado dañado haría apartar un archivo sano sin permiso.
 - `encorelab quality` y `encorelab facts` dicen «None» cuando no hay nada que medir, y `encorelab state checkpoint` sin
   agente dice «checkpoint None guardado».
-- Una respuesta todavía puede confirmar lo contrario de lo que dijo la persona en un caso: la alternativa está solo en las
-  opciones y lo decidido la nombra después. Con lo decidido «esperar antes de seguir adelante», la opción «seguir
-  adelante» y la respuesta «adelante», queda confirmado «esperar…». En `decisions._offered`, `backs()` busca la otra
-  alternativa en la pregunta y no en las opciones.
+- «adelante» todavía confirma lo contrario de lo que dijo la persona, igual que en la 1.7.0, al menos en estos casos:
+  - la pregunta no trae la otra alternativa: «¿Seguimos adelante?», con «esperamos» decidido;
+  - lo decidido nombra su alternativa con una palabra que no está en la pregunta: «¿Seguimos adelante o esperamos?», con
+    «parar antes de seguir adelante» decidido;
+  - lo decidido la niega con «nunca», que no cuenta como un no: «nunca seguir adelante»;
+  - la alternativa está solo en las opciones y lo decidido también la nombra: opciones «seguir adelante» y «esperar antes
+    de seguir adelante», decidida la segunda. En `decisions._offered`, `backs()` busca la otra alternativa en la pregunta
+    y no en las opciones.
 
 ## Paso 1.7: la revisión final
 
@@ -344,8 +362,8 @@ otras tres repitieron cada hallazgo. Fueron 22 y ninguno se refutó. Lo decidido
   español y dice «proyecto: ✓». `encorelab update` pasa a español los agentes y las reglas, pero `state.json` conserva
   ese idioma y la regla sigue diciendo que el asistente responde en él. Para dejarlo todo en español: `encorelab lang es`.
   Hoy nadie tiene un proyecto así.
-- **`agents install` desde un plugin en otro idioma, en un proyecto sin agentes** (`init --bare`), instala los agentes de
-  ese idioma y no cambia el del proyecto. Con agentes ya instalados sí se detiene.
+- **`agents install` o `init --force` desde un plugin en otro idioma, en un proyecto sin agentes** (`init --bare`),
+  instalan los agentes de ese idioma y no cambian el del proyecto. Con agentes ya instalados sí se detienen.
 - **El bloqueo no entiende el nombre del idioma.** Con `ENCORELAB_LANG=English` (el nombre y no el código), en una carpeta
   sin preparar, el programa habla inglés y el bloqueo español. O el bloqueo entiende los mismos nombres, o la variable
   acepta solo códigos.
@@ -375,8 +393,8 @@ otras tres repitieron cada hallazgo. Fueron 22 y ninguno se refutó. Lo decidido
 
 ## Paso 1.8: lo que apareció en GitHub
 
-Con el PR 25 abierto corrieron por primera vez los trabajos de Windows y macOS. Lo que falló estaba en las pruebas, no en
-el programa:
+Con el PR 25 abierto, estos cambios corrieron por primera vez en Windows y macOS, y el trabajo `idioma` corrió por
+primera vez. Lo que falló estaba en las pruebas, no en el programa:
 
 - **El testigo de `.github/scripts/probar_idioma.py`.** pipx deja el comando `encorelab` con `python -E`, que no mira
   `PYTHONPATH`, y el testigo entraba por ahí: en Linux y macOS no veía ninguna llamada. Ahora entra además por una copia
@@ -385,6 +403,8 @@ el programa:
   rompía las rutas en Windows. Se cambia con `fingir_sistema` (en `tests/conftest.py`), que solo toca `upgrade` y `cli`.
 - **El idioma de las pantallas de Windows.** La opción marcada de la pregunta sale de ahí (`idioma._de_windows`) y en el
   computador de GitHub es inglés. Las pruebas lo apagan con una fixture y hay una prueba propia para esa función.
+- **El idioma del sistema en macOS.** Una prueba de Ctrl-D tomaba el inglés de las variables del computador de GitHub
+  (`LC_ALL`, `LC_MESSAGES` o `LANG`). Ahora las quita.
 - **Fines de línea.** Tres pruebas comparaban bytes con archivos que en Windows llegan con CRLF.
 - **Una prueba sin `encoding=`** al llamar a otro programa: solo falla con `PYTHONWARNDEFAULTENCODING=1` y Python 3.10 o
   más. Al correr la suite aquí, usar esa variable con Python 3.11 o 3.13: con 3.9 no avisa.
@@ -399,3 +419,16 @@ el programa:
 
 `install.ps1` corrió por primera vez en una consola de Windows de verdad, en el trabajo `idioma`, y pasó todos los casos.
 `install.sh` pasó los mismos casos en macOS y en Linux, con un pipx de verdad.
+
+Al final las 26 comprobaciones del PR pasan en los tres sistemas. Después, tres revisores independientes miraron estos
+cambios (pruebas, testigo y documentos) y otra persona repitió cada hallazgo. No apareció ninguna falla del programa.
+Quedó esto:
+
+- **Antes de encender la pregunta (paso 2.9):** `probar_idioma.py` comprueba que el idioma llega a `encorelab setup` solo
+  cuando se elige en la pregunta. Con `--lang`, con `ENCORELAB_LANG` y con un idioma guardado corre una simulación y no
+  mira las llamadas. Pasarían cuatro fallas del instalador: que `--lang` o la variable no lleguen a `setup`, que con un
+  idioma guardado viaje otro y que la simulación corra `setup` de verdad. En macOS y Linux las detiene
+  `tests/test_elegir18_instaladores.py`; en Windows nadie más ejecuta `install.ps1`. Arreglo propuesto: en `correr`, con
+  `ENCORELAB_DRY_RUN`, exigir que no haya llamadas a `encorelab`; y hacer de verdad tres casos con `a_setup`:
+  `--lang en` espera `en`, `ENCORELAB_LANG=pt-BR` espera `pt` y el idioma guardado espera que no viaje ninguno. Probado
+  solo en Linux.

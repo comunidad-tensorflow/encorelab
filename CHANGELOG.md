@@ -88,18 +88,20 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
     `edits_allowed`). La frase sigue ahí: una 1.7.0 los lee igual.
   - Si `decisiones-piloto.md` o `questions.md` trae títulos que EncoreLab no reconoce, no lo reescribe y avisa. Así no
     se borra lo que la persona respondió ahí.
-  - Una respuesta que es la otra alternativa de la pregunta ya no confirma la decisión: con «¿Seguimos adelante o
-    esperamos?» y «esperamos» decidido, «adelante» se vuelve a preguntar, también cuando lo decidido la nombra después
-    («esperar antes de seguir adelante»). Antes quedaba confirmado lo contrario de lo que dijo la persona. Lo mismo si
-    la respuesta nombra solo una parte de una opción que no se eligió, salvo que lo decidido también la nombre: ese
-    caso sigue como en la 1.7.0. La opción escrita completa queda como un cambio, igual que antes.
+  - Un visto bueno que además nombra la otra alternativa ya no confirma la decisión. Con «¿Seguimos adelante o
+    esperamos?» y «esperamos» decidido, «adelante» se vuelve a preguntar: antes quedaba confirmado lo contrario de lo
+    que dijo la persona. Lo mismo si «adelante» está dentro de una opción que no se eligió («seguir adelante», con
+    «esperar» decidido). No cubre todas las maneras de escribirlo: las que siguen como en la 1.7.0 están en
+    `i18n/PROGRESO.md`. La opción escrita completa queda como un cambio, igual que antes.
   - Una pregunta que pide un dato y trae un texto antes («El legado no reembolsa. ¿Qué hacemos?») se trata igual que una
-    que parte preguntando («¿Qué motor conviene?»), si la palabra que pregunta lleva su tilde: un «sí» a secas confirma
-    lo decidido y un «no» a secas se vuelve a preguntar. Antes el «sí» se volvía a preguntar o, si lo decidido empezaba
-    con «No,», quedaba como un cambio.
+    que parte preguntando («¿Qué motor conviene?»): un «sí» a secas confirma lo decidido y un «no» a secas se vuelve a
+    preguntar. Antes el «sí» se volvía a preguntar o, si lo decidido empezaba con «No,», quedaba como un cambio. Vale
+    si la pregunta empieza con la palabra que pregunta, con su tilde, sola o después de «a», «en», «con», «de», «para»,
+    «por», «desde», «hasta» o «sobre» («¿Qué…?», «¿En qué…?»). Con otra palabra delante («¿Y qué hacemos?») o sin la
+    tilde sigue como en la 1.7.0.
   - Una pregunta que viene después de un texto y está escrita sin «¿» («El legado no reembolsa. Qué hacemos?») se
-    reconoce como pregunta que pide un dato. Ahí un «sí» o un «no» a secas se vuelve a preguntar, salvo un «sí» cuando
-    lo decidido empieza con «Sí».
+    reconoce como pregunta que pide un dato, si cumple la misma condición del comienzo y de la tilde. Ahí un «sí» o un
+    «no» a secas se vuelve a preguntar, salvo un «sí» cuando lo decidido empieza con «Sí».
   - En la ruta a la medida, «Nada.» y «No.» con punto cuentan como «nada más», y «Sí.» o «No.» con punto valen como
     respuesta. El sí y el no se aceptan en español, inglés y portugués («yes», «sim», «não»).
   - Los nombres internos que EncoreLab cambia por palabras simples se leen bien también en inglés y en portugués.
