@@ -27,7 +27,9 @@
     "sure", "for sure", "of course", "absolutely", "definitely", "certainly", "obviously", "totally", "probably",
     "i think so", "i believe so", "i guess so", "i guess", "i suppose so", "i suppose", "i don't think so",
     "i do not think so", "i don't agree", "i do not agree", "i don't like it", "i don't like that", "i don't want it",
-    "i don't want that", "i don't approve", "i don't approve it", "no way", "continue", "go on", "keep going",
+    "i don't want that", "i don't approve", "i don't approve it",
+    "i disagree", "i disagree with this", "i disagree with that", "i disagree with it", "i reject it", "i reject this",
+    "i am not agree", "i'm not agree", "i'm against it", "i am against it", "no way", "continue", "go on", "keep going",
     "carry on", "leave it", "leave it as is", "leave it as it is", "leave it like that", "leave it that way", "keep it",
     "keep it as is", "keep it as it is", "keep it like that", "keep it that way", "as is"
   ],
@@ -35,7 +37,8 @@
     "i don't know", "i do not know", "i don't know yet", "idk", "dunno", "no idea", "no clue", "not sure",
     "not sure yet", "i'm not 100% sure", "not 100% sure", "unsure", "unclear", "not clear", "pending", "still pending",
     "tbd", "tba", "tbc", "to be defined", "to be decided", "to be determined", "to be confirmed", "to be reviewed",
-    "undecided", "not decided", "not decided yet", "not defined", "not defined yet", "n/a", "later", "maybe later",
+    "undecided", "not decided", "not decided yet", "not defined", "not defined yet", "n/a", "na", "not applicable",
+    "to define", "to decide", "to confirm", "to check", "to review", "under review", "under discussion", "in review", "later", "maybe later",
     "later on", "another time", "some other time", "not now", "not right now", "skip", "skip it", "skip this",
     "skip this one", "skip for now", "pass", "maybe", "perhaps", "depends", "it depends", "whatever", "either",
     "either one", "either way", "no preference", "no opinion", "you decide", "you choose", "you pick", "your call",
@@ -53,7 +56,12 @@
       "in", "on", "at", "for", "with", "from", "by", "to", "about", "of", "under", "until", "since", "through",
       "after", "before", "and", "so"
     ],
-    "segura": ["what", "which", "who", "whom", "whose", "why", "how"],
+    "segura": [
+      "what", "which", "who", "whom", "whose", "why do", "why does", "why did", "why is", "why are", "why was",
+      "why should", "why would", "how long", "how much", "how many", "how often", "how far", "how big", "how large",
+      "how old", "how fast", "how soon", "how high", "how strict", "how do", "how does", "how did", "how is", "how are",
+      "how was", "how should", "how can", "how could", "how will", "how would", "how must", "how to", "how exactly"
+    ],
     "dudosa": ["when", "where"]
   },
   "expresiones": {
@@ -63,7 +71,11 @@
     ],
     "duda": [
       "(?:(?:i|we) )?(?:really |honestly |still |just )?(?:don't|do not|dont) (?:really |actually |even |yet )?know\\b",
-      "(?:(?:i|we) (?:really |honestly |still )?(?:have|'ve got|got) )?(?:absolutely )?no (?:idea|clue)\\b",
+      "(?:(?:(?:i|we) (?:really |honestly |still )?(?:have|got|have got)|(?:i|we)'ve got) )?(?:absolutely )?no (?:idea|clue)\\b",
+      "(?:i |we )?(?:don't|do not|dont) (?:really )?have (?:(?:an|any|a) )?(?:idea|clue)\\b",
+      "(?:i |we )(?:not|no) know\\b",
+      "no sure{fin}",
+      "(?:who knows|hard to say|good question|no comment)$",
       "i haven't (?:a clue|the faintest|decided|thought about it)\\b",
       "(?:(?:i'?m|i am|we're|we are) )?(?:still |really )?(?:not (?:(?:really|so|too|very|that|entirely|totally|completely|quite|yet) )?(?:sure|certain)|unsure|undecided)\\b",
       "(?:i|we) (?:really )?(?:don't|do not|dont|can't|cannot|can not|cant|didn't|did not|couldn't|could not) (?:really |quite )?(?:understand|remember|recall|say|tell|decide|get (?:it|this|that|the question))\\b",
@@ -71,9 +83,10 @@
       "(?:(?:it|this|that) is |(?:it|that)'s )?(?:still )?(?:pending|tba|tbc)(?:{fin}| (?:for now|with|until|approval|confirmation|review)\\b)",
       "(?:it's |it is |still )?tbd(?: |, |: |; |\\. )(?:for now|with|until|by|after|once|when|waiting|i|i'?ll|we|we'?ll|let me|ask|need|not|as)\\b",
       "(?:(?:it|this|that) is |(?:it|that)'s )?(?:still )?to be (?:defined|decided|determined|confirmed|reviewed|discussed|announced|checked)(?:{fin}| (?:with|by)\\b)",
-      "(?:ok(?:ay)? |sure |yes |maybe )?(?:i'?ll|i will|let me|i'm going to|i am going to|i'm gonna|i need to|i have to|i've got to|i must|i should|i'd have to|i would have to|i gotta|i want to) (?:have to |need to |first )?(?:check|ask|confirm|review|look|think|see|verify|find out|get back|let you know|tell you|consult|talk|discuss|decide|double[- ]check)\\b",
+      "(?:ok(?:ay)? |sure |yes |maybe )?(?:i'?ll|i will|let me|i'm going to|i am going to|i'm gonna|i need to|i have to|i've got to|i must|i should|i'd have to|i would have to|i gotta|i want to) (?:have to |need to |first )?(?:check|ask|confirm|review|look|think|see|verify|find out|get back|let you know|tell you|consult|talk|discuss|decide|double[- ]check|(?:answer|respond|reply|do|define)(?: (?:it|this|that|you))? (?:later|tomorrow|soon|another time))\\b",
       "(?:we'll|we will|we need to|we have to|we've got to|we must|we should|need to|have to|gotta) (?:have to |need to |first )?(?:check|ask|confirm|review|look|think|see|verify|find out|consult|talk|discuss|decide)(?:(?: (?:into|about|over))? (?:it|this|that))?(?:{fin}| (?:with|about|internally|first)\\b| {despues})",
       "(?:let's|lets) (?:see|talk|discuss|decide|review|check)(?:(?: (?:about|over))? (?:it|this|that))?(?:{fin}| {despues})",
+      "(?:i'?m|i am|we're|we are) (?:still )?waiting (?:for|on)\\b",
       "(?:i'm |i am |we're |we are )?(?:still )?(?:waiting (?:for|on)|checking|looking into|thinking about|working on)(?:{fin}| (?:it|this|that|an answer|the answer|a reply|confirmation|approval|someone|somebody)\\b)",
       "ask (?:me|us) (?:again|later|tomorrow|then|another time|at the end|when)\\b",
       "(?:please )?(?:you|claude|encorelab)(?: can| should)? (?:decide|choose|pick)(?: (?:it|one|for me|for us))*$",
@@ -123,7 +136,11 @@
       "you got it",
       "that's (?:it|right|correct)",
       "(?:happy|comfortable) with (?:it|this|that)",
-      "(?:i think )?(?:it's|that's|it is|that is) (?:fine|good|ok|okay|right|correct|perfect)",
+      "(?:i think )?(?:it's|that's|it is|that is) (?:(?:all|very|really|totally) )?(?:fine|good|ok|okay|right|correct|perfect|alright)(?: (?:by|with|for|to) (?:me|us))?",
+      "i(?:'m| am) agreed?",
+      "all right",
+      "for me,? (?:it's |it is |is )?(?:ok|okay|fine|good|correct|right|perfect)",
+      "(?:ok|okay|fine|good) (?:from|on) my (?:part|side|end)",
       "as (?:you )?(?:proposed|suggested|recommended|decided)",
       "thumbs up",
       "good (?:call|choice|decision|idea)"
