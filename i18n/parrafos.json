@@ -281,7 +281,7 @@
     "Si no existe, aborta con un mensaje que apunte a `/{agente}`"
    ],
    "en": "If it does not exist, stop with a message that points to `/{agente}`",
-   "pt": "Se não existir, pare com uma mensagem que aponte para `/{agente}`"
+   "pt": "Se não existir, pare e mostre uma mensagem que aponte para `/{agente}`"
   },
   "leer.salida": {
    "es": "`output_folder` → carpeta de la extracción reversa (por defecto `_encore_sdd`)",
@@ -295,13 +295,13 @@
   },
   "leer.refactor": {
    "es": "Lee `_encore_refactor/README.md` (`control_mode`, `safety_net_policy`). Si `_encore_refactor/` no existe, aborta: \"Ejecuta `/encore-refactor` primero.\"",
-   "en": "Read `_encore_refactor/README.md` (`control_mode`, `safety_net_policy`). If `_encore_refactor/` does not exist, stop with: \"Run `/encore-refactor` first.\"",
-   "pt": "Leia `_encore_refactor/README.md` (`control_mode`, `safety_net_policy`). Se `_encore_refactor/` não existir, pare com: “Rode `/encore-refactor` primeiro.”"
+   "en": "Read `_encore_refactor/README.md` (`control_mode`, `safety_net_policy`). If `_encore_refactor/` does not exist, stop and say: \"Run `/encore-refactor` first.\"",
+   "pt": "Leia `_encore_refactor/README.md` (`control_mode`, `safety_net_policy`). Se `_encore_refactor/` não existir, pare e diga: “Rode `/encore-refactor` primeiro.”"
   },
   "leer.refactor_modo": {
    "es": "Lee `_encore_refactor/README.md` (`control_mode`). Si `_encore_refactor/` no existe, aborta: \"Ejecuta `/encore-refactor` primero.\"",
-   "en": "Read `_encore_refactor/README.md` (`control_mode`). If `_encore_refactor/` does not exist, stop with: \"Run `/encore-refactor` first.\"",
-   "pt": "Leia `_encore_refactor/README.md` (`control_mode`). Se `_encore_refactor/` não existir, pare com: “Rode `/encore-refactor` primeiro.”"
+   "en": "Read `_encore_refactor/README.md` (`control_mode`). If `_encore_refactor/` does not exist, stop and say: \"Run `/encore-refactor` first.\"",
+   "pt": "Leia `_encore_refactor/README.md` (`control_mode`). Se `_encore_refactor/` não existir, pare e diga: “Rode `/encore-refactor` primeiro.”"
   },
   "leer.docs_config": {
    "es": [
@@ -1151,6 +1151,11 @@
    "es": "«Contexto lleno: escribe `/clear` y luego `/{agente}` para seguir»",
    "en": "\"Context full: type `/clear` and then `/{agente}` to go on\"",
    "pt": "“Contexto cheio: digite `/clear` e depois `/{agente}` para seguir”"
+  },
+  "bucle.vuelta_n": {
+   "es": "«Vuelta N de la idea»",
+   "en": "\"Round N of the idea\"",
+   "pt": "“Rodada N da ideia”"
   },
   "bucle.fiscales": {
    "es": "(`encoreforge/SKILL.md` § *Revisión: Los Fiscales*)",
