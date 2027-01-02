@@ -396,6 +396,10 @@ Decididas en la revisión final (paso 1.7):
 | La variable `CI` encendida | `setup` e `init` no preguntan el idioma, igual que los instaladores: ahí no hay una persona. Vacía, `0`, `false` y `no` cuentan como apagada |
 | `pending_changes` y la 1.7.0 | Se guarda con claves y la 1.7.0 no las lee. Límite aceptado: solo afecta a quien vuelve a la 1.7.0 con cambios pendientes |
 | `init --l` | Se conserva como atajo de `--level` con una opción escondida. En la 1.7.0 funcionaba, y `--lang` lo volvió ambiguo |
+| Exportar llamando a las funciones | Valida igual que `--lang`: solo un idioma publicado |
+| El registro de lo instalado con un idioma sin publicar | No decide el idioma, pero `doctor` y `agents status` muestran lo que dice, porque es lo que se copió |
+| `chat_language` en un idioma sin publicar | Se respeta: es el idioma en que responde el asistente, existía en la 1.7.0 y acepta cualquiera |
+| Instalador apagado y `ENCORELAB_LANG` | El instalador no la pone, no la cambia ni la borra: `setup` la hereda igual que con la 1.7.0, y el programa la ignora si el idioma no está publicado |
 | Una pregunta que pide un dato con un texto antes («El legado no reembolsa. ¿Qué hacemos?») | Un «sí» a secas confirma lo decidido, igual que cuando la pregunta va sola. Cambia la lectura frente a la 1.7.0, que volvía a preguntar: a una pregunta así no se responde que sí, así que el «sí» habla de la decisión |
 | La frase «respuesta de la persona a D-001» que guarda una claim | Se sigue guardando en español, porque después se busca ahí. `resume` la muestra en el idioma del proyecto |
 | Lo que cuesta leer en tres idiomas | `resume` y `decide` arman los rótulos del informe siempre y el vocabulario de las respuestas solo si hay una que leer. Sin respuestas escritas tardan unos 10 ms más que la 1.7.0. Con una respuesta sin aplicar, unos 55 ms más: costo conocido |

@@ -212,7 +212,9 @@ lo exportado. Ese recorrido es una prueba: `tests/test_cierre18_programa.py`.
 
 El inglés y el portugués ya están en `encorelab/locales/`, pero no se ofrecen. Publicarlos, cuando los agentes estén
 traducidos (paso 2.8), es cambiar dos listas que tienen que ser iguales: `PUBLICADOS` en `encorelab/idioma.py` y la que
-lleva adentro el bloqueo, en `encorelab/hooks/check_policy.py`, porque corre suelto.
+lleva adentro el bloqueo, en `encorelab/hooks/check_policy.py`, porque corre suelto. Al hacerlo hay que ajustar las pruebas
+que fijan `("es",)`: las de `tests/test_final18_publicado.py`, `publicar_en` en `tests/conftest.py` y la que mira
+`PUBLICADOS` en `tests/test_elegir18_kernel.py`. No hay variable que publique un idioma.
 
 ### Qué se construyó
 
@@ -242,15 +244,30 @@ lleva adentro el bloqueo, en `encorelab/hooks/check_policy.py`, porque corre sue
 | `installer.refresh_rules(raiz)` | Rehace las reglas del asistente después de cambiar `lang` o `chat_language` |
 | `routes.phase_name`, `routes.stage_name`, `setup_wizard.level_name` | El nombre visible de una fase, una etapa y un nivel |
 | `check_policy.TEXTS`, `PHASE_SHOWN`, `STAGE_SHOWN` | Los textos del bloqueo. No están en `locales/`: quien revise traducciones tiene que mirarlos aparte |
-| `tests/conftest.py`, `proyecto_en(raiz, codigo)` | Deja un proyecto de prueba en ese idioma. `ENCORELAB_LANG` no basta: el proyecto manda |
+| `tests/conftest.py`, `proyecto_en(raiz, codigo)` | Deja un proyecto de prueba en ese idioma. `ENCORELAB_LANG` no basta: el proyecto manda. Falla si el idioma no está publicado |
+| `tests/conftest.py`, `publicar` y `publicar_en` | Publican un idioma en una prueba: en este proceso o en una copia que corre en otro |
 
 ### Anotado para la segunda entrega
 
 - **Encender la pregunta de los instaladores (paso 2.9).** Es cambiar 0 por 1 en la línea `ASK_LANGUAGE` de los dos. Hay que
-  ajustar las pruebas que exigen que esté apagada, en `tests/test_elegir18_instaladores.py`:
-  `test_the_switch_is_one_line_at_the_top_the_same_in_both_and_off`, `test_turning_it_on_is_a_change_of_that_one_line` y
-  las que empiezan con `test_switched_off_`. También el caso «apagada, con terminal» de
-  `.github/scripts/probar_idioma.py`.
+  ajustar ocho pruebas de `tests/test_elegir18_instaladores.py`, que exigen que esté apagada:
+  `test_the_switch_is_one_line_at_the_top_the_same_in_both_and_off`, `test_turning_it_on_is_a_change_of_that_one_line`,
+  `test_switched_off_a_person_at_the_terminal_sees_what_they_saw_with_the_1_7_installer`,
+  `test_switched_off_a_person_who_asks_for_a_language_sees_the_1_7_installer`,
+  `test_switched_off_it_always_speaks_spanish_whatever_language_is_asked_or_saved`,
+  `test_switched_off_the_saved_language_is_not_used_nor_said`,
+  `test_the_smoke_script_that_ci_runs_passes_against_install_sh` y
+  `test_the_smoke_script_fails_when_a_switched_off_installer_speaks_another_language`. No cambian
+  `test_switched_off_and_with_nobody_asking_it_does_exactly_what_the_1_7_installer_does` ni
+  `test_switched_off_install_ps1_only_checks_that_it_is_a_language`.
+  - Los casos «apagada, …» de `.github/scripts/probar_idioma.py` son cuatro. Conviene quitarlos primero: con la línea en
+    1, cada prueba que corre el script espera tres minutos a que alguien responda la pregunta.
+  - **Los pasos 2.8 y 2.9 van seguidos.** Entre los dos el instalador habla español: `--lang` no cambia nada, pero con
+    `ENCORELAB_LANG` o con un idioma ya guardado `encorelab setup` contesta en ese idioma, y con la variable lo deja
+    guardado.
+  - **Por decidir antes del 2.9:** encendida, `ENCORELAB_VERSION=1.7.0` con `--lang en` o con la variable habla inglés
+    e instala una versión que solo trae español. El arreglo sería que una versión anterior a la 1.8 cuente como
+    apagado, pero cambia lo decidido en el paso 1.5.
 - **Lo que las skills traducidas citan igual que el programa:** en portugués “COLE ISTO”, “PARA O AGENTE”, “DEPOIS”, “O que
   eu entendi”, “rota expressa”, `Agora: …` y “Rota: sob medida”; en inglés “PASTE THIS”, “FOR THE AGENT”, “THEN” y
   `Now: …`. Los textos están en `locales/<idioma>/mensajes/`.
@@ -314,6 +331,14 @@ otras tres repitieron cada hallazgo. Fueron 22 y ninguno se refutó. Lo decidido
 - **En las preguntas `[S/n]` del asistente de `init`,** «ok», «yes.» o «sim.» se leen como no, igual que «vale» en la
   1.7.0. Hay que volver a preguntar lo que no se entiende, con una lista de noes. Cambia el español: pide aprobación.
 - **Los números de `hypothesis`, `quality` y `metrics` en portugués:** ver «Límites conocidos que no se tocaron».
+- **`doctor` no avisa** en un proyecto que quedó entero en un idioma sin publicar (`state.json` y `manifest.json`): habla
+  español y dice «proyecto: ✓». `encorelab update` lo deja todo en español. Hoy nadie tiene un proyecto así.
+- **El bloqueo no entiende el nombre del idioma.** Con `ENCORELAB_LANG=English` (el nombre y no el código), en una carpeta
+  sin preparar, el programa habla inglés y el bloqueo español. O el bloqueo entiende los mismos nombres, o la variable
+  acepta solo códigos.
+- **Los nombres de idioma con la tilde como carácter aparte** («inglés» pegado desde macOS) no se entienden. Leído, sin
+  ejecutar.
+- **Una respuesta de más de 4.300 dígitos en un menú** termina en un error de Python. Solo se llega pegando texto.
 
 ### Límites y sospechas
 
@@ -322,8 +347,13 @@ otras tres repitieron cada hallazgo. Fueron 22 y ninguno se refutó. Lo decidido
 - Una 1.7.0 no lee los `pending_changes` que anota esta versión.
 - Con una respuesta escrita y sin aplicar, `resume` y `decide` siguen tardando unos 55 ms más que la 1.7.0.
 - `decide list` en inglés y portugués muestra las preguntas guardadas en español sin el «¿» del comienzo.
-- Con Ctrl-D en la pregunta, `install.sh` toma la opción marcada e `install.ps1` no elegiría ninguna. Sin comprobar en
-  PowerShell.
+- Con Ctrl-D en la pregunta, `install.sh` toma la opción marcada. `install.ps1` deja la pregunta sin elegir solo si la
+  consola no puede preguntar: en Windows Ctrl-D no cierra la entrada. Leído, sin ejecutar en PowerShell.
+- `chat_language` acepta un idioma sin publicar, igual que en la 1.7.0. Un proyecto con `lang` y `chat_language` en `en`
+  habla español, pero su regla sigue diciendo que el asistente responde en inglés.
+- `golden.py <copia> <salida> pt` ya no cambia de idioma con la variable. Para comparar pantallas en inglés o portugués
+  hay que pasarle una copia con las dos listas cambiadas.
+- `tests/test_textos18_final.py` cambia `idioma.PUBLICADOS` directo y no con `publicar`: no toca la lista del bloqueo.
 - Nombres internos de Python que ya no existen: `decisions.OK`, `YES`, `NO`, `REJECT`, `UNSURE`, `VAGUE`, `FILLER` y `DATA`,
   `render.markdown.LABEL_ES`, `db.MODE_NAME`, `hypothesis.MODE_NAME`, `assisted.NEED_WORDS`, `odd.FIELD_RE` y
   `export.SKILLS`. Solo le importa a quien importe el interior del paquete, y no se encontró a nadie.
