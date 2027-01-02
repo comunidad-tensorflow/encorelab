@@ -307,6 +307,18 @@ def test_encuentra_el_flujo_principal_y_quien_hace_cada_cosa_en_los_tres_idiomas
             assert puntuador(texto).total_score == 100.0, (codigo, sujeto)
 
 
+@pytest.mark.parametrize("codigo, frase", [
+    ("es", "Los casos de borda y los edge cases van más abajo. El flujo principal (happy path) sigue igual. Dependencias: una."),
+    ("en", "The edge cases are below. The main flow (happy path) stays the same. Dependencies: one."),
+    ("pt", "Os casos de borda estão abaixo. O fluxo principal (caminho feliz) continua igual. Dependências: uma.")], ids=TRES)
+def test_nombrar_una_seccion_en_un_parrafo_no_es_la_seccion(puntuador, codigo, frase):
+    """Se leía desde la primera vez que aparecía el nombre: con eso en el resumen, la nota bajaba hasta 9 puntos."""
+    texto = re.sub(r"(?m)^(## 1\. .*)$", lambda m: f"{m.group(1)}\n{frase}", spec(codigo), count=1)
+    assert frase in texto and notas(puntuador(texto)) == [30, 25, 20, 15, 10, 100.0]
+    sin_titulo = re.sub(r"(?m)^## 11\..*$", {"es": "Edge cases:", "en": "Edge cases:", "pt": "Casos de borda:"}[codigo], spec(codigo))
+    assert notas(puntuador(sin_titulo))[4] == 10                              # si no hay título, vale donde se nombra
+
+
 def test_los_requisitos_en_ingles_tambien_se_numeran_FR(puntuador):
     """«FR-01» es lo que se escribe muchas veces en inglés. «NFR-01» y «RNF-01» no son requisitos funcionales."""
     con_fr = re.sub(r"\bRF-", "FR-", spec("en"))

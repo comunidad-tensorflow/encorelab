@@ -396,8 +396,13 @@ def has_section(text: str, section_pattern: str) -> bool:
 
 
 def section_content(text: str, section_pattern: str) -> str:
-    """Extrae el contenido de la sección hasta la siguiente sección del mismo nivel."""
-    match = re.search(section_pattern, text, re.IGNORECASE | re.MULTILINE)
+    """Extrae el contenido de la sección hasta la siguiente sección del mismo nivel.
+
+    Manda un título: «los casos de borda van más abajo», dicho antes en un párrafo, no es la sección.
+    """
+    flags = re.IGNORECASE | re.MULTILINE
+    match = (re.search(r"^#{1,6}[ \t].*?(?:" + section_pattern + ")", text, flags)
+             or re.search(section_pattern, text, flags))
     if not match:
         return ""
     start = match.end()

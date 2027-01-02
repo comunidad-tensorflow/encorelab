@@ -33,8 +33,9 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
   - **Un plugin exportado no mezcla idiomas.** Si el proyecto está en otro idioma, `encorelab update`, `init --force` y
     `agents install` corridos desde ese plugin se detienen, no tocan nada y dicen las dos salidas. Un proyecto todavía
     sin agentes tampoco recibe agentes en otro idioma. Y preparar un proyecto nuevo desde el plugin con `ENCORELAB_LANG`
-    en otro idioma se detiene igual que con `--lang`. El paquete para claude.ai no trae agentes para instalar: con
-    agentes ya instalados también se detiene y manda a un computador con EncoreLab.
+    en otro idioma se detiene igual que con `--lang`; si la variable no dice un idioma, usa el del plugin. El paquete
+    para claude.ai no trae agentes para instalar: con agentes ya instalados también se detiene y manda a un computador
+    con EncoreLab.
   - Si a la carpeta de agentes de un idioma le faltan agentes que sí existen en español, `update`, `init`, `lang` y
     `export` se detienen y dicen cuántos faltan y cuáles (si son más de cinco, los primeros). Así no se dan por
     retirados.
@@ -78,7 +79,8 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
     no era «s», «sí», «y» o «yes» contaba como un no. Una respuesta que no se entiende se vuelve a preguntar, hasta tres
     veces. Después sigue con la opción marcada y lo dice.
   - El puntuador de especificaciones ya no marca «logo» como palabra vaga ni descuenta dos veces «fácil de usar». Acepta
-    también los títulos en español («3. Objetivos»).
+    también los títulos en español («3. Objetivos»). Nombrar una sección en un párrafo («los edge cases van más abajo») ya
+    no baja la nota.
   - Los scripts que preparan datos para gráficos ya funcionan en Python 3.9.
   - `encorelab init --l ligero` sigue funcionando como atajo de `--level`, aunque ahora también exista `--lang`.
   - En Python 3.9 a 3.12, la lista de comandos de `encorelab --help` ya no empieza cada línea con dos espacios. Se ve igual
