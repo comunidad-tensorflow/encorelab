@@ -49,14 +49,16 @@ def _smoke():
 smoke = _smoke()
 
 
-def tty(world, *typed, env=None, args=(), script=INSTALL_SH, on_path=True, session=True):
+def tty(world, *typed, env=None, args=(), script=INSTALL_SH, on_path=True, session=True, no_input=False):
     """Corre el instalador con una persona en una terminal de verdad, que teclea `typed`. Devuelve (código, pantalla).
 
     Si el instalador se queda esperando algo que nadie teclea, al minuto la prueba falla: nunca se cuelga.
+    Con `no_input`, la entrada del instalador no es la terminal ni siquiera al arrancar: nace cerrada.
     """
     full = world.environ(env, on_path)
     argv, piped = world.command(args, script)
-    rc, out = smoke.terminal(argv, env=full, respuestas=typed, entrada=None if piped is None else piped.encode("ascii"),
+    piped = piped.encode("ascii") if piped is not None else b"" if no_input else None
+    rc, out = smoke.terminal(argv, env=full, respuestas=typed, entrada=piped,
                              espera=60, executable=str(world.sys / "sh"), de_sesion=session)
     return rc, smoke.limpio(out)
 
@@ -209,22 +211,14 @@ def test_without_a_person_at_a_real_terminal_it_never_asks_nor_waits(every_world
         rc, screen = tty(world, env={**ASK, **who})
         assert rc == 0 and QUESTION not in screen and said("es", "ready") in screen, (who, screen)
         assert world.setup_lang() == "sin variable"
-    # La salida es una terminal, pero no hay de dónde leer la respuesta.
+    # La salida es una terminal, pero no hay de dónde leer la respuesta. La entrada nace cerrada: si naciera en la
+    # terminal, una shell como bash (el `sh` de macOS) la tomaría como terminal de la sesión y /dev/tty se podría leer.
     (world.user_bin / "encorelab").unlink()
-    rc, screen = tty(world, env=ASK, session=False, script=_no_stdin_terminal(world))
+    rc, screen = tty(world, env=ASK, session=False, no_input=True)
     assert rc == 0 and QUESTION not in screen and said("es", "ready") in screen, screen
     # Esas variables apagadas (vacía, 0, false) no cuentan: con una persona delante, pregunta.
     rc, screen = tty(world, "3", env={**DRY, "CI": "false", "CLAUDECODE": "0", "GEMINI_CLI": ""})
     assert rc == 0 and screen.startswith(asked() + "3\n"), screen
-
-
-def _no_stdin_terminal(world):
-    """El mismo instalador, lanzado con la entrada cerrada: en modo archivo, `tty` le daría la terminal como entrada."""
-    if world.mode != "archivo":
-        return INSTALL_SH
-    wrapper = world.root / "sin-entrada.sh"
-    _write(wrapper, f'#!/bin/sh\nexec sh "{INSTALL_SH}" < /dev/null\n')
-    return wrapper
 
 
 @posix

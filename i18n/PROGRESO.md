@@ -390,5 +390,12 @@ el programa:
   más. Al correr la suite aquí, usar esa variable con Python 3.11 o 3.13: con 3.9 no avisa.
 - **CodeQL** marcó dos expresiones regulares de `tests/test_valores18.py` (comentarios HTML de varias líneas y una que
   podía tardar demasiado). Corregidas.
+- **El `sh` de macOS es bash.** Al arrancar, bash toma como terminal de la sesión la terminal que reciba como entrada, y
+  desde ahí `/dev/tty` se puede leer. La prueba de «la salida es una terminal, pero no hay de dónde leer» lanzaba el
+  instalador con la terminal como entrada y la cerraba después: en macOS el instalador preguntaba, con razón, y la
+  prueba se quedaba esperando. Ahora la entrada nace cerrada (`tty(..., no_input=True)`). En Linux `sh` es dash y no se
+  ve. Para verlo aquí: cambiar `/bin/sh` por `/bin/bash` en `_combos`, en `tests/test_instaladores15.py`, y correr las
+  pruebas de instaladores. Así se comprobó.
 
 `install.ps1` corrió por primera vez en una consola de Windows de verdad, en el trabajo `idioma`, y pasó todos los casos.
+`install.sh` pasó los mismos casos en macOS y en Linux, con un pipx de verdad.
