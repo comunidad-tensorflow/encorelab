@@ -18,6 +18,9 @@ Qué comprueba:
 
 Pasa tanto si el paquete ya trae ese idioma como si todavía no. Lo que se mira es con qué variable se llamó al
 programa, no en qué idioma respondió: para eso cada Python que arranca deja anotado cómo lo llamaron (el testigo).
+El testigo entra por dos caminos: una carpeta en `PYTHONPATH` y, si lo que se instala es un wheel, una copia de ese
+wheel con el testigo adentro. El segundo hace falta porque pipx deja el comando `encorelab` con `python -E`, que no
+mira `PYTHONPATH`.
 
 La terminal es de verdad: un pty en macOS y Linux, y una consola ConPTY en Windows (paquete `pywinpty`). Las
 pruebas de `tests/test_elegir18_instaladores.py` usan `terminal()` y `limpio()` de este archivo.
@@ -52,10 +55,9 @@ _PIDE = re.compile(r">\s*\[[123]\]")          # la línea donde la pregunta espe
 # verdad responde. Sin respuesta, la consola de Windows puede quedarse esperando antes de mostrar nada.
 _CONSULTAS = (("\x1b[5n", "\x1b[0n"), ("\x1b[6n", "\x1b[1;1R"), ("\x1b[c", "\x1b[?1;0c"))
 _RELLENO = "0011Ignore"                       # lo que pywinpty manda por dentro cuando no hay nada que leer: no es texto
-# Cada Python que arranca con esta carpeta en PYTHONPATH anota al terminar cómo lo llamaron y qué idioma traía la
-# variable al empezar. Nunca falla: si no puede anotar, no hace nada. Como se llama `sitecustomize`, taparía al que
-# traen algunos Python (el de Homebrew, el de Debian): por eso después corre ese, como si este no estuviera.
-_TESTIGO = '''import atexit, json, os, sys
+# Cada Python que arranca con el testigo anota al terminar cómo lo llamaron y qué idioma traía la variable al empezar.
+# Nunca falla: si no puede anotar, no hace nada. Y anota una sola vez, aunque le llegue por los dos caminos.
+_ANOTAR = '''import atexit, json, os, sys
 _log = os.environ.get("ENCORELAB_TESTIGO")
 _lang = os.environ.get("ENCORELAB_LANG")
 def _anotar():
@@ -64,7 +66,14 @@ def _anotar():
             fh.write(json.dumps({"argv": list(getattr(sys, "argv", [])), "lang": _lang}) + "\\n")
     except Exception:
         pass
-def _el_del_sistema():
+if not getattr(sys, "_testigo_de_encorelab", False):
+    sys._testigo_de_encorelab = True
+    if _log:
+        atexit.register(_anotar)
+'''
+# Primer camino: una carpeta en PYTHONPATH. Como se llama `sitecustomize`, taparía al que traen algunos Python (el de
+# Homebrew, el de Debian): por eso después corre ese, como si este no estuviera.
+_TESTIGO = _ANOTAR + '''def _el_del_sistema():
     import importlib.machinery, importlib.util
     este = os.path.realpath(__file__)
     aqui = os.path.dirname(este)
@@ -72,15 +81,15 @@ def _el_del_sistema():
     spec = importlib.machinery.PathFinder.find_spec("sitecustomize", resto)
     if spec is not None and spec.loader is not None and os.path.realpath(spec.origin or este) != este:
         spec.loader.exec_module(importlib.util.module_from_spec(spec))
-if not getattr(sys, "_testigo_de_encorelab", False):
-    sys._testigo_de_encorelab = True
-    if _log:
-        atexit.register(_anotar)
+if not getattr(sys, "_sitecustomize_del_testigo", False):
+    sys._sitecustomize_del_testigo = True
     try:
         _el_del_sistema()
     except Exception:
         pass
 '''
+# Segundo camino: adentro del wheel. Un `.pth` en la carpeta de paquetes se lee al arrancar, también con `python -E`.
+_MODULO = "encorelab_testigo"
 
 
 def limpio(texto):
@@ -238,6 +247,43 @@ def poner_testigo(carpeta):
     return carpeta / "llamadas.jsonl"
 
 
+def con_testigo(rueda, carpeta):
+    """Una copia del wheel con el testigo adentro, en `carpeta`. Si `rueda` no es un wheel, la devuelve tal cual.
+
+    Agrega dos archivos a la raíz, que al instalar quedan en la carpeta de paquetes: el módulo del testigo y un
+    `.pth` de una línea que lo importa cada vez que arranca ese Python. Los dos quedan anotados en `RECORD`, así al
+    desinstalar se van con el paquete. El resto del wheel no cambia.
+    """
+    import base64
+    import hashlib
+    import zipfile
+
+    rueda = Path(rueda)
+    if not rueda.is_file() or not zipfile.is_zipfile(rueda):
+        return rueda
+    carpeta = Path(carpeta)
+    carpeta.mkdir(parents=True, exist_ok=True)
+    copia = carpeta / rueda.name
+    with zipfile.ZipFile(rueda) as origen:
+        registros = [n for n in origen.namelist() if n.endswith(".dist-info/RECORD")]
+        if len(registros) != 1:
+            return rueda
+        lineas = origen.read(registros[0]).decode("utf-8")
+        if lineas and not lineas.endswith("\n"):
+            lineas += "\n"
+        with zipfile.ZipFile(copia, "w", zipfile.ZIP_DEFLATED) as destino:
+            for item in origen.infolist():
+                if item.filename != registros[0]:
+                    destino.writestr(item, origen.read(item.filename))
+            for nombre, texto in ((_MODULO + ".py", _ANOTAR), (_MODULO + ".pth", f"import {_MODULO}\n")):
+                datos = texto.encode("utf-8")
+                destino.writestr(nombre, datos)
+                huella = base64.urlsafe_b64encode(hashlib.sha256(datos).digest()).rstrip(b"=").decode("ascii")
+                lineas += f"{nombre},sha256={huella},{len(datos)}\n"
+            destino.writestr(registros[0], lineas)
+    return copia
+
+
 def llamadas(registro):
     """Las veces que se llamó al comando `encorelab`: [{"argv": [...], "lang": valor de ENCORELAB_LANG o None}]."""
     registro = Path(registro)
@@ -279,6 +325,7 @@ def main():
     herramienta = sys.argv[2] if len(sys.argv) > 2 else "pipx"
     trabajo = Path(tempfile.mkdtemp(prefix="idioma-")).resolve()
     registro = poner_testigo(trabajo / "testigo")
+    origen = con_testigo(origen, trabajo / "rueda")
 
     base = {k: v for k, v in os.environ.items()
             if k.upper() not in ("CI", "CLAUDECODE", "GEMINI_CLI") and not k.upper().startswith("ENCORELAB_")}

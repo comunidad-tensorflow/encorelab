@@ -535,8 +535,8 @@ def _borrar(text: str) -> str:
 
 # Lo que sí puede verse tal cual: comandos, rutas de archivo, nombres de agente, columnas y las filas de valores que
 # la persona escribe («VALORES: 1 = si · 2 = no»)
-CODIGO = re.compile(r"`[^`]*`|<!--.*?-->|\bencorelab [a-z].*|\S*[/\\]\S*|\S+\.(?:md|json|js|sql|yaml|toml|db)\b|\bencore-\w[\w-]*|^\W*[\w-]+: .*\b[\w-]+ = .*$"
-                    r"|^✓ [\w-]+: |\b\w+(?:_\w+)+\b|\b[DSCH]-[\w.-]+|^- .* `[^`]*` _\w+_$", re.M)
+CODIGO = re.compile(r"`[^`]*`|<!--[\s\S]*?--!?>|\bencorelab [a-z].*|\S*[/\\]\S*|\S+\.(?:md|json|js|sql|yaml|toml|db)\b|\bencore-\w[\w-]*|^\W*[\w-]+: .*\b[\w-]+ = .*$"
+                    r"|^✓ [\w-]+: |\b_*[^\W_]+(?:_+[^\W_]+)+_*\b|\b[DSCH]-[\w.-]+|^- .* `[^`]*` _\w+_$", re.M)
 # Datos que ponen los ayudantes de test_medida17, que escriben en español, y los nombres de las columnas del proyecto
 DATOS = re.compile(r"Trabajo de .* hecho y entregado en esta etapa\.|sí, sigo|es lo que pide el encargo|^# Entrega de .*", re.M)
 # Las plantillas largas no se borran en el idioma de prueba, y la entrega de la revisión trae un ejemplo de JSON con claves

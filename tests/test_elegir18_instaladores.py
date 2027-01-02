@@ -1151,3 +1151,84 @@ def test_the_witness_notes_how_each_python_was_called(tmp_path):
     env.pop("ENCORELAB_TESTIGO")
     subprocess.run([sys.executable, str(fake), "setup"], env=env, check=True, timeout=60)
     assert not log.exists()
+
+
+def _little_wheel(path):
+    """Un wheel mínimo: un módulo y su `dist-info`, con `RECORD` al día."""
+    import zipfile
+
+    info = "encorelab-9.9.9.dist-info"
+    files = {"encorelab_de_mentira.py": "X = 1\n",
+             f"{info}/METADATA": "Metadata-Version: 2.1\nName: encorelab\nVersion: 9.9.9\n",
+             f"{info}/WHEEL": "Wheel-Version: 1.0\nGenerator: prueba\nRoot-Is-Purelib: true\nTag: py3-none-any\n"}
+    record = "".join(f"{name},,\n" for name in files) + f"{info}/RECORD,,"        # sin salto de línea al final, a propósito
+    with zipfile.ZipFile(path, "w") as z:
+        for name, text in {**files, f"{info}/RECORD": record}.items():
+            z.writestr(name, text)
+    return path
+
+
+def test_the_wheel_copy_carries_the_witness_and_says_so_in_its_record(tmp_path):
+    import base64
+    import hashlib
+    import zipfile
+
+    (tmp_path / "dist").mkdir()
+    wheel = _little_wheel(tmp_path / "dist" / "encorelab-9.9.9-py3-none-any.whl")
+    copy = smoke.con_testigo(wheel, tmp_path / "rueda")
+    assert copy != wheel and copy.name == wheel.name and copy.parent == tmp_path / "rueda"
+    with zipfile.ZipFile(wheel) as before, zipfile.ZipFile(copy) as after:
+        added = sorted(set(after.namelist()) - set(before.namelist()))
+        assert added == ["encorelab_testigo.pth", "encorelab_testigo.py"] and after.testzip() is None
+        for name in before.namelist():                                            # lo demás viaja igual, salvo RECORD
+            if not name.endswith("RECORD"):
+                assert after.read(name) == before.read(name), name
+        assert after.read("encorelab_testigo.pth") == b"import encorelab_testigo\n"
+        record = after.read("encorelab-9.9.9.dist-info/RECORD").decode("utf-8")
+        assert record.startswith(before.read("encorelab-9.9.9.dist-info/RECORD").decode("utf-8") + "\n")
+        for name in added:
+            data = after.read(name)
+            digest = base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(b"=").decode("ascii")
+            assert f"{name},sha256={digest},{len(data)}\n" in record
+    # Lo que no es un wheel se devuelve tal cual: el archivo vacío de las pruebas, una carpeta con el código, nada.
+    empty = tmp_path / "vacio.whl"
+    empty.write_bytes(b"")
+    for other in (empty, tmp_path, tmp_path / "no-existe.whl"):
+        assert smoke.con_testigo(other, tmp_path / "otra") == other
+    assert not (tmp_path / "otra").exists()
+
+
+def test_the_witness_sees_a_python_that_ignores_the_environment(tmp_path):
+    """pipx deja el comando con `python -E`, que no mira PYTHONPATH: ahí el testigo entra por el wheel instalado."""
+    import zipfile
+
+    (tmp_path / "dist").mkdir()
+    copy = smoke.con_testigo(_little_wheel(tmp_path / "dist" / "encorelab-9.9.9-py3-none-any.whl"), tmp_path / "rueda")
+    venv = tmp_path / "venv"
+    made = subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(venv)], capture_output=True, text=True, timeout=300)
+    if made.returncode != 0:
+        pytest.skip("este Python no puede crear un ambiente: " + made.stderr[-300:])
+    python = venv / ("Scripts" if sys.platform == "win32" else "bin") / ("python.exe" if sys.platform == "win32" else "python")
+    site = subprocess.run([str(python), "-c", "import sysconfig; print(sysconfig.get_paths()['purelib'])"], capture_output=True,
+                          text=True, check=True, timeout=120).stdout.strip()
+    with zipfile.ZipFile(copy) as z:                                               # instalar un wheel así es descomprimirlo ahí
+        z.extractall(site)
+    fake = tmp_path / "bin" / "encorelab"
+    fake.parent.mkdir()
+    fake.write_text("import sys\nsys.exit(0)\n", encoding="utf-8")
+    log = smoke.poner_testigo(tmp_path / "testigo")
+    env = {k: v for k, v in os.environ.items() if k not in ("ENCORELAB_LANG", "PYTHONPATH")}
+    env.update(ENCORELAB_TESTIGO=str(log), ENCORELAB_LANG="pt")
+
+    def seen():
+        return [(x["argv"][1:], x["lang"]) for x in smoke.llamadas(log)]
+
+    # Con -E y la carpeta en PYTHONPATH: el primer camino no se mira, y el testigo anota igual, una sola vez.
+    subprocess.run([str(python), "-E", str(fake), "setup"], env={**env, "PYTHONPATH": str(tmp_path / "testigo")}, check=True, timeout=120)
+    assert seen() == [(["setup"], "pt")]
+    # Sin -E llegan los dos caminos: sigue siendo una sola anotación por llamada.
+    subprocess.run([str(python), str(fake), "--version"], env={**env, "PYTHONPATH": str(tmp_path / "testigo")}, check=True, timeout=120)
+    assert seen() == [(["setup"], "pt"), (["--version"], "pt")]
+    # Un Python que no tiene el wheel instalado y arranca con -E no anota nada: por eso hacía falta el segundo camino.
+    subprocess.run([sys.executable, "-E", str(fake), "doctor"], env={**env, "PYTHONPATH": str(tmp_path / "testigo")}, check=True, timeout=120)
+    assert seen() == [(["setup"], "pt"), (["--version"], "pt")]
