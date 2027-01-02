@@ -168,6 +168,7 @@ def _comparable(texto: str, idioma: str) -> str:
     texto = re.sub(r"(\]\((?:https?://github\.com/comunidad-tensorflow/)?[^()\s#]*)#[^()\s]+\)", lambda m: m.group(1) + ")"
                    if m.group(1) != "](" else "](#)", texto)
     texto = re.sub(r"(href=\"(?:" + re.escape(REPO) + r"[^\"#]*)?)#[^\"]*\"", r'\1#"', texto)
+    texto = re.sub(r"(?<=[\n`])ENCORELAB_LANG=" + idioma + r" (?=bash examples/)", "", texto)   # la demo, en el idioma del documento
     texto = re.sub(r"(img\.shields\.io/badge/)[^\"?]*", r"\1x", texto)
     texto = re.sub(r"(img\.shields\.io/[^\"]*?label=)[^&\"]*", r"\1x", texto)
     return re.sub(r"(docs/assets/banner)(?:\.(?:en|pt))?\.png", r"\1.png", texto)

@@ -725,7 +725,8 @@ def test_j_la_ruta_de_una_evidencia_se_guarda_con_barras_normales(tmp_path, monk
 
 # ------------------------------------------------------------------ el ejemplo y la referencia
 @pytest.mark.skipif(not POSIX or shutil.which("bash") is None, reason="el ejemplo es un guion de bash")
-def test_el_ejemplo_js_a_python_dice_de_entrada_que_necesita_node(tmp_path):
+@pytest.mark.parametrize("idioma, dice", [(None, "necesita node"), ("es_CL", "necesita node"), ("en", "needs node"), ("pt-BR", "precisa de node")])
+def test_el_ejemplo_js_a_python_dice_de_entrada_que_necesita_node(tmp_path, idioma, dice):
     """Sin node la paridad del ejemplo no puede pasar: se dice al empezar, antes de crear nada."""
     script = REPO / "examples" / "js-a-python" / "run_example.sh"
     if not script.is_file():
@@ -734,10 +735,11 @@ def test_el_ejemplo_js_a_python_dice_de_entrada_que_necesita_node(tmp_path):
     bindir.mkdir()
     os.symlink(sys.executable, str(bindir / "python3"))                # hay python3, falta node
     work = tmp_path / "trabajo" / "pedidos"
-    proc = subprocess.run([shutil.which("bash"), str(script), str(work)], env=dict(os.environ, PATH=str(bindir), NO_PAUSE="1"),
+    env = dict(os.environ, PATH=str(bindir), NO_PAUSE="1", ENCORELAB_LANG=idioma or "")
+    proc = subprocess.run([shutil.which("bash"), str(script), str(work)], env=env,
                           stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert proc.returncode == 1 and proc.stdout == ""
-    assert len(proc.stderr.strip().splitlines()) == 1 and "necesita node" in proc.stderr
+    assert len(proc.stderr.strip().splitlines()) == 1 and dice in proc.stderr
     assert not work.exists() and not work.parent.exists()
 
 

@@ -98,6 +98,18 @@ def test_la_pregunta_del_idioma_sale_igual_que_en_el_programa(monkeypatch, capsy
     assert idioma.PUBLICADOS
 
 
+def test_la_demo_dice_cada_paso_en_los_tres_idiomas():
+    """Cada texto de la demo va con ``t "español" "inglés" "portugués"``: ninguno suelto en español."""
+    guion = leer("examples/js-a-python/run_example.sh")
+    assert not re.findall(r'^ *(?:paso|nota) "(?!\$\(t )', guion, re.M)
+    ternas = re.findall(r'\$\(t "((?:[^"\\]|\\.)*)" \\\n +"((?:[^"\\]|\\.)*)" \\\n +"((?:[^"\\]|\\.)*)"\)', guion)
+    assert len(ternas) == guion.count('$(t "') > 25
+    for es, en, pt in ternas:
+        for clave in (r"`[^`]+`", r"C-\w+-\d+", r"P-\d+", r"\b\d+\b", r"/encore\w+", r"\w+\.(?:md|json)", r"--\w+", r"\$\w+"):
+            assert sorted(re.findall(clave, es)) == sorted(re.findall(clave, en)) == sorted(re.findall(clave, pt)), es
+        assert not pa.Motor("en", excepciones={}).quedo_en_espanol(en), en
+
+
 # ------------------------------------------------------------------ los textos de comunidad
 @pytest.mark.parametrize("ruta", pd.COMUNIDAD)
 def test_los_textos_de_comunidad_traen_los_tres_idiomas_en_el_mismo_archivo(ruta):
@@ -121,7 +133,7 @@ def test_lo_que_se_ve_en_pypi_esta_en_ingles():
         assert f'"Natural Language :: {clase}"' in datos
     descripcion = re.search(r'^description = "(.+)"$', datos, re.M).group(1)
     assert "the agent claims, the kernel verifies" in descripcion
-    assert not pa.Motor("en", excepciones={}).parece_espanol(descripcion)
+    assert not pa.Motor("en", excepciones={}).quedo_en_espanol(descripcion)
 
 
 # ------------------------------------------------------------------ la herramienta

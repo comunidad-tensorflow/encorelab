@@ -19,6 +19,9 @@ bash examples/js-a-python/run_example.sh                 # pausa entre pasos; NO
 bash examples/js-a-python/run_example.sh ~/demo-pedidos  # o elige dónde dejar el resultado
 ```
 
+El script habla en español. Para verlo en inglés o en portugués, escribe `ENCORELAB_LANG=en` o `ENCORELAB_LANG=pt`
+delante del comando. Los documentos que trae `agent-output/` están en español.
+
 Requisitos: Python ≥ 3.9 y `node`, los dos. El legado es JavaScript y la paridad ejecuta los dos lados; desde la 1.5
 una paridad con un lado sin correr queda en rojo y no pasa la entrega, así que sin `node` el script se detiene al
 empezar y te lo dice. El script copia `legacy/` a una carpeta de trabajo y ejecuta el kernel de verdad; lo que haría
