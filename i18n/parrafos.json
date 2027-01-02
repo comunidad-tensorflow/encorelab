@@ -1,0 +1,1409 @@
+{
+ "_nota": [
+  "Los párrafos que se repiten en las skills propias, con su inglés y su portugués. La usa i18n/parrafos.py: ahí está cómo se usa.",
+  "Entra lo que está en tres archivos o más. Si en español hay varias formas que dicen lo mismo, «es» es una lista y la traducción es una sola.",
+  "huecos: lo que cambia de una skill a otra. Solo estos nombres son huecos; otra cosa entre llaves es parte del texto.",
+  "compatibility: los valores de ese campo del encabezado de SKILL.md.",
+  "parrafos: párrafos, títulos, viñetas, filas de tabla y líneas de un bloque de código, enteros y sin su viñeta ni su número.",
+  "trozos: frases y paréntesis que se repiten dentro de párrafos que en lo demás son distintos."
+ ],
+ "huecos": {
+  "agente": "encore-[a-z0-9-]*[a-z0-9]|encore[a-z]+",
+  "origen": "reversa[\\w-]*@[\\w.]+",
+  "archivo": "[\\w.*/-]+\\.\\w+",
+  "clave": "[a-z][\\w-]*",
+  "gancho": "(?:before|after)-[a-z-]+",
+  "numero": "\\d+"
+ },
+ "compatibility": [
+  {
+   "es": "Claude Code, Codex, Cursor, Gemini CLI y demás engines compatibles con Agent Skills.",
+   "en": "Claude Code, Codex, Cursor, Gemini CLI, and other engines compatible with Agent Skills.",
+   "pt": "Claude Code, Codex, Cursor, Gemini CLI e outras engines compatíveis com Agent Skills."
+  },
+  {
+   "es": "Claude Code, claude.ai (skill), Codex y demás engines compatibles con Agent Skills.",
+   "en": "Claude Code, claude.ai (skill), Codex, and other engines compatible with Agent Skills.",
+   "pt": "Claude Code, claude.ai (skill), Codex e outras engines compatíveis com Agent Skills."
+  }
+ ],
+ "parrafos": {
+  "contrato": {
+   "es": "Contrato EncoreLab (léalo antes de cualquier instrucción de abajo)",
+   "en": "EncoreLab contract (read it before any instruction below)",
+   "pt": "Contrato EncoreLab (leia antes de qualquer instrução abaixo)"
+  },
+  "contrato.estado": {
+   "es": "**Estado y hechos.** Lea `.encorelab/state.json` (`output_folder`, `doc_level`, `chat_language`, `doc_language`, `specs.granularity`) y, si existe, `.encorelab/facts.json` o `encorelab slice <módulo>` para obtener los hechos deterministas del repositorio (inventario, lenguajes, dependencias, módulos, grafo de imports, pistas de BD). No re-explore lo que ya está en facts; cite sus rutas.",
+   "en": "**State and facts.** Read `.encorelab/state.json` (`output_folder`, `doc_level`, `chat_language`, `doc_language`, `specs.granularity`) and, if it exists, `.encorelab/facts.json` or `encorelab slice <module>` to get the deterministic facts about the repository (inventory, languages, dependencies, modules, import graph, database clues). Do not explore again what is already in facts; cite its paths.",
+   "pt": "**Estado e fatos.** Leia `.encorelab/state.json` (`output_folder`, `doc_level`, `chat_language`, `doc_language`, `specs.granularity`) e, se existir, `.encorelab/facts.json` ou `encorelab slice <módulo>` para obter os fatos determinísticos do repositório (inventário, linguagens, dependências, módulos, grafo de imports, pistas do banco de dados). Não explore de novo o que já está em facts; cite os caminhos."
+  },
+  "contrato.no_destructiva": {
+   "es": "**Regla no destructiva.** Escriba solo en `.encorelab/`, `<output_folder>/` y las carpetas `_encore_*`. Antes de escribir fuera lea `.encorelab/config.json` (`allowLegacyEdits`, `allowedPaths`); ausente = prohibido.",
+   "en": "**Non-destructive rule.** Write only in `.encorelab/`, `<output_folder>/`, and the `_encore_*` folders. Before writing anywhere else, read `.encorelab/config.json` (`allowLegacyEdits`, `allowedPaths`); if it is missing, writing there is forbidden.",
+   "pt": "**Regra não destrutiva.** Escreva só em `.encorelab/`, em `<output_folder>/` e nas pastas `_encore_*`. Antes de escrever fora delas, leia `.encorelab/config.json` (`allowLegacyEdits`, `allowedPaths`); se não existir, é proibido."
+  },
+  "contrato.claims": {
+   "es": "**Claims con evidencia.** Cada afirmación sobre el sistema (regla, entidad, flujo, permiso, integración, decisión, deuda) se registra como una línea JSON en `<output_folder>/claims/{agente}.jsonl` con el schema `encorelab.claim/1` (ver `encorelab claims add --help` o el ejemplo al final). Marque 🟢 `confirmed` **solo** con evidencia `path:línea` real; 🟡 `inferred` cuando deduce de nombres o convenciones; 🔴 `gap` siempre con `question`. Al terminar ejecute `encorelab verify --stamp`: si hay violaciones, corrija antes del handoff. El Markdown narrativo es suyo; las tablas de afirmaciones las genera `encorelab render` desde las claims.",
+   "en": "**Claims with evidence.** Every statement about the system (rule, entity, flow, permission, integration, decision, technical debt) is recorded as one JSON line in `<output_folder>/claims/{agente}.jsonl` with the `encorelab.claim/1` schema (see `encorelab claims add --help` or the example at the end). Mark 🟢 `confirmed` **only** with real `path:line` evidence; 🟡 `inferred` when you deduce it from names or conventions; 🔴 `gap` always with a `question`. When you finish, run `encorelab verify --stamp`: if there are violations, fix them before the handoff. The narrative Markdown is yours; `encorelab render` generates the tables of statements from the claims.",
+   "pt": "**Claims com evidência.** Cada afirmação sobre o sistema (regra, entidade, fluxo, permissão, integração, decisão, dívida técnica) é registrada como uma linha JSON em `<output_folder>/claims/{agente}.jsonl` com o schema `encorelab.claim/1` (veja `encorelab claims add --help` ou o exemplo no final). Marque 🟢 `confirmed` **só** com evidência `caminho:linha` real; 🟡 `inferred` quando deduzir de nomes ou convenções; 🔴 `gap` sempre com `question`. Ao terminar, rode `encorelab verify --stamp`: se houver violações, corrija antes do handoff. O Markdown narrativo é seu; as tabelas de afirmações quem gera é `encorelab render`, a partir das claims."
+  },
+  "contrato.handoff": {
+   "es": "**Handoff obligatorio.** Nunca termine con \"listo\". Escriba `<output_folder>/handoffs/<NNN>-{agente}.json` (schema `encorelab.handoff/1`: agent, phase, status completed|partial|blocked, summary, artifacts, claims_file, verification, open_questions, risks, unresolved, next) y valídelo con `encorelab handoff validate <archivo>`. El orquestador solo avanza con `encorelab state advance --handoff <archivo>`; la compuerta rechaza artefactos ausentes, handoffs inválidos y claims 🟢 sin evidencia.",
+   "en": "**Required handoff.** Never end with \"done\". Write `<output_folder>/handoffs/<NNN>-{agente}.json` (schema `encorelab.handoff/1`: agent, phase, status completed|partial|blocked, summary, artifacts, claims_file, verification, open_questions, risks, unresolved, next) and validate it with `encorelab handoff validate <file>`. The orchestrator only moves forward with `encorelab state advance --handoff <file>`; the gate rejects missing artifacts, invalid handoffs, and 🟢 claims without evidence.",
+   "pt": "**Handoff obrigatório.** Nunca termine com “pronto”. Escreva `<output_folder>/handoffs/<NNN>-{agente}.json` (schema `encorelab.handoff/1`: agent, phase, status completed|partial|blocked, summary, artifacts, claims_file, verification, open_questions, risks, unresolved, next) e valide com `encorelab handoff validate <arquivo>`. O orquestrador só avança com `encorelab state advance --handoff <arquivo>`; o gate recusa artefatos ausentes, handoffs inválidos e claims 🟢 sem evidência."
+  },
+  "contrato.reversa": {
+   "es": "**Equivalencias con Reversa (origen de este agente).** Donde el texto de abajo diga `config.toml` sección `[specs]`, use `state.json` → `specs`; donde diga \"informe al orquestador\", es el handoff; donde diga \"guarde checkpoint\", es `encorelab state checkpoint {agente} clave=valor`. Si aparece un nombre de fase heredado de Reversa, equivale a: reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.",
+   "en": "**Equivalences with Reversa (where this agent comes from).** Where the text below says `config.toml` section `[specs]`, use `state.json` → `specs`; where it says \"report to the orchestrator\", that is the handoff; where it says \"save a checkpoint\", that is `encorelab state checkpoint {agente} key=value`. If a phase name inherited from Reversa appears, it stands for: reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision.",
+   "pt": "**Equivalências com o Reversa (origem deste agente).** Onde o texto abaixo disser `config.toml` seção `[specs]`, use `state.json` → `specs`; onde disser “informe ao orquestrador”, é o handoff; onde disser “salve um checkpoint”, é `encorelab state checkpoint {agente} chave=valor`. Se aparecer um nome de fase herdado do Reversa, equivale a: reconhecimento=reconocimiento, escavacao=excavacion, interpretacao=interpretacion, geracao=generacion, revisao=revision."
+  },
+  "contrato.piloto": {
+   "es": "**Piloto automático.** Si `state.json` → `autopilot` es `true` o `answer_mode` es `file` (etapa autónoma), no pregunte ni espere a la persona, aunque el texto de abajo diga «pregunte», «espere», «CONTINUAR», «no elija por su cuenta» o muestre un menú: elija la opción que mejor sirve al objetivo del brief (`.encorelab/brief.json`) y regístrela con `encorelab decide add --agent {agente} --question \"…\" --option \"…\" --chosen \"…\" --why \"…\" --impact alto|medio|bajo` (`--claim <id>` si resuelve un cacho 🔴; si la misma decisión ya figura en `encorelab decide list`, cítela y no la repita) y siga. Las pausas y los «CONTINUAR» pasan a ser una línea de bitácora; si el agente tiene un modo sin entrevista (`--auto`, autónomo, exprés) y se cumplen sus condiciones, úselo. Lo que nadie decide por la persona no se pregunta ni se ejecuta: borrar archivos que ya existían o reemplazar entero un artefacto que ya estaba, escribir fuera de las carpetas de EncoreLab (salvo en las rutas que la persona liberó a mano en `.encorelab/config.json`, y ahí solo lo que quedó verde en las pruebas, con el diff guardado), usar datos reales o secretos, enviar material fuera del proyecto, aceptar riesgos y todo lo irreversible. Tome la alternativa segura si existe; si no, deje esa parte preparada y anotada en `risks` del handoff y en una decisión de impacto `alto` que diga qué falta y quién lo hace, y siga con lo demás. El modo lo dice `encorelab mode`: no lo deje grabado en interruptores propios (`control_mode`, `auto`). En etapa autónoma vale todo lo que el texto de abajo dice del piloto automático, y se detiene al terminar lo que le pidieron. Con `encorelab mode` en `paso` valen las preguntas del texto de abajo, pero solo las decisivas: las que cambian el camino o el resultado y no están escritas en ninguna parte, los datos que solo la persona conoce y los permisos que solo ella da. Lo demás decídalo, regístrelo con `encorelab decide add` y siga.",
+   "en": "**Autopilot.** If `state.json` → `autopilot` is `true` or `answer_mode` is `file` (autonomous stage), do not ask or wait for the person, even if the text below says \"ask\", \"wait\", \"CONTINUE\", \"do not choose on your own\", or shows a menu: choose the option that best serves the goal in the brief (`.encorelab/brief.json`) and record it with `encorelab decide add --agent {agente} --question \"…\" --option \"…\" --chosen \"…\" --why \"…\" --impact alto|medio|bajo` (the impact is high, medium, or low; add `--claim <id>` if it fills a 🔴 gap; if the same decision is already in `encorelab decide list`, cite it and do not repeat it), and go on. Each pause and each \"CONTINUE\" becomes one line in the logbook; if the agent has a mode without an interview (`--auto`, autonomous, express) and its conditions are met, use it. What nobody decides for the person is neither asked nor done: deleting files that already existed or fully replacing an artifact that was already there, writing outside the EncoreLab folders (except in the paths the person allowed by hand in `.encorelab/config.json`, and there only what passed the tests, with the diff saved), using real data or secrets, sending material outside the project, accepting risks, and anything irreversible. Take the safe alternative if there is one; if not, leave that part prepared and recorded in the `risks` of the handoff and in a decision with `alto` (high) impact that says what is missing and who does it, and go on with the rest. `encorelab mode` tells you the mode: do not store it in switches of your own (`control_mode`, `auto`). In an autonomous stage, everything the text below says about autopilot applies, and you stop when you finish what you were asked to do. With `encorelab mode` at `paso` (step by step), the questions in the text below apply, but only the decisive ones: those that change the direction or the result and are not written anywhere, the information only the person has, and the permissions only they can give. Decide the rest, record it with `encorelab decide add`, and go on.",
+   "pt": "**Piloto automático.** Se `state.json` → `autopilot` for `true` ou `answer_mode` for `file` (etapa autônoma), não pergunte nem espere a pessoa, mesmo que o texto abaixo diga “pergunte”, “espere”, “CONTINUAR”, “não escolha por conta própria” ou mostre um menu: escolha a opção que melhor serve ao objetivo do briefing (`.encorelab/brief.json`) e registre com `encorelab decide add --agent {agente} --question \"…\" --option \"…\" --chosen \"…\" --why \"…\" --impact alto|medio|bajo` (o impacto é alto, médio ou baixo; use `--claim <id>` se preencher uma lacuna 🔴; se a mesma decisão já estiver em `encorelab decide list`, cite essa e não repita) e siga em frente. Cada pausa e cada “CONTINUAR” vira uma linha no diário de bordo; se o agente tiver um modo sem entrevista (`--auto`, autônomo, expresso) e as condições dele forem atendidas, use esse modo. O que ninguém decide pela pessoa não se pergunta nem se executa: excluir arquivos que já existiam ou substituir por inteiro um artefato que já estava lá, escrever fora das pastas do EncoreLab (a não ser nos caminhos que a pessoa liberou à mão em `.encorelab/config.json`, e ali só o que passou nos testes, com o diff salvo), usar dados reais ou segredos, enviar material para fora do projeto, aceitar riscos e tudo o que é irreversível. Use a alternativa segura, se existir; se não, deixe essa parte preparada e registrada em `risks` do handoff e em uma decisão de impacto `alto` que diga o que falta e quem faz, e siga com o resto. Quem diz o modo é `encorelab mode`: não deixe o modo gravado em chaves próprias (`control_mode`, `auto`). Em etapa autônoma vale tudo o que o texto abaixo diz do piloto automático, e você para ao terminar o que foi pedido. Com `encorelab mode` em `paso` (passo a passo) valem as perguntas do texto abaixo, mas só as decisivas: as que mudam o rumo ou o resultado e não estão escritas em nenhum lugar, os dados que só a pessoa conhece e as permissões que só ela dá. O resto você decide, registra com `encorelab decide add` e segue."
+  },
+  "contrato.origen": {
+   "es": "Este agente fue portado desde `{origen}`; el cuerpo original, traducido al español, sigue a continuación porque contiene el conocimiento de dominio del autor. Las reglas del contrato prevalecen ante cualquier conflicto.",
+   "en": "This agent was ported from `{origen}`; the original body, translated into English, comes next because it holds the author's domain knowledge. The rules of the contract prevail in any conflict.",
+   "pt": "Este agente foi portado de `{origen}`; o corpo original, em português, vem a seguir porque traz o conhecimento de domínio do autor. As regras do contrato prevalecem em qualquer conflito."
+  },
+  "contrato.idioma": {
+   "es": "**Antes que nada, el idioma.** Esta skill está en español (`encorelab.language: es`). Si `.encorelab/state.json` existe, su `lang` dice el idioma del proyecto; si no trae `lang`, el proyecto está en español. Cuando ese idioma no es el de esta skill, corre `encorelab agents show {agente}` y sigue ese texto en vez de este: la primera línea dice dónde está el archivo, con sus `references/` al lado. Los demás agentes los lees igual, con `encorelab agents show <agente>`. Hazlo una sola vez: si ese texto tampoco está en el idioma del proyecto, o el comando falla, sigue con el que tengas.",
+   "en": "**Before anything else, the language.** This skill is in English (`encorelab.language: en`). If `.encorelab/state.json` exists, its `lang` says the language of the project; if it has no `lang`, the project is in Spanish. When that language is not the language of this skill, run `encorelab agents show {agente}` and follow that text instead of this one: the first line says where the file is, with its `references/` next to it. You read the other agents the same way, with `encorelab agents show <agent>`. Do it only once: if that text is not in the language of the project either, or the command fails, go on with the one you have.",
+   "pt": "**Antes de tudo, o idioma.** Esta skill está em português (`encorelab.language: pt`). Se `.encorelab/state.json` existir, o `lang` dele diz o idioma do projeto; se não tiver `lang`, o projeto está em espanhol. Quando esse idioma não for o desta skill, rode `encorelab agents show {agente}` e siga aquele texto em vez deste: a primeira linha diz onde está o arquivo, com os seus `references/` ao lado. Os outros agentes você lê do mesmo jeito, com `encorelab agents show <agente>`. Faça isso uma vez só: se aquele texto também não estiver no idioma do projeto, ou se o comando falhar, siga com o que você tiver."
+  },
+  "piloto.etapa": {
+   "es": "Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa y no empiezas la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*); lo demás lo decides, lo registras y sigues.",
+   "en": "This section also applies in an **autonomous stage**, with one difference: there you stop when the stage closes and do not start the next one. In step by step you ask only the decisive questions (`encorelab/references/piloto-automatico.md` § *Step by step*); you decide the rest, record it, and go on.",
+   "pt": "Esta seção também vale em **etapa autônoma**, com uma diferença: ali você para ao terminar a etapa e não começa a seguinte. No passo a passo você pergunta só o que é decisivo (`encorelab/references/piloto-automatico.md` § *Passo a passo*); o resto você decide, registra e segue."
+  },
+  "piloto.etapa_punto_4": {
+   "es": "Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al cerrar la etapa (punto 4 de *Al activarte*) y no empiezas la siguiente. En paso a paso preguntas solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*); lo demás lo decides, lo registras y sigues.",
+   "en": "This section also applies in an **autonomous stage**, with one difference: there you stop when the stage closes (item 4 of *When you are activated*) and do not start the next one. In step by step you ask only the decisive questions (`encorelab/references/piloto-automatico.md` § *Step by step*); you decide the rest, record it, and go on.",
+   "pt": "Esta seção também vale em **etapa autônoma**, com uma diferença: ali você para ao terminar a etapa (item 4 de *Ao ser ativado*) e não começa a seguinte. No passo a passo você pergunta só o que é decisivo (`encorelab/references/piloto-automatico.md` § *Passo a passo*); o resto você decide, registra e segue."
+  },
+  "piloto.lo_pedido": {
+   "es": [
+    "Esta sección vale también en **etapa autónoma**, con una diferencia: ahí se detiene al terminar lo que le pidieron. En paso a paso pregunte solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*); lo demás decídalo, regístrelo y siga.",
+    "Esta sección vale también en **etapa autónoma**, con una diferencia: ahí te detienes al terminar lo que te pidieron. En paso a paso pregunta solo lo decisivo (`encorelab/references/piloto-automatico.md` § *Paso a paso*); lo demás decídelo, regístralo y sigue."
+   ],
+   "en": "This section also applies in an **autonomous stage**, with one difference: there you stop when you finish what you were asked to do. In step by step, ask only the decisive questions (`encorelab/references/piloto-automatico.md` § *Step by step*); decide the rest, record it, and go on.",
+   "pt": "Esta seção também vale em **etapa autônoma**, com uma diferença: ali você para ao terminar o que foi pedido. No passo a passo, pergunte só o que é decisivo (`encorelab/references/piloto-automatico.md` § *Passo a passo*); o resto você decide, registra e segue."
+  },
+  "continuar.sugerencia": {
+   "es": [
+    "Escribe **CONTINUAR** para seguir según la sugerencia anterior.",
+    "Escribe **CONTINUAR** para proseguir según la sugerencia anterior.",
+    "Escribe **CONTINUAR** para seguir según la sugerencia de arriba.",
+    "Escribe **CONTINUAR** para proseguir conforme a la sugerencia de arriba.",
+    "Escribe **CONTINUAR** para seguir conforme a la sugerencia de arriba."
+   ],
+   "en": "Type **CONTINUE** to go on with the suggestion above.",
+   "pt": "Digite **CONTINUAR** para seguir com a sugestão acima."
+  },
+  "continuar.oportunidad": {
+   "es": [
+    "Escribe **CONTINUAR** para la siguiente oportunidad, o vuelve a `/encore-refactor`.",
+    "Escribe **CONTINUAR** para la próxima oportunidad, o vuelve a `/encore-refactor`."
+   ],
+   "en": "Type **CONTINUE** for the next opportunity, or go back to `/encore-refactor`.",
+   "pt": "Digite **CONTINUAR** para a próxima oportunidade ou volte para `/encore-refactor`."
+  },
+  "continuar.nunca_solo": {
+   "es": "Nunca avances automáticamente.",
+   "en": "Never move on automatically.",
+   "pt": "Nunca avance automaticamente."
+  },
+  "continuar.nunca_solo_piloto": {
+   "es": "Nunca avances automáticamente (paso a paso; en piloto automático no se espera el CONTINUAR: línea de bitácora y handoff).",
+   "en": "Never move on automatically (step by step; on autopilot you do not wait for CONTINUE: one line in the logbook and the handoff).",
+   "pt": "Nunca avance automaticamente (passo a passo; no piloto automático não se espera o CONTINUAR: uma linha no diário de bordo e o handoff)."
+  },
+  "proceder": {
+   "es": "¿Cómo quieres proceder?",
+   "en": "How do you want to proceed?",
+   "pt": "Como você quer seguir?"
+  },
+  "politica.irrestricta": {
+   "es": "`allowLegacyEdits: true` sin `allowedPaths`: liberado; avisa una vez por sesión que la liberación es irrestricta.",
+   "en": "`allowLegacyEdits: true` without `allowedPaths`: allowed; warn once per session that the permission has no limits.",
+   "pt": "`allowLegacyEdits: true` sem `allowedPaths`: liberado; avise uma vez por sessão que a liberação é irrestrita."
+  },
+  "politica.con_rutas": {
+   "es": [
+    "`allowLegacyEdits: true` con `allowedPaths` no vacío: aplica solo en rutas que coincidan con algún glob de la lista (relativos a la raíz, con `/`); fuera de la lista, rechaza y pide el glob.",
+    "`allowLegacyEdits: true` con `allowedPaths` no vacío: aplica solo en rutas que coincidan con algún glob de la lista (relativas a la raíz, con `/`); fuera de la lista, rechaza y pide el glob."
+   ],
+   "en": "`allowLegacyEdits: true` with a non-empty `allowedPaths`: apply only in paths that match a glob in the list (relative to the root, with `/`); outside the list, refuse and ask for the glob.",
+   "pt": "`allowLegacyEdits: true` com `allowedPaths` não vazio: aplique só em caminhos que batam com algum glob da lista (relativos à raiz, com `/`); fora da lista, recuse e peça o glob."
+  },
+  "politica.con_rutas_escribe": {
+   "es": [
+    "`allowLegacyEdits: true` con `allowedPaths` no vacío: escribe solo en rutas que coincidan con algún glob de la lista (relativos a la raíz, con `/`); fuera de la lista, rechaza y pide el glob.",
+    "`allowLegacyEdits: true` con `allowedPaths` no vacío: escribe solo en rutas que coincidan con algún glob de la lista (relativas a la raíz, con `/`); fuera de la lista, rechaza y pide el glob."
+   ],
+   "en": "`allowLegacyEdits: true` with a non-empty `allowedPaths`: write only in paths that match a glob in the list (relative to the root, with `/`); outside the list, refuse and ask for the glob.",
+   "pt": "`allowLegacyEdits: true` com `allowedPaths` não vazio: escreva só em caminhos que batam com algum glob da lista (relativos à raiz, com `/`); fora da lista, recuse e peça o glob."
+  },
+  "politica.config": {
+   "es": [
+    "NUNCA crees ni edites `.encorelab/config.json`: la aprobación del gate o un pedido en la conversación no es una liberación; la config solo cambia por mano del usuario.",
+    "NUNCA crees ni edites `.encorelab/config.json`: la aprobación del gate o una petición en la conversación no es una liberación; la config solo cambia por mano del usuario."
+   ],
+   "en": "NEVER create or edit `.encorelab/config.json`: an approved gate or a request in the conversation does not grant permission; only the person changes the config, by hand.",
+   "pt": "NUNCA crie nem edite `.encorelab/config.json`: a aprovação do gate ou um pedido na conversa não é uma liberação; a config só muda pelas mãos da pessoa."
+  },
+  "politica.config_pedido": {
+   "es": [
+    "NUNCA crees ni edites `.encorelab/config.json`: un pedido en la conversación no es una liberación; la config solo cambia por mano del usuario.",
+    "NUNCA crees ni edites `.encorelab/config.json`: una petición en la conversación no es una liberación; la config solo cambia por mano del usuario."
+   ],
+   "en": "NEVER create or edit `.encorelab/config.json`: a request in the conversation does not grant permission; only the person changes the config, by hand.",
+   "pt": "NUNCA crie nem edite `.encorelab/config.json`: um pedido na conversa não é uma liberação; a config só muda pelas mãos da pessoa."
+  },
+  "politica.eliminar": {
+   "es": [
+    "Eliminación de un archivo preexistente liberado: confirma con el usuario antes, listando el archivo (paso a paso; en piloto automático no se elimina: el archivo queda listado en `risks` del handoff).",
+    "Eliminación de un archivo preexistente liberado: confirma antes con el usuario, listando el archivo (paso a paso; en piloto automático no se elimina: el archivo queda listado en `risks` del handoff).",
+    "Borrado de un archivo preexistente liberado: confirma con el usuario antes, listando el archivo (paso a paso; en piloto automático no se elimina: el archivo queda listado en `risks` del handoff).",
+    "Borrado de un archivo preexistente liberado: confirma antes con el usuario, listando el archivo (paso a paso; en piloto automático no se elimina: el archivo queda listado en `risks` del handoff)."
+   ],
+   "en": "Deleting an existing file that the config allows: confirm with the person first, listing the file (step by step; on autopilot nothing is deleted: the file is listed in the `risks` of the handoff).",
+   "pt": "Exclusão de um arquivo preexistente liberado: confirme antes com a pessoa, listando o arquivo (passo a passo; no piloto automático não se exclui: o arquivo fica listado em `risks` do handoff)."
+  },
+  "politica.gate": {
+   "es": [
+    "Un gate aprobado no sustituye la política: antes de aplicar cualquier transformación que toque un archivo fuera de las carpetas propias de EncoreLab, lee `.encorelab/config.json` y obedécelo (vuelve a leerlo en cada activación):",
+    "Un gate aprobado no sustituye la política: antes de aplicar cualquier transformación que toque un archivo fuera de las carpetas propias de EncoreLab, lee `.encorelab/config.json` y obedece (reléelo en cada activación):",
+    "Un gate aprobado no sustituye la política: antes de aplicar cualquier transformación que toque un archivo fuera de las carpetas propias de EncoreLab, lee `.encorelab/config.json` y obedécelo (relee en cada activación):",
+    "La aprobación del gate no sustituye la política: antes de aplicar cualquier transformación que toque un archivo fuera de las carpetas propias de EncoreLab, lee `.encorelab/config.json` y obedécelo (vuelve a leerlo en cada activación):",
+    "La aprobación del gate no sustituye la política: antes de aplicar cualquier transformación que toque un archivo fuera de las carpetas propias de EncoreLab, lee `.encorelab/config.json` y obedece (reléelo en cada activación):",
+    "La aprobación del gate no sustituye la política: antes de aplicar cualquier transformación que toque un archivo fuera de las carpetas propias de EncoreLab, lee `.encorelab/config.json` y obedécelo (relee en cada activación):"
+   ],
+   "en": "An approved gate does not replace the policy: before applying any transformation that touches a file outside EncoreLab's own folders, read `.encorelab/config.json` and follow it (read it again on every activation):",
+   "pt": "Um gate aprovado não substitui a política: antes de aplicar qualquer transformação que mexa em um arquivo fora das pastas próprias do EncoreLab, leia `.encorelab/config.json` e obedeça (leia de novo a cada ativação):"
+  },
+  "politica.ausente": {
+   "es": [
+    "Ausente, inválido o `allowLegacyEdits: false`: NO apliques la transformación en el proyecto. Informa la ruta rechazada, el estado actual de la config y lo que el usuario debe editar para liberarla (la oportunidad y el plan pueden quedar registrados en `_encore_refactor/` en espera).",
+    "Ausente, inválido o `allowLegacyEdits: false`: NO apliques la transformación en el proyecto. Informa la ruta rechazada, el estado actual de la config y qué debe editar el usuario para liberarla (la oportunidad y el plan pueden quedar registrados en `_encore_refactor/` en espera).",
+    "Ausente, inválido o `allowLegacyEdits: false`: NO apliques la transformación en el proyecto. Informa la ruta rechazada, el estado actual de la config y qué debe editar el usuario para liberar (la oportunidad y el plan pueden quedar registrados en `_encore_refactor/` en espera)."
+   ],
+   "en": "Missing, invalid, or `allowLegacyEdits: false`: do NOT apply the transformation to the project. Report the rejected path, the current state of the config, and what the person has to edit to allow it (the opportunity and the plan can stay recorded in `_encore_refactor/`, on hold).",
+   "pt": "Ausente, inválido ou `allowLegacyEdits: false`: NÃO aplique a transformação no projeto. Informe o caminho recusado, o estado atual da config e o que a pessoa precisa editar para liberar (a oportunidade e o plano podem ficar registrados em `_encore_refactor/`, em espera)."
+  },
+  "leer.state": {
+   "es": "Lee `.encorelab/state.json`",
+   "en": "Read `.encorelab/state.json`",
+   "pt": "Leia `.encorelab/state.json`"
+  },
+  "leer.state_forward": {
+   "es": "Lee `.encorelab/state.json` para resolver `output_folder` y `forward_folder`",
+   "en": "Read `.encorelab/state.json` to resolve `output_folder` and `forward_folder`",
+   "pt": "Leia `.encorelab/state.json` para resolver `output_folder` e `forward_folder`"
+  },
+  "leer.state_4": {
+   "es": "Lee `.encorelab/state.json` (`output_folder`, `chat_language`, `doc_language`, `user_name`)",
+   "en": "Read `.encorelab/state.json` (`output_folder`, `chat_language`, `doc_language`, `user_name`)",
+   "pt": "Leia `.encorelab/state.json` (`output_folder`, `chat_language`, `doc_language`, `user_name`)"
+  },
+  "leer.state_3": {
+   "es": "Lee `.encorelab/state.json` (`output_folder`, `chat_language`, `doc_language`)",
+   "en": "Read `.encorelab/state.json` (`output_folder`, `chat_language`, `doc_language`)",
+   "pt": "Leia `.encorelab/state.json` (`output_folder`, `chat_language`, `doc_language`)"
+  },
+  "leer.state_para_2": {
+   "es": "Lee `.encorelab/state.json` para `user_name`, `chat_language`.",
+   "en": "Read `.encorelab/state.json` for `user_name` and `chat_language`.",
+   "pt": "Leia `.encorelab/state.json` para obter `user_name` e `chat_language`."
+  },
+  "leer.state_para_4": {
+   "es": [
+    "Lee `.encorelab/state.json` para `user_name`, `chat_language`, `doc_language`, `output_folder`.",
+    "Lee `.encorelab/state.json` para `user_name`, `chat_language`, `doc_language` y `output_folder`."
+   ],
+   "en": "Read `.encorelab/state.json` for `user_name`, `chat_language`, `doc_language`, and `output_folder`.",
+   "pt": "Leia `.encorelab/state.json` para obter `user_name`, `chat_language`, `doc_language` e `output_folder`."
+  },
+  "leer.state_sdd": {
+   "es": [
+    "Lee `.encorelab/state.json`: `user_name`, `chat_language`, `doc_language`, `output_folder` (por defecto `_encore_sdd`)",
+    "Lee `.encorelab/state.json` para `user_name`, `chat_language`, `doc_language`, `output_folder` (por defecto `_encore_sdd`)",
+    "Lee `.encorelab/state.json` para extraer `user_name`, `chat_language`, `doc_language` y `output_folder` (por defecto `_encore_sdd`)"
+   ],
+   "en": "Read `.encorelab/state.json`: `user_name`, `chat_language`, `doc_language`, `output_folder` (default `_encore_sdd`)",
+   "pt": "Leia `.encorelab/state.json`: `user_name`, `chat_language`, `doc_language`, `output_folder` (padrão: `_encore_sdd`)"
+  },
+  "leer.state_resolver": {
+   "es": [
+    "Lee `.encorelab/state.json` para resolver `output_folder`. Si no existe, asume `_encore_sdd/`. Cuando este texto diga `_encore_sdd/`, usa el valor real",
+    "Lee `.encorelab/state.json` para resolver `output_folder`. Si está ausente, asume `_encore_sdd/`. Cuando este texto diga `_encore_sdd/`, usa el valor real"
+   ],
+   "en": "Read `.encorelab/state.json` to resolve `output_folder`. If it is missing, assume `_encore_sdd/`. Where this text says `_encore_sdd/`, use the real value",
+   "pt": "Leia `.encorelab/state.json` para resolver `output_folder`. Se não existir, assuma `_encore_sdd/`. Onde este texto disser `_encore_sdd/`, use o valor real"
+  },
+  "leer.valores_reales": {
+   "es": [
+    "Usa los valores reales en los lugares donde el texto mencione `_encore_sdd/` o `_encore_forward/`",
+    "Usa los valores reales donde el texto mencione `_encore_sdd/` o `_encore_forward/`"
+   ],
+   "en": "Use the real values wherever the text mentions `_encore_sdd/` or `_encore_forward/`",
+   "pt": "Use os valores reais onde o texto mencionar `_encore_sdd/` ou `_encore_forward/`"
+  },
+  "leer.valores_reales_state": {
+   "es": [
+    "Cuando el texto de esta skill mencione `_encore_sdd/` o `_encore_forward/`, usa los valores reales del state.json",
+    "Cuando el texto de esta skill mencione `_encore_sdd/` o `_encore_forward/`, usa los valores reales resueltos de state.json",
+    "Cuando el texto de esta skill mencione `_encore_sdd/` o `_encore_forward/`, usa los valores reales resueltos del state.json",
+    "Cuando el texto de esta skill mencione `_encore_sdd/` o `_encore_forward/`, usa los valores reales de state.json"
+   ],
+   "en": "When the text of this skill mentions `_encore_sdd/` or `_encore_forward/`, use the real values from state.json",
+   "pt": "Quando o texto desta skill mencionar `_encore_sdd/` ou `_encore_forward/`, use os valores reais do state.json"
+  },
+  "leer.requirements": {
+   "es": "Lee `.encorelab/active-requirements.json`",
+   "en": "Read `.encorelab/active-requirements.json`",
+   "pt": "Leia `.encorelab/active-requirements.json`"
+  },
+  "leer.requirements_intenta": {
+   "es": "Intenta leer `.encorelab/active-requirements.json`",
+   "en": "Try to read `.encorelab/active-requirements.json`",
+   "pt": "Tente ler `.encorelab/active-requirements.json`"
+  },
+  "leer.requirements_dir": {
+   "es": "Intenta leer `.encorelab/active-requirements.json` para obtener `feature-dir`",
+   "en": "Try to read `.encorelab/active-requirements.json` to get `feature-dir`",
+   "pt": "Tente ler `.encorelab/active-requirements.json` para obter `feature-dir`"
+  },
+  "leer.sin_requirements": {
+   "es": [
+    "Si no existe, aborta con un mensaje que apunte a `/{agente}`"
+   ],
+   "en": "If it does not exist, stop with a message that points to `/{agente}`",
+   "pt": "Se não existir, pare com uma mensagem que aponte para `/{agente}`"
+  },
+  "leer.salida": {
+   "es": "`output_folder` → carpeta de la extracción reversa (por defecto `_encore_sdd`)",
+   "en": "`output_folder` → folder of the reverse extraction (default `_encore_sdd`)",
+   "pt": "`output_folder` → pasta da extração reversa (padrão: `_encore_sdd`)"
+  },
+  "leer.forward": {
+   "es": "`forward_folder` → carpeta de las features forward (por defecto `_encore_forward`)",
+   "en": "`forward_folder` → folder of the forward features (default `_encore_forward`)",
+   "pt": "`forward_folder` → pasta das features forward (padrão: `_encore_forward`)"
+  },
+  "leer.refactor": {
+   "es": "Lee `_encore_refactor/README.md` (`control_mode`, `safety_net_policy`). Si `_encore_refactor/` no existe, aborta: \"Ejecuta `/encore-refactor` primero.\"",
+   "en": "Read `_encore_refactor/README.md` (`control_mode`, `safety_net_policy`). If `_encore_refactor/` does not exist, stop with: \"Run `/encore-refactor` first.\"",
+   "pt": "Leia `_encore_refactor/README.md` (`control_mode`, `safety_net_policy`). Se `_encore_refactor/` não existir, pare com: “Rode `/encore-refactor` primeiro.”"
+  },
+  "leer.refactor_modo": {
+   "es": "Lee `_encore_refactor/README.md` (`control_mode`). Si `_encore_refactor/` no existe, aborta: \"Ejecuta `/encore-refactor` primero.\"",
+   "en": "Read `_encore_refactor/README.md` (`control_mode`). If `_encore_refactor/` does not exist, stop with: \"Run `/encore-refactor` first.\"",
+   "pt": "Leia `_encore_refactor/README.md` (`control_mode`). Se `_encore_refactor/` não existir, pare com: “Rode `/encore-refactor` primeiro.”"
+  },
+  "leer.docs_config": {
+   "es": [
+    "Lee `_encore_docs/.config.json`. Si no existe, conduce una entrevista mínima.",
+    "Lee `_encore_docs/.config.json`. Si no existe, conduce la entrevista mínima.",
+    "Lee `_encore_docs/.config.json`. Si está ausente, conduce una entrevista mínima.",
+    "Lee `_encore_docs/.config.json`. Si está ausente, conduce la entrevista mínima."
+   ],
+   "en": "Read `_encore_docs/.config.json`. If it is missing, run a minimal interview.",
+   "pt": "Leia `_encore_docs/.config.json`. Se não existir, faça uma entrevista mínima."
+  },
+  "leer.ideation": {
+   "es": [
+    "Lee `.encorelab/active-ideation.json`. Si no existe: termina señalando `/encore-brainstorm`.",
+    "Lee `.encorelab/active-ideation.json`. Si no existe: termina apuntando a `/encore-brainstorm`."
+   ],
+   "en": "Read `.encorelab/active-ideation.json`. If it does not exist: end by pointing to `/encore-brainstorm`.",
+   "pt": "Leia `.encorelab/active-ideation.json`. Se não existir: termine apontando para `/encore-brainstorm`."
+  },
+  "leer.plantilla": {
+   "es": [
+    "Carga la plantilla `.encorelab/templates/{archivo}`",
+    "Carga la plantilla en `.encorelab/templates/{archivo}`"
+   ],
+   "en": "Load the template `.encorelab/templates/{archivo}`",
+   "pt": "Carregue o modelo `.encorelab/templates/{archivo}`"
+  },
+  "leer.carga_schema": {
+   "es": "Carga `agents/{agente}/references/{archivo}`",
+   "en": "Load `agents/{agente}/references/{archivo}`",
+   "pt": "Carregue `agents/{agente}/references/{archivo}`"
+  },
+  "escribir.doc_language": {
+   "es": [
+    "Usa `<doc_language>` para el contenido del documento.",
+    "Usa `<doc_language>` en el contenido del documento."
+   ],
+   "en": "Use `<doc_language>` for the content of the document.",
+   "pt": "Use `<doc_language>` no conteúdo do documento."
+  },
+  "escribir.solo_docs": {
+   "es": "Nunca escribas fuera de `_encore_docs/`.",
+   "en": "Never write outside `_encore_docs/`.",
+   "pt": "Nunca escreva fora de `_encore_docs/`."
+  },
+  "escribir.backup": {
+   "es": "Siempre haz backup antes de sobrescribir.",
+   "en": "Always make a backup before overwriting.",
+   "pt": "Sempre faça backup antes de sobrescrever."
+  },
+  "escribir.idiomas": {
+   "es": "Conversa en `chat_language`; escribe los artefactos en `doc_language`",
+   "en": "Talk in `chat_language`; write the artifacts in `doc_language`",
+   "pt": "Converse em `chat_language`; escreva os artefatos em `doc_language`"
+  },
+  "escribir.idiomas_raya": {
+   "es": [
+    "Conversa en `chat_language`; escribe los artefactos en `doc_language`; nunca uses la raya (—)",
+    "Conversa en `chat_language`; escribe los artefactos en `doc_language`; nunca uses la raya larga (—)"
+   ],
+   "en": "Talk in `chat_language`; write the artifacts in `doc_language`; never use the em dash (—)",
+   "pt": "Converse em `chat_language`; escreva os artefatos em `doc_language`; nunca use travessão (—)"
+  },
+  "escribir.idiomas_raya_sin_signo": {
+   "es": [
+    "Conversa en `chat_language`; escribe los artefactos en `doc_language`; nunca uses raya larga",
+    "Conversa en `chat_language`; escribe los artefactos en `doc_language`; nunca uses guion largo",
+    "Conversa en `chat_language`; escribe los artefactos en `doc_language`; nunca uses guiones largos"
+   ],
+   "en": "Talk in `chat_language`; write the artifacts in `doc_language`; never use the em dash",
+   "pt": "Converse em `chat_language`; escreva os artefatos em `doc_language`; nunca use travessão"
+  },
+  "escribir.sin_raya": {
+   "es": [
+    "No uses la raya larga (—) en ningún texto. Usa coma, dos puntos o reescribe",
+    "No uses la raya (—) en ningún texto. Usa coma, dos puntos o reescribe",
+    "No uses raya larga (—) en ningún texto. Usa coma, dos puntos o reescribe"
+   ],
+   "en": "Do not use the em dash (—) in any text. Use a comma, a colon, or rewrite the sentence",
+   "pt": "Não use travessão (—) em nenhum texto. Use vírgula, dois-pontos ou reescreva a frase"
+  },
+  "escribir.atomica": {
+   "es": [
+    "Escritura atómica (tempfile + rename, UTF-8 sin BOM).",
+    "Escritura atómica, tempfile más rename, UTF-8 sin BOM.",
+    "Escritura atómica (tempfile más rename), UTF-8 sin BOM."
+   ],
+   "en": "Atomic write (tempfile plus rename), UTF-8 without BOM.",
+   "pt": "Escrita atômica (tempfile mais rename), UTF-8 sem BOM."
+  },
+  "escribir.todo_atomico": {
+   "es": [
+    "Toda escritura en disco es atómica, con tempfile más rename, UTF-8 sin BOM",
+    "Toda escritura es atómica, con tempfile más rename, UTF-8 sin BOM"
+   ],
+   "en": "Every write to disk is atomic, with tempfile plus rename, UTF-8 without BOM",
+   "pt": "Toda escrita em disco é atômica, com tempfile mais rename, UTF-8 sem BOM"
+  },
+  "escribir.todo_atomico_bom": {
+   "es": [
+    "Toda escritura en disco es atómica, con tempfile más rename, UTF-8 sin BOM. Tolera BOM al leer JSON",
+    "Toda escritura en disco es atómica, con tempfile más rename, UTF-8 sin BOM. Tolera el BOM al leer JSON"
+   ],
+   "en": "Every write to disk is atomic, with tempfile plus rename, UTF-8 without BOM. Tolerate a BOM when reading JSON",
+   "pt": "Toda escrita em disco é atômica, com tempfile mais rename, UTF-8 sem BOM. Tolere BOM ao ler JSON"
+  },
+  "escribir.atomica_sesion": {
+   "es": "Escritura atómica, UTF-8 sin BOM, en `<session-dir>/{archivo}`.",
+   "en": "Atomic write, UTF-8 without BOM, to `<session-dir>/{archivo}`.",
+   "pt": "Escrita atômica, UTF-8 sem BOM, em `<session-dir>/{archivo}`."
+  },
+  "escribir.tolera_bom": {
+   "es": "Tolera BOM en la lectura de JSON",
+   "en": "Tolerate a BOM when reading JSON",
+   "pt": "Tolere BOM ao ler JSON"
+  },
+  "escribir.sin_asesoria": {
+   "es": [
+    "No des asesoría financiera, jurídica ni tributaria formal",
+    "No des asesoría financiera, legal ni tributaria formal"
+   ],
+   "en": "Do not give formal financial, legal, or tax advice",
+   "pt": "Não dê consultoria financeira, jurídica nem tributária formal"
+  },
+  "escribir.sin_red": {
+   "es": "No consultes la red, WebSearch ni servicios externos",
+   "en": "Do not use the network, WebSearch, or external services",
+   "pt": "Não consulte a rede, o WebSearch nem serviços externos"
+  },
+  "escribir.sello_todos": {
+   "es": [
+    "Sello 🟡 en todos los ítems."
+   ],
+   "en": "🟡 mark on every item.",
+   "pt": "Selo 🟡 em todos os itens."
+  },
+  "escribir.sello_todos_sin_excepcion": {
+   "es": "**Sello 🟡 en todos los ítems**, sin excepción.",
+   "en": "**🟡 mark on every item**, no exceptions.",
+   "pt": "**Selo 🟡 em todos os itens**, sem exceção."
+  },
+  "escribir.sello_todos_sin_excepcion_2": {
+   "es": "Sello 🟡 en todos los ítems, sin excepción.",
+   "en": "🟡 mark on every item, no exceptions.",
+   "pt": "Selo 🟡 em todos os itens, sem exceção."
+  },
+  "escribir.pricing": {
+   "es": [
+    "Asegura que `_encore_sdd/_pricing/` exista. Créala si es necesario, sin tocar nada más",
+    "Asegúrate de que `_encore_sdd/_pricing/` exista. Créala si es necesario, sin tocar nada más"
+   ],
+   "en": "Make sure `_encore_sdd/_pricing/` exists. Create it if needed, without touching anything else",
+   "pt": "Confira se `_encore_sdd/_pricing/` existe. Crie a pasta se for preciso, sem mexer em mais nada"
+  },
+  "escribir.sesion": {
+   "es": [
+    "Escribe solo en `<session-dir>/{archivo}` y en el `current-stage` de `active-ideation.json`. Nunca toques otro archivo del proyecto. Nunca produzcas código.",
+    "Escribe solo en `<session-dir>/{archivo}` y en el `current-stage` de `active-ideation.json`. Nunca toques ningún otro archivo del proyecto. Nunca produzcas código.",
+    "Escribe únicamente en `<session-dir>/{archivo}` y en el `current-stage` de `active-ideation.json`. Nunca toques otro archivo del proyecto. Nunca produzcas código.",
+    "Escribe únicamente en `<session-dir>/{archivo}` y en el `current-stage` de `active-ideation.json`. Nunca toques ningún otro archivo del proyecto. Nunca produzcas código."
+   ],
+   "en": "Write only in `<session-dir>/{archivo}` and in the `current-stage` of `active-ideation.json`. Never touch any other project file. Never produce code.",
+   "pt": "Escreva só em `<session-dir>/{archivo}` e no `current-stage` de `active-ideation.json`. Nunca mexa em outro arquivo do projeto. Nunca produza código."
+  },
+  "escribir.etapa_sesion": {
+   "es": "Actualiza `.encorelab/active-ideation.json#current-stage` a `{clave}`.",
+   "en": "Update `.encorelab/active-ideation.json#current-stage` to `{clave}`.",
+   "pt": "Atualize `.encorelab/active-ideation.json#current-stage` para `{clave}`."
+  },
+  "escribir.guarda_docs": {
+   "es": "Guarda en `_encore_docs/{archivo}`.",
+   "en": "Save to `_encore_docs/{archivo}`.",
+   "pt": "Salve em `_encore_docs/{archivo}`."
+  },
+  "escribir.sobrescribir": {
+   "es": "\"`{archivo}` ya existe. ¿Sobrescribir? (sí/no)\"",
+   "en": "\"`{archivo}` already exists. Overwrite it? (yes/no)\"",
+   "pt": "“`{archivo}` já existe. Sobrescrever? (sim/não)”"
+  },
+  "credenciales": {
+   "es": [
+    "Nunca corras barrido de credenciales.",
+    "Nunca ejecutes un barrido de credenciales."
+   ],
+   "en": "Never run a credential sweep.",
+   "pt": "Nunca rode uma varredura de credenciais."
+  },
+  "calidad.con_argumento": {
+   "es": [
+    "Con argumento (`/{agente} OPP-...`): resuélvelo en el `opportunities/` del contexto",
+    "Con argumento (`/{agente} OPP-...`): resuelve en el `opportunities/` del contexto"
+   ],
+   "en": "With an argument (`/{agente} OPP-...`): resolve it in the `opportunities/` folder of the context",
+   "pt": "Com argumento (`/{agente} OPP-...`): resolva em `opportunities/` do contexto"
+  },
+  "calidad.sin_argumento": {
+   "es": [
+    "Sin argumento: acepta un objetivo natural, resuelve el contexto y crea la oportunidad `{clave}` si hace falta",
+    "Sin argumento: acepta un objetivo natural, resuelve el contexto y crea la oportunidad `{clave}` si es necesario",
+    "Sin argumento: acepta un objetivo natural, resuelve el contexto, crea la oportunidad `{clave}` si hace falta",
+    "Sin argumento: acepta un objetivo natural, resuelve el contexto, crea la oportunidad `{clave}` si es necesario"
+   ],
+   "en": "Without an argument: accept a goal in plain language, resolve the context, and create the `{clave}` opportunity if needed",
+   "pt": "Sem argumento: aceite um objetivo em linguagem natural, resolva o contexto e crie a oportunidade `{clave}` se for preciso"
+  },
+  "calidad.control_medicion": {
+   "es": "Sigue el `control_mode` del README (`gated` por defecto): el análisis, la medición y la prueba fluyen; todo paso que toca el código pasa por un gate con diff.",
+   "en": "Follow the `control_mode` in the README (default `gated`): analysis, measurement, and testing flow freely; every step that touches the code goes through a gate with a diff.",
+   "pt": "Siga o `control_mode` do README (padrão: `gated`): a análise, a medição e o teste fluem; todo passo que mexe no código passa por um gate com diff."
+  },
+  "calidad.control_prueba": {
+   "es": "Sigue el `control_mode` del README (`gated` por defecto): el análisis y la prueba fluyen; todo paso que toca el código pasa por un gate con diff.",
+   "en": "Follow the `control_mode` in the README (default `gated`): analysis and testing flow freely; every step that touches the code goes through a gate with a diff.",
+   "pt": "Siga o `control_mode` do README (padrão: `gated`): a análise e o teste fluem; todo passo que mexe no código passa por um gate com diff."
+  },
+  "calidad.control_analisis": {
+   "es": "Sigue el `control_mode` del README (`gated` por defecto): el análisis fluye; todo paso que toca el código pasa por un gate con diff.",
+   "en": "Follow the `control_mode` in the README (default `gated`): analysis flows freely; every step that touches the code goes through a gate with a diff.",
+   "pt": "Siga o `control_mode` do README (padrão: `gated`): a análise flui; todo passo que mexe no código passa por um gate com diff."
+  },
+  "calidad.rutas": {
+   "es": "Rutas: carpeta de la transformación, diffs, evidencia",
+   "en": "Paths: transformation folder, diffs, evidence",
+   "pt": "Caminhos: pasta da transformação, diffs, evidência"
+  },
+  "calidad.red_verde": {
+   "es": "Prueba de la red de seguridad en verde",
+   "en": "Proof that the safety net passes",
+   "pt": "Prova de que a rede de segurança passa"
+  },
+  "hooks.aplica": {
+   "es": [
+    "Aplica `{gancho}` de la forma estándar"
+   ],
+   "en": "Apply `{gancho}` in the standard way",
+   "pt": "Aplique `{gancho}` do jeito padrão"
+  },
+  "hooks.aplica_punto": {
+   "es": [
+    "Aplica `{gancho}` de la forma estándar."
+   ],
+   "en": "Apply `{gancho}` in the standard way.",
+   "pt": "Aplique `{gancho}` do jeito padrão."
+  },
+  "migracion.hibrido": {
+   "es": "**Híbrido** (equilibrado)",
+   "en": "**Hybrid** (balanced)",
+   "pt": "**Híbrido** (equilibrado)"
+  },
+  "migracion.justificacion": {
+   "es": "**Justificación del usuario**: <texto libre>",
+   "en": "**The person's justification**: <free text>",
+   "pt": "**Justificativa da pessoa**: <texto livre>"
+  },
+  "migracion.alertas": {
+   "es": "Alertas de pre-vuelo",
+   "en": "Preflight alerts",
+   "pt": "Alertas antes de começar"
+  },
+  "precios.sin_retorno": {
+   "es": "Cliente sin retorno claro: usa Esfuerzo como piso y Mercado como referencia externa",
+   "en": "Client with no clear return: use Effort as the floor and Market as the external reference",
+   "pt": "Cliente sem retorno claro: use Esforço como piso e Mercado como referência externa"
+  },
+  "precios.generado": {
+   "es": "**Generado el:** <created_at_local_legible>",
+   "en": "**Generated on:** <created_at_local_legible>",
+   "pt": "**Gerado em:** <created_at_local_legible>"
+  },
+  "precios.prerrequisitos": {
+   "es": "**Prerrequisitos consumidos:**",
+   "en": "**Prerequisites used:**",
+   "pt": "**Pré-requisitos usados:**"
+  },
+  "precios.bak": {
+   "es": "Ruta de los `.bak`, si hubo recálculo",
+   "en": "Path of the `.bak` files, if there was a recalculation",
+   "pt": "Caminho dos `.bak`, se houve recálculo"
+  },
+  "precios.tabla_escenario": {
+   "es": "| Escenario | Rango | Comentario |",
+   "en": "| Scenario | Range | Comment |",
+   "pt": "| Cenário | Faixa | Comentário |"
+  },
+  "precios.tabla_item": {
+   "es": "| Ítem | Valor |",
+   "en": "| Item | Value |",
+   "pt": "| Item | Valor |"
+  },
+  "precios.tabla_modelo": {
+   "es": "| # | Modelo | Viable | Puntos | Por qué | Riesgos |",
+   "en": "| # | Model | Viable | Score | Why | Risks |",
+   "pt": "| # | Modelo | Viável | Pontos | Por quê | Riscos |"
+  },
+  "precios.tabla_pagantes": {
+   "es": "| Precio | Neto por pagante/mes | Pagantes para cubrir el costo | Pagantes para la meta |",
+   "en": "| Price | Net per paying customer/month | Paying customers to cover the cost | Paying customers to reach the goal |",
+   "pt": "| Preço | Líquido por pagante/mês | Pagantes para cobrir o custo | Pagantes para a meta |"
+  },
+  "tabla.fuente_ausente": {
+   "es": "| Fuente ausente | Comportamiento |",
+   "en": "| Missing source | Behavior |",
+   "pt": "| Fonte ausente | Comportamento |"
+  },
+  "tabla.campo": {
+   "es": "| Campo | Valor |",
+   "en": "| Field | Value |",
+   "pt": "| Campo | Valor |"
+  },
+  "tabla.checkbox": {
+   "es": [
+    "| `actions.md` presente con al menos una línea `\\| ... \\| \\[ \\] \\|` (checkbox abierto) | `coding-en-progreso` |",
+    "| `actions.md` presente con al menos una línea `\\| ... \\| \\[ \\] \\|` | `coding-en-progreso` |"
+   ],
+   "en": "| `actions.md` present with at least one line `\\| ... \\| \\[ \\] \\|` (open checkbox) | `coding-en-progreso` |",
+   "pt": "| `actions.md` presente com pelo menos uma linha `\\| ... \\| \\[ \\] \\|` (checkbox aberto) | `coding-en-progreso` |"
+  },
+  "tabla.condicion": {
+   "es": [
+    "| Condición observada en `feature-dir` | Etapa física |",
+    "| Condición observada en `feature-dir` | Etapa físico |"
+   ],
+   "en": "| Condition seen in `feature-dir` | Physical stage |",
+   "pt": "| Condição observada em `feature-dir` | Etapa física |"
+  },
+  "tabla.sin_requirements": {
+   "es": "| `requirements.md` ausente | `vacio` |",
+   "en": "| `requirements.md` missing | `vacio` |",
+   "pt": "| `requirements.md` ausente | `vacio` |"
+  },
+  "tabla.sin_roadmap": {
+   "es": "| `requirements.md` presente, `roadmap.md` ausente | `requirements` |",
+   "en": "| `requirements.md` present, `roadmap.md` missing | `requirements` |",
+   "pt": "| `requirements.md` presente, `roadmap.md` ausente | `requirements` |"
+  },
+  "tabla.sin_actions": {
+   "es": "| `roadmap.md` presente, `actions.md` ausente | `plan` |",
+   "en": "| `roadmap.md` present, `actions.md` missing | `plan` |",
+   "pt": "| `roadmap.md` presente, `actions.md` ausente | `plan` |"
+  },
+  "confianza": {
+   "es": "**Confianza**: 🟢 FIRME | 🟡 AL OJÍMETRO | 🔴 CACHO | ⚠️ AMBIGUO",
+   "en": "**Confidence**: 🟢 FIRM | 🟡 EYEBALLED | 🔴 GAP | ⚠️ AMBIGUOUS",
+   "pt": "**Confiança**: 🟢 FIRME | 🟡 NO OLHÔMETRO | 🔴 LACUNA | ⚠️ AMBÍGUO"
+  },
+  "generado_por": {
+   "es": [
+    "Generado por {agente} el <ISO 8601>",
+    "Generado por {agente} en <ISO 8601>"
+   ],
+   "en": "Generated by {agente} on <ISO 8601>",
+   "pt": "Gerado por {agente} em <ISO 8601>"
+  },
+  "sesion": {
+   "es": "Sesión: <session-id>-<short-name>",
+   "en": "Session: <session-id>-<short-name>",
+   "pt": "Sessão: <session-id>-<short-name>"
+  },
+  "boton.restablecer": {
+   "es": "<button id=\"reset\">Restablecer</button>",
+   "en": "<button id=\"reset\">Reset</button>",
+   "pt": "<button id=\"reset\">Redefinir</button>"
+  },
+  "boton.png": {
+   "es": "<button id=\"export-png\">Exportar PNG</button>",
+   "en": "<button id=\"export-png\">Export PNG</button>",
+   "pt": "<button id=\"export-png\">Exportar PNG</button>"
+  },
+  "rotulo.termina": {
+   "es": "Termina con:",
+   "en": "End with:",
+   "pt": "Termine com:"
+  },
+  "rotulo.termina_siempre": {
+   "es": "Termina siempre con:",
+   "en": "Always end with:",
+   "pt": "Termine sempre com:"
+  },
+  "rotulo.reglas": {
+   "es": "Reglas:",
+   "en": "Rules:",
+   "pt": "Regras:"
+  },
+  "rotulo.reglas_llenado": {
+   "es": "Reglas de llenado:",
+   "en": "Rules for filling it in:",
+   "pt": "Regras de preenchimento:"
+  },
+  "rotulo.imprime": {
+   "es": "Imprime:",
+   "en": "Print:",
+   "pt": "Imprima:"
+  },
+  "rotulo.paginas": {
+   "es": "Páginas generadas:",
+   "en": "Pages generated:",
+   "pt": "Páginas geradas:"
+  },
+  "titulo: Al activarte": {
+   "es": "Al activarte",
+   "en": "When you are activated",
+   "pt": "Ao ser ativado"
+  },
+  "titulo: Antes de empezar": {
+   "es": [
+    "Antes de empezar",
+    "Antes de comenzar"
+   ],
+   "en": "Before you start",
+   "pt": "Antes de começar"
+  },
+  "titulo: Backup automático": {
+   "es": "Backup automático",
+   "en": "Automatic backup",
+   "pt": "Backup automático"
+  },
+  "titulo: Buenas prácticas": {
+   "es": "Buenas prácticas",
+   "en": "Good practices",
+   "pt": "Boas práticas"
+  },
+  "titulo: Buenas prácticas para la versión nueva": {
+   "es": "Buenas prácticas para la versión nueva",
+   "en": "Good practices for the new version",
+   "pt": "Boas práticas para a nova versão"
+  },
+  "titulo: Buenas prácticas para la base nueva": {
+   "es": "Buenas prácticas para la base nueva",
+   "en": "Good practices for the new database",
+   "pt": "Boas práticas para o banco novo"
+  },
+  "titulo: Casos de borde": {
+   "es": [
+    "Casos de borde",
+    "Casos límite"
+   ],
+   "en": "Edge cases",
+   "pt": "Casos de borda"
+  },
+  "titulo: Cierre": {
+   "es": "Cierre",
+   "en": "Closing",
+   "pt": "Fechamento"
+  },
+  "titulo: Cierre sin cambios": {
+   "es": "Cierre sin cambios",
+   "en": "Closing without changes",
+   "pt": "Fechamento sem mudanças"
+  },
+  "titulo: Cómo extender": {
+   "es": "Cómo extender",
+   "en": "How to extend it",
+   "pt": "Como estender"
+  },
+  "titulo: Convenciones": {
+   "es": "Convenciones",
+   "en": "Conventions",
+   "pt": "Convenções"
+  },
+  "titulo: Cuándo usarlo": {
+   "es": "Cuándo usarlo",
+   "en": "When to use it",
+   "pt": "Quando usar"
+  },
+  "titulo: Decisión del usuario": {
+   "es": "Decisión del usuario",
+   "en": "The person's decision",
+   "pt": "Decisão da pessoa"
+  },
+  "titulo: Directiva non-destructive": {
+   "es": [
+    "Directiva non-destructive",
+    "Directiva no destructiva"
+   ],
+   "en": "Non-destructive directive",
+   "pt": "Diretiva não destrutiva"
+  },
+  "titulo: Directrices de calidad": {
+   "es": "Directrices de calidad",
+   "en": "Quality guidelines",
+   "pt": "Diretrizes de qualidade"
+  },
+  "titulo: Disclaimer": {
+   "es": "Disclaimer",
+   "en": "Disclaimer",
+   "pt": "Aviso"
+  },
+  "titulo: Disclaimer obligatorio": {
+   "es": "Disclaimer obligatorio",
+   "en": "Required disclaimer",
+   "pt": "Aviso obrigatório"
+  },
+  "titulo: Ejecución": {
+   "es": "Ejecución",
+   "en": "Execution",
+   "pt": "Execução"
+  },
+  "titulo: En piloto automático": {
+   "es": "En piloto automático",
+   "en": "On autopilot",
+   "pt": "No piloto automático"
+  },
+  "titulo: Entrada": {
+   "es": "Entrada",
+   "en": "Input",
+   "pt": "Entrada"
+  },
+  "titulo: Entradas": {
+   "es": [
+    "Entradas",
+    "Inputs"
+   ],
+   "en": "Inputs",
+   "pt": "Entradas"
+  },
+  "titulo: Entrevista": {
+   "es": "Entrevista",
+   "en": "Interview",
+   "pt": "Entrevista"
+  },
+  "titulo: Entrevista mínima": {
+   "es": "Entrevista mínima",
+   "en": "Minimal interview",
+   "pt": "Entrevista mínima"
+  },
+  "titulo: Escala de confianza": {
+   "es": "Escala de confianza",
+   "en": "Confidence scale",
+   "pt": "Escala de confiança"
+  },
+  "titulo: Flujo": {
+   "es": "Flujo",
+   "en": "Flow",
+   "pt": "Fluxo"
+  },
+  "titulo: Flujo de trabajo": {
+   "es": "Flujo de trabajo",
+   "en": "Workflow",
+   "pt": "Fluxo de trabalho"
+  },
+  "titulo: Fuente y criterio": {
+   "es": "Fuente y criterio",
+   "en": "Source and criteria",
+   "pt": "Fonte e critério"
+  },
+  "titulo: Ganchos posteriores a la ejecución": {
+   "es": [
+    "Ganchos posteriores a la ejecución",
+    "Ganchos Posteriores a la ejecución",
+    "Hooks posteriores a la ejecución"
+   ],
+   "en": "Hooks after the run",
+   "pt": "Hooks depois da execução"
+  },
+  "titulo: Handoff": {
+   "es": "Handoff",
+   "en": "Handoff",
+   "pt": "Handoff"
+  },
+  "titulo: Informe final": {
+   "es": "Informe final",
+   "en": "Final report",
+   "pt": "Relatório final"
+  },
+  "titulo: Informe final al usuario": {
+   "es": "Informe final al usuario",
+   "en": "Final report to the person",
+   "pt": "Relatório final para a pessoa"
+  },
+  "titulo: Interacción": {
+   "es": "Interacción",
+   "en": "Interaction",
+   "pt": "Interação"
+  },
+  "titulo: Layout de salida (transversal)": {
+   "es": "Layout de salida (transversal)",
+   "en": "Output layout (cross-cutting)",
+   "pt": "Layout de saída (transversal)"
+  },
+  "titulo: Límites": {
+   "es": "Límites",
+   "en": "Limits",
+   "pt": "Limites"
+  },
+  "titulo: De la segunda vuelta en adelante": {
+   "es": "De la segunda vuelta en adelante",
+   "en": "From the second round on",
+   "pt": "Da segunda rodada em diante"
+  },
+  "titulo: Manejo de errores": {
+   "es": "Manejo de errores",
+   "en": "Error handling",
+   "pt": "Tratamento de erros"
+  },
+  "titulo: Mapeo": {
+   "es": "Mapeo",
+   "en": "Mapping",
+   "pt": "Mapeamento"
+  },
+  "titulo: Misión": {
+   "es": "Misión",
+   "en": "Mission",
+   "pt": "Missão"
+  },
+  "titulo: Modo de control": {
+   "es": "Modo de control",
+   "en": "Control mode",
+   "pt": "Modo de controle"
+  },
+  "titulo: Notas": {
+   "es": "Notas",
+   "en": "Notes",
+   "pt": "Notas"
+  },
+  "titulo: Pipeline": {
+   "es": "Pipeline",
+   "en": "Pipeline",
+   "pt": "Pipeline"
+  },
+  "titulo: Política de edición del legado": {
+   "es": "Política de edición del legado",
+   "en": "Legacy code editing policy",
+   "pt": "Política de edição do sistema legado"
+  },
+  "titulo: Posicionamiento": {
+   "es": "Posicionamiento",
+   "en": "Where it fits",
+   "pt": "Onde se encaixa"
+  },
+  "titulo: Prerrequisitos": {
+   "es": "Prerrequisitos",
+   "en": "Prerequisites",
+   "pt": "Pré-requisitos"
+  },
+  "titulo: Presentación al usuario": {
+   "es": "Presentación al usuario",
+   "en": "Presenting it to the person",
+   "pt": "Apresentação para a pessoa"
+  },
+  "titulo: Presentación en el chat": {
+   "es": "Presentación en el chat",
+   "en": "Presenting it in the chat",
+   "pt": "Apresentação no chat"
+  },
+  "titulo: Preservación del comportamiento": {
+   "es": "Preservación del comportamiento",
+   "en": "Preserving the behavior",
+   "pt": "Preservação do comportamento"
+  },
+  "titulo: Principios": {
+   "es": "Principios",
+   "en": "Principles",
+   "pt": "Princípios"
+  },
+  "titulo: Problema": {
+   "es": "Problema",
+   "en": "Problem",
+   "pt": "Problema"
+  },
+  "titulo: Procedimiento": {
+   "es": "Procedimiento",
+   "en": "Procedure",
+   "pt": "Procedimento"
+  },
+  "titulo: Proceso": {
+   "es": "Proceso",
+   "en": "Process",
+   "pt": "Processo"
+  },
+  "titulo: Persistencia": {
+   "es": "Persistencia",
+   "en": "Saving the results",
+   "pt": "Salvar os resultados"
+  },
+  "titulo: Qué mirar": {
+   "es": "Qué mirar",
+   "en": "What to look at",
+   "pt": "O que olhar"
+  },
+  "titulo: Recálculo": {
+   "es": "Recálculo",
+   "en": "Recalculation",
+   "pt": "Recálculo"
+  },
+  "titulo: Red de seguridad (obligatoria antes de tocar el código)": {
+   "es": "Red de seguridad (obligatoria antes de tocar el código)",
+   "en": "Safety net (required before touching the code)",
+   "pt": "Rede de segurança (obrigatória antes de mexer no código)"
+  },
+  "titulo: Regla absoluta": {
+   "es": "Regla absoluta",
+   "en": "Absolute rule",
+   "pt": "Regra absoluta"
+  },
+  "titulo: Reglas absolutas": {
+   "es": "Reglas absolutas",
+   "en": "Absolute rules",
+   "pt": "Regras absolutas"
+  },
+  "titulo: Rendimiento": {
+   "es": "Rendimiento",
+   "en": "Performance",
+   "pt": "Desempenho"
+  },
+  "titulo: Resolución de la feature activa": {
+   "es": "Resolución de la feature activa",
+   "en": "Resolving the active feature",
+   "pt": "Resolução da feature ativa"
+  },
+  "titulo: Resumen": {
+   "es": "Resumen",
+   "en": "Summary",
+   "pt": "Resumo"
+  },
+  "titulo: {numero}. Resumir y devolver el control": {
+   "es": "{numero}. Resumir y devolver el control",
+   "en": "{numero}. Summarize and hand back control",
+   "pt": "{numero}. Resumir e devolver o controle"
+  },
+  "titulo: Salida": {
+   "es": "Salida",
+   "en": "Output",
+   "pt": "Saída"
+  },
+  "titulo: Outputs": {
+   "es": "Outputs",
+   "en": "Outputs",
+   "pt": "Saídas"
+  },
+  "titulo: Salida final": {
+   "es": "Salida final",
+   "en": "Final output",
+   "pt": "Saída final"
+  },
+  "titulo: Selección de la oportunidad": {
+   "es": "Selección de la oportunidad",
+   "en": "Choosing the opportunity",
+   "pt": "Escolha da oportunidade"
+  },
+  "titulo: Sidebar de controles": {
+   "es": "Sidebar de controles",
+   "en": "Controls sidebar",
+   "pt": "Barra lateral de controles"
+  },
+  "titulo: Tareas": {
+   "es": "Tareas",
+   "en": "Tasks",
+   "pt": "Tarefas"
+  },
+  "titulo: Verificaciones iniciales": {
+   "es": "Verificaciones iniciales",
+   "en": "Initial checks",
+   "pt": "Verificações iniciais"
+  },
+  "titulo: Visión general": {
+   "es": "Visión general",
+   "en": "Overview",
+   "pt": "Visão geral"
+  }
+ },
+ "trozos": {
+  "piloto.decides": {
+   "es": [
+    "Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntas, no pides insumos y no esperas confirmación: decides con el criterio de `encorelab/references/piloto-automatico.md`, lo registras con `encorelab decide add --agent {agente}` y sigues.",
+    "Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no pregunte, no pida insumos y no espere confirmación: decida con el criterio de `encorelab/references/piloto-automatico.md`, regístrelo con `encorelab decide add --agent {agente}` y siga.",
+    "Si `state.autopilot` es `true` o `state.answer_mode` es `file` (lo recuerda `encorelab resume`), no preguntes, no pidas insumos y no esperes confirmación: decide con el criterio de `encorelab/references/piloto-automatico.md`, regístralo con `encorelab decide add --agent {agente}` y sigue."
+   ],
+   "en": "If `state.autopilot` is `true` or `state.answer_mode` is `file` (`encorelab resume` reminds you), do not ask, do not request inputs, and do not wait for confirmation: decide by the criteria in `encorelab/references/piloto-automatico.md`, record it with `encorelab decide add --agent {agente}`, and go on.",
+   "pt": "Se `state.autopilot` for `true` ou `state.answer_mode` for `file` (`encorelab resume` lembra você disso), não pergunte, não peça insumos e não espere confirmação: decida com o critério de `encorelab/references/piloto-automatico.md`, registre com `encorelab decide add --agent {agente}` e siga em frente."
+  },
+  "piloto.regla_general": {
+   "es": "El punto *Piloto automático* del contrato es la regla general; aquí va lo propio de este agente.",
+   "en": "The *Autopilot* item of the contract is the general rule; what follows is specific to this agent.",
+   "pt": "O item *Piloto automático* do contrato é a regra geral; aqui vai o que é próprio deste agente."
+  },
+  "piloto.propio": {
+   "es": "Lo propio de este agente:",
+   "en": "What is specific to this agent:",
+   "pt": "O que é próprio deste agente:"
+  },
+  "piloto.lo_recuerda": {
+   "es": "(lo recuerda `encorelab resume`)",
+   "en": "(`encorelab resume` reminds you)",
+   "pt": "(`encorelab resume` lembra você disso)"
+  },
+  "piloto.ver_seccion_paso": {
+   "es": "(paso a paso; en piloto automático, ver *En piloto automático*)",
+   "en": "(step by step; on autopilot, see *On autopilot*)",
+   "pt": "(passo a passo; no piloto automático, veja *No piloto automático*)"
+  },
+  "piloto.ver_seccion": {
+   "es": "(ver *En piloto automático*)",
+   "en": "(see *On autopilot*)",
+   "pt": "(veja *No piloto automático*)"
+  },
+  "piloto.vale_seccion": {
+   "es": "vale la sección *En piloto automático*",
+   "en": "the *On autopilot* section applies",
+   "pt": "vale a seção *No piloto automático*"
+  },
+  "piloto.solo_paso": {
+   "es": "(solo en paso a paso)",
+   "en": "(only in step by step)",
+   "pt": "(só no passo a passo)"
+  },
+  "piloto.nunca_decidas": {
+   "es": "Nunca decidas por tu cuenta",
+   "en": "Never decide on your own",
+   "pt": "Nunca decida por conta própria"
+  },
+  "piloto.gate_refactor": {
+   "es": "(paso a paso; en piloto automático no se espera: vale la regla única de `../encore-refactor/SKILL.md` § *En piloto automático*, diga lo que diga el `control_mode` del README)",
+   "en": "(step by step; on autopilot you do not wait: the single rule in `../encore-refactor/SKILL.md` § *On autopilot* applies, whatever the `control_mode` in the README says)",
+   "pt": "(passo a passo; no piloto automático não se espera: vale a regra única de `../encore-refactor/SKILL.md` § *No piloto automático*, diga o que disser o `control_mode` do README)"
+  },
+  "piloto.no_sobrescribe": {
+   "es": "(paso a paso; en piloto automático no se sobrescribe: el existente se conserva y se sigue con él; si los insumos cambiaron desde que se escribió, se anota en `risks` del handoff)",
+   "en": "(step by step; on autopilot nothing is overwritten: the existing one is kept and used; if the inputs changed since it was written, that is recorded in the `risks` of the handoff)",
+   "pt": "(passo a passo; no piloto automático não se sobrescreve: o existente é mantido e usado; se os insumos mudaram desde que foi escrito, isso é registrado em `risks` do handoff)"
+  },
+  "piloto.no_continuar": {
+   "es": "(paso a paso; en piloto automático no se espera el CONTINUAR: línea de bitácora y handoff)",
+   "en": "(step by step; on autopilot you do not wait for CONTINUE: one line in the logbook and the handoff)",
+   "pt": "(passo a passo; no piloto automático não se espera o CONTINUAR: uma linha no diário de bordo e o handoff)"
+  },
+  "piloto.no_elimina": {
+   "es": "(paso a paso; en piloto automático no se elimina: el archivo queda listado en `risks` del handoff)",
+   "en": "(step by step; on autopilot nothing is deleted: the file is listed in the `risks` of the handoff)",
+   "pt": "(passo a passo; no piloto automático não se exclui: o arquivo fica listado em `risks` do handoff)"
+  },
+  "piloto.ver_seccion_solo": {
+   "es": "(en piloto automático, ver *En piloto automático*)",
+   "en": "(on autopilot, see *On autopilot*)",
+   "pt": "(no piloto automático, veja *No piloto automático*)"
+  },
+  "piloto.y_etapa": {
+   "es": "**En piloto automático y en etapa autónoma** (`encorelab mode`)",
+   "en": "**On autopilot and in an autonomous stage** (`encorelab mode`)",
+   "pt": "**No piloto automático e em etapa autônoma** (`encorelab mode`)"
+  },
+  "bucle.comun": {
+   "es": "Sigues el *Bucle por fase* y los *Rasgos comunes* de `encorelab/SKILL.md`.",
+   "en": "You follow the *Phase loop* and the *Common traits* in `encorelab/SKILL.md`.",
+   "pt": "Você segue o *Ciclo por fase* e os *Traços comuns* de `encorelab/SKILL.md`."
+  },
+  "bucle.contexto_lleno": {
+   "es": "«Contexto lleno: escribe `/clear` y luego `/{agente}` para seguir»",
+   "en": "\"Context full: type `/clear` and then `/{agente}` to go on\"",
+   "pt": "“Contexto cheio: digite `/clear` e depois `/{agente}` para seguir”"
+  },
+  "bucle.fiscales": {
+   "es": "(`encoreforge/SKILL.md` § *Revisión: Los Fiscales*)",
+   "en": "(`encoreforge/SKILL.md` § *Review: The Examiners*)",
+   "pt": "(`encoreforge/SKILL.md` § *Revisão: Os Fiscais*)"
+  },
+  "bucle.rutas": {
+   "es": "(rutas `shift` y `evoluciona`)",
+   "en": "(the `shift` and `evoluciona` routes)",
+   "pt": "(rotas `shift` e `evoluciona`)"
+  },
+  "bucle.ruta_por_defecto": {
+   "es": "(`rebuild` si hay código, `nuevo` si no)",
+   "en": "(`rebuild` if there is code, `nuevo` if not)",
+   "pt": "(`rebuild` se houver código, `nuevo` se não)"
+  },
+  "carpeta_hermana": {
+   "es": "(carpeta hermana, en el mismo directorio de skills)",
+   "en": "(sibling folder, in the same skills directory)",
+   "pt": "(pasta irmã, no mesmo diretório de skills)"
+  },
+  "resumen_3_a_8": {
+   "es": "(3 a 8 líneas)",
+   "en": "(3 to 8 lines)",
+   "pt": "(3 a 8 linhas)"
+  },
+  "continuar.sync": {
+   "es": "`/encore-sync` (convergencia de la entrega en la extracción)",
+   "en": "`/encore-sync` (folds the delivery back into the extraction)",
+   "pt": "`/encore-sync` (leva a entrega de volta para a extração)"
+  },
+  "politica.gate_otro": {
+   "es": [
+    "lee `.encorelab/config.json` y obedécelo (vuelve a leerlo en cada activación)",
+    "lee `.encorelab/config.json` y obedece (reléelo en cada activación)",
+    "lee `.encorelab/config.json` y obedécelo (relee en cada activación)"
+   ],
+   "en": "read `.encorelab/config.json` and follow it (read it again on every activation)",
+   "pt": "leia `.encorelab/config.json` e obedeça (leia de novo a cada ativação)"
+  },
+  "politica.nunca_codigo": {
+   "es": [
+    "**Nunca borres, modifiques ni sobrescribas código del proyecto sin un gate aprobado.** Fuera del gate, escribe solo en `_encore_refactor/`.",
+    "**Nunca borres, modifiques ni sobrescribas código del proyecto sin un gate aprobado.** Fuera del gate, escribe únicamente en `_encore_refactor/`."
+   ],
+   "en": "**Never delete, modify, or overwrite project code without an approved gate.** Outside the gate, write only in `_encore_refactor/`.",
+   "pt": "**Nunca exclua, modifique nem sobrescreva código do projeto sem um gate aprovado.** Fora do gate, escreva só em `_encore_refactor/`."
+  },
+  "politica.nunca_archivos": {
+   "es": "**Nunca borres, modifiques ni sobrescribas archivos preexistentes del proyecto.**",
+   "en": "**Never delete, modify, or overwrite files that already existed in the project.**",
+   "pt": "**Nunca exclua, modifique nem sobrescreva arquivos preexistentes do projeto.**"
+  },
+  "calidad.observable": {
+   "es": "El comportamiento observable nunca cambia",
+   "en": "The observable behavior never changes",
+   "pt": "O comportamento observável nunca muda"
+  },
+  "leer.esencia": {
+   "es": [
+    "Consulta `<output_folder>/esencia.md` (en proyectos preparados antes de la 1.6 puede llamarse `soul.md`: si `esencia.md` no existe, usa ese) y las specs confirmadas."
+   ],
+   "en": "Check `<output_folder>/esencia.md` (in projects set up before 1.6 it may be called `soul.md`: if `esencia.md` does not exist, use that one) and the confirmed specs.",
+   "pt": "Consulte `<output_folder>/esencia.md` (em projetos preparados antes da 1.6 pode se chamar `soul.md`: se `esencia.md` não existir, use esse) e as specs confirmadas."
+  },
+  "leer.soul": {
+   "es": "(en proyectos preparados antes de la 1.6 puede llamarse `soul.md`: si `esencia.md` no existe, usa ese)",
+   "en": "(in projects set up before 1.6 it may be called `soul.md`: if `esencia.md` does not exist, use that one)",
+   "pt": "(em projetos preparados antes da 1.6 pode se chamar `soul.md`: se `esencia.md` não existir, use esse)"
+  },
+  "leer.no_a_mano": {
+   "es": "`state.json` no se edita a mano",
+   "en": "`state.json` is not edited by hand",
+   "pt": "`state.json` não se edita à mão"
+  },
+  "leer.no_a_mano_ruta": {
+   "es": "(`.encorelab/state.json` no se edita a mano)",
+   "en": "(`.encorelab/state.json` is not edited by hand)",
+   "pt": "(`.encorelab/state.json` não se edita à mão)"
+  },
+  "leer.sdd_real": {
+   "es": "Cuando este texto diga `_encore_sdd/`, usa el valor real",
+   "en": "Where this text says `_encore_sdd/`, use the real value",
+   "pt": "Onde este texto disser `_encore_sdd/`, use o valor real"
+  },
+  "leer.state_para": {
+   "es": "Lee `.encorelab/state.json` para `user_name`, `chat_language`, `doc_language`, `output_folder`",
+   "en": "Read `.encorelab/state.json` for `user_name`, `chat_language`, `doc_language`, `output_folder`",
+   "pt": "Leia `.encorelab/state.json` para obter `user_name`, `chat_language`, `doc_language`, `output_folder`"
+  },
+  "precios.licencias": {
+   "es": "| Precio | Neto por licencia | Licencias para cubrir el costo",
+   "en": "| Price | Net per license | Licenses to cover the cost",
+   "pt": "| Preço | Líquido por licença | Licenças para cobrir o custo"
+  },
+  "precios.licencias_meta": {
+   "es": "| Licencias para la meta | Licencias por mes |",
+   "en": "| Licenses to reach the goal | Licenses per month |",
+   "pt": "| Licenças para a meta | Licenças por mês |"
+  },
+  "escribir.creala": {
+   "es": "Créala si es necesario, sin tocar nada más",
+   "en": "Create it if needed, without touching anything else",
+   "pt": "Crie a pasta se for preciso, sem mexer em mais nada"
+  },
+  "escribir.sin_si": {
+   "es": "Sin un `sí` explícito, termina sin escribir",
+   "en": "Without an explicit `yes`, end without writing",
+   "pt": "Sem um `sim` explícito, termine sem escrever"
+  },
+  "escribir.enter": {
+   "es": "Una respuesta vacía, \"ok\" o \"mantener\" equivale a Enter en las preguntas que ofrecen un valor por defecto",
+   "en": "An empty answer, \"ok\", or \"keep\" counts as Enter in the questions that offer a default value",
+   "pt": "Uma resposta vazia, “ok” ou “manter” equivale a Enter nas perguntas que oferecem um valor padrão"
+  },
+  "escribir.sin_cambios": {
+   "es": [
+    "imprime el Informe final con las rutas existentes y termina con CONTINUAR"
+   ],
+   "en": "print the Final report with the existing paths and end with CONTINUE",
+   "pt": "imprima o Relatório final com os caminhos existentes e termine com CONTINUAR"
+  },
+  "escribir.cierre_sin_cambios": {
+   "es": "En cualquier cierre sin cambios",
+   "en": "On any closing without changes",
+   "pt": "Em qualquer fechamento sem mudanças"
+  },
+  "escribir.hoy": {
+   "es": "\"¿Cuál es la fecha de hoy? Formato AAAA-MM-DD.\"",
+   "en": "\"What is today's date? Format YYYY-MM-DD.\"",
+   "pt": "“Qual é a data de hoje? Formato AAAA-MM-DD.”"
+  },
+  "escribir.valida_schema": {
+   "es": "Valida mentalmente contra el schema",
+   "en": "Validate it mentally against the schema",
+   "pt": "Valide mentalmente com base no schema"
+  },
+  "escribir.placeholders": {
+   "es": "Sustituye todos los `<placeholders>` por los valores reales. Mantén la estructura fija.",
+   "en": "Replace all the `<placeholders>` with the real values. Keep the structure fixed.",
+   "pt": "Substitua todos os `<placeholders>` pelos valores reais. Mantenha a estrutura fixa."
+  },
+  "escribir.planificado": {
+   "es": "Sello 🟡 PLANIFICADO",
+   "en": "🟡 PLANNED mark",
+   "pt": "Selo 🟡 PLANEJADO"
+  },
+  "calidad.control": {
+   "es": "Sigue el `control_mode` del README (`gated` por defecto)",
+   "en": "Follow the `control_mode` in the README (default `gated`)",
+   "pt": "Siga o `control_mode` do README (padrão: `gated`)"
+  },
+  "calidad.vistas": {
+   "es": [
+    "Actualiza `state` y las vistas.",
+    "Actualiza el `state` y las vistas."
+   ],
+   "en": "Update `state` and the views.",
+   "pt": "Atualize `state` e as visões."
+  },
+  "calidad.transformacion": {
+   "es": [
+    "Guarda en `transformations/OPP-.../`: `transformation.md` (schema en `../encore-refactor/references/opportunity-schema.md`,",
+    "Graba en `transformations/OPP-.../`: `transformation.md` (schema en `../encore-refactor/references/opportunity-schema.md`,",
+    "Escribe en `transformations/OPP-.../`: `transformation.md` (schema en `../encore-refactor/references/opportunity-schema.md`,"
+   ],
+   "en": "Save in `transformations/OPP-.../`: `transformation.md` (schema in `../encore-refactor/references/opportunity-schema.md`,",
+   "pt": "Salve em `transformations/OPP-.../`: `transformation.md` (schema em `../encore-refactor/references/opportunity-schema.md`,"
+  },
+  "calidad.atomica": {
+   "es": "Escritura atómica.",
+   "en": "Atomic write.",
+   "pt": "Escrita atômica."
+  },
+  "calidad.rojo": {
+   "es": "Si está en rojo, revierte con el diff",
+   "en": "If it fails, revert with the diff",
+   "pt": "Se não passar, reverta com o diff"
+  },
+  "calidad.rebaja": {
+   "es": "Si se rechaza la red, rebaja a 🔴 y registra la ausencia de prueba",
+   "en": "If the net is turned down, lower it to 🔴 and record that there is no proof",
+   "pt": "Se a rede for recusada, rebaixe para 🔴 e registre a falta de prova"
+  },
+  "calidad.antes_despues": {
+   "es": "**Gate**: muestra el diff (antes/después)",
+   "en": "**Gate**: show the diff (before/after)",
+   "pt": "**Gate**: mostre o diff (antes/depois)"
+  },
+  "calidad.verde": {
+   "es": [
+    "ejecuta la red de seguridad y pega la salida en verde"
+   ],
+   "en": "run the safety net and paste the passing output",
+   "pt": "rode a rede de segurança e cole a saída com tudo passando"
+  },
+  "migracion.equipo": {
+   "es": [
+    "Este agente forma parte del Equipo de Migración y escribe exclusivamente en `_encore_sdd/migration/`. Esa carpeta es transversal a la organización elegida en `[specs]` del `config.toml`, fuera de las carpetas de unit (feature folders) del Equipo de Descubrimiento. No apliques aquí la estructura `<unit>/requirements.md|design.md|tasks.md`, pertenece al Writer.",
+    "Este agente forma parte del Equipo de Migración y escribe exclusivamente en `_encore_sdd/migration/`. Esa carpeta es transversal a la organización elegida en `[specs]` del `config.toml`, fuera de las carpetas de unit (feature folders) del Equipo de Descubrimiento. No apliques aquí la estructura `<unit>/requirements.md|design.md|tasks.md`: pertenece al Writer.",
+    "Este agente forma parte del Equipo de Migración y escribe exclusivamente en `_encore_sdd/migration/`. Esa carpeta es transversal a la organización elegida en `[specs]` del `config.toml`, fuera de las carpetas de unit (feature folders) del Equipo de Descubrimiento. No apliques aquí la estructura `<unit>/requirements.md|design.md|tasks.md`; pertenece al Writer.",
+    "Este agente forma parte del Equipo de Migración y escribe exclusivamente en `_encore_sdd/migration/`. Esa carpeta es transversal a la organización elegida en `[specs]` del `config.toml`, fuera de las carpetas de unit (feature folders) del Time de Descubrimiento. No apliques aquí la estructura `<unit>/requirements.md|design.md|tasks.md`, pertenece al Writer.",
+    "Este agente forma parte del Equipo de Migración y escribe exclusivamente en `_encore_sdd/migration/`. Esa carpeta es transversal a la organización elegida en `[specs]` del `config.toml`, fuera de las carpetas de unit (feature folders) del Time de Descubrimiento. No apliques aquí la estructura `<unit>/requirements.md|design.md|tasks.md`: pertenece al Writer.",
+    "Este agente forma parte del Equipo de Migración y escribe exclusivamente en `_encore_sdd/migration/`. Esa carpeta es transversal a la organización elegida en `[specs]` del `config.toml`, fuera de las carpetas de unit (feature folders) del Time de Descubrimiento. No apliques aquí la estructura `<unit>/requirements.md|design.md|tasks.md`; pertenece al Writer.",
+    "Este agente forma parte del Equipo de Migración y escribe exclusivamente en `_encore_sdd/migration/`. Esa carpeta es transversal a la organización elegida en `[specs]` de `config.toml`, fuera de las carpetas de unit (feature folders) del Equipo de Descubrimiento. No apliques aquí la estructura `<unit>/requirements.md|design.md|tasks.md`, pertenece al Writer.",
+    "Este agente forma parte del Equipo de Migración y escribe exclusivamente en `_encore_sdd/migration/`. Esa carpeta es transversal a la organización elegida en `[specs]` de `config.toml`, fuera de las carpetas de unit (feature folders) del Equipo de Descubrimiento. No apliques aquí la estructura `<unit>/requirements.md|design.md|tasks.md`: pertenece al Writer.",
+    "Este agente forma parte del Equipo de Migración y escribe exclusivamente en `_encore_sdd/migration/`. Esa carpeta es transversal a la organización elegida en `[specs]` de `config.toml`, fuera de las carpetas de unit (feature folders) del Equipo de Descubrimiento. No apliques aquí la estructura `<unit>/requirements.md|design.md|tasks.md`; pertenece al Writer.",
+    "Este agente forma parte del Equipo de Migración y escribe exclusivamente en `_encore_sdd/migration/`. Esa carpeta es transversal a la organización elegida en `[specs]` de `config.toml`, fuera de las carpetas de unit (feature folders) del Time de Descubrimiento. No apliques aquí la estructura `<unit>/requirements.md|design.md|tasks.md`, pertenece al Writer.",
+    "Este agente forma parte del Equipo de Migración y escribe exclusivamente en `_encore_sdd/migration/`. Esa carpeta es transversal a la organización elegida en `[specs]` de `config.toml`, fuera de las carpetas de unit (feature folders) del Time de Descubrimiento. No apliques aquí la estructura `<unit>/requirements.md|design.md|tasks.md`: pertenece al Writer.",
+    "Este agente forma parte del Equipo de Migración y escribe exclusivamente en `_encore_sdd/migration/`. Esa carpeta es transversal a la organización elegida en `[specs]` de `config.toml`, fuera de las carpetas de unit (feature folders) del Time de Descubrimiento. No apliques aquí la estructura `<unit>/requirements.md|design.md|tasks.md`; pertenece al Writer."
+   ],
+   "en": "This agent is part of the Migration Team and writes only in `_encore_sdd/migration/`. That folder cuts across the organization chosen in `[specs]` of `config.toml`, outside the unit folders (feature folders) of the Discovery Team. Do not apply the `<unit>/requirements.md|design.md|tasks.md` structure here; it belongs to the Writer.",
+   "pt": "Este agente faz parte da Equipe de Migração e escreve só em `_encore_sdd/migration/`. Essa pasta é transversal à organização escolhida em `[specs]` do `config.toml`, fora das pastas de unit (feature folders) da Equipe de Descoberta. Não aplique aqui a estrutura `<unit>/requirements.md|design.md|tasks.md`; ela pertence ao Writer."
+  },
+  "migracion.topologia": {
+   "es": "(preservar / modernizar / híbrido)",
+   "en": "(preserve / modernize / hybrid)",
+   "pt": "(preservar / modernizar / híbrido)"
+  },
+  "precios.impuesto": {
+   "es": "El factor de impuesto es una reserva aproximada, no una alícuota legal exacta.",
+   "en": "The tax factor is an approximate reserve, not an exact legal rate.",
+   "pt": "O fator de imposto é uma reserva aproximada, não uma alíquota legal exata."
+  },
+  "precios.contador": {
+   "es": "La validación tributaria real es responsabilidad del contador del usuario.",
+   "en": "The real tax validation is the responsibility of the person's accountant.",
+   "pt": "A validação tributária real é responsabilidade do contador da pessoa."
+  },
+  "precios.mercado": {
+   "es": "El rango de mercado es estático y se basa en las fuentes documentadas en `market-benchmarks.md`.",
+   "en": "The market range is static and is based on the sources documented in `market-benchmarks.md`.",
+   "pt": "A faixa de mercado é estática e se baseia nas fontes documentadas em `market-benchmarks.md`."
+  },
+  "precios.retorno": {
+   "es": "El retorno declarado por el cliente en el escenario Valor es un input bruto, no validado.",
+   "en": "The return the client states in the Value scenario is a raw input, not validated.",
+   "pt": "O retorno declarado pelo cliente no cenário Valor é um dado bruto, não validado."
+  },
+  "precios.gitignore": {
+   "es": "Se recomienda agregar `_encore_sdd/_pricing/<feature>/estimate.{md,json}` al `.gitignore` antes de hacer commit.",
+   "en": "It is best to add `_encore_sdd/_pricing/<feature>/estimate.{md,json}` to `.gitignore` before you commit.",
+   "pt": "Recomenda-se acrescentar `_encore_sdd/_pricing/<feature>/estimate.{md,json}` ao `.gitignore` antes de fazer o commit."
+  },
+  "precios.con_retorno": {
+   "es": "Cliente con retorno alto y claro:",
+   "en": "Client with a high and clear return:",
+   "pt": "Cliente com retorno alto e claro:"
+  },
+  "precios.revisa": {
+   "es": "revisa el profile, el size o la adecuación del cliente",
+   "en": "review the profile, the size, or whether the client is a good fit",
+   "pt": "revise o profile, o size ou se o cliente é adequado"
+  }
+ }
+}
