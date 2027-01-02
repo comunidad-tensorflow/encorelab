@@ -4,13 +4,13 @@ Memoria del trabajo de idiomas. Quien retome lee primero este archivo, después 
 
 ## Dónde estamos
 
-**Primera entrega en curso.** Visto bueno de la persona el 2026-12-30: empezar, con los nombres del glosario aprobados.
+**Primera entrega terminada, sin fusionar.** Visto bueno de la persona el 2026-12-30: empezar, con los nombres del glosario aprobados.
 
 | Paso | Estado |
 |---|---|
 | Inventario, plan y glosario | hecho y revisado, 2026-12-30 |
 | Visto bueno del plan y de los nombres del glosario | dado, 2026-12-30 |
-| Primera entrega (el programa), pasos 1.1 a 1.7 | en curso: ver la tabla de abajo |
+| Primera entrega (el programa), pasos 1.1 a 1.7 | hecha: falta el visto bueno para fusionarla |
 | Segunda entrega (las traducciones), pasos 2.1 a 2.9 | sin empezar |
 
 ## Primera entrega, paso a paso
@@ -25,7 +25,7 @@ Se ejecuta en este orden. Un paso se marca hecho cuando cumple su «Listo cuando
 | 1.2 Separar lo que el programa lee de lo que muestra | hecho |
 | 1.5 Elegir y cambiar idioma | hecho |
 | 1.6 Mensajes en inglés y portugués | hecho, sin publicar |
-| 1.7 Revisión final | en curso |
+| 1.7 Revisión final | hecho; falta verlo pasar en GitHub en los tres sistemas |
 
 ## Para retomar
 
@@ -195,7 +195,9 @@ tenga la misma forma que la del español; que la letra del «S/n» de cada idiom
   como abierta, porque el comienzo se busca con «¿». Queda del lado seguro: se vuelve a preguntar.
 - Las etiquetas de las opciones de una pregunta se aceptan solo en el idioma activo; el número y el valor, siempre.
 - Nombres de columna con tilde, ñ o ç (`endereço`) no se reconocen; sin ellas sí (`endereco`).
-- `encorelab quality`, `metrics` y `review reconcile` imprimen números sin la tabla de cada idioma.
+- `encorelab quality`, `metrics`, `review reconcile` y `hypothesis` imprimen números sin la tabla de cada idioma. En
+  portugués salen con punto («50.0%», «+21.5%») donde las tarjetas y el texto usan coma («1,0», «+21,5%»). Al
+  arreglarlo, `hypothesis` tiene que usar `cards._measure`, que en español deja el punto, y solo en la nota.
 - Las tres líneas de avance del instalador («Instalando agentes… [ OK ]») tienen ancho fijo.
 - `rutas --json` entrega la clave de cada etapa, sin el nombre que se muestra.
 - Cuatro uniones con « o » en la ruta a la medida no pasan por la lista del idioma: con tres elementos dicen «a o b
@@ -217,7 +219,8 @@ El inglés y el portugués ya están en `encorelab/locales/`, pero no se ofrecen
   guardado en el computador (`~/.encorelab/lang`), la pregunta y, al final, español.
 - **`setup` e `init`** preguntan el idioma una sola vez y solo a una persona en la terminal.
 - **`encorelab lang`** muestra el idioma del proyecto y el del computador, y los cambia.
-- **`install.sh` e `install.ps1`** hablan los tres idiomas. La pregunta está apagada. El idioma viaja a `encorelab setup` en
+- **`install.sh` e `install.ps1`** hablan los tres idiomas cuando su pregunta está encendida. Apagada, como queda ahora,
+  hablan siempre español. El idioma viaja a `encorelab setup` en
   `ENCORELAB_LANG`, y `setup` lo guarda.
 - **`export --lang`** arma el plugin y el paquete para claude.ai en un idioma. Viajan los mensajes de todos y los agentes de
   uno solo. El idioma queda anotado en `run.py` y en `policy-hook.sh`.
@@ -245,10 +248,8 @@ El inglés y el portugués ya están en `encorelab/locales/`, pero no se ofrecen
 
 - **Encender la pregunta de los instaladores (paso 2.9).** Es cambiar 0 por 1 en la línea `ASK_LANGUAGE` de los dos. Hay que
   ajustar las pruebas que exigen que esté apagada, en `tests/test_elegir18_instaladores.py`:
-  `test_the_switch_is_one_line_at_the_top_the_same_in_both_and_off`,
-  `test_switched_off_a_person_at_the_terminal_sees_what_they_saw_with_the_1_7_installer`,
-  `test_turning_it_on_is_a_change_of_that_one_line` y
-  `test_switched_off_the_saved_language_is_used_but_nothing_new_is_said`. También el caso «apagada, con terminal» de
+  `test_the_switch_is_one_line_at_the_top_the_same_in_both_and_off`, `test_turning_it_on_is_a_change_of_that_one_line` y
+  las que empiezan con `test_switched_off_`. También el caso «apagada, con terminal» de
   `.github/scripts/probar_idioma.py`.
 - **Lo que las skills traducidas citan igual que el programa:** en portugués “COLE ISTO”, “PARA O AGENTE”, “DEPOIS”, “O que
   eu entendi”, “rota expressa”, `Agora: …` y “Rota: sob medida”; en inglés “PASTE THIS”, “FOR THE AGENT”, “THEN” y
@@ -281,3 +282,50 @@ Salen en los tres idiomas. Se dejan para después de esta entrega:
 - `encorelab review decide` sin id dice «no existe None».
 - `state show` y `state advance` terminan en un error de Python (`KeyError`) si `state.json` trae una fase que no existe.
 - Si `~/.encorelab` no se puede crear, `setup` dice que otro comando está instalando los comandos.
+- Si `.encorelab/state.json` es una carpeta, casi todos los comandos terminan en un error de Python. El arreglo acotado es
+  mirar solo `is_dir()`: tratar cualquier error de lectura como estado dañado haría apartar un archivo sano sin permiso.
+- `encorelab quality` y `encorelab facts` dicen «None» cuando no hay nada que medir, y `encorelab state checkpoint` sin
+  agente dice «checkpoint None guardado».
+
+## Paso 1.7: la revisión final
+
+Tres personas revisaron todo junto (compatibilidad con la 1.7.0, elegir el idioma y las pantallas en inglés y portugués) y
+otras tres repitieron cada hallazgo. Fueron 22 y ninguno se refutó. Lo decidido está en la sección 11 del plan.
+
+### Lo que se arregló
+
+- **Un idioma sin publicar no vale por ningún camino:** ni por la variable, ni por lo guardado en el computador o en el
+  proyecto, ni en el bloqueo, ni al exportar.
+- **Los instaladores hablan siempre español** mientras su pregunta esté apagada.
+- **Elegir el idioma:** se entiende «inglés» y «portugués» con tilde, «²» ya no termina en un error de Python y con `CI`
+  encendida no se pregunta. `encorelab lang` ya no nombra el español en un paquete exportado en otro idioma.
+- **Lo que funcionaba en la 1.7.0:** `init --l ligero` volvió a servir, `init` con la entrada cerrada ya no falla y
+  `agents status` dice `es` en un proyecto que viene de la 1.7.0.
+- **Inglés y portugués:** `resume` dice en el idioma del proyecto quién respondió, el inglés ya no nombra la ley chilena, y
+  siete detalles de texto.
+- **`resume` y `decide`** tardaban casi el doble que en la 1.7.0. `decisions.py` tiene ahora dos tablas: `_rotulos()` (los
+  rótulos del informe) y `_lee()` (el vocabulario de las respuestas), y la segunda se arma solo si hay una respuesta.
+
+### Anotado para la segunda entrega
+
+- **Antes de publicar los idiomas:** dentro de un paquete exportado, `encorelab init` con `ENCORELAB_LANG` en otro idioma
+  tiene que detenerse con el mismo error que da `--lang`. Hoy prepararía el proyecto en el idioma de la variable con los
+  agentes del paquete. Va solo en `init`: cambiar `idioma.decidir` afecta también a los comandos sin proyecto.
+- **En las preguntas `[S/n]` del asistente de `init`,** «ok», «yes.» o «sim.» se leen como no, igual que «vale» en la
+  1.7.0. Hay que volver a preguntar lo que no se entiende, con una lista de noes. Cambia el español: pide aprobación.
+- **Los números de `hypothesis`, `quality` y `metrics` en portugués:** ver «Límites conocidos que no se tocaron».
+
+### Límites y sospechas
+
+- Mientras `main` se siga llamando 1.7.0, los comandos del computador no se renuevan solos, porque se compara el número de
+  versión. Quien instala desde `main` sobre la 1.7.0 de PyPI corre `encorelab setup`. Con la 1.8.0 se renuevan solos.
+- Una 1.7.0 no lee los `pending_changes` que anota esta versión.
+- Con una respuesta escrita y sin aplicar, `resume` y `decide` siguen tardando unos 55 ms más que la 1.7.0.
+- `decide list` en inglés y portugués muestra las preguntas guardadas en español sin el «¿» del comienzo.
+- Con Ctrl-D en la pregunta, `install.sh` toma la opción marcada e `install.ps1` no elegiría ninguna. Sin comprobar en
+  PowerShell.
+- Nombres internos de Python que ya no existen: `decisions.OK`, `YES`, `NO`, `REJECT`, `UNSURE`, `VAGUE`, `FILLER` y `DATA`,
+  `render.markdown.LABEL_ES`, `db.MODE_NAME`, `hypothesis.MODE_NAME`, `assisted.NEED_WORDS`, `odd.FIELD_RE` y
+  `export.SKILLS`. Solo le importa a quien importe el interior del paquete, y no se encontró a nadie.
+- La comparación guardada `g-base` se tomó después del paso 1.3: no es la 1.7.0 pura. Para comparar con la 1.7.0 se usa el
+  commit `a7f116a`.
