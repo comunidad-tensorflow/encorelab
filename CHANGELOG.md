@@ -20,6 +20,10 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
   - Una columna como `valor_bruto` ya no se marca como dato personal por contener «rut». `rut_cliente`, `clienteRut` y
     `rutcliente` se siguen marcando.
   - `encorelab agents doctor` con una carpeta sin agentes ya no responde que todo está íntegro.
+  - El inventario dice «ninguno detectado» cuando no encuentra puntos de entrada. Antes dejaba el título sin nada debajo.
+  - En la ruta a la medida, si en la segunda vuelta quitas la etapa de la base de datos, «Esto entendí» ya no dice «y
+    además la base de datos».
+  - Los conteos de uno se escriben en singular: «1 hallazgo», «1 archivo», «1 manifiesto». Antes salía «1 hallazgos».
   - En las instrucciones de los agentes: la plantilla de pruebas de paridad usa «Característica», que es la palabra
     que acepta Gherkin en español. Ya no se citan `/encore-documentation` ni `/encore-chronicler`, que no existen. Los
     niveles se escriben `esencial` y `detallado`. Se tradujeron restos de portugués. Los actos se numeran igual en

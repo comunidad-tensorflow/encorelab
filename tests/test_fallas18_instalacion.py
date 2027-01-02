@@ -215,7 +215,7 @@ def test_the_rule_is_for_installing_not_for_every_reader_of_the_catalogue(tmp_pa
         reg = Registry(folder)                                       # no lanza
         assert reg.problem() and str(folder) in reg.problem()
         assert run_cli(tmp_path, "agents", "list", "--agents-root", str(folder)) == 0
-        assert f"{len(reg.agents)} agentes" in capsys.readouterr().out
+        assert ("1 agente\n" if len(reg.agents) == 1 else f"{len(reg.agents)} agentes") in capsys.readouterr().out
     # las puertas tienen que venir en un equipo que se instala: en `deprecated/` no cuentan
     old = tmp_path / "antiguo"
     catalogue(old, ["encorelab", "encoreauto"])

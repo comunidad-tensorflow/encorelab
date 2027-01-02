@@ -131,22 +131,17 @@ Reglas que se siguieron:
 - **Las etapas llevan artículo dentro de una frase:** a Ideia, a Forja, a Guinada, o Ofício, a Obra, o Encore. Preflight va sin artículo cuando se puede.
 - **El producto lleva artículo:** o EncoreLab, o Claude Code, o Codex, o Gemini CLI. Sin artículo solo en “ainda não tem EncoreLab” y “projeto EncoreLab”.
 - **Preflight y encore se explican una vez,** en la lista de etapas: “a checagem antes do voo” (`routes.stage_what.preflight`) y “o bis” (`routes.stage_what.encore`).
-- **Fases en la ayuda y en las tarjetas:** se muestran por su id (`datos`, `revision`), igual que en español.
+- **Fases en las tarjetas y en `resume`:** se muestran con su nombre (`routes.phase_name`: “banco atual”, “revisão”). Lo que se guarda es el id (`datos`, `revision`).
 
 ## Dudas
 
-- `cards.tokens.millones_de_tokens`: el glosario pide «milhão» de 1 a menos de 2. Hay una sola clave, así que sale “1,2 milhões de tokens”. Para arreglarlo hace falta otra clave en el código.
 - `routes.scenarios.rebuild.tips.1`: `/encoreauto hasta arquitectura` quedó tal cual porque va entre comillas invertidas. Si la skill en portugués entiende «até», conviene cambiarlo.
-- `cli.cmd_decide.registrada_impacto`, `cli.cmd_decide.impacto` y `cli.cmd_decide.de_impacto`: el dato `{impact}` llega como valor guardado. En portugués se lee “impacto medio” o “impacto bajo”.
 - `cli.cmd_hypothesis.si`, `cli.cmd_hypothesis.cerrada_como` y `cli.cmd_rutas.este_proyecto_lleva_una_ruta`: `{status}` también llega como valor guardado, en español (`abierta`, `en-curso`).
-- La lista de comandos de `encorelab --help` no está en `mensajes/`: sale en español en cualquier idioma.
 - `build_parser.idioma_en_que_el_asistente` y `build_parser.idioma_de_los_documentos_proyecto` dicen “projeto novo: es”, como el original. Revisar si el valor por defecto cambia con el idioma.
 - La prueba «casi nada quedó sin traducir» cuenta textos que son iguales en los dos idiomas (comandos y datos). Son 7 y ninguno quedó por traducir. El tope es el 1 % de lo que ya está traducido: se cumple solo cuando haya más archivos.
 - `assisted.same_offer` y `assisted.event_words.left`: el código les pega el motivo de la persona con comillas « » escritas a mano (`assisted.py`, `_same_offer` y la bitácora). En portugués sale «muito longa» en vez de “muito longa”.
 - `assisted.reworded.*`, `assisted.*_words_det`: `{det}` llega del texto del agente. En portugués concuerdan «comando», «arquivo» (masculino) y «decisão», «permissão» (femenino): la tabla de lectura tiene que contar con que «permissão» es femenino.
 - `assisted.mode_rule.*` y los rótulos de `assisted`: la skill en portugués tiene que citar “COLE ISTO”, “PARA O AGENTE”, “DEPOIS” y “O que eu entendi” igual que aquí.
-- `db.render.id_severidad_tabla_problema_como` y `security.render.id_severidad_hallazgo_donde_como`: la columna trae la severidad como valor guardado (`media`, `baja`), y la línea de arriba dice “média” y “baixa”.
 - `hypothesis.check.hipotesis`, `hypothesis.carry_over.si_entonces` y la columna “Resultado” de `hipotesis.md`: `{status}` llega como valor guardado (`abierta`, `inconclusa`, `descartada`).
-- `decisions.render.impacto`: `{impact}` llega como valor guardado; se lee “impacto medio” o “impacto bajo”. Lo mismo en `decisions.add.decision_impacto`.
 - `plantillas/reglas.md`: cita “Rota: sob medida” y “Agora: …”, que salen de `memory.render_assisted.ruta_a_la_medida` y `memory.render_resume.ahora_con_fase_modo`. Si esos textos cambian, este también.
 - Los textos `export.shim_cmd.*` van sin tildes: la frase se armó con palabras que no las llevan (“falta o Python”, no «nao encontrei»).

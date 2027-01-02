@@ -480,10 +480,10 @@ def test_los_numeros_de_las_tarjetas_siguen_al_idioma(idioma_falso):
     assert cards._measure(3.77) == "3.77" and cards._measure("+21.5") == "+21.5"
     _zz_lectura("cards", {"numeros": {"decimal": ".", "decimal_medidas": ",", "por_ciento": "{n}%"}})
     idioma.usar("zz")
-    assert cards._tokens(1_250_000) == "1.2 ⟦millones de tokens⟧" and cards._pct(0.85) == "85%"
+    assert cards._tokens(1_250_000) == "⟦1.2 millones de tokens⟧" and cards._pct(0.85) == "85%"
     assert cards._measure(3.77) == "3,77" and cards._measure("+21.5") == "+21,5"
     _zz_lectura("cards", {})                         # lo que un idioma no trae, del español
-    assert cards._tokens(1_250_000) == "1,2 ⟦millones de tokens⟧" and cards._pct(0.85) == "85 %"
+    assert cards._tokens(1_250_000) == "⟦1,2 millones de tokens⟧" and cards._pct(0.85) == "85 %"
 
 
 def test_los_numeros_de_la_tabla_de_uso_siguen_al_idioma(idioma_falso):
