@@ -191,7 +191,7 @@ def test_el_paquete_para_claude_ai_lleva_un_solo_idioma(tmp_path, publicado):
     with zipfile.ZipFile(tmp_path / "dist" / "claude-ai" / "encorelab.zip") as z:
         nombres = set(z.namelist())
         assert nombres == {"encorelab/" + rel for rel in _archivos(skill)}
-        assert z.read("encorelab/SKILL.md").decode("utf-8") == instrucciones
+        assert z.read("encorelab/SKILL.md") == (skill / "SKILL.md").read_bytes()
     assert "encorelab/scripts/encorelab/locales/zz/mensajes/cli.json" in nombres
 
 

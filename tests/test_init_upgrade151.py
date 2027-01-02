@@ -14,7 +14,7 @@ from encorelab.claims import Claim, ClaimStore, Evidence
 from encorelab.memory import render_resume, resume_view
 from encorelab.state import machine
 from encorelab.state.machine import StateMachine
-from tests.conftest import run_cli
+from tests.conftest import fingir_sistema, run_cli
 
 FORCE = ("init", "--force", "--yes")
 GOAL = "bajar los costos de soporte"
@@ -435,7 +435,7 @@ def pypi(monkeypatch):
     monkeypatch.setattr(up, "_refresh_doors", lambda: [])
     monkeypatch.setattr(up, "installer", lambda: {"name": box["name"], "auto": box["name"] == "pipx", "again": ["pipx", "install", "--force", "encorelab"],
                                                   "command": [box["name"], "upgrade", "encorelab"]})
-    monkeypatch.setattr(up.os, "name", "posix")
+    fingir_sistema(monkeypatch, "posix")
     return box
 
 
@@ -510,22 +510,22 @@ def test_with_pip_the_command_names_this_python(tmp_path, monkeypatch):
 
 def test_the_command_can_be_pasted_in_each_system(monkeypatch):
     tail = ["-m", "pip", "install", "--upgrade", "encorelab"]
-    monkeypatch.setattr(up.os, "name", "posix")
+    fingir_sistema(monkeypatch, "posix")
     for path in ("/opt/venv/bin/python", "/Users/ana/Mis proyectos/v (1)/bin/python"):
         assert shlex.split(up.shown([path, *tail])) == [path, *tail]
     assert up.shown(["/opt/venv/bin/python", *tail]) == "/opt/venv/bin/python -m pip install --upgrade encorelab"
-    monkeypatch.setattr(up.os, "name", "nt")
+    fingir_sistema(monkeypatch, "nt")
     assert up.shown([r"C:\venv\Scripts\python.exe", *tail]) == r"C:\venv\Scripts\python.exe -m pip install --upgrade encorelab"
     assert up.shown([r"C:\Mis cosas\python.exe", *tail]) == r'& "C:\Mis cosas\python.exe" -m pip install --upgrade encorelab'
     assert up.shown(["git", "-C", r"C:\Mis cosas\repo", "pull"]) == r'git -C "C:\Mis cosas\repo" pull'
 
 
 def test_powershell_is_named_when_the_command_is_only_for_it(pypi, monkeypatch):
-    monkeypatch.setattr(up.os, "name", "nt")
+    fingir_sistema(monkeypatch, "nt")
     monkeypatch.setattr(up, "installer", lambda: {"name": "pip", "auto": False, "again": None,
                                                   "command": [r"C:\Mis cosas\python.exe", "-m", "pip", "install", "--upgrade", "encorelab"]})
     res = up.run()
-    monkeypatch.setattr(up.os, "name", "posix")
+    fingir_sistema(monkeypatch, "posix")
     assert res["status"] == "manual" and res["command"].startswith("& ") and any("PowerShell" in n for n in res["notes"])
 
 

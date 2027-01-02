@@ -210,7 +210,7 @@ def test_los_documentos_ya_escritos_no_cambian_y_lo_dice(listo, capsys):
 @pytest.mark.parametrize("fin", ["\n", "\r\n"])
 def test_contexto_se_reescribe_solo_si_la_persona_no_lo_edito(listo, capsys, fin):
     path = listo / CONTEXTO
-    original = path.read_bytes()
+    original = path.read_bytes().replace(b"\r\n", b"\n")                      # en Windows `init` lo escribe con \r\n
     path.write_bytes(original.replace(b"\n", fin.encode()))
     _, out, _ = correr(capsys, listo, "lang", "zz")
     nuevo = path.read_bytes()

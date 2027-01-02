@@ -1,3 +1,4 @@
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -46,6 +47,39 @@ def _user_home(tmp_path_factory, monkeypatch):
     for var in _AMBIENT:
         monkeypatch.delenv(var, raising=False)
     return home
+
+
+@pytest.fixture(autouse=True)
+def _sin_idioma_de_windows(monkeypatch):
+    """Las pruebas no heredan el idioma de las pantallas de Windows, igual que no heredan ``ENCORELAB_LANG``.
+
+    En macOS y Linux el idioma del sistema sale de variables que cada prueba pone o quita. En Windows, sin esas
+    variables, sale del sistema: con uno en inglés, la opción marcada de la pregunta sería otra que en Linux.
+    """
+    from encorelab import idioma
+    monkeypatch.setattr(idioma, "_de_windows", lambda: "")
+
+
+class _OtroSistema:
+    """El módulo ``os`` de verdad, salvo ``name``."""
+
+    def __init__(self, nombre: str):
+        self.name = nombre
+
+    def __getattr__(self, atributo):
+        return getattr(os, atributo)
+
+
+def fingir_sistema(monkeypatch, nombre: str) -> None:
+    """``encorelab upgrade`` y la línea de comandos ven ``os.name == nombre`` (``posix`` o ``nt``).
+
+    El ``os`` de verdad no cambia. Cambiárselo a todos rompe ``pathlib`` en el sistema contrario (no deja armar una
+    ruta), y desde que cada comando decide su idioma, cada comando arma rutas.
+    """
+    from encorelab import cli, upgrade
+    otro = _OtroSistema(nombre)
+    for modulo in (upgrade, cli):
+        monkeypatch.setattr(modulo, "os", otro)
 
 
 @pytest.fixture(autouse=True)

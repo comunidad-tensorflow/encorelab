@@ -43,7 +43,7 @@ def otro(request):
 def _del_computador(codigo: str) -> Path:
     archivo = casa() / ENCORE_DIR / "lang"
     archivo.parent.mkdir(exist_ok=True)
-    archivo.write_text(f"{codigo}\n", encoding="utf-8")
+    archivo.write_bytes(f"{codigo}\n".encode("utf-8"))                         # en bytes: igual en los tres sistemas
     return archivo
 
 
@@ -310,6 +310,8 @@ def test_con_ctrl_d_lo_que_sigue_no_queda_pegado_a_la_pregunta_del_idioma(tres, 
         sys.stdout.write(prompt)
         raise EOFError()
     monkeypatch.setattr("builtins.input", ctrl_d)
+    for variable in ("LC_ALL", "LC_MESSAGES", "LANG"):                       # la marcada no sale del sistema de quien prueba
+        monkeypatch.delenv(variable, raising=False)
     assert sw.ask_language() == "es" and capsys.readouterr().out.endswith("  > [2] \n")
 
 

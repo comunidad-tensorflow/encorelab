@@ -21,7 +21,7 @@ from encorelab.agents import installer
 from encorelab.agents.installer import BLOCK_BEGIN, BLOCK_END, MANIFEST, USER_LEVEL
 from encorelab.state import machine
 from encorelab.state.machine import StateMachine
-from tests.conftest import idioma_de_prueba, proyecto_en, publicar, publicar_en, run_cli
+from tests.conftest import fingir_sistema, idioma_de_prueba, proyecto_en, publicar, publicar_en, run_cli
 
 REGLA = "EncoreLab siempre le responde a la persona en {}, sin importar en qué idioma estén el código o los documentos."
 MARCA = "⟦agente en zz⟧"
@@ -503,6 +503,34 @@ def test_la_opcion_marcada_sale_del_sistema_y_enter_la_acepta(tres, persona, mon
     assert preguntas == [f"  > [{marcada}] "] and guardado() == f"{queda}\n"
 
 
+_DE_WINDOWS = idioma._de_windows             # la de verdad: en las pruebas va tapada (conftest, `_sin_idioma_de_windows`)
+
+
+@pytest.mark.parametrize("numero, codigo", [(0x0409, "en"), (0x0809, "en"), (0x0C0A, "es"), (0x080A, "es"), (0x0416, "pt"),
+                                            (0x0816, "pt"), (0x040C, ""), (0, "")])
+def test_en_windows_sin_variables_el_idioma_del_sistema_es_el_de_sus_pantallas(monkeypatch, numero, codigo):
+    import ctypes
+    import types
+
+    for variable in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        monkeypatch.delenv(variable, raising=False)
+    kernel32 = types.SimpleNamespace(GetUserDefaultUILanguage=lambda: numero)
+    with monkeypatch.context() as solo_aqui:   # `os.name` cambiado rompe `pathlib` en el otro sistema: solo mientras se pregunta
+        solo_aqui.setattr(ctypes, "windll", types.SimpleNamespace(kernel32=kernel32), raising=False)
+        solo_aqui.setattr(idioma, "_de_windows", _DE_WINDOWS)
+        solo_aqui.setattr(idioma.os, "name", "nt")
+        dice = idioma._del_sistema()
+        solo_aqui.setenv("LANG", "pt_BR.UTF-8")                              # una variable puesta manda sobre Windows
+        con_variable = idioma._del_sistema()
+        solo_aqui.delenv("LANG")
+        solo_aqui.setattr(kernel32, "GetUserDefaultUILanguage", lambda: 1 // 0)   # si Windows no contesta, no se cae
+        sin_respuesta = idioma._del_sistema()
+        solo_aqui.setattr(idioma.os, "name", "posix")                        # fuera de Windows no se le pregunta a nadie
+        fuera = idioma._del_sistema()
+    assert (dice, con_variable, sin_respuesta, fuera) == (codigo, "pt_BR.UTF-8", "", "")
+    assert idioma._de_windows() == "" and idioma._del_sistema() == ""        # y en las pruebas va tapada
+
+
 def test_la_pregunta_se_repite_hasta_tres_veces_y_despues_vale_la_marcada(tres, persona, monkeypatch, capsys):
     preguntas = persona("klingon", "9", "3")
     assert sw.ask_language() == "pt" and len(preguntas) == 3
@@ -817,7 +845,7 @@ def pypi(monkeypatch):
     monkeypatch.setattr(up, "_refresh_doors", lambda: list(caja["doors"]))
     monkeypatch.setattr(up, "installer", lambda: {"name": "pipx", "auto": True, "command": ["pipx", "upgrade", "encorelab"],
                                                   "again": ["pipx", "install", "--force", "encorelab"]})
-    monkeypatch.setattr(up.os, "name", "posix")
+    fingir_sistema(monkeypatch, "posix")
     return caja
 
 

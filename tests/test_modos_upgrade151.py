@@ -16,7 +16,7 @@ from encorelab.memory import render_resume, resume_view
 from encorelab.render.markdown import render_questions
 from encorelab.state import machine
 from encorelab.state.machine import GateError, StateMachine
-from tests.conftest import run_cli
+from tests.conftest import fingir_sistema, run_cli
 
 ASK = {"tool_name": "AskUserQuestion", "tool_input": {}}
 REPORT = Path("_encore_sdd") / "memoria" / "decisiones-piloto.md"
@@ -376,7 +376,7 @@ def pypi(monkeypatch):
     monkeypatch.setattr(up, "_refresh_doors", lambda: [])
     monkeypatch.setattr(up, "installer", lambda: {"name": box["name"], "auto": box["name"] in ("pipx", "uv"),
                                                   "command": [box["name"], "upgrade", "encorelab"], "again": ["pipx", "install", "--force", "encorelab"]})
-    monkeypatch.setattr(up.os, "name", "posix")
+    fingir_sistema(monkeypatch, "posix")
     return box
 
 
@@ -409,9 +409,9 @@ def test_upgrade_shows_the_command_when_it_cannot_replace_itself(tmp_path, pypi,
     assert run_cli(tmp_path, "upgrade") == 0
     assert "pip upgrade encorelab" in capsys.readouterr().out and pypi["calls"] == []
     pypi["name"] = "pipx"
-    monkeypatch.setattr(up.os, "name", "nt")
+    fingir_sistema(monkeypatch, "nt")
     res = up.run()
-    monkeypatch.setattr(up.os, "name", "posix")
+    fingir_sistema(monkeypatch, "posix")
     assert res["status"] == "manual" and pypi["calls"] == []
 
 

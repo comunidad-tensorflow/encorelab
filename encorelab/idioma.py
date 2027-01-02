@@ -573,19 +573,24 @@ def decidir(ambito: str = "proyecto", raiz=None, pedido=None) -> tuple[str, str]
 _WINDOWS = {0x09: "en", 0x0A: "es", 0x16: "pt"}
 
 
+def _de_windows() -> str:
+    """El idioma de las pantallas de Windows, como código. Vacío fuera de Windows, o si no es uno de los tres."""
+    if os.name != "nt":
+        return ""
+    try:
+        import ctypes
+        return _WINDOWS.get(ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF, "")
+    except Exception:
+        return ""
+
+
 def _del_sistema() -> str:
     """Lo que el sistema operativo dice de su idioma: la primera de ``LC_ALL``, ``LC_MESSAGES`` y ``LANG`` que tenga
     algo (el mismo orden que miran los instaladores) y, en Windows sin ninguna, el idioma de sus pantallas."""
     for variable in ("LC_ALL", "LC_MESSAGES", "LANG"):
         if os.environ.get(variable):
             return os.environ[variable]
-    if os.name == "nt":
-        try:
-            import ctypes
-            return _WINDOWS.get(ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF, "")
-        except Exception:
-            pass
-    return ""
+    return _de_windows()
 
 
 def _viene_de_antes() -> bool:
