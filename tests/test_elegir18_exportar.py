@@ -713,7 +713,7 @@ SIN_CAMPO = object()                             # un proyecto preparado que no 
     (SIN_PREPARAR, "pt_BR.UTF-8", None, "pt"),
     (SIN_PREPARAR, " EN ", None, "en"),
     (SIN_PREPARAR, "zz", "pt\n", "pt"),          # una variable que no es en, es ni pt cuenta como que no está
-    (SIN_PREPARAR, "português", "en\n", "en"),
+    (SIN_PREPARAR, "português", "en\n", "pt"),   # el nombre del idioma vale igual que el código, como en el programa
     (SIN_PREPARAR, "", "pt\n", "pt"),
     # ...después el computador...
     (SIN_PREPARAR, None, "pt\n", "pt"),

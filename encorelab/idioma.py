@@ -37,6 +37,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import unicodedata
 from pathlib import Path
 from typing import Callable
 
@@ -45,7 +46,8 @@ BASE = "es"                       # el original: lo que se muestra si falta una 
 PUBLICADOS = ("es",)              # los idiomas que se ofrecen al instalar; `existentes()` son los que tienen carpeta
 NOMBRES = {"en": "English", "es": "Español", "pt": "Português"}
 # Formas en que una persona escribe el idioma, en minúsculas. Cada forma va como se escribe: con tilde y sin tilde son
-# dos claves, porque `normalizar` no quita las tildes.
+# dos claves, porque `normalizar` no quita las tildes. La tilde escrita como carácter aparte sí se junta con su letra.
+# `hooks/check_policy.py` corre suelto y lleva una copia de esta tabla (`LANG_NAMES`): una prueba pide que sean iguales.
 ALIAS = {
     "en": "en", "eng": "en", "english": "en", "ingles": "en", "inglés": "en", "inglês": "en",
     "es": "es", "esp": "es", "spa": "es", "espanol": "es", "español": "es", "spanish": "es", "castellano": "es",
@@ -87,6 +89,11 @@ def disponibles() -> tuple[str, ...]:
     return tuple(x for x in PUBLICADOS if x in here)
 
 
+def _escrito(valor) -> str:
+    """Lo escrito, en minúsculas, sin espacios alrededor y con cada tilde junto a su letra («e» + tilde suelta es «é»)."""
+    return unicodedata.normalize("NFC", str(valor or "")).strip().lower()
+
+
 def normalizar(valor) -> str | None:
     """El código de idioma (`es`, `en`, `pt`) de lo que escribió la persona, o None si no es ninguno que exista.
 
@@ -94,7 +101,7 @@ def normalizar(valor) -> str | None:
     existe, no si está publicado: para un idioma que viene de afuera (un comando, una variable, un archivo) se usa
     ``publicado()``.
     """
-    raw = str(valor or "").strip().lower()
+    raw = _escrito(valor)
     if not raw:
         return None
     here = existentes()
@@ -111,7 +118,7 @@ def conocido(valor) -> str | None:
     Para nombrar un idioma que el programa no habla todavía: el `chat_language` de un proyecto puede ser `pt` aunque
     los mensajes en portugués no estén.
     """
-    raw = str(valor or "").strip().lower()
+    raw = _escrito(valor)
     head = re.split(r"[-_.@ ]", raw, maxsplit=1)[0]
     return ALIAS.get(raw) or ALIAS.get(raw.replace("-", "").replace("_", "")) or ALIAS.get(head)
 

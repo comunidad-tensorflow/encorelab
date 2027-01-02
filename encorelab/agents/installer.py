@@ -839,18 +839,21 @@ def _catalogue_problem(reg: Registry, old: dict | None) -> str | None:
 def _language_problem(root: Path, reg: Registry, old: dict | None) -> str | None:
     """Por qué estos agentes dejarían el proyecto en otro idioma. None: no lo harían.
 
-    Un paquete exportado trae los agentes de un solo idioma. Sobre un proyecto que está en otro y ya tiene agentes,
-    ponerlos al día los cambiaría de idioma sin que nadie lo pidiera: eso lo hace ``encorelab lang``. Una carpeta
-    pasada con ``--agents-root`` la eligió la persona y no se mira.
+    Un paquete exportado trae los agentes de un solo idioma. Sobre un proyecto que está en otro, ponerlos al día los
+    cambiaría de idioma sin que nadie lo pidiera, y en uno que todavía no tiene agentes (``init --bare``) quedarían en
+    otro que el suyo: cambiarlo lo hace ``encorelab lang``. El paquete para claude.ai no trae agentes que copiar, y una
+    carpeta pasada con ``--agents-root`` la eligió la persona: ninguno de los dos se mira.
     """
     lang = idioma.del_proyecto(root)
-    if not lang or not idioma.no_viaja(lang) or not _installed_agents((old or {}).get("files")):
+    if not lang or not idioma.no_viaja(lang) or reg.problem():
         return None
     if not _same_path(reg.root, carpeta_agentes(lang)):
         return None
     package = idioma.del_paquete()
-    return texto("agents_installer.language_problem.el_idioma_no_viaja", suyo=idioma.nombre(lang),
-                 paquete=idioma.nombre(package), codigo=package)
+    data = {"suyo": idioma.nombre(lang), "paquete": idioma.nombre(package), "codigo": package}
+    if _installed_agents((old or {}).get("files")):
+        return texto("agents_installer.language_problem.el_idioma_no_viaja", **data)
+    return texto("agents_installer.language_problem.quedarian_en_otro_idioma", **data)
 
 
 def catalogue_problem(project_root: str | Path, agents_root: str | Path) -> str | None:

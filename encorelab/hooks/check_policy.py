@@ -41,8 +41,9 @@ Idioma. Este archivo lleva adentro sus textos en español, inglés y portugués 
 paquete. El idioma lo decide solo (``hook_lang``), con el mismo orden del programa: el del proyecto (campo ``lang`` de
 ``.encorelab/state.json``; un proyecto preparado que no lo trae es español), después la variable ``ENCORELAB_LANG``,
 después el del computador (``~/.encorelab/lang``) y, si no hay ninguno, español. Solo valen los idiomas publicados
-(``PUBLISHED``, una copia de ``idioma.PUBLICADOS``): otro cuenta como que no está. Lo que lee del proyecto son claves
-(fases, estados, modos), iguales en los tres idiomas.
+(``PUBLISHED``, una copia de ``idioma.PUBLICADOS``): otro cuenta como que no está. El idioma se puede escribir con su
+código o con su nombre (``English``, ``português``), como en el programa (``LANG_NAMES``, una copia de
+``idioma.ALIAS``). Lo que lee del proyecto son claves (fases, estados, modos), iguales en los tres idiomas.
 
 Limitación conocida: no inspecciona comandos de shell (``sed -i``, ``>``). Para eso,
 revise ``git status`` después de cada fase o use el modo de permisos de Claude Code
@@ -136,6 +137,14 @@ PUBLISHED = ("es",)                              # los que valen: los mismos de 
 LANG_DEFAULT = "es"
 LANG_ENV = "ENCORELAB_LANG"
 LANG_REL = ".encorelab/lang"                    # dentro de la carpeta del usuario: el idioma del computador, en una línea
+# Cómo escribe una persona el idioma, en minúsculas: una copia de `idioma.ALIAS`, para entender los mismos nombres.
+LANG_NAMES = {
+    "en": "en", "eng": "en", "english": "en", "ingles": "en", "inglés": "en", "inglês": "en",
+    "es": "es", "esp": "es", "spa": "es", "espanol": "es", "español": "es", "spanish": "es", "castellano": "es",
+    "espanhol": "es",
+    "pt": "pt", "por": "pt", "ptbr": "pt", "portugues": "pt", "portugués": "pt", "português": "pt",
+    "portuguese": "pt", "brasileiro": "pt", "brazilian": "pt",
+}
 TEXTS = {
     "es": {
         "ask_denied": ASK_DENIED,
@@ -355,11 +364,17 @@ _DATA = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
 def _lang_code(value) -> str | None:
-    """El código de un idioma guardado, con o sin región (``pt-BR``), si está publicado (``PUBLISHED``). Otro valor: None."""
+    """El código de un idioma escrito como sea, si está publicado (``PUBLISHED``). Otro valor: None.
+
+    Entiende lo mismo que ``idioma.publicado()``: el código, con región o sin ella (``pt-BR``), y el nombre
+    (``English``, ``português``), también con la tilde como carácter aparte.
+    """
     if not isinstance(value, str):
         return None
-    head = re.split(r"[-_.@ ]", value.strip().lower(), maxsplit=1)[0]
-    return head if head in PUBLISHED else None
+    raw = unicodedata.normalize("NFC", value).strip().lower()
+    head = re.split(r"[-_.@ ]", raw, maxsplit=1)[0]
+    code = LANG_NAMES.get(raw) or LANG_NAMES.get(raw.replace("-", "").replace("_", "")) or LANG_NAMES.get(head)
+    return code if code in PUBLISHED else None
 
 
 def _saved_lang() -> str | None:

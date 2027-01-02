@@ -1011,7 +1011,7 @@ def cmd_update(a):
 
 # ---------------------------------------------------------------- el idioma
 def _wrong_language(asked) -> str | None:
-    """Por qué no sirve el idioma que se pidió (`--lang` o `encorelab lang <idioma>`). None: sirve."""
+    """Por qué no sirve el idioma que se pidió (`--lang`, `encorelab lang <idioma>` o, en `init`, la variable). None: sirve."""
     code = idioma.publicado(asked)
     if not code:
         return texto("cli.main.no_tengo_ese_idioma", pedido=asked,
@@ -2675,7 +2675,9 @@ def _settle_language(a, peeked: tuple, decided: tuple) -> int:
 
     - Si lo leído no es lo que se vio antes de armar los comandos, se decide de nuevo con lo leído.
     - Un ``--lang`` que no es un idioma publicado es un error, y muestra los que hay. También lo es, dentro de un
-      paquete exportado, uno cuyas skills no viajaron.
+      paquete exportado, uno cuyas skills no viajaron. ``init`` da ese mismo error si el idioma viene de
+      ``ENCORELAB_LANG`` o del computador: dejaría un proyecto en un idioma con los agentes de otro. Los demás
+      comandos siguen, y un proyecto ya preparado manda sobre la variable: ahí no hay nada que frenar.
     - Si nadie eligió idioma y corresponde, se pregunta: es lo primero que sale, antes de cualquier otro mensaje.
     - Deja en ``a.language`` el idioma y de dónde salió (``idioma.ORIGENES``), y resuelve ``--agents-root``: sin
       pedir otra, es la carpeta de agentes de ese idioma.
@@ -2686,6 +2688,8 @@ def _settle_language(a, peeked: tuple, decided: tuple) -> int:
         decided = idioma.decidir(scope, a.root, asked)
         idioma.usar(decided[0])
     wrong = _wrong_language(asked) if asked is not None else None
+    if not wrong and a.fn is cmd_init and decided[1] in ("variable", "computador"):
+        wrong = _wrong_language(decided[0])
     if wrong:
         print(f"✗ {wrong}", file=sys.stderr)
         return 2
