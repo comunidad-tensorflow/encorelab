@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from encorelab import ENCORE_DIR, cli, decisions, idioma
+from encorelab import ENCORE_DIR, cli, decisions, idioma, routes
 from encorelab import setup_wizard as sw
 from encorelab.agents import installer
 from encorelab.hooks import check_policy as cp
@@ -290,3 +290,18 @@ def test_init_entiende_vale_y_un_no_con_cortesia(persona, monkeypatch, tmp_path,
         run_cli(root, "init", "--objective", "una agenda para mi negocio")
         assert sum("¿Instalar con esta configuración?" in x for x in vistas) == 1
         assert (root / ENCORE_DIR / "state.json").exists() is sale, capsys.readouterr().out
+
+
+# ------------------------------------------------------------------ 10 · el consejo de la ruta rebuild
+def test_el_consejo_de_detenerse_en_arquitectura_va_en_su_idioma(monkeypatch, tmp_path, capsys):
+    """Decía `/encoreauto hasta arquitectura` también en inglés y en portugués."""
+    publicar(monkeypatch, "en", "pt")
+    consejos = {"es": "`/encoreauto hasta arquitectura`", "en": "`/encoreauto until architecture`", "pt": "`/encoreauto até arquitetura`"}
+    for codigo in TRES:
+        monkeypatch.setenv("ENCORELAB_LANG", codigo)
+        assert run_cli(tmp_path, "rutas", "rebuild") == 0
+        out = capsys.readouterr().out
+        assert [c for c in TRES if consejos[c] in out] == [codigo]
+        # la fase se llama igual que en el resto del programa, con minúscula y sin artículo
+        fase = consejos[codigo].strip("`").rsplit(" ", 1)[1]
+        assert idioma.en_idioma(codigo, lambda: routes.phase_name("arquitectura")).lower() == fase
