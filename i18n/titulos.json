@@ -1,0 +1,477 @@
+{
+ "_": "Títulos que se repiten o que otra skill cita. Cada uno se traduce siempre igual: una cita que no calza no lleva a nada. Vale con o sin número delante.",
+ "titulos": {
+  "Contrato EncoreLab (léalo antes de cualquier instrucción de abajo)": {
+   "en": "EncoreLab contract (read it before any instruction below)",
+   "pt": "Contrato EncoreLab (leia antes de qualquer instrução abaixo)"
+  },
+  "Antes de empezar": {
+   "en": "Before you start",
+   "pt": "Antes de começar"
+  },
+  "Antes de comenzar": {
+   "en": "Before you start",
+   "pt": "Antes de começar"
+  },
+  "En piloto automático": {
+   "en": "On autopilot",
+   "pt": "No piloto automático"
+  },
+  "Paso a paso": {
+   "en": "Step by step",
+   "pt": "Passo a passo"
+  },
+  "Regla absoluta": {
+   "en": "Absolute rule",
+   "pt": "Regra absoluta"
+  },
+  "Reglas absolutas": {
+   "en": "Absolute rules",
+   "pt": "Regras absolutas"
+  },
+  "Regla de oro": {
+   "en": "Golden rule",
+   "pt": "Regra de ouro"
+  },
+  "Persistencia": {
+   "en": "Persistence",
+   "pt": "Persistência"
+  },
+  "Informe final al usuario": {
+   "en": "Final report to the person",
+   "pt": "Relatório final para a pessoa"
+  },
+  "Informe final": {
+   "en": "Final report",
+   "pt": "Relatório final"
+  },
+  "Verificaciones iniciales": {
+   "en": "Initial checks",
+   "pt": "Verificações iniciais"
+  },
+  "Notas": {
+   "en": "Notes",
+   "pt": "Notas"
+  },
+  "Nota": {
+   "en": "Note",
+   "pt": "Nota"
+  },
+  "Notas finales": {
+   "en": "Final notes",
+   "pt": "Notas finais"
+  },
+  "Cierre": {
+   "en": "Closing",
+   "pt": "Fechamento"
+  },
+  "Cierre sin cambios": {
+   "en": "Closing with no changes",
+   "pt": "Fechamento sem mudanças"
+  },
+  "Proceso": {
+   "en": "Process",
+   "pt": "Processo"
+  },
+  "Política de edición del legado": {
+   "en": "Legacy editing policy",
+   "pt": "Política de edição do legado"
+  },
+  "Entrada": {
+   "en": "Input",
+   "pt": "Entrada"
+  },
+  "Entradas": {
+   "en": "Inputs",
+   "pt": "Entradas"
+  },
+  "Inputs": {
+   "en": "Inputs",
+   "pt": "Entradas"
+  },
+  "Salida": {
+   "en": "Output",
+   "pt": "Saída"
+  },
+  "Salidas": {
+   "en": "Outputs",
+   "pt": "Saídas"
+  },
+  "Outputs": {
+   "en": "Outputs",
+   "pt": "Saídas"
+  },
+  "Salida final": {
+   "en": "Final output",
+   "pt": "Saída final"
+  },
+  "Salida y handoff": {
+   "en": "Output and handoff",
+   "pt": "Saída e handoff"
+  },
+  "Handoff": {
+   "en": "Handoff",
+   "pt": "Handoff"
+  },
+  "Prerrequisitos": {
+   "en": "Prerequisites",
+   "pt": "Pré-requisitos"
+  },
+  "Precondiciones": {
+   "en": "Preconditions",
+   "pt": "Precondições"
+  },
+  "Layout de salida (transversal)": {
+   "en": "Output layout (cross-cutting)",
+   "pt": "Layout de saída (transversal)"
+  },
+  "Principios": {
+   "en": "Principles",
+   "pt": "Princípios"
+  },
+  "Disclaimer": {
+   "en": "Disclaimer",
+   "pt": "Aviso"
+  },
+  "Disclaimer obligatorio": {
+   "en": "Mandatory disclaimer",
+   "pt": "Aviso obrigatório"
+  },
+  "Modo de control": {
+   "en": "Control mode",
+   "pt": "Modo de controle"
+  },
+  "Modo experto": {
+   "en": "Expert mode",
+   "pt": "Modo especialista"
+  },
+  "Modo novato": {
+   "en": "Beginner mode",
+   "pt": "Modo iniciante"
+  },
+  "Modo exprés": {
+   "en": "Express mode",
+   "pt": "Modo expresso"
+  },
+  "Ganchos posteriores a la ejecución": {
+   "en": "Post-run hooks",
+   "pt": "Hooks pós-execução"
+  },
+  "Hooks posteriores a la ejecución": {
+   "en": "Post-run hooks",
+   "pt": "Hooks pós-execução"
+  },
+  "Selección de la oportunidad": {
+   "en": "Choosing the opportunity",
+   "pt": "Seleção da oportunidade"
+  },
+  "Flujo": {
+   "en": "Flow",
+   "pt": "Fluxo"
+  },
+  "Flujo de trabajo": {
+   "en": "Workflow",
+   "pt": "Fluxo de trabalho"
+  },
+  "Qué mirar": {
+   "en": "What to look at",
+   "pt": "O que olhar"
+  },
+  "Posicionamiento": {
+   "en": "Positioning",
+   "pt": "Posicionamento"
+  },
+  "Resumen": {
+   "en": "Summary",
+   "pt": "Resumo"
+  },
+  "Misión": {
+   "en": "Mission",
+   "pt": "Missão"
+  },
+  "Procedimiento": {
+   "en": "Procedure",
+   "pt": "Procedimento"
+  },
+  "Decisión del usuario": {
+   "en": "The person's decision",
+   "pt": "Decisão da pessoa"
+  },
+  "Visión general": {
+   "en": "Overview",
+   "pt": "Visão geral"
+  },
+  "Cuándo usarlo": {
+   "en": "When to use it",
+   "pt": "Quando usar"
+  },
+  "Rendimiento": {
+   "en": "Performance",
+   "pt": "Desempenho"
+  },
+  "Al activarte": {
+   "en": "When you are activated",
+   "pt": "Ao ser ativado"
+  },
+  "Ejecución": {
+   "en": "Execution",
+   "pt": "Execução"
+  },
+  "Directiva non-destructive": {
+   "en": "Non-destructive directive",
+   "pt": "Diretriz não destrutiva"
+  },
+  "Directiva no destructiva": {
+   "en": "Non-destructive directive",
+   "pt": "Diretriz não destrutiva"
+  },
+  "Fuente y criterio": {
+   "en": "Source and criteria",
+   "pt": "Fonte e critério"
+  },
+  "Interacción": {
+   "en": "Interaction",
+   "pt": "Interação"
+  },
+  "Buenas prácticas": {
+   "en": "Good practices",
+   "pt": "Boas práticas"
+  },
+  "Tareas": {
+   "en": "Tasks",
+   "pt": "Tarefas"
+  },
+  "Escala de confianza": {
+   "en": "Confidence scale",
+   "pt": "Escala de confiança"
+  },
+  "Presentación al usuario": {
+   "en": "Presenting it to the person",
+   "pt": "Apresentação para a pessoa"
+  },
+  "Presentación en el chat": {
+   "en": "Presenting it in the chat",
+   "pt": "Apresentação no chat"
+  },
+  "Opciones presentadas al usuario": {
+   "en": "Options shown to the person",
+   "pt": "Opções apresentadas à pessoa"
+  },
+  "Entrevista": {
+   "en": "Interview",
+   "pt": "Entrevista"
+  },
+  "Entrevista mínima": {
+   "en": "Minimum interview",
+   "pt": "Entrevista mínima"
+  },
+  "Entrevista única": {
+   "en": "Single interview",
+   "pt": "Entrevista única"
+  },
+  "Resolución de la feature activa": {
+   "en": "Finding the active feature",
+   "pt": "Identificação da feature ativa"
+  },
+  "Recálculo": {
+   "en": "Recalculation",
+   "pt": "Recálculo"
+  },
+  "Cómo extender": {
+   "en": "How to extend it",
+   "pt": "Como estender"
+  },
+  "Límites": {
+   "en": "Limits",
+   "pt": "Limites"
+  },
+  "Directrices de calidad": {
+   "en": "Quality guidelines",
+   "pt": "Diretrizes de qualidade"
+  },
+  "Directrices de código": {
+   "en": "Code guidelines",
+   "pt": "Diretrizes de código"
+  },
+  "Manejo de errores": {
+   "en": "Error handling",
+   "pt": "Tratamento de erros"
+  },
+  "Backup automático": {
+   "en": "Automatic backup",
+   "pt": "Backup automático"
+  },
+  "Mapeo": {
+   "en": "Mapping",
+   "pt": "Mapeamento"
+  },
+  "Sidebar de controles": {
+   "en": "Controls sidebar",
+   "pt": "Barra lateral de controles"
+  },
+  "6. Resumir y devolver el control": {
+   "en": "6. Summarize and hand control back",
+   "pt": "6. Resumir e devolver o controle"
+  },
+  "13. Resumir y devolver el control": {
+   "en": "13. Summarize and hand control back",
+   "pt": "13. Resumir e devolver o controle"
+  },
+  "7. Pausa humana (devolver el control con un resumen)": {
+   "en": "7. Human pause (hand control back with a summary)",
+   "pt": "7. Pausa humana (devolver o controle com um resumo)"
+  },
+  "Casos de borde": {
+   "en": "Edge cases",
+   "pt": "Casos de borda"
+  },
+  "Casos límite": {
+   "en": "Edge cases",
+   "pt": "Casos de borda"
+  },
+  "Alertas de pre-vuelo": {
+   "en": "Pre-flight alerts",
+   "pt": "Alertas pré-voo"
+  },
+  "Pipeline": {
+   "en": "Pipeline",
+   "pt": "Pipeline"
+  },
+  "Convenciones": {
+   "en": "Conventions",
+   "pt": "Convenções"
+  },
+  "Problema": {
+   "en": "Problem",
+   "pt": "Problema"
+  },
+  "Preservación del comportamiento": {
+   "en": "Preserving behavior",
+   "pt": "Preservação do comportamento"
+  },
+  "Red de seguridad (obligatoria antes de tocar el código)": {
+   "en": "Safety net (mandatory before touching the code)",
+   "pt": "Rede de segurança (obrigatória antes de mexer no código)"
+  },
+  "Red de seguridad y equivalencia (obligatorias antes de tocar el código)": {
+   "en": "Safety net and equivalence (mandatory before touching the code)",
+   "pt": "Rede de segurança e equivalência (obrigatórias antes de mexer no código)"
+  },
+  "Detección de fase al iniciar": {
+   "en": "Detecting the phase at startup",
+   "pt": "Detecção da fase ao iniciar"
+  },
+  "Detección de la etapa física": {
+   "en": "Detecting the physical stage",
+   "pt": "Detecção da etapa física"
+  },
+  "Métricas de éxito": {
+   "en": "Success metrics",
+   "pt": "Métricas de sucesso"
+  },
+  "Restricciones": {
+   "en": "Constraints",
+   "pt": "Restrições"
+  },
+  "Próximo paso": {
+   "en": "Next step",
+   "pt": "Próximo passo"
+  },
+  "Ejemplos": {
+   "en": "Examples",
+   "pt": "Exemplos"
+  },
+  "Cómo elegir": {
+   "en": "How to choose",
+   "pt": "Como escolher"
+  },
+  "Estructura": {
+   "en": "Structure",
+   "pt": "Estrutura"
+  },
+  "Estructura completa": {
+   "en": "Full structure",
+   "pt": "Estrutura completa"
+  },
+  "Revisión: Los Fiscales": {
+   "en": "Review: The Examiners",
+   "pt": "Revisão: Os Fiscais"
+  },
+  "Bucle por fase": {
+   "en": "Phase loop",
+   "pt": "Ciclo por fase"
+  },
+  "Rasgos comunes": {
+   "en": "Common traits",
+   "pt": "Traços comuns"
+  },
+  "Ruta a la medida": {
+   "en": "Tailored route",
+   "pt": "Rota sob medida"
+  },
+  "Ruta detenida": {
+   "en": "Route stopped",
+   "pt": "Rota parada"
+  },
+  "Retomar": {
+   "en": "Picking up",
+   "pt": "Retomar"
+  },
+  "La etapa": {
+   "en": "The stage",
+   "pt": "A etapa"
+  },
+  "Elección del modo": {
+   "en": "Choosing the mode",
+   "pt": "Escolha do modo"
+  },
+  "Elección de los modelos": {
+   "en": "Choosing the models",
+   "pt": "Escolha dos modelos"
+  },
+  "De la segunda vuelta en adelante": {
+   "en": "From the second round on",
+   "pt": "Da segunda rodada em diante"
+  },
+  "Modo diseño": {
+   "en": "Design mode",
+   "pt": "Modo design"
+  },
+  "Modo entrega": {
+   "en": "Delivery mode",
+   "pt": "Modo entrega"
+  },
+  "Control al código nuevo": {
+   "en": "Security check of the new code",
+   "pt": "Controle do código novo"
+  },
+  "Cuando la persona responde": {
+   "en": "When the person answers",
+   "pt": "Quando a pessoa responde"
+  },
+  "Lo que nunca se decide por la persona": {
+   "en": "What is never decided for the person",
+   "pt": "O que nunca se decide pela pessoa"
+  },
+  "Las necesidades": {
+   "en": "The needs",
+   "pt": "As necessidades"
+  },
+  "Al terminar o dejar la ruta": {
+   "en": "When the route ends or is left",
+   "pt": "Ao terminar ou sair da rota"
+  },
+  "Deuda": {
+   "en": "Debt",
+   "pt": "Dívida"
+  },
+  "Los Fiscales": {
+   "en": "The Examiners",
+   "pt": "Os Fiscais"
+  },
+  "Curator": {
+   "en": "Curator",
+   "pt": "Curator"
+  }
+ }
+}
