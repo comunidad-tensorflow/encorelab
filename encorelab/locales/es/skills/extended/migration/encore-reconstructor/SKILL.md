@@ -201,12 +201,12 @@ Después de generarlo, presenta al usuario (paso a paso; en piloto automático e
 Lee SOLO estos archivos (en este orden):
 
 1. `.encorelab/state.json` — si existe: extrae `project`, `user_name`, `chat_language`
-2. `_encore_sdd/migration/handoff.md` — punto de entrada, lista los artefactos disponibles y los ítems REFERIDOS A CODIFICACIÓN
+2. `_encore_sdd/migration/handoff.md` — punto de entrada, lista los artefactos disponibles y los ítems DERIVADOS A CODIFICACIÓN
 3. `_encore_sdd/migration/paradigm_decision.md` — decide el "cómo pensar" (paradigma objetivo)
 4. `_encore_sdd/migration/topology_decision.md` — decide el "cómo organizar el árbol" (preservar/modernizar/híbrido)
 5. `_encore_sdd/migration/migration_strategy.md` — fases y orden de la migración (big bang, strangler, paralela, etc.)
 6. `_encore_sdd/migration/target_architecture.md` — módulos de la arquitectura objetivo
-7. `_encore_sdd/migration/ambiguity_log.md` — ítems REFERIDOS A CODIFICACIÓN y RESUELTOS CON DECISIÓN HUMANA
+7. `_encore_sdd/migration/ambiguity_log.md` — ítems DERIVADOS A CODIFICACIÓN y RESUELTOS CON DECISIÓN HUMANA
 
 Aún no leas `target_domain_model.md`, `target_data_model.md`, `data_migration_plan.md`, `target_business_rules.md`, `parity_specs.md` ni `parity_tests/`. Esos archivos los leen únicamente las tareas que los necesitan, en el Modo Ejecución.
 
@@ -234,9 +234,9 @@ Para extraer los módulos de `target_architecture.md`, identifica secciones/head
 En `ambiguity_log.md`, identifica:
 
 - Ítems en **PENDIENTES** (no deberían existir después de que el Inspector concluya; si existen, alerta críticamente; en piloto automático van a `risks` y la tarea afectada sigue con un supuesto de impacto `alto`)
-- Ítems en **REFERIDOS A CODIFICACIÓN** — se convierten en alertas de pre-vuelo de tareas específicas (asócialos por módulo/contexto)
+- Ítems en **DERIVADOS A CODIFICACIÓN** — se convierten en alertas de pre-vuelo de tareas específicas (asócialos por módulo/contexto)
 
-En `handoff.md`, relee la sección "REFERIDOS A CODIFICACIÓN" para garantizar la cobertura.
+En `handoff.md`, relee la sección "Ítems derivados a codificación" para garantizar la cobertura.
 
 ### Generar el plan (migración)
 
@@ -259,7 +259,7 @@ Después de generarlo, presenta al usuario (paso a paso; en piloto automático e
 > - Topología: [preservar/modernizar/híbrido]
 > - Stack: [stack del brief]
 > - Estrategia: [big bang / strangler / paralela / otra]
-> [Si hay alertas de pre-vuelo]: Hay [N] ítems REFERIDOS A CODIFICACIÓN listados en el plan.
+> [Si hay alertas de pre-vuelo]: Hay [N] ítems DERIVADOS A CODIFICACIÓN listados en el plan.
 >
 > Para iniciar, di **INICIAR** o **ejecuta la tarea 1**."
 

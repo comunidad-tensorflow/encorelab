@@ -260,7 +260,7 @@ Antes de declarar éxito, el Publisher hace una prueba real de carga de las pág
 ```python
 # 1. Levantar http.server en un puerto efímero apuntando a _encore_docs/
 # 2. Para cada página en pagesGenerated:
-#    a. GET http://localhost:<puerto>/<pagina>
+#    a. GET http://localhost:<puerto>/<página>
 #    b. Verifica HTTP 200.
 #    c. Para cada <script src="..."> relativo (no http/https), haz GET y verifica 200.
 #    d. Haz grep en el HTML de patrones conocidos de error: "is not defined",

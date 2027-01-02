@@ -92,6 +92,6 @@ Toda spec, en cualquier kind, puede incluir:
 - Plataformas con renderizado personalizado (Canvas HTML5, OpenGL, juegos): devuelven `EC-01`.
 - 3D, AR/VR: fuera de alcance (NG-07).
 - Voz / conversacional: fuera de alcance.
-- Plugins embebidos descontinuados (Crystal Reports, Flash, ActiveX): tratamiento en v2 (OQ-03).
+- Plugins embebidos descontinuados (Crystal Reports, Flash, ActiveX): tratamiento en v2.
 
 Se pueden agregar pares nuevos como filas en esta tabla, junto con un adapter descriptivo (no código, es una heurística textual que el agente usa para generar la spec).

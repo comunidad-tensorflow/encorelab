@@ -221,9 +221,9 @@ Identifica los archivos relevantes. Cada cita dentro del requirements debe apunt
    1.1. `## 1. Resumen ejecutivo`
    1.2. `## 2. Contexto a partir del legado`
    1.3. `## 3. Personas y escenarios de uso`
-   1.4. `## 4. Reglas de negocio nuevas o modificadas`
-   1.5. `## 5. Requisitos funcionales`
-   1.6. `## 6. Requisitos no funcionales`
+   1.4. `## 4. Reglas de negocio nuevas o modificadas`, cada una con su ID (`RN-01`, `RN-02`…)
+   1.5. `## 5. Requisitos funcionales`, cada uno con su ID (`RF-01`, `RF-02`…)
+   1.6. `## 6. Requisitos no funcionales`, cada uno con su ID (`RNF-01`, `RNF-02`…)
    1.7. `## 7. Criterios de aceptación`, en Gherkin
    1.8. `## 8. Prioridad`, en MoSCoW
    1.9. `## 9. Aclaraciones`, que llena `/encore-clarify`

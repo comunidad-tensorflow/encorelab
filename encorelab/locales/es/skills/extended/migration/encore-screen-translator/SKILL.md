@@ -256,7 +256,7 @@ Si el oráculo legado es ejecutable (binario COBOL, contenedor Docker, app Win32
 
 La captura debe ser determinista: clock falso, seed fijo, sin dependencia de un reloj externo. Si el determinismo falla para una pantalla, documéntalo en `screen_deviation_log.md` y ofrece captura por muestreo.
 
-En v1, **no** intentes automatizar drivers para Docker/Wine/emulador. Emite el `manifest.yaml` (plantilla en `references/templates/golden_manifest.yaml`) listando el comando de captura sugerido por pantalla, e indica al usuario que lo ejecute manualmente cuando el oráculo lo permita. La captura automatizada es OQ-02 y queda para v2.
+En v1, **no** intentes automatizar drivers para Docker/Wine/emulador. Emite el `manifest.yaml` (plantilla en `references/templates/golden_manifest.yaml`) listando el comando de captura sugerido por pantalla, e indica al usuario que lo ejecute manualmente cuando el oráculo lo permita. La captura automatizada queda para v2.
 
 #### 12. Documentar las deviations
 

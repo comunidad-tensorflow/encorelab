@@ -63,7 +63,7 @@ PORTUGUES = frozenset("""
     ideação regras regra negócio tabela tabelas coluna linha linhas chave chaves aplicativo janela botão botao senha
     cadastro cadastrar quantidade comissão imposto impostos receita receitas despesa média melhor pior maior mais muito
     pouco desempenho segurança qualidade manutenção melhoria correção erro erros falha falhas concluído fechado
-    sob vazio vazia fim liquido composicao supervisao esforco
+    sob vazio vazia fim liquido composicao supervisao esforco perfis
     """.split())
 # El portugués que sí se queda: claves y valores que lee un esquema o un programa. No se traducen.
 CLAVES = frozenset("""
@@ -136,6 +136,13 @@ def test_las_descripciones_cortas_estan_en_espanol():
         assert portugues_en(corta) == [], f"{nombre}: {corta}"
         larga = re.search(r'^description: "(.*)"$', skill(nombre), re.M).group(1)
         assert len(larga.encode("utf-8")) <= 1024, nombre
+
+
+def test_los_generos_que_el_portugues_cambia_estan_bien():
+    """«o estágio físico» y «um adendo» son masculinos; «la etapa física» y «una adenda», no."""
+    malo = re.compile(r"\b(?:el|un|del|al|este|cada uno de los) \**(?:etapa|adenda)s?\b|\betapas? físicos?\b|\betapa: <físico>", re.I)
+    assert malo.findall("el **etapa física**, un adenda, la etapa física y una adenda") == ["el **etapa", "un adenda"]
+    assert {r: malo.findall(t) for r, t in textos().items() if malo.search(t)} == {}
 
 
 # ------------------------------------------------------------------ 2. lo que se cita existe
@@ -236,6 +243,62 @@ def test_cada_ruta_del_paquete_que_cita_una_skill_existe():
         == ["encore-docs-publisher/references/otro.md", "templates/documentation/scripts/extract_modules.py"]
 
 
+SECCION = re.compile(r"`(?:[\w<>.-]+/)*([\w<>-]+/)?([\w-]+\.md)`? § (?:\*([^*]+)\*|\"([^\"]+)\"|([^`*\"|,.:;()]+))")
+
+
+def secciones_que_faltan(texto):
+    """``(citas, las que no llevan a un título)``: «`archivo.md` § Sección», si el paquete trae ese archivo o su plantilla."""
+    citas, faltan = 0, []
+    for carpeta, archivo, *nombres in SECCION.findall(" ".join(texto.split())):
+        seccion = next(n for n in nombres if n).strip()
+        destinos = [t for r, t in textos().items() if r.endswith(f"/{carpeta}{archivo}")]
+        if not destinos and archivo != "SKILL.md":                           # «_encore_sdd/migration/parity_specs.md»
+            destinos = [t for r, t in textos().items() if r.endswith(f"/{archivo}")]
+        if not destinos and archivo != "SKILL.md":
+            continue                                                         # un documento del proyecto, sin plantilla
+        citas += 1
+        if not any(re.search(rf"^#+ .*{re.escape(seccion)}", t, re.M) for t in destinos):
+            faltan.append(f"{archivo} § {seccion}")
+    return citas, faltan
+
+
+def test_cada_seccion_que_cita_una_skill_existe():
+    """El traspaso mandaba a «Honra al paradigma elegido»: la plantilla la llama «Respeto al…» y la de topología no estaba."""
+    revisadas = {ruta: secciones_que_faltan(texto) for ruta, texto in textos().items()}
+    assert {ruta: faltan for ruta, (_, faltan) in revisadas.items() if faltan} == {}
+    assert sum(citas for citas, _ in revisadas.values()) > 60
+    assert secciones_que_faltan("`target_architecture.md § Honra al paradigma elegido`, `target_architecture.md § Componentes`, "
+                                "`encorelab/references/piloto-automatico.md` § *Paso a paso* y `encore-sereno/SKILL.md` § *Nada*") \
+        == (4, ["target_architecture.md § Honra al paradigma elegido", "SKILL.md § Nada"])
+
+
+def test_lo_derivado_a_codificacion_se_llama_igual_en_todo_el_equipo():
+    """El Reconstructor buscaba «REFERIDOS A CODIFICACIÓN» y la plantilla escribe «DERIVADO A CODIFICACIÓN»: no los hallaba."""
+    dichos = {(r, d.lower()) for r, t in textos().items()
+              for d in re.findall(r"\b\w+ a (?:la )?codificación\b", t, re.I) if re.match("referid|derivad", d, re.I)}
+    assert len({r for r, _ in dichos}) >= 6
+    assert {d for _, d in dichos} == {"derivado a codificación", "derivados a codificación"}
+    for plantilla in ("handoff.md", "ambiguity_log.md"):
+        texto = (carpetas()["encore-migrate"] / "references" / "templates" / plantilla).read_text(encoding="utf-8")
+        assert "\n## Ítems derivados a codificación\n" in texto, plantilla
+    assert 'la sección "Ítems derivados a codificación"' in skill("encore-reconstructor")
+
+
+def test_los_requisitos_salen_con_los_id_que_otras_skills_buscan():
+    """``encore-audit`` sigue cada ``RF`` y ``encore-pricing-size`` los cuenta: la lista de secciones tiene que pedirlos."""
+    texto = skill("encore-requirements")
+    for seccion, prefijo in (("4. Reglas de negocio nuevas o modificadas", "RN"), ("5. Requisitos funcionales", "RF"),
+                             ("6. Requisitos no funcionales", "RNF")):
+        linea = next(x for x in texto.splitlines() if f"`## {seccion}`" in x)
+        assert f"`{prefijo}-01`" in linea, linea
+
+
+def test_ninguna_skill_de_migracion_cita_una_pregunta_abierta_que_nadie_define():
+    """Decían «es OQ-02» y «(OQ-03)»: eran de una lista que el paquete no trae."""
+    citas = {r: re.findall(r"\bOQ-\d+", t) for r, t in textos().items() if r.startswith("extended/migration/")}
+    assert {r: c for r, c in citas.items() if c} == {}
+
+
 def test_nadie_manda_a_cargar_una_plantilla_del_proyecto_que_encorelab_no_crea():
     """``.encorelab/templates/`` solo existe si el proyecto la puso: cada cita dice qué hacer cuando no está."""
     for ruta, texto in textos().items():
@@ -310,7 +373,8 @@ def test_cada_puerta_de_entrada_mira_primero_el_idioma_del_proyecto(nombre):
     idioma_de_la_skill = re.search(r"^encorelab:\n(?:  .*\n)*?  language: (\w+)$", texto.split("\n---\n")[0], re.M).group(1)
     assert f"`encorelab.language: {idioma_de_la_skill}`" in paso
     assert ".encorelab/state.json" in paso and "`lang`" in paso and f"`encorelab agents show {nombre}`" in paso
-    assert "una sola vez" in paso                                            # que no dé vueltas si no hay traducción
+    assert "si no trae `lang`, el proyecto está en español" in " ".join(paso.split())      # los de 1.7.0 no lo traen
+    assert "una sola vez" in " ".join(paso.split())                          # que no dé vueltas si no hay traducción
     assert texto.index("**Antes que nada, el idioma.**") < texto.index("\n## ")      # antes de la primera sección
     assert len(paso.splitlines()) <= 6                                       # un paso corto
 
@@ -330,6 +394,27 @@ def test_el_comando_de_ese_paso_da_el_texto_en_el_idioma_del_proyecto(nombre, id
     archivo = Path(re.fullmatch(r"<!-- (.+) -->", primera).group(1))
     assert archivo.name == "SKILL.md" and destino in archivo.parents
     assert "⟦en zz⟧" in resto
+
+
+def test_un_proyecto_sin_idioma_anotado_sigue_en_espanol_aunque_el_computador_este_en_otro(
+        idioma_falso, monkeypatch, tmp_path, capsys):
+    """Un proyecto de 1.7.0: su ``state.json`` no trae ``lang``. El paso dice que es español y el comando da ese texto."""
+    publicar(monkeypatch, "zz")
+    for codigo in ("es", "zz"):
+        shutil.copytree(SKILLS, idioma.RAIZ / codigo / "skills")
+    for archivo in (idioma.RAIZ / "zz" / "skills").rglob("SKILL.md"):
+        archivo.write_text(archivo.read_text(encoding="utf-8") + "\n⟦en zz⟧\n", encoding="utf-8")
+    idioma.guardar_computador("zz")
+    viejo = tmp_path / "viejo"
+    (viejo / ".encorelab").mkdir(parents=True)
+    (viejo / ".encorelab" / "state.json").write_text("{}", encoding="utf-8")
+    for nombre in DOORS:
+        assert run_cli(viejo, "agents", "show", nombre) == 0
+        assert "⟦en zz⟧" not in capsys.readouterr().out, nombre
+    nuevo = tmp_path / "nuevo"
+    nuevo.mkdir()
+    assert run_cli(nuevo, "agents", "show", DOORS[0]) == 0                   # sin proyecto manda el computador
+    assert "⟦en zz⟧" in capsys.readouterr().out
 
 
 def test_encoreauto_hasta_entiende_los_tres_idiomas():

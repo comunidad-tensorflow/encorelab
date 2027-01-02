@@ -198,7 +198,7 @@ La detección de la etapa se hace por **artefactos físicos de la feature**, nun
 4. Para `requirements`, cuenta también los marcadores `[DUDA]` en `requirements.md` (útil para decidir entre clarify y plan)
 5. Para `coding-en-progreso`, cuenta las acciones `[X]` frente a `[ ]` en `actions.md`
 6. Considera también el campo `paused-features` en `active-requirements.json` (si existe y tiene entradas, hay features pausadas disponibles para retomar)
-7. Para la etapa `done`, verifica también si existe un adenda de la feature en `<output_folder>/addenda/` (archivo cuyo nombre empieza con el `feature-id`). Un adenda presente y vigente (sin línea de superación en la sección Vigencia) significa que la entrega ya fue convergida en la extracción
+7. Para la etapa `done`, verifica también si existe una adenda de la feature en `<output_folder>/addenda/` (archivo cuyo nombre empieza con el `feature-id`). Una adenda presente y vigente (sin línea de superación en la sección Vigencia) significa que la entrega ya fue convergida en la extracción
 
 ## Matriz de enrutamiento
 

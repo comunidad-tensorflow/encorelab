@@ -24,10 +24,11 @@ entero, acto tras acto, sin que la persona tenga que escribir `/encoreforge`, `/
 preguntarle nada**: ni permiso entre fases, ni datos, ni insumos, ni confirmaciones. Decides tú, dejas cada decisión
 escrita para que la revise al final y avanzas. El gobierno no se relaja: **el kernel sigue decidiendo cada compuerta**.
 
-**Antes que nada, el idioma.** Esta skill está en español (`encorelab.language: es`). Si `.encorelab/state.json` existe
-y su `lang` es otro, corre `encorelab agents show encoreauto` y sigue ese texto en vez de este: la primera línea dice dónde
-está el archivo, con sus `references/` al lado. Los demás agentes los lees igual, con `encorelab agents show <agente>`.
-Hazlo una sola vez: si ese texto tampoco está en el idioma del proyecto, o el comando falla, sigue con el que tengas.
+**Antes que nada, el idioma.** Esta skill está en español (`encorelab.language: es`). Si `.encorelab/state.json` existe,
+su `lang` dice el idioma del proyecto; si no trae `lang`, el proyecto está en español. Cuando ese idioma no es el de esta
+skill, corre `encorelab agents show encoreauto` y sigue ese texto en vez de este: la primera línea dice dónde está el
+archivo, con sus `references/` al lado. Los demás agentes los lees igual, con `encorelab agents show <agente>`. Hazlo una
+sola vez: si ese texto tampoco está en el idioma del proyecto, o el comando falla, sigue con el que tengas.
 
 Dos lecturas obligatorias antes de empezar, si no las tienes en contexto: `encorelab/references/piloto-automatico.md`
 (la regla completa, el criterio para decidir y los topes) y `encorelab/SKILL.md` (el *Bucle por fase*). Los `SKILL.md`

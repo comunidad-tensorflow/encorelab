@@ -12,7 +12,7 @@
 
 ## Alertas de pre-vuelo
 
-> Revisa antes de iniciar. Los ítems REFERIDOS A CODIFICACIÓN en `ambiguity_log.md` que afectan tareas específicas están marcados.
+> Revisa antes de iniciar. Los ítems DERIVADOS A CODIFICACIÓN en `ambiguity_log.md` que afectan tareas específicas están marcados.
 
 <!-- Piloto automático: es informativo y la ejecución empieza sin esta revisión. Escribe en lugar de la línea de arriba
      «> Resueltos por supuesto en piloto automático. Revísalos después con `encorelab decide list`.»
@@ -74,7 +74,7 @@ Ningún ítem bloqueante. Puedes iniciar.
 **Lee:** `_encore_sdd/migration/target_architecture.md` (sección `[módulo]`), `_encore_sdd/migration/target_domain_model.md`, `_encore_sdd/migration/target_business_rules.md`
 **Construye:** [ruta del módulo según la topología aprobada]
 **Listo cuando:** [criterio de paridad extraído de parity_specs.md, si aplica; si no, criterio en target_architecture.md]
-**Alerta:** [si hay un ítem REFERIDO A CODIFICACIÓN asociado]
+**Alerta:** [si hay un ítem DERIVADO A CODIFICACIÓN asociado]
 
 <!-- MODULE_TASKS_END -->
 

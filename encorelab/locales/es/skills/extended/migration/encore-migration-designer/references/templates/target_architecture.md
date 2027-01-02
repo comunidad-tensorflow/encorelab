@@ -61,6 +61,18 @@ flowchart LR
   - <ej.: OO con DI → interfaces, contenedor de inyección, bordes claros entre capas>
   - <ej.: funcional → tipos inmutables, composición, ausencia de side effects en el dominio>
 
+## Respeto a la topología elegida
+
+> Sección obligatoria. Demuestra que el árbol de carpetas y módulos materializa la opción de `topology_decision.md`.
+
+- **Topología elegida**: <preservar | modernizar | híbrido, de `topology_decision.md`>
+- **Cómo la arquitectura respeta esa topología**: <texto corto>
+- **Esbozo final del árbol**:
+
+```text
+<carpetas y módulos del sistema nuevo>
+```
+
 ## Bordes con el legado durante la migración
 - <ej.: durante el Strangler Fig, la API nueva reenruta las llamadas del legado X hasta la fase Y>
 

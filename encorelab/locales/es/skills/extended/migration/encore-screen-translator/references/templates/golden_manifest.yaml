@@ -4,7 +4,7 @@
 # este archivo para construir parity tests constructivos cuando el oráculo legado
 # está disponible y la captura fue posible.
 #
-# En v1, la captura automatizada vía Docker/Wine/emulador es OQ-02 (no implementada).
+# En v1, la captura automatizada vía Docker/Wine/emulador no está implementada: queda para v2.
 # Este manifiesto describe el comando sugerido por pantalla; el usuario lo ejecuta manualmente.
 # En proyectos sin oráculo ejecutable, este archivo puede existir vacío (lista de
 # golden files con `present: false`) o no existir, y el Inspector lo ignora.

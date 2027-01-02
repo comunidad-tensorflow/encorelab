@@ -9,7 +9,7 @@ Antes de cerrar el pipeline, el orquestador valida que `handoff.md` cumpla todos
 - [ ] `screen_modernization_decision.md` aparece como **tercer ítem** cuando hay UI; en un legado sin UI (Screen Translator skipped), la entrada se omite con la nota explícita "Screen Translator omitido, legado sin UI".
 - [ ] La lista de artefactos producidos está completa y refleja el contenido real de `_encore_sdd/migration/` y `_encore_sdd/screens/`.
 - [ ] Las deviations pendientes en `screen_deviation_log.md` aparecen como bloqueadores; las deviations aprobadas están reflejadas en `parity_specs.md § Excepciones`.
-- [ ] Los ítems DERIVADOS A LA CODIFICACIÓN de `ambiguity_log.md` aparecen en una sección dedicada de `handoff.md`.
+- [ ] Los ítems DERIVADOS A CODIFICACIÓN de `ambiguity_log.md` aparecen en una sección dedicada de `handoff.md`.
 - [ ] Bloqueadores listados o línea "ningún bloqueador, continuar".
 - [ ] Los próximos pasos para el agente de codificación son específicos y accionables (no genéricos).
 - [ ] En `--auto`: ítems autodecididos listados explícitamente.
@@ -21,9 +21,10 @@ Antes de cerrar el pipeline, el orquestador valida que `handoff.md` cumpla todos
 2. Orden de lectura recomendado.
 3. Lista de artefactos.
 4. Bloqueadores.
-5. Próximos pasos para el agente de codificación.
-6. Ítems autodecididos (solo si `--auto`).
-7. Notas finales.
+5. Ítems derivados a codificación.
+6. Próximos pasos para el agente de codificación.
+7. Ítems autodecididos (solo si `--auto`).
+8. Notas finales.
 
 ## Señalización fuerte al agente de codificación
 

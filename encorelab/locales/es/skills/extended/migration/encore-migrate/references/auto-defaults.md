@@ -44,7 +44,7 @@ Cuando el usuario invoca `/encore-migrate --auto`, el orquestador salta las paus
 ## Screen Translator
 - **Modo (Fase 1)**: adopta el modo recomendado por el agente para el par origen→destino detectado (literal para pares textuales; modernizado para cambios de plataforma; híbrido solo con lista explícita, por lo tanto nunca en `--auto`).
 - **Generación (Fase 2)**: acepta el `target_screens.md` generado y propaga las deviations como `pendiente`. `--auto` no aprueba deviations por sí solo; quedan en `ambiguity_log.md` como `auto-decidido` para revisión posterior, sin bloquear el handoff (excepción a `--auto`: si una deviation es `tipo=correccion` en modo literal, el agente la rechaza y pide aprobación humana incluso en `--auto`, pues cambiar texto sin aval rompe la expectativa).
-- **Captura de golden files**: no se automatiza en `--auto` (el driver del oráculo es OQ-02). Solo emite `manifest.yaml` con comandos sugeridos.
+- **Captura de golden files**: no se automatiza en `--auto` (el driver del oráculo queda para v2). Solo emite `manifest.yaml` con comandos sugeridos.
 - **Legado sin UI**: marca el estado `skipped` automáticamente, sin preguntar.
 - **Prerrequisitos de Discovery ausentes** (`_encore_sdd/design-system/` o `_encore_sdd/ui/inventory.md`): crea un `tokens-derived.md` mínimo y construye el inventario solo a partir del código fuente; alerta en `ambiguity_log.md`.
 
