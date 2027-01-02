@@ -406,15 +406,26 @@ def _exportado() -> bool:
     return (Path(__file__).resolve().parent.parent / "run.py").is_file()
 
 
-def del_paquete() -> str | None:
-    """El idioma de las skills que trae un paquete exportado. None en una instalación normal, que las trae todas.
+def _del_lanzador() -> str | None:
+    """El idioma que ``encorelab export`` dejó anotado en el lanzador (``run.py``) de este paquete. None si no lo dice."""
+    try:
+        codigo = (Path(__file__).resolve().parent.parent / "run.py").read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return None
+    dice = re.search(rf'\["{VARIABLE}"\] = .* or "([^"]+)"', codigo)
+    return normalizar(dice.group(1)) if dice else None
 
-    En un plugin es el idioma de la única carpeta de skills que viaja. El paquete de claude.ai no lleva ninguna: ahí
-    lo dice la variable ``ENCORELAB_LANG``, que su lanzador siempre deja puesta.
+
+def del_paquete() -> str | None:
+    """El idioma en que se exportó este paquete. None en una instalación normal, que trae las skills de todos.
+
+    Lo dice su lanzador. No basta con mirar qué skills viajan: un idioma que todavía no tiene las suyas se exporta
+    con las del español, y el paquete para claude.ai no lleva ninguna. Si el lanzador no lo dice (un paquete de
+    antes), es el de la carpeta de skills que viaja o, sin ninguna, el de la variable ``ENCORELAB_LANG``.
     """
     traen = [x for x in existentes() if (RAIZ / x / "skills").is_dir()]
     if _exportado():
-        return traen[0] if traen else normalizar(os.environ.get(VARIABLE)) or BASE
+        return _del_lanzador() or (traen[0] if traen else normalizar(os.environ.get(VARIABLE)) or BASE)
     return traen[0] if traen and not carpeta_skills(BASE).is_dir() else None
 
 
@@ -571,10 +582,20 @@ def _del_sistema() -> str:
     return ""
 
 
+def _viene_de_antes() -> bool:
+    """¿Este computador ya tiene EncoreLab (``~/.encorelab/global.json``) y nadie eligió nunca su idioma?"""
+    try:
+        return archivo_computador().with_name("global.json").is_file() and del_computador() is None
+    except (OSError, RuntimeError):                # RuntimeError: este usuario no tiene carpeta
+        return False
+
+
 def sugerido() -> str:
     """La opción que la pregunta del idioma muestra marcada: el idioma del sistema si es uno de los que se ofrecen.
 
     Solo sugiere, nunca decide: donde no se pregunta, el idioma es español. Si el del sistema no se reconoce o no
-    se ofrece, la marcada es Español.
+    se ofrece, la marcada es Español. También lo es en un computador que viene de la 1.7.0 (ya tiene los comandos de
+    usuario y ningún idioma guardado): ahí EncoreLab habla español, y un Enter deja todo igual. Los instaladores
+    marcan la misma.
     """
-    return publicado(_del_sistema()) or BASE
+    return BASE if _viene_de_antes() else publicado(_del_sistema()) or BASE

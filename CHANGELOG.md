@@ -4,6 +4,33 @@
 
 Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa a ser su entrada.
 
+- **Elegir el idioma.** EncoreLab queda listo para hablar español, inglés o portugués. Por ahora solo se ofrece español:
+  los mensajes en inglés y portugués ya están, pero se publican junto con los agentes en esos idiomas.
+  - **La pregunta.** Con más de un idioma publicado, `encorelab setup` y `encorelab init` empiezan con una sola pregunta:
+    «Language / Idioma / Idioma». Un Enter toma la opción marcada. Solo se pregunta si hay una persona en la terminal y
+    nadie eligió antes. El idioma queda guardado en `~/.encorelab/lang` para los proyectos nuevos.
+  - **Sin preguntas:** `encorelab setup --lang pt`, `encorelab init --lang pt`, o la variable `ENCORELAB_LANG`. `setup`
+    gana también `--yes`, que no pregunta nada.
+  - **Cada proyecto tiene su idioma.** Queda en `.encorelab/state.json` y manda siempre en ese proyecto. Las reglas de tu
+    asistente y `encorelab resume` dicen en qué idioma te responde. Un proyecto o un computador que viene de la 1.7.0
+    sigue en español.
+  - **Ver o cambiar el idioma:** `encorelab lang` muestra el del proyecto y el del computador. `encorelab lang pt` cambia
+    los dos: los mensajes, los agentes, las reglas de tu asistente y los comandos del computador. Con `--project-only`
+    cambia solo el proyecto. Lo que editaste y los documentos ya escritos no se tocan. Si se corta a la mitad, repetir el
+    comando lo termina.
+  - **Los instaladores** (`install.sh` e `install.ps1`) hablan los tres idiomas y aceptan `--lang` o `ENCORELAB_LANG`. Su
+    pregunta está apagada: se enciende cuando la 1.8.0 esté publicada.
+  - **Exportar en un idioma:** `encorelab export plugin --lang pt` y `encorelab export claude-ai --lang pt` llevan los
+    agentes y los textos de ese idioma, y el EncoreLab que va adentro habla en él.
+  - **Un paquete exportado no le cambia el idioma a un proyecto.** Si el proyecto está en otro idioma, `encorelab update`,
+    `init --force` y `agents install` corridos desde ese paquete se detienen, no tocan nada y dicen las dos salidas.
+  - Si a la carpeta de agentes de un idioma le faltan agentes que sí existen en español, `update`, `init`, `lang` y
+    `export` se detienen y dicen cuáles faltan. Así no se dan por retirados.
+  - **El bloqueo** de Claude Code explica en el idioma del proyecto por qué no deja escribir.
+  - `encorelab doctor` dice si los comandos del computador y los del proyecto están en otro idioma o son de otra versión,
+    con el comando para arreglarlo. También avisa si un cambio de idioma quedó a medias.
+  - Las fases, las etapas, los niveles, los estados, el impacto y las severidades se muestran con su nombre en cada
+    idioma. En español se ven igual. Lo que se guarda y lo que se escribe en los comandos no cambia.
 - **Fallas corregidas.** Aparecieron al preparar EncoreLab para tres idiomas.
   - `encorelab update` con una carpeta de agentes que no existe, que está vacía o que no trae los tres comandos de
     entrada ya no borra los agentes del proyecto. Ahora se detiene, dice por qué y no cambia nada. Lo mismo vale para
@@ -24,6 +51,11 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
   - En la ruta a la medida, si en la segunda vuelta quitas la etapa de la base de datos, «Esto entendí» ya no dice «y
     además la base de datos» ni ofrece sacar lo que ya sacaste.
   - Los conteos de uno se escriben en singular: «1 hallazgo», «1 archivo», «1 manifiesto». Antes salía «1 hallazgos».
+    También en `setup`, `init` y `update`: «1 agente instalado», «1 archivo nuevo».
+  - La ayuda de `init` decía que `--chat-language` y `--doc-language` parten en español. Parten iguales al idioma del
+    proyecto, y ahora lo dice.
+  - En Python 3.9 a 3.12, la lista de comandos de `encorelab --help` ya no empieza cada línea con dos espacios. Se ve igual
+    que en Python 3.13.
   - En las instrucciones de los agentes: la plantilla de pruebas de paridad usa «Característica», que es la palabra
     que acepta Gherkin en español. Ya no se citan `/encore-documentation` ni `/encore-chronicler`, que no existen. Los
     niveles se escriben `esencial` y `detallado`. Se tradujeron restos de portugués. Los actos se numeran igual en

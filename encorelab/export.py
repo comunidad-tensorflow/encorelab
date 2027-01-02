@@ -166,7 +166,7 @@ class IdiomaNoDisponible(ValueError):
 
 
 def _no_disponible(pedido) -> IdiomaNoDisponible:
-    hay = ", ".join(f"{codigo} ({idioma.NOMBRES.get(codigo, codigo)})" for codigo in idioma.disponibles())
+    hay = ", ".join(f"{codigo} ({idioma.nombre(codigo)})" for codigo in idioma.disponibles())
     return IdiomaNoDisponible(texto("export.idioma_no_disponible", pedido=pedido, hay=hay))
 
 
@@ -178,8 +178,8 @@ def idioma_pedido(valor) -> str:
     """
     if valor is None:
         return idioma.activo()
-    codigo = idioma.normalizar(valor)
-    if codigo not in idioma.disponibles():
+    codigo = idioma.publicado(valor)
+    if codigo is None:
         raise _no_disponible(valor)
     return codigo
 
@@ -222,7 +222,8 @@ def catalogo_revisado(lang: str | None = None) -> Registry:
     Un catálogo vacío o al que le faltan agentes es un error (regla 8 de la sección 3 de ``i18n/PLAN.md``). El
     programa que viaja lleva solo ese catálogo y con él decide qué agentes copiar y cuáles retirar de un proyecto: si
     viajara cortado, los que faltan se verían como retirados. No sirve si la carpeta no existe, no trae agentes o le
-    falta una puerta de entrada (``Registry.flaw``), ni si le falta algún agente que el catálogo en español sí trae.
+    falta una puerta de entrada (``Registry.flaw``), ni si le falta algún agente que el catálogo en español sí trae
+    (``Registry.missing``, la misma comparación que hacen ``install`` y ``update``).
     Un idioma sin skills propias usa las del español y no hay nada que comparar; tampoco si el español no está a
     mano (dentro de algo ya exportado en otro idioma). No escribe nada: se llama antes de empezar.
     """
@@ -231,18 +232,15 @@ def catalogo_revisado(lang: str | None = None) -> Registry:
     falla = reg.flaw()
     if falla:
         raise CatalogueError(falla + " " + texto("export.catalogo.no_exporte_nada"))
-    original = carpeta_skills(idioma.BASE)
-    if original != carpeta and original.is_dir():
-        faltan = sorted(set(Registry(original).agents) - set(reg.agents))
-        codigo = carpeta.parent.name
-        if len(faltan) == 1:
-            raise CatalogueError(texto("export.catalogo.falta_un_agente", idioma=codigo, falta=faltan[0], carpeta=carpeta))
-        if len(faltan) > MUCHOS:
-            raise CatalogueError(texto("export.catalogo.faltan_muchos", idioma=codigo, n=len(faltan),
-                                       faltan=", ".join(faltan[:MUCHOS]), carpeta=carpeta))
-        if faltan:
-            raise CatalogueError(texto("export.catalogo.faltan_agentes", idioma=codigo, n=len(faltan),
-                                       faltan=", ".join(faltan), carpeta=carpeta))
+    faltan, codigo = reg.missing(), carpeta.parent.name
+    if len(faltan) == 1:
+        raise CatalogueError(texto("export.catalogo.falta_un_agente", idioma=codigo, falta=faltan[0], carpeta=carpeta))
+    if len(faltan) > MUCHOS:
+        raise CatalogueError(texto("export.catalogo.faltan_muchos", idioma=codigo, n=len(faltan),
+                                   faltan=", ".join(faltan[:MUCHOS]), carpeta=carpeta))
+    if faltan:
+        raise CatalogueError(texto("export.catalogo.faltan_agentes", idioma=codigo, n=len(faltan),
+                                   faltan=", ".join(faltan), carpeta=carpeta))
     return reg
 
 

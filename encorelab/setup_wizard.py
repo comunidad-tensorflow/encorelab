@@ -33,8 +33,8 @@ from pathlib import Path
 
 from . import DEFAULT_FORWARD, DEFAULT_OUTPUT, ENCORE_DIR, __version__
 from . import routes as route_plan
-from .idioma import (BASE, carpeta_agentes, constantes, decidir, en_cada_idioma, en_idioma, en_todos, guardar_computador,
-                     lectura, lectura_todos, nombre, opciones, publicado, sugerido, texto)
+from .idioma import (BASE, carpeta_agentes, constantes, count, decidir, en_cada_idioma, en_idioma, en_todos,
+                     guardar_computador, lectura, lectura_todos, nombre, opciones, publicado, sugerido, texto)
 
 _K = constantes(globals(), "setup_wizard")
 
@@ -60,6 +60,18 @@ LEVELS = _K("LEVELS", lambda: {
     "completo": {"doc_level": "completo", "sample": 20, "help": texto("setup_wizard.levels.completo.help")},
     "detallado": {"doc_level": "detallado", "sample": 40, "help": texto("setup_wizard.levels.detallado.help")},
 })
+LEVEL_NAME = _K("LEVEL_NAME", lambda: {
+    "ligero": texto("setup_wizard.level_name.ligero"),
+    "completo": texto("setup_wizard.level_name.completo"),
+    "detallado": texto("setup_wizard.level_name.detallado"),
+})
+
+
+def level_name(level):
+    """Cómo se muestra un nivel. Lo que se guarda y lo que se escribe en ``--level`` es la clave, igual en todo idioma."""
+    return LEVEL_NAME.get(level, level) if isinstance(level, str) else level
+
+
 def _routes() -> dict:
     """Los cinco caminos del menú con su frase, en el idioma activo."""
     return {
@@ -730,7 +742,7 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         asked.add("models")
     proposed = _brief_now(a)
     said_other = (texto("setup_wizard.run_wizard.setup_json_decia_nivel_pero",
-          encore_dir=ENCORE_DIR, said_level=said_level, level0=level0)
+          encore_dir=ENCORE_DIR, said_level=level_name(said_level), level0=level_name(level0))
                   if kept and said_level and said_level != level0 and not asked_level(args) else "")
 
     if interactive:
@@ -782,7 +794,7 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         ui.step(6, total, texto("setup_wizard.run_wizard.nivel_de_trabajo"))
         if said_other:
             ui.out(ui.c(DIM, f"   {said_other}"))
-        a["level"] = ui.choose(texto("setup_wizard.run_wizard.que_tan_profundo"), [(k, f"{k:<10} {v['help']}") for k,
+        a["level"] = ui.choose(texto("setup_wizard.run_wizard.que_tan_profundo"), [(k, f"{level_name(k):<10} {v['help']}") for k,
             v in LEVELS.items()],
                                default=list(LEVELS).index(a["level"]) + 1 if a["level"] in LEVELS else 2)
 
@@ -808,7 +820,7 @@ def _run_wizard(root: Path, args, writing: list) -> int:
                 (texto("setup_wizard.run_wizard.primario"), MODELS[a["primary"]]["label"]),
                 (texto("setup_wizard.run_wizard.secundario"),
                     MODELS[a["secondary"]]["label"] if a["secondary"] != "none" else texto("setup_wizard.run_wizard.ninguno")),
-                (texto("setup_wizard.run_wizard.nivel"), a["level"]),
+                (texto("setup_wizard.run_wizard.nivel"), level_name(a["level"])),
                 (texto("setup_wizard.run_wizard.modo"), MODE_SHORT[a["mode"]]))):
             ui.out(line)
         if not ui.yes(texto("setup_wizard.run_wizard.instalar_con_esta_configuracion"), True):
@@ -934,9 +946,11 @@ def _run_wizard(root: Path, args, writing: list) -> int:
             ui.out(ui.c(DIM, f"   • {n}"))
 
     ui.out()
-    ui.out(ui.c(GREEN, texto("setup_wizard.run_wizard.listo")) + texto("setup_wizard.run_wizard.agentes_instalados",
-        agents=res['agents'])
-           + (texto("setup_wizard.run_wizard.el_ciclo_sigue_donde_estaba", phase=state0.get('phase')) if kept else ""))
+    ui.out(ui.c(GREEN, texto("setup_wizard.run_wizard.listo")) + count(
+        res["agents"], texto("setup_wizard.run_wizard.un_agente_instalado"),
+        texto("setup_wizard.run_wizard.agentes_instalados", agents=res['agents']))
+           + (texto("setup_wizard.run_wizard.el_ciclo_sigue_donde_estaba",
+                    phase=route_plan.phase_name(state0.get("phase"))) if kept else ""))
     if res.get("kept"):
         ui.out(texto("setup_wizard.run_wizard.carpeta_s_de_agente_no",
               n_kept=len(res['kept']), kept=', '.join(res['kept'][:5]))
@@ -946,10 +960,10 @@ def _run_wizard(root: Path, args, writing: list) -> int:
     if unsaved:
         ui.out(ui.c(RED, "   ! ") + texto("setup_wizard.run_wizard.no_pude_guardar_el_idioma", error=unsaved[0], codigo=lang))
     if kept and level0 and level0 != a["level"]:
-        ui.out(texto("setup_wizard.run_wizard.nivel_vale_desde_ahora_lo", level0=level0, level=a['level']))
+        ui.out(texto("setup_wizard.run_wizard.nivel_vale_desde_ahora_lo", level0=level_name(level0), level=level_name(a["level"])))
     elif said_other and not interactive:
         ui.out(texto("setup_wizard.run_wizard.setup_json_decia_nivel_pero_2",
-              encore_dir=ENCORE_DIR, said_level=said_level, level0=level0))
+              encore_dir=ENCORE_DIR, said_level=level_name(said_level), level0=level_name(level0)))
         ui.out(texto("setup_wizard.run_wizard.para_cambiarlo_encorelab_init_force", said_level=said_level))
     if mode0 and mode0 != a["mode"]:
         ui.out(texto("setup_wizard.run_wizard.modo_2", mode_short=MODE_SHORT[mode0], mode_short2=MODE_SHORT[a['mode']]))
@@ -966,7 +980,7 @@ def _run_wizard(root: Path, args, writing: list) -> int:
             title = texto("setup_wizard.run_wizard.el_ciclo_ya_concluyo_estos")
             after = texto("setup_wizard.run_wizard.quedan_guardados_y_la_brujula")
         else:
-            title = texto("setup_wizard.run_wizard.el_plan_de_este_ciclo", phase0=phase0)
+            title = texto("setup_wizard.run_wizard.el_plan_de_este_ciclo", phase0=route_plan.phase_name(phase0))
             after = texto("setup_wizard.run_wizard.quedan_guardados_y_la_brujula_2")
         ui.out()
         ui.out(ui.c(RED, "   ! ") + ui.c(BOLD, title))

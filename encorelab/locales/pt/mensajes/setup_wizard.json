@@ -2,6 +2,9 @@
   "levels.ligero.help": "rápido e barato: o essencial, amostra de 10 claims por fiscal",
   "levels.completo.help": "equilibrado (recomendado): specs completas, amostra de 20",
   "levels.detallado.help": "máximo de detalhe: mais evidência e amostra de 40",
+  "level_name.ligero": "leve",
+  "level_name.completo": "completo",
+  "level_name.detallado": "detalhado",
   "routes.nuevo": "Uma ideia → construir algo novo",
   "routes.mejora": "Uma ideia → melhorar um sistema que já tenho (em uma cópia separada)",
   "routes.forge": "Um sistema → entender e documentar (specs e essência)",
@@ -115,7 +118,8 @@
   "run_wizard.no_pude_escribir_en_sin": "✗ não consegui escrever em {dato}: sem permissão. Veja quem é o dono dessa pasta e tente de novo.",
   "run_wizard.listo": "   ✓ Pronto. ",
   "run_wizard.agentes_instalados": "{agents} agentes instalados.",
-  "run_wizard.el_ciclo_sigue_donde_estaba": " O ciclo continua onde estava (fase {phase}).",
+  "run_wizard.un_agente_instalado": "1 agente instalado.",
+  "run_wizard.el_ciclo_sigue_donde_estaba": " O ciclo continua onde estava (fase “{phase}”).",
   "run_wizard.carpeta_s_de_agente_no": "   {n_kept} pasta(s) de agente ficaram como estavam porque você as modificou: {kept}",
   "run_wizard.y_otras": " e outras",
   "run_wizard.nivel_vale_desde_ahora_lo": "   Nível: {level0} → {level}. Vale a partir de agora; o que já está escrito não é refeito.",
@@ -128,7 +132,7 @@
   "run_wizard.quedan_guardados_y_para_la": "Elas ficam salvas e, para A Bússola, valem mais do que o briefing do ciclo anterior.",
   "run_wizard.el_ciclo_ya_concluyo_estos": "O ciclo já foi concluído: estas mudanças entram no próximo que você abrir com /encoreloop evolve.",
   "run_wizard.quedan_guardados_y_la_brujula": "Elas ficam salvas, e A Bússola as aplica nesse momento.",
-  "run_wizard.el_plan_de_este_ciclo": "O plano deste ciclo já está fechado (fase {phase0}): estas mudanças não entram nele.",
+  "run_wizard.el_plan_de_este_ciclo": "O plano deste ciclo já está fechado (fase “{phase0}”): estas mudanças não entram nele.",
   "run_wizard.quedan_guardados_y_la_brujula_2": "Elas ficam salvas, e A Bússola as aplica ao abrir o próximo ciclo com /encoreloop evolve.",
   "run_wizard.sin_dato": "sem dados",
   "run_wizard.mientras_tanto_en_claude_code": "     Enquanto isso, no Claude Code nada impede escrever fora das pastas do EncoreLab.",
@@ -156,5 +160,8 @@
   "run_wizard.contexto_guardado_en_agrega_ahi": "   Contexto salvo em {where}: acrescente ali capturas, dumps ou documentos.",
   "run_wizard.en_puedes_agregar_capturas_dumps": "   Em {where} você pode acrescentar capturas, dumps ou documentos.",
   "run_wizard.otros_proyectos_con_encorelab_setup": "   Outros projetos? Com `encorelab setup` (uma vez só), /encorelab fica disponível em todos",
-  "run_wizard.y_cada_proyecto_se_prepara": "   e cada projeto se prepara sozinho na primeira vez que você o usa."
+  "run_wizard.y_cada_proyecto_se_prepara": "   e cada projeto se prepara sozinho na primeira vez que você o usa.",
+  "ask_language.idioma": "Idioma",
+  "language_kept.este_proyecto_ya_esta_en": "Este projeto já está em {actual} e --lang não muda isso. Para mudar: encorelab lang {pedido}",
+  "run_wizard.no_pude_guardar_el_idioma": "Este projeto ficou no idioma que você escolheu, mas não consegui salvá-lo para o seu computador ({error}). Para tentar de novo: encorelab lang {codigo}"
 }

@@ -1,4 +1,6 @@
 {block_begin}
+{regla_idioma}
+
 # EncoreLab: redesenvolver software, mais uma vez e melhor, com governança
 
 Este projeto tem o **EncoreLab** instalado. Tese: *o agente declara, o kernel verifica*.

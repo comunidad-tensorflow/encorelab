@@ -15,5 +15,8 @@
   "registry.doctor.un_debe_ser_user_invoked": "{name}: a {role} must be user-invoked (the orchestrator reaches it by reading its SKILL.md)",
   "registry.doctor.description_de_user_invoked_con": "{name}: the description of a user-invoked agent has model triggers",
   "registry.doctor.referencia_a_agente_inexistente": "{name}: reference to nonexistent agent {ref}",
-  "registry.doctor.declara_escritura_fuera_de_las": "{name}: declares writes outside the allowed folders: {w}"
+  "registry.doctor.declara_escritura_fuera_de_las": "{name}: declares writes outside the allowed folders: {w}",
+  "registry.incomplete.falta_un_agente": "The agents folder for this language is missing one that does exist in Spanish ({missing}): {root}.",
+  "registry.incomplete.faltan_agentes": "The agents folder for this language is missing {n} that do exist in Spanish ({missing}): {root}.",
+  "registry.incomplete.faltan_muchos_agentes": "The agents folder for this language is missing {n} that do exist in Spanish ({missing}, and others): {root}."
 }

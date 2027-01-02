@@ -25,5 +25,12 @@
   "kept_hint.para_reemplazarlas_por_las_de": "Para substituir pelas cópias desta versão: `encorelab setup --force` (antes, salva uma cópia em ~/.encorelab/respaldos/).",
   "differs_from_project.en_claude_code_manda_la": "no Claude Code vale a do usuário, então a do projeto não é usada",
   "differs_from_project.codex_muestra_las_dos_y": "o Codex mostra as duas e o Gemini CLI usa a do projeto",
-  "differs_from_project.la_copia_de_este_proyecto": "{diff}: a cópia deste projeto ({rel}/) não é igual à do usuário ({dir}); {rules}"
+  "differs_from_project.la_copia_de_este_proyecto": "{diff}: a cópia deste projeto ({rel}/) não é igual à do usuário ({dir}); {rules}",
+  "language_hint.este_computador_sigue_en_espanol": "este computador continua em espanhol. Para mudar de idioma: encorelab lang {otros}",
+  "differs_from_project.estan_en_otro_idioma": "{diff}: estão em outro idioma. A cópia do usuário ({dir}) está em {mio} e a deste projeto ({rel}/) em {suyo}; {rules}. Para deixar as duas em {suyo}: `encorelab lang {codigo_suyo}`. Para passar este projeto para {mio}: `encorelab lang {codigo_mio} --project-only`",
+  "differs_from_project.son_de_otra_version": "{diff}: são de outra versão. A cópia do usuário ({dir}) é da {version_mia} e a deste projeto ({rel}/) é da {version_suya}; {rules}.",
+  "how_to_level.actualiza_el_programa": "Uma delas é mais nova que este programa: atualize-o com `encorelab upgrade`",
+  "how_to_level.pon_al_dia_el_computador": "Atualize a do usuário: `encorelab setup`",
+  "how_to_level.pon_al_dia_el_proyecto": "Atualize a do projeto: `encorelab update`",
+  "how_to_level.pon_al_dia_los_dos": "Atualize as duas: `encorelab setup` e, neste projeto, `encorelab update`"
 }

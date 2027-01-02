@@ -19,7 +19,7 @@ from encorelab.render.markdown import render_confidence_report, render_inventory
 from encorelab.state.machine import PHASES, StateMachine
 from tests import recorrido18 as recorrido
 from tests import test_medida17
-from tests.conftest import idioma_de_prueba, run_cli
+from tests.conftest import idioma_de_prueba, proyecto_en, run_cli
 
 LANGS = ("es", "en", "pt")
 
@@ -47,9 +47,12 @@ def _vista(capsys, root, *args) -> str:
     return got.out + got.err
 
 
-def _usar(monkeypatch, lang):
+def _usar(monkeypatch, lang, root=None):
+    """Lo que sigue corre en ese idioma. Con ``root``, deja en él ese proyecto: ya preparado, manda sobre la variable."""
     monkeypatch.setenv("ENCORELAB_LANG", lang)
     idioma.usar(lang)
+    if root is not None:
+        proyecto_en(root, lang)
 
 
 # ------------------------------------------------------------------ los nombres
@@ -79,7 +82,7 @@ def _decidir(root, impact="alto"):
 
 @pytest.mark.parametrize("lang, sale, log", [("es", "impacto alto", "alto"), ("en", "impact: high", "high"), ("pt", "impacto médio", "médio")])
 def test_1_el_impacto_se_muestra_en_el_idioma_y_se_guarda_la_clave(proyecto, capsys, monkeypatch, lang, sale, log):
-    _usar(monkeypatch, lang)
+    _usar(monkeypatch, lang, proyecto)
     key = "medio" if lang == "pt" else "alto"
     said = _vista(capsys, proyecto, "decide", "add", "--question", PREGUNTA, "--chosen", "Qq", "--why", "qq zz qq zz qq zz",
                   "--impact", key)
@@ -124,7 +127,7 @@ def test_1_el_informe_de_un_idioma_se_lee_en_cualquier_otro(proyecto, escribe, l
 @pytest.mark.parametrize("lang, abierta, retirada", [("es", "inconclusa", "descartada"), ("en", "inconclusive", "withdrawn"),
                                                      ("pt", "inconclusiva", "retirada")])
 def test_2_el_estado_de_una_hipotesis(proyecto, capsys, monkeypatch, lang, abierta, retirada):
-    _usar(monkeypatch, lang)
+    _usar(monkeypatch, lang, proyecto)
     hypothesis.add(proyecto, "qq zz", "zz qq", "quality.cc_per_function", "<=", "-30%")
     hypothesis.add(proyecto, "qq zz", "zz qq", "manual")
     assert abierta in _vista(capsys, proyecto, "hypothesis", "check")
@@ -182,7 +185,7 @@ def test_3_el_estado_de_la_ruta_a_la_medida(tmp_path, capsys, monkeypatch, lang,
 def test_4_la_severidad_en_db_y_security(proyecto, capsys, monkeypatch, lang, alta):
     (proyecto / "migrations" / "009.sql").write_text(recorrido.SQL, encoding="utf-8")
     (proyecto / "src" / "k.js").write_text('const password = "qqzzqqzz1";\n', encoding="utf-8")
-    _usar(monkeypatch, lang)
+    _usar(monkeypatch, lang, proyecto)
     media = {"es": "media", "en": "medium", "pt": "média"}[lang]
     for command, name in (("db", media), ("security", alta)):
         said = _vista(capsys, proyecto, command)
@@ -202,7 +205,7 @@ def test_4_la_severidad_en_la_revision_de_la_entrega(proyecto, tmp_path, capsys,
     fiscal.write_text(f"import sys\nsys.stdin.read()\nprint({json.dumps(found)!r})\n", encoding="utf-8")
     (proyecto / ".encorelab" / "config.json").write_text(
         json.dumps({"review_engines": {"falso": [sys.executable, str(fiscal)]}}), encoding="utf-8")
-    _usar(monkeypatch, lang)
+    _usar(monkeypatch, lang, proyecto)
     said = _vista(capsys, proyecto, "review", "delivery", "--engine", "falso")
     assert re.findall(r"^  \[(\w+)\]", said, re.M) == [alta, media, media]
     assert {"es": "«qqzz»", "en": '"qqzz"', "pt": "“qqzz”"}[lang] in said
@@ -214,7 +217,7 @@ def test_4_la_severidad_en_la_revision_de_la_entrega(proyecto, tmp_path, capsys,
 @pytest.mark.parametrize("lang, name", [("es", "excavacion"), ("en", "excavation"), ("pt", "escavação")])
 def test_5_las_fases_en_tarjetas_memoria_y_rutas(proyecto, capsys, monkeypatch, lang, name):
     _fase(proyecto, "excavacion")
-    _usar(monkeypatch, lang)
+    _usar(monkeypatch, lang, proyecto)
     st = StateMachine(proyecto).state
     card = {"phase": "excavacion", "agent": "encore-archaeologist", "stage": "forge", "position": [2, 7], "cycle": 1,
             "route": "rebuild", "next": {"phase": "interpretacion", "agent": "encore-detective", "stage": "forge"}}
@@ -250,7 +253,7 @@ def test_5_las_fases_forzadas_la_etapa_que_sigue_y_los_aprendizajes(proyecto, la
 def test_6_la_familia_del_motor_de_base_de_datos(proyecto, capsys, monkeypatch):
     """La pantalla de `db` y su informe decían «relacional» en cualquier idioma."""
     for lang, name in (("es", "relacional"), ("en", "relational"), ("pt", "relacional")):
-        _usar(monkeypatch, lang)
+        _usar(monkeypatch, lang, proyecto)
         assert f"({name})" in _vista(capsys, proyecto, "db")
         assert f"| {name} |" in (proyecto / "_encore_sdd" / "datos" / "esquema-detectado.md").read_text(encoding="utf-8")
 
@@ -304,7 +307,7 @@ def test_10_la_lista_de_dos_y_la_de_tres(lang, two, three, either):
 @pytest.mark.parametrize("lang, one, many", [("es", "1 hallazgo", "2 hallazgos"), ("en", "1 finding", "2 findings"),
                                              ("pt", "1 achado", "2 achados")])
 def test_11_un_hallazgo_y_varios(lang, one, many, proyecto, capsys, monkeypatch):
-    _usar(monkeypatch, lang)
+    _usar(monkeypatch, lang, proyecto)
     src = proyecto / "_encore_next" / "src"
     src.mkdir(parents=True)
     (src / "a.js").write_text('const password = "qqzzqqzz1";\n', encoding="utf-8")
@@ -435,7 +438,7 @@ def test_11_los_informes_con_uno(lang, facts_line, git, dep, hot, fails, partial
     ("en", "installed 1 agent for claude-code · 1 file created · 1 skipped", "1 agent", "1 agent · ", "from 1 local response in", "(1 accepted / 1 rejected)"),
     ("pt", "1 agente instalado para claude-code · 1 arquivo criado · 1 omitido (já existia)", "1 agente", "1 agente · ", "de 1 resposta local do", "(1 aceita / 1 recusada)")])
 def test_11_agentes_costo_e_informe_de_confianza_con_uno(lang, install, listed, doctor, usage, accuracy, proyecto, capsys, monkeypatch):
-    _usar(monkeypatch, lang)
+    _usar(monkeypatch, lang, proyecto)
     monkeypatch.setattr(cli, "install", lambda *a, **k: {"agents": 1, "created": ["a"], "skipped": ["b"], "version": None})
     assert install in _vista(capsys, proyecto, "agents", "install", "--engine", "claude-code")
     real = cli.Registry

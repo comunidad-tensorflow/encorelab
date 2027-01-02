@@ -358,6 +358,34 @@ Decididas al ejecutar el paso 1.2 (lo que el programa lee):
 | Comienzo de una pregunta | Se busca con «¿», que el inglés y el portugués no usan. Ahí una pregunta con texto antes no se reconoce como abierta y queda del lado seguro: se vuelve a preguntar. Se revisa en el paso 1.6 |
 | Texto en español que queda en el código | Solo claves, marcas de archivo y el código de los lanzadores. Están anotados uno por uno en `tests/datos/espanol_en_el_codigo.json`, y una prueba rechaza cualquier otro |
 
+Decididas al ejecutar los pasos 1.5 y 1.6 (elegir el idioma y mensajes en inglés y portugués):
+
+| Tema | Decisión |
+|---|---|
+| Un proyecto preparado | Su idioma manda siempre, también sobre `ENCORELAB_LANG`. Si no lo anota, es español: así uno de la 1.7.0 sigue igual |
+| `init --lang` | No guarda el idioma del computador: la persona habló de ese proyecto. Lo guardan `setup`, `encorelab lang` y la pregunta |
+| Una respuesta que no se entiende en la pregunta | Se vuelve a preguntar. A la tercera queda la marcada, para no dejar a nadie atrapado |
+| `init --bare` | No pregunta el idioma: lo usan programas |
+| `--lang ""` | Es un error. Casi siempre es una variable vacía en un script, y conviene saberlo |
+| Un `ENCORELAB_LANG` que no existe | En los instaladores es un error, porque alguien lo acaba de pedir. El programa lo ignora: puede llevar años en la terminal |
+| Computador que viene de la 1.7.0 | La marcada es Español aunque el sistema esté en otro idioma, en los instaladores y en el programa. Un Enter deja todo igual |
+| `carpeta_skills` y `carpeta_agentes` | Son dos. Si la estricta cayera al idioma que viaja, `export --lang es` desde un paquete en otro idioma exportaría los agentes equivocados |
+| Un agente idéntico al de otro idioma | Cuenta como de EncoreLab y no como editado. Así se puede terminar un cambio de idioma cortado |
+| `encorelab lang` sin los comandos del computador | Guarda el idioma y no instala nada donde no había |
+| Comandos del computador más nuevos que el programa | `lang` se detiene sin tocar nada. Con `--project-only` sí se puede |
+| `state.json` dañado | `lang` no lo cambia y dice cómo recuperarlo. El idioma se recupera del registro de lo instalado |
+| `contexto.md` al cambiar de idioma | Se reescribe solo si es entero de EncoreLab y los agentes no lo citan: una cita apunta a una línea |
+| `encorelab lang pt` desde una subcarpeta | Cambia solo el computador y dice dónde está el proyecto que no cambió |
+| Qué viaja en un paquete exportado | Los mensajes de todos los idiomas, porque pesan poco, y los agentes de uno solo |
+| El idioma de un paquete exportado | Lo dice su lanzador y no la carpeta de agentes: un idioma sin agentes propios se exporta con los del español |
+| `update` desde un paquete en otro idioma | Se detiene y dice las dos salidas. Seguir les cambiaba el idioma a los agentes sin que nadie lo pidiera. Vale también para `init --force` y `agents install` |
+| `setup`, `init` y `export` con `--lang` | Mismo nombre del valor en la ayuda y misma validación (`idioma.publicado`) |
+| El bloqueo | Acepta códigos y no nombres de idioma, porque corre suelto, sin el resto del programa |
+| La ayuda principal | Pasó a una plantilla. En Python 3.9 a 3.12 pierde dos espacios de sangría y queda como en 3.13 |
+| Niveles, fases y etapas | Se ven con su nombre en cada idioma. En los comandos se escribe siempre la clave (`--level ligero`) |
+| Conteos | Un texto para uno y otro para varios. Los que dicen «(s)» se dejaron: no están mal y cambiarlos movía las pantallas |
+| Inglés y portugués | Están en `locales/` sin publicar: se ofrecen cuando sus agentes estén traducidos |
+
 ## 12. Riesgos
 
 | Riesgo | Cómo se controla |

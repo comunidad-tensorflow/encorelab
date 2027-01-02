@@ -1,0 +1,5 @@
+{
+  "cli.build_parser.idioma_en_que_el_asistente": "Paso 1.7: la ayuda decía «(proyecto nuevo: es)» y ya no es cierto. Ese idioma parte igual al del proyecto, que se elige al prepararlo.",
+  "cli.build_parser.idioma_de_los_documentos_proyecto": "Paso 1.7: la ayuda decía «(proyecto nuevo: es)» y ya no es cierto. Ese idioma parte igual al del proyecto, que se elige al prepararlo.",
+  "cli.cmd_update.actualizados_archivos_nuevos_conservados": "Uno y varios: la línea llevaba los tres conteos dentro de una sola frase y con uno decía «1 archivos nuevos». Ahora cada cantidad tiene su texto para uno y para varios. Con 0 o con 2 o más, lo que se ve en español no cambia."
+}

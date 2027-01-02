@@ -15,5 +15,8 @@
   "registry.doctor.un_debe_ser_user_invoked": "{name}: um {role} deve ser user-invoked (o orquestrador chega até ele lendo o SKILL.md)",
   "registry.doctor.description_de_user_invoked_con": "{name}: description de user-invoked com gatilhos de modelo",
   "registry.doctor.referencia_a_agente_inexistente": "{name}: referência a um agente que não existe: {ref}",
-  "registry.doctor.declara_escritura_fuera_de_las": "{name}: declara escrita fora das pastas permitidas: {w}"
+  "registry.doctor.declara_escritura_fuera_de_las": "{name}: declara escrita fora das pastas permitidas: {w}",
+  "registry.incomplete.falta_un_agente": "Na pasta de agentes deste idioma falta um que existe em espanhol ({missing}): {root}.",
+  "registry.incomplete.faltan_agentes": "Na pasta de agentes deste idioma faltam {n} que existem em espanhol ({missing}): {root}.",
+  "registry.incomplete.faltan_muchos_agentes": "Na pasta de agentes deste idioma faltam {n} que existem em espanhol ({missing} e outros): {root}."
 }

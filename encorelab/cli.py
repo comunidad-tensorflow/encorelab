@@ -826,8 +826,10 @@ def cmd_setup(a):
                 if res["lang_removed"]:
                     print(texto("cli.cmd_setup.idioma_borrado"))
                 return 0
-            print(texto("cli.cmd_setup.quitados_archivos_conservados_los",
-                  n_removed=len(res['removed']), n_kept=len(res['kept'])))
+            print(count(len(res["removed"]),
+                        texto("cli.cmd_setup.quitado_un_archivo_conservados_los", n_kept=len(res["kept"])),
+                        texto("cli.cmd_setup.quitados_archivos_conservados_los",
+                              n_removed=len(res['removed']), n_kept=len(res['kept']))))
             for k in res["kept"]:
                 print(f"  = {k}")
             if res["lang_removed"]:
@@ -950,6 +952,15 @@ def cmd_upgrade(a):
     return 1 if failed else 0
 
 
+def _renewed(res: dict) -> str:
+    """Lo que hizo una puesta al día, en una línea: «60 actualizados · 1 archivo nuevo · 0 conservados»."""
+    updated, created, kept = (len(res[k]) for k in ("updated", "created", "kept"))
+    return " · ".join((
+        count(updated, texto("cli.cmd_update.un_actualizado"), texto("cli.cmd_update.actualizados", n=updated)),
+        count(created, texto("cli.cmd_update.un_archivo_nuevo"), texto("cli.cmd_update.archivos_nuevos", n=created)),
+        count(kept, texto("cli.cmd_update.un_conservado"), texto("cli.cmd_update.conservados", n=kept))))
+
+
 def cmd_update(a):
     root = Path(a.root).resolve()
     from .agents.installer import location_problem
@@ -983,9 +994,9 @@ def cmd_update(a):
     print((f"EncoreLab {res['to']}" + ("" if same or not res.get("from") else texto("cli.cmd_update.antes",
           from_=res['from'])) if done else
            texto("cli.cmd_update.encorelab_puesta_al_dia_incompleta", version=res.get('version'), to=res['to']))
-          + texto("cli.cmd_update.actualizados_archivos_nuevos_conservados",
-                n_updated=len(res['updated']), n_created=len(res['created']), n_kept=len(res['kept']))
-          + (texto("cli.cmd_update.retirados", n_retired=len(res['retired'])) if res.get("retired") else ""))
+          + " · " + _renewed(res)
+          + (count(len(res["retired"]), texto("cli.cmd_update.un_retirado"),
+                   texto("cli.cmd_update.retirados", n_retired=len(res['retired']))) if res.get("retired") else ""))
     for k in res["kept"]:
         print(texto("cli.cmd_update.lo_modificaste_tu_o_no", k=k))
     for n in res.get("notes", []):
@@ -1193,8 +1204,7 @@ def _print_project_language(root: Path, sm: StateMachine, res: dict) -> None:
     if res["error"]:
         print(texto("cli.cmd_lang.proyecto_a_medias", error=res["error"]), file=sys.stderr)
     else:
-        print(texto("cli.cmd_lang.agentes_y_reglas", n_updated=len(res["updated"]), n_created=len(res["created"]),
-                    n_kept=len(res["kept"])))
+        print(texto("cli.cmd_lang.agentes_y_reglas", cuenta=_renewed(res)))
     for k in res["kept"]:
         print(texto("cli.cmd_update.lo_modificaste_tu_o_no", k=k))
     for n in res["notes"]:
@@ -2486,7 +2496,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("export",
         help=texto("cli.build_parser.empaquetar_para_claude_code_plugin")); s.set_defaults(fn=cmd_export)
     s.add_argument("target", choices=["plugin", "claude-ai"]); s.add_argument("--dest", default="dist")
-    s.add_argument("--lang", default=None,
+    s.add_argument("--lang", default=None, metavar=texto("cli.build_parser.idioma"),
                    help=texto("export.opcion_lang", hay=", ".join(idioma.disponibles())))
 
     s = sub.add_parser("doctor", help=texto("cli.build_parser.diagnostico_tu_computador_los_agentes"),
