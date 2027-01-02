@@ -44,9 +44,32 @@ def test_init_en_un_paquete_se_detiene_si_la_variable_pide_otro_idioma(exportado
     for argv in (("rutas",), ("agents", "list"), ("resume",), ("lang",)):
         r = exportado(root, *argv, lang="es")
         assert r.returncode == 0 and "trae los agentes solo en" not in r.stderr, (argv, r.stderr)
-    # en el idioma del paquete, y con un idioma que no existe, prepara el proyecto como siempre
+    # en el idioma del paquete prepara el proyecto como siempre
     assert exportado(root, "init", "--yes", "--primary", "claude", "--secondary", "none", lang="zz").returncode == 0
     assert estado(root)["lang"] == "zz" == anotado(root)["lang"]
+
+
+@pytest.mark.parametrize("variable", ["klingon", "", "fr_FR.UTF-8"])
+def test_init_en_un_paquete_usa_el_idioma_del_paquete_si_nadie_eligio(exportado, tmp_path, variable):
+    """Una variable que no es un idioma no cuenta. Quedaba el español: ``init`` dejaba ``state.json`` en español, no ponía
+    los agentes y aun así decía «No cambié nada»."""
+    root = tmp_path / "p"
+    root.mkdir()
+    r = exportado(root, "init", "--yes", "--primary", "claude", "--secondary", "none", lang=variable)
+    assert r.returncode == 0 and r.stderr == "", (r.stdout, r.stderr)
+    assert estado(root)["lang"] == "zz" == anotado(root)["lang"]
+    assert MARCA in (root / ".claude/skills/encorelab/SKILL.md").read_text(encoding="utf-8")
+    bare = tmp_path / "bare"
+    bare.mkdir()
+    assert exportado(bare, "init", "--bare", lang=variable).returncode == 0 and estado(bare)["lang"] == "zz"
+
+
+def test_init_en_un_paquete_no_pregunta_el_idioma(solo_zz, persona, monkeypatch, tmp_path, capsys):
+    """Trae un solo idioma: elegir otro en la pregunta era un error, y nadie tendría por qué verla."""
+    persona()
+    monkeypatch.setattr("encorelab.setup_wizard.ask_language", lambda *a: pytest.fail("preguntó el idioma"))
+    run_cli(tmp_path, "init", "--objective", "una agenda para mi negocio")
+    assert estado(tmp_path)["lang"] == "zz", capsys.readouterr().out
 
 
 def test_init_en_un_proyecto_ya_preparado_no_mira_la_variable(exportado, tmp_path):

@@ -2678,7 +2678,8 @@ def _settle_language(a, peeked: tuple, decided: tuple) -> int:
       paquete exportado, uno cuyas skills no viajaron. ``init`` da ese mismo error si el idioma viene de
       ``ENCORELAB_LANG`` o del computador: dejaría un proyecto en un idioma con los agentes de otro. Los demás
       comandos siguen, y un proyecto ya preparado manda sobre la variable: ahí no hay nada que frenar.
-    - Si nadie eligió idioma y corresponde, se pregunta: es lo primero que sale, antes de cualquier otro mensaje.
+    - Si nadie eligió idioma y corresponde, se pregunta: es lo primero que sale, antes de cualquier otro mensaje. Dentro
+      de un paquete exportado ``init`` no pregunta: trae un solo idioma y prepara el proyecto en ese.
     - Deja en ``a.language`` el idioma y de dónde salió (``idioma.ORIGENES``), y resuelve ``--agents-root``: sin
       pedir otra, es la carpeta de agentes de ese idioma.
     """
@@ -2693,9 +2694,13 @@ def _settle_language(a, peeked: tuple, decided: tuple) -> int:
     if wrong:
         print(f"✗ {wrong}", file=sys.stderr)
         return 2
-    if decided[1] == "defecto" and _may_ask_language(a):
-        from .setup_wizard import ask_language
-        decided = (ask_language(), "pregunta")
+    if decided[1] == "defecto":                          # nadie eligió, o la variable dice algo que no es un idioma
+        package = idioma.del_paquete() if a.fn is cmd_init else None
+        if package:
+            decided = (package, "defecto")
+        elif _may_ask_language(a):
+            from .setup_wizard import ask_language
+            decided = (ask_language(), "pregunta")
         idioma.usar(decided[0])
     a.language = decided
     if getattr(a, "agents_root", "") is None:
