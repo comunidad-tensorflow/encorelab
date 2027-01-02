@@ -23,6 +23,7 @@
 #
 # Mientras el idioma este apagado (ASK_LANGUAGE en 0, aqui abajo), este instalador habla siempre espanol: un
 # idioma pedido con --lang o ENCORELAB_LANG se acepta, pero todavia no cambia nada.
+# Con una version anterior a la 1.8 (ENCORELAB_VERSION), que solo trae espanol, hace lo mismo aunque este encendido.
 # Encendido, el idioma sale, en este orden, de --lang, de ENCORELAB_LANG, del que ya tiene el computador
 # (~/.encorelab/lang, que escribe `encorelab setup`) y de la primera pregunta. Si nadie elige, es espanol.
 # Los textos van aqui adentro en los tres idiomas, porque el instalador corre antes de que exista el paquete.
@@ -291,16 +292,14 @@ saved_language() {
 }
 
 # El interruptor de arriba, o ENCORELAB_ASK_LANG en las pruebas. Apagado no hay pregunta ni otro idioma que el espanol.
-language_on() { [ "$ASK_LANGUAGE" = "1" ] || flag "${ENCORELAB_ASK_LANG:-}"; }
-
-# La pregunta se hace solo si esta encendida y nunca cuando se pide una version anterior a la 1.8, que solo trae
-# espanol.
-asks_language() {
-  language_on || return 1
+# Con una version anterior a la 1.8, que solo trae espanol, es como si estuviera apagado. Si se instala desde una ruta
+# local (ENCORELAB_SOURCE), esa version no cuenta: no es lo que se instala.
+language_on() {
+  [ "$ASK_LANGUAGE" = "1" ] || flag "${ENCORELAB_ASK_LANG:-}" || return 1
   [ -n "${ENCORELAB_SOURCE:-}" ] && return 0
   asked_version="${ENCORELAB_VERSION:-}"
   case "${asked_version#[vV]}" in
-    0.*|1.[0-7]|1.[0-7][!0-9]*) return 1 ;;
+    0|1|0.*|1.[0-7]|1.[0-7][!0-9]*) return 1 ;;
   esac
   return 0
 }
@@ -361,7 +360,7 @@ ask_language() {
 # pregunta y, si nadie elige, espanol. Es el orden de `encorelab setup` (seccion 4 de i18n/PLAN.md).
 # Lo que eligio la persona viaja a `encorelab setup` en la variable ENCORELAB_LANG y nunca con --lang: una version
 # anterior a la 1.8 ignora la variable, y con la opcion fallaria. El archivo del computador lo escribe `setup`.
-# Apagado, solo se revisa que lo pedido sea un idioma: todo sigue en espanol y la variable queda como venia.
+# Apagado (`language_on`), solo se revisa que lo pedido sea un idioma: todo sigue en espanol y la variable queda como venia.
 choose_language() {
   SAVED_LANGUAGE="no"
   from=""
@@ -387,10 +386,10 @@ choose_language() {
     if [ -n "$chosen" ]; then
       # Ya tiene idioma: no se vuelve a preguntar. Donde habria ido la pregunta, se dice en una linea.
       LANG_CODE="$chosen"
-      asks_language && SAVED_LANGUAGE="si"
+      SAVED_LANGUAGE="si"
       return 0
     fi
-    asks_language && person_at_terminal || return 0
+    person_at_terminal || return 0
     ask_language
   fi
   LANG_CODE="$chosen"

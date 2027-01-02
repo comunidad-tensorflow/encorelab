@@ -13,8 +13,12 @@ Qué comprueba:
 - si el computador viene de la 1.7.0, la opción marcada es Español;
 - sin terminal, en CI o dentro de un asistente no pregunta ni se queda esperando;
 - con un idioma ya guardado, o pedido con `ENCORELAB_LANG` o `--lang`, no pregunta;
-- el idioma elegido le llega a `encorelab setup` en la variable `ENCORELAB_LANG`, nunca con `--lang`;
-- apagado, como está en `main`, habla español también con `ENCORELAB_LANG`, con `--lang` y con un idioma ya guardado.
+- el idioma elegido le llega a `encorelab setup` en la variable `ENCORELAB_LANG`, nunca con `--lang`: el de la
+  pregunta, el de la variable y el de la opción; con uno ya guardado no viaja ninguno, porque `setup` lo lee solo;
+- con una versión anterior a la 1.8, que solo trae español, hace lo mismo que apagado;
+- apagado, como está en `main`, habla español también con `ENCORELAB_LANG`, con `--lang` y con un idioma ya guardado;
+- una simulación (`ENCORELAB_DRY_RUN=1`) nunca llama a `encorelab`. Los casos donde importa qué le llega a `setup`
+  instalan de verdad.
 
 Pasa tanto si el paquete ya trae ese idioma como si todavía no. Lo que se mira es con qué variable se llamó al
 programa, no en qué idioma respondió: para eso cada Python que arranca deja anotado cómo lo llamaron (el testigo).
@@ -348,7 +352,9 @@ def main():
 
     def correr(nombre, respuestas=None, con_terminal=True, opciones="", guardado=None, de_la_1_7=False,
                interactivo=True, espera=900, **variables):
-        """Corre el instalador con la pregunta encendida. Devuelve (salida, llamadas a encorelab, carpeta de usuario)."""
+        """Corre el instalador con la pregunta encendida. Devuelve (salida, llamadas a encorelab, carpeta de usuario).
+
+        Si es una simulación, también comprueba que no haya llamado a `encorelab`."""
         print(f"\n=== {nombre}", flush=True)
         if registro.exists():
             registro.unlink()
@@ -366,7 +372,10 @@ def main():
             raise SystemExit(f"FALLA: {nombre}: el instalador no termino en {espera} segundos.\n{exc}")
         print(limpio(salida), flush=True)
         comprobar(rc == 0, f"{nombre}: el instalador termino con {rc}")
-        return salida, llamadas(registro), carpeta
+        veces = llamadas(registro)
+        if variables.get("ENCORELAB_DRY_RUN"):
+            comprobar(not veces, f"{nombre}: la simulacion llamo a encorelab: {veces}")
+        return salida, veces, carpeta
 
     def a_setup(nombre, veces, idioma, carpeta, salida):
         """`encorelab setup` recibió el idioma en la variable (o ninguno), nunca con --lang."""
@@ -428,27 +437,35 @@ def main():
         salida, veces, _ = correr(nombre, interactivo=False, espera=180, ENCORELAB_DRY_RUN="1")
         sin_pregunta(nombre, salida, "es")
 
-    # El computador ya tiene idioma: no vuelve a preguntar, y lo dice con el comando para cambiarlo.
+    # El computador ya tiene idioma: no vuelve a preguntar, y lo dice con el comando para cambiarlo. A setup no le llega
+    # ninguno: lee el guardado, y ni él ni el instalador lo cambian.
     nombre = "con terminal y un idioma ya guardado"
-    salida, veces, carpeta = correr(nombre, guardado="pt", espera=180, ENCORELAB_DRY_RUN="1")
+    salida, veces, carpeta = correr(nombre, guardado="pt")
     sin_pregunta(nombre, salida, "pt")
     comprobar(junto(YA_TIENE["pt"]) in junto(salida) and junto("encorelab lang") in junto(salida),
               f"{nombre}: no dijo que ya tenia idioma ni como cambiarlo")
-    comprobar((carpeta / ".encorelab" / "lang").read_text(encoding="utf-8") == "pt\n", f"{nombre}: el instalador toco el archivo")
+    a_setup(nombre, veces, None, carpeta, salida)
+    comprobar((carpeta / ".encorelab" / "lang").read_text(encoding="utf-8") == "pt\n", f"{nombre}: el archivo cambio")
 
-    # Sin preguntas: la variable y, en install.sh, la opción.
+    # Sin preguntas: la variable y, en install.sh, la opción. A setup le llega el código, no lo que se escribió.
     nombre = "con terminal y ENCORELAB_LANG=pt-BR"
-    salida, veces, _ = correr(nombre, espera=180, ENCORELAB_DRY_RUN="1", ENCORELAB_LANG="pt-BR")
+    salida, veces, carpeta = correr(nombre, ENCORELAB_LANG="pt-BR")
     sin_pregunta(nombre, salida, "pt")
+    a_setup(nombre, veces, "pt", carpeta, salida)
     if not WINDOWS:
         nombre = "con terminal y --lang en"
-        salida, veces, _ = correr(nombre, opciones="--lang en", espera=180, ENCORELAB_DRY_RUN="1")
+        salida, veces, carpeta = correr(nombre, opciones="--lang en")
         sin_pregunta(nombre, salida, "en")
+        a_setup(nombre, veces, "en", carpeta, salida)
 
-    # Una versión anterior a la 1.8 solo trae español: no pregunta. (La simulación no instala nada.)
-    nombre = "con terminal y ENCORELAB_VERSION=1.7.0"
-    salida, veces, _ = correr(nombre, espera=180, ENCORELAB_DRY_RUN="1", ENCORELAB_SOURCE=None, ENCORELAB_VERSION="1.7.0")
-    sin_pregunta(nombre, salida, "es")
+    # Una versión anterior a la 1.8 solo trae español: no pregunta ni habla otro, aunque se pida o ya esté guardado.
+    # (Es una simulación: no baja nada.)
+    vieja = {"espera": 180, "ENCORELAB_DRY_RUN": "1", "ENCORELAB_SOURCE": None, "ENCORELAB_VERSION": "1.7.0"}
+    for caso, extra in (("", {}), (" y ENCORELAB_LANG=pt-BR", {"ENCORELAB_LANG": "pt-BR"}), (" y un idioma ya guardado", {"guardado": "pt"})):
+        nombre = "con terminal y ENCORELAB_VERSION=1.7.0" + caso
+        salida, veces, _ = correr(nombre, **vieja, **extra)
+        sin_pregunta(nombre, salida, "es")
+        comprobar(junto(YA_TIENE["pt"]) not in junto(salida), f"{nombre}: hablo del idioma guardado y no debia")
 
     # Apagada, que es como está en main: con una persona en la terminal hace lo mismo que siempre, en español, aunque se
     # pida otro idioma o el computador ya tenga uno. Lo pedido se acepta sin decir nada.
