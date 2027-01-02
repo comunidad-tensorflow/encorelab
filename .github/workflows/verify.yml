@@ -237,6 +237,6 @@ jobs:
       # En Windows la terminal de verdad es una consola ConPTY: Python la abre con pywinpty.
       - name: Poder abrir una consola de verdad (Windows)
         if: runner.os == 'Windows'
-        run: python -m pip install pywinpty
+        run: python -m pip install pywinpty==3.1.2
       - name: La pregunta de idioma, con y sin una persona en la terminal
         run: python .github/scripts/probar_idioma.py dist pipx

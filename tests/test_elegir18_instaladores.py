@@ -17,6 +17,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -814,7 +815,7 @@ def test_verify_yml_runs_the_language_job_on_the_three_systems_and_keeps_the_req
     job = _job(text, "idioma")
     assert "os: [ubuntu-26.04, macos-26, windows-2025]" in job and "needs: paquete" in job and "fail-fast: false" in job
     assert "python .github/scripts/probar_idioma.py dist" in job
-    assert "pywinpty" in job and "runner.os == 'Windows'" in job          # la consola de verdad de Windows
+    assert re.search(r"pip install pywinpty==\d+\.\d+\.\d+\n", job) and "runner.os == 'Windows'" in job          # la consola de verdad de Windows
     # Cada acción va fijada a su huella, con la versión al lado, y el trabajo nuevo usa las mismas que el resto.
     uses = re.findall(r"uses: (\S+)(.*)", text)
     assert len(uses) >= 12
@@ -841,6 +842,50 @@ def test_the_smoke_script_reads_a_screen_like_a_person():
             assert texts[lang]["saved_language"].startswith(smoke.YA_TIENE[lang]), (name, lang)
     assert smoke.PREGUNTA == QUESTION and QUESTION in _read(INSTALL_SH) and QUESTION in _read(INSTALL_PS1)
     assert smoke.OPCIONES == {"1": "en", "2": "es", "3": "pt"}
+
+
+def test_the_windows_console_gets_its_answers_and_the_person_types_once(monkeypatch):
+    """La parte de Windows, con un pywinpty de mentira: lo que la consola consulta se responde, y lo demás se teclea."""
+    import types
+
+    class Console:
+        exitstatus = 0
+
+        def __init__(self, argv):
+            self.argv, self.typed, self.read_ = argv, [], 0
+
+        @classmethod
+        def spawn(cls, argv, cwd=None, env=None, dimensions=None):
+            cls.last = cls(argv)
+            return cls.last
+
+        def _steps(self):                                         # cada trozo espera a que se responda lo anterior
+            return [(0, "\x1b[6n\x1b[c"), (2, "\x1b[2J" + QUESTION + "\r\n  > [2] "), (3, "3\r\nPronto.0011Ignore\r\n")]
+
+        def read(self, size):
+            while self.read_ < 3:
+                needs, text = self._steps()[self.read_]
+                if len(self.typed) >= needs:
+                    self.read_ += 1
+                    return text
+                time.sleep(0.01)
+            raise EOFError
+
+        def isalive(self):
+            return self.read_ < 3
+
+        def write(self, text):
+            self.typed.append(text)
+
+        def terminate(self, force=False):
+            self.read_ = 3
+
+    monkeypatch.setitem(sys.modules, "winpty", types.SimpleNamespace(PtyProcess=Console))
+    rc, screen = smoke._terminal_windows(["powershell"], {}, None, ["3"], 20)
+    assert rc == 0 and Console.last.typed == ["\x1b[1;1R", "\x1b[?1;0c", "3\r"]
+    assert smoke.limpio(screen) == f"{QUESTION}\n  > [2] 3\nPronto.\n"
+    with pytest.raises(TimeoutError, match="se quedo esperando"):  # nadie contesta: se detiene, no se cuelga
+        smoke._terminal_windows(["powershell"], {}, None, [], 1)
 
 
 _PYTHON_ENCORELAB = """#!{python}

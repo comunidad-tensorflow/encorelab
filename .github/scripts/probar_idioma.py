@@ -45,6 +45,10 @@ YA_TIENE = {"en": "EncoreLab is already set to English on this computer.",
 # Lo que escribe una terminal además del texto: colores, títulos de ventana, movimientos del cursor.
 _CONTROL = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x1b[@-Z\\-_]|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _PIDE = re.compile(r">\s*\[[123]\]")          # la línea donde la pregunta espera, con la opción marcada
+# Lo que ConPTY le pregunta a la terminal al abrirse (cómo está, dónde va el cursor, qué terminal es) y lo que una de
+# verdad responde. Sin respuesta, la consola de Windows puede quedarse esperando antes de mostrar nada.
+_CONSULTAS = (("\x1b[5n", "\x1b[0n"), ("\x1b[6n", "\x1b[1;1R"), ("\x1b[c", "\x1b[?1;0c"))
+_RELLENO = "0011Ignore"                       # lo que pywinpty manda por dentro cuando no hay nada que leer: no es texto
 # Cada Python que arranca con esta carpeta en PYTHONPATH anota al terminar cómo lo llamaron y qué idioma traía la
 # variable al empezar. Nunca falla: si no puede anotar, no hace nada. Como se llama `sitecustomize`, taparía al que
 # traen algunos Python (el de Homebrew, el de Debian): por eso después corre ese, como si este no estuviera.
@@ -154,6 +158,9 @@ def _terminal_windows(argv, env, cwd, respuestas, espera):
     proc = PtyProcess.spawn(list(argv), cwd=cwd, env=env, dimensions=(60, 250))
     trozos = []
 
+    def pantalla():
+        return "".join(trozos).replace(_RELLENO, "")
+
     def leer():
         while True:
             try:
@@ -165,13 +172,25 @@ def _terminal_windows(argv, env, cwd, respuestas, espera):
 
     lector = threading.Thread(target=leer, daemon=True)
     lector.start()
-    enviadas, limite = 0, time.monotonic() + espera
+    enviadas, atendidas, limite = 0, dict.fromkeys(_CONSULTAS, 0), time.monotonic() + espera
+
+    def teclear(texto):
+        try:
+            proc.write(texto)
+        except Exception:                       # el proceso terminó justo antes: ya no hay quién lea
+            pass
+
     while proc.isalive():
+        visto = pantalla()
         if time.monotonic() > limite:
             proc.terminate(force=True)
-            raise TimeoutError("se quedo esperando:\n" + limpio("".join(trozos)))
-        if enviadas < len(respuestas) and len(_PIDE.findall(limpio("".join(trozos)))) > enviadas:
-            proc.write(respuestas[enviadas] + "\r")
+            raise TimeoutError("se quedo esperando:\n" + limpio(visto))
+        for consulta in _CONSULTAS:
+            if visto.count(consulta[0]) > atendidas[consulta]:
+                teclear(consulta[1])
+                atendidas[consulta] += 1
+        if enviadas < len(respuestas) and len(_PIDE.findall(limpio(visto))) > enviadas:
+            teclear(respuestas[enviadas] + "\r")
             enviadas += 1
         time.sleep(0.05)
     # Lo último que escribió antes de terminar puede llegar un momento después: se espera hasta que la consola se
@@ -181,7 +200,7 @@ def _terminal_windows(argv, env, cwd, respuestas, espera):
         time.sleep(0.05)
         if len(trozos) != vistos:
             vistos, quieto = len(trozos), time.monotonic()
-    return proc.exitstatus, "".join(trozos)
+    return proc.exitstatus, pantalla()
 
 
 def terminal(argv, env=None, cwd=None, respuestas=(), entrada=None, espera=120, executable=None, de_sesion=True):
