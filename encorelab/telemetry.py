@@ -24,6 +24,7 @@ from pathlib import Path
 
 from . import ENCORE_DIR
 from .idioma import lectura, texto
+from .routes import phase_name
 
 USAGE_FILE = f"{ENCORE_DIR}/usage.jsonl"
 _CODEX_TOKENS = re.compile(r"tokens used\s*[:\n]\s*([\d.,]+)", re.I)
@@ -188,7 +189,7 @@ def render_table(s: dict) -> str:
     for p in s["phases"]:
         mins = texto("telemetry.render_table.min", seconds=minutes(p['seconds'])) if p["seconds"] else "·"
         cl = f"{f(p['claude_in'])} / {f(p['claude_out'])} / {f(p['claude_cache'])}" if s["claude_included"] else "—"
-        lines.append(f"| {p['phase']} | {p['agent'] or '·'} | {mins} | {p['engine_calls'] or '·'} | {f(p['engine_tokens'])} | {cl} |")
+        lines.append(f"| {phase_name(p['phase'])} | {p['agent'] or '·'} | {mins} | {p['engine_calls'] or '·'} | {f(p['engine_tokens'])} | {cl} |")
     t = s["total"]
     cl = f"{f(t['claude_in'])} / {f(t['claude_out'])} / {f(t['claude_cache'])}" if s["claude_included"] else "—"
     lines.append(texto("telemetry.render_table.total_min",

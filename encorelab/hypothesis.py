@@ -45,12 +45,22 @@ from pathlib import Path
 from . import DEFAULT_OUTPUT, ENCORE_DIR
 from .state import machine
 from .state.machine import decides_alone, person_at_terminal, work_mode
-from .idioma import texto
+from .idioma import constantes, texto
+
+_K = constantes(globals(), "hypothesis")
 
 FILE = f"{ENCORE_DIR}/hypotheses.json"
 OPS = {"<=": lambda v, t: v <= t, ">=": lambda v, t: v >= t, "<": lambda v, t: v < t,
        ">": lambda v, t: v > t, "==": lambda v, t: v == t}
 STATUSES = ("abierta", "confirmada", "refutada", "inconclusa", "descartada")
+# Cómo se muestra cada estado. La clave es lo que se guarda y lo que se escribe en `--result`.
+STATUS_NAME = _K("STATUS_NAME", lambda: {
+    "abierta": texto("hypothesis.status_name.abierta"),
+    "confirmada": texto("hypothesis.status_name.confirmada"),
+    "refutada": texto("hypothesis.status_name.refutada"),
+    "inconclusa": texto("hypothesis.status_name.inconclusa"),
+    "descartada": texto("hypothesis.status_name.descartada"),
+})
 OPEN = ("abierta", "inconclusa")
 MEASURED = ("confirmada", "refutada")
 REPORTS = {"quality": "quality.json", "parity": "parity-report.json", "security": "security-target.json",
@@ -298,6 +308,11 @@ def evaluate(h: dict, root: Path) -> dict:
     return res
 
 
+def status_name(status):
+    """Cómo se muestra el estado de una hipótesis. Uno que no se conoce sale tal cual."""
+    return STATUS_NAME.get(status, status) if isinstance(status, str) else status
+
+
 def check(root: Path) -> dict:
     root = Path(root)
     items = load(root)
@@ -308,7 +323,7 @@ def check(root: Path) -> dict:
             continue
         r = evaluate(h, root)
         if r["status"] != h["status"]:
-            _log(root, texto("hypothesis.check.hipotesis", id=h['id'], status=r['status'], dato=r.get('note') or ''))
+            _log(root, texto("hypothesis.check.hipotesis", id=h['id'], status=status_name(r['status']), dato=r.get('note') or ''))
         out.append(r)
     _save(root, out)
     counts = {s: sum(1 for h in out if h["status"] == s) for s in STATUSES}
@@ -348,7 +363,7 @@ def close(root: Path, hid: str, result: str, note: str, by: str = "human") -> di
             raise ValueError(texto("hypothesis.close.no_existe", hid=hid))
         h.update(status=result, note=note, evaluated_at=_now(), closed_by=by)
         _save(root, items)
-        _log(root, texto("hypothesis.close.hipotesis_cerrada_por_una_persona", hid=hid, result=result, note=note[:120]))
+        _log(root, texto("hypothesis.close.hipotesis_cerrada_por_una_persona", hid=hid, result=status_name(result), note=note[:120]))
         return h
     st = _state(root)
     if not decides_alone(st) or result != "descartada":
@@ -359,7 +374,7 @@ def close(root: Path, hid: str, result: str, note: str, by: str = "human") -> di
         raise ValueError(texto("hypothesis.close.es_manual_la_cierra_la", hid=hid))
     now = evaluate(h, root)
     if now["status"] != "inconclusa":
-        raise ValueError(texto("hypothesis.close.si_se_puede_medir_hoy", hid=hid, status=now['status']))
+        raise ValueError(texto("hypothesis.close.si_se_puede_medir_hoy", hid=hid, status=status_name(now['status'])))
     pending = _not_measured_yet(root, h["metric"])
     if pending:
         raise ValueError(texto("hypothesis.close.todavia_no_se_intento_medir", hid=hid, pending=pending))
@@ -429,7 +444,7 @@ def carry_over(root: Path, cycle: int) -> None:
         lines = [texto("hypothesis.carry_over.ciclo", cycle=cycle)]
         for h in items:
             lines.append(texto("hypothesis.carry_over.si_entonces",
-                  icon=ICON.get(h['status'], '?'), id=h['id'], status=h['status'], si=h['si'], entonces=h['entonces'])
+                  icon=ICON.get(h['status'], '?'), id=h['id'], status=status_name(h['status']), si=h['si'], entonces=h['entonces'])
                          + (f" · {h['note']}" if h.get("note") else ""))
         with p.open("a", encoding="utf-8") as fh:
             fh.write("\n".join(lines) + "\n")
@@ -457,7 +472,7 @@ def _render(root: Path, items: list[dict]) -> None:
     for h in items:
         goal = texto("hypothesis.render.persona") if h["metric"] == "manual" else f"{h['op']} {h['target']}"
         lines.append(f"| {ICON.get(h['status'], '?')} | {h['id']} | {clean(h['si'])} | {clean(h['entonces'])} | "
-                     f"`{h['metric']}` | {goal} | {h['status']}: {clean(h.get('note'))} |")
+                     f"`{h['metric']}` | {goal} | {status_name(h['status'])}: {clean(h.get('note'))} |")
     if not items:
         lines.append(texto("hypothesis.render.sin_hipotesis_todavia"))
     (out / "hipotesis.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

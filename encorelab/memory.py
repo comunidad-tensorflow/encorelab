@@ -57,6 +57,7 @@ def _bullets(items) -> list[str]:
 def record_advance(sm, prev: str, nxt: str, handoff: dict | None, forced: bool = False) -> None:
     """Agrega la entrada de la fase cerrada a la bitácora y actualiza ``resume.json``."""
     from .hooks.check_policy import command_of
+    from .routes import phase_name
     from .state.machine import PHASES
     h = handoff or {}
     root, st = sm.root, sm.state
@@ -65,7 +66,7 @@ def record_advance(sm, prev: str, nxt: str, handoff: dict | None, forced: bool =
     at = _now()
     bit = _ensure_bitacora(root, st)
     entry = [texto("memory.record_advance.ciclo",
-          replace=at[:16].replace('T', ' '), cycle=st.get('cycle', 1), prev=prev, nxt=nxt),
+          replace=at[:16].replace('T', ' '), cycle=st.get('cycle', 1), prev=phase_name(prev), nxt=phase_name(nxt)),
              texto("memory.record_advance.agente",
                    dato=h.get('agent') or spec.get('agent') or '—', alias=spec.get('alias',
                        '')) + (texto("memory.record_advance.compuerta_forzada") if forced else ""),
@@ -87,7 +88,7 @@ def record_advance(sm, prev: str, nxt: str, handoff: dict | None, forced: bool =
             dec.write_text(texto("memory.record_advance.decisiones_del_ciclo_fecha_fase"), encoding="utf-8")
         with dec.open("a", encoding="utf-8") as fh:
             for d in h["decisions"]:
-                fh.write(f"| {at[:10]} | {prev} | {h.get('agent', '—')} | {str(d).replace('|', '¦')} |\n")
+                fh.write(f"| {at[:10]} | {phase_name(prev)} | {h.get('agent', '—')} | {str(d).replace('|', '¦')} |\n")
     old_progress = (_read_json(Path(root) / ENCORE_DIR / "resume.json") or {}).get("progress") or {}
     resume = {"schema": "encorelab.resume/1", "updated_at": at, "project": st.get("project"),
               "progress": {a: p for a, p in old_progress.items() if p.get("phase") not in (prev,)},
@@ -122,12 +123,13 @@ def _update_resume(root: Path, **fields) -> None:
 
 def record_checkpoint(sm, agent: str, data: dict) -> None:
     """Avance a mitad de fase: queda en la bitácora y en ``resume.json`` → ``progress``."""
+    from .routes import phase_name
     st = sm.state
     bit = _ensure_bitacora(sm.root, st)
     kv = " · ".join(f"{k}={v}" for k, v in data.items() if k != "updated_at") or texto("memory.record_checkpoint.sin_datos")
     with bit.open("a", encoding="utf-8") as fh:
         fh.write(texto("memory.record_checkpoint.avance_en",
-              replace=_now()[:16].replace('T', ' '), phase=sm.phase, agent=agent, kv=kv))
+              replace=_now()[:16].replace('T', ' '), phase=phase_name(sm.phase), agent=agent, kv=kv))
     progress = saved_progress(sm.root)              # un `progress` que no es un objeto vale como si no hubiera avance
     progress[agent] = {"phase": sm.phase, **{k: v for k, v in data.items()}, "at": _now()}
     _update_resume(sm.root, progress=progress)
@@ -421,8 +423,10 @@ def render_resume(v: dict) -> str:
     from . import routes
     who = [f"{s['alias']} ({s['agent']})" if s["agent"] else (s["alias"] or "") for s in v["steps"]]
     wide = routes.fit(44, who)                      # la columna de siempre, o más ancha si un alias de este idioma no cabe
-    for s, name in zip(v["steps"], who):
-        out.append(f"  {s['mark']} {s['phase']:<15} {name:<{wide}} {s['command'] or ''}")
+    names = [routes.phase_name(s["phase"]) for s in v["steps"]]
+    first = routes.fit(15, names, 1)
+    for s, phase, name in zip(v["steps"], names, who):
+        out.append(f"  {s['mark']} {phase:<{first}} {name:<{wide}} {s['command'] or ''}")
     last = v.get("last") or {}
     out.append("")
     if v.get("idea_lap") and v["phase"] != "concluido":
@@ -430,7 +434,7 @@ def render_resume(v: dict) -> str:
                    LAP_RULE.format(lap=v["idea_lap"], folder=v.get("next_folder") or "_encore_next", file=v.get("lap_file")))
     if last.get("last_phase"):
         out.append(texto("memory.render_resume.ultimo_cerro",
-              dato=last.get('last_agent') or '—', last_phase=last['last_phase'],
+              dato=last.get('last_agent') or '—', last_phase=routes.phase_name(last['last_phase']),
               dato2=str(last.get('last_summary') or '').strip()[:200]))
     for agent, p in (v.get("progress") or {}).items():
         kv = " · ".join(f"{k}={x}" for k, x in p.items() if k not in ("phase", "at"))
@@ -509,7 +513,7 @@ def render_resume(v: dict) -> str:
             if v.get("mode") in ALONE_MODES and v["phase"] == "init":    # con el Preflight ya abierto no se frena
                 out.append(CYCLE_LATER_ALONE.format(mode=ALONE_MODES[v["mode"]]))
         out.append(texto("memory.render_resume.ahora_con_fase_modo",
-              alias=v['alias'], command=v['command'], phase=v['phase'], mode=mode))
+              alias=v['alias'], command=v['command'], phase=routes.phase_name(v['phase']), mode=mode))
         if v.get("autopilot"):
             out.append(AUTOPILOT_RULE)
         else:

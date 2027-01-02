@@ -30,6 +30,20 @@ _K = constantes(globals(), "security")
 
 SEVERITIES = ("critica", "alta", "media", "baja")
 BLOCKING = ("critica", "alta")
+# Cómo se muestra cada severidad, aquí y en `encorelab db` y `encorelab review`. Se guarda la clave.
+SEVERITY_NAME = _K("SEVERITY_NAME", lambda: {
+    "critica": texto("security.severity_name.critica"),
+    "alta": texto("security.severity_name.alta"),
+    "media": texto("security.severity_name.media"),
+    "baja": texto("security.severity_name.baja"),
+})
+
+
+def severity_name(severity):
+    """Cómo se muestra una severidad. Una que no se conoce sale tal cual."""
+    return SEVERITY_NAME.get(severity, severity) if isinstance(severity, str) else severity
+
+
 SCOPES = ("legacy", "target")
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "env", "__pycache__", ".pytest_cache", "dist", "build",
@@ -226,7 +240,7 @@ def render(rep: dict) -> str:
         return "\n".join(lines + [texto("security.render.sin_hallazgos"), ""])
     lines += [texto("security.render.id_severidad_hallazgo_donde_como"), "|---|---|---|---|---|"]
     for f in rep["findings"]:
-        sev = f["severity"] + (texto("security.render.aceptado") if f.get("accepted") else "")
+        sev = severity_name(f["severity"]) + (texto("security.render.aceptado") if f.get("accepted") else "")
         lines.append(f"| `{f['id']}` | {sev} | {f['title']}: `{f['snippet'].replace('|', '¦')}` | `{f['path']}:{f['line']}` | {f['fix']} |")
     return "\n".join(lines + [""])
 

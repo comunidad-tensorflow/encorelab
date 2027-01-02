@@ -49,7 +49,9 @@ from .claims.store import ClaimStore
 from .claims.verify import apply_suggestions, stamp_evidence, verify_claims
 from .facts.scanner import build_facts, facts_slice, load_facts, save_facts
 from .render.markdown import render_all, render_inventory
+from .routes import fit, phase_name
 from .parity.runner import PARITY_FILE, load_parity, render_parity_report, run_parity
+from .security import severity_name
 from .state.handoff import load_handoff, validate_handoff
 from .state.machine import ORDER, GateError, StateMachine
 from . import review, telemetry
@@ -574,7 +576,7 @@ def cmd_state(a):
         u = (h or {}).get("usage") if isinstance(h, dict) else None
         if isinstance(u, dict):
             telemetry.record(root, {"kind": "handoff", "phase": phase_before, "agent": h.get("agent"), **{k: u.get(k) for k in ("model", "tokens_in", "tokens_out", "seconds")}})
-        print(texto("cli.cmd_state.fase_agente", nxt=nxt, agent=sm.status()['agent']))
+        print(texto("cli.cmd_state.fase_agente", nxt=phase_name(nxt), agent=sm.status()['agent']))
         if phase_before != "init":
             _show_cards(sm, phase_before, nxt, h)
         closing = _stage_closing(sm, phase_before)
@@ -1080,7 +1082,7 @@ def cmd_review(a):
         print(texto("cli.cmd_review.hallazgo_s_alta_media_baja",
               engine=a.engine, n_rows=len(rows), alta=by['alta'], media=by['media'], baja=by['baja']))
         for r in rows:
-            print(f"  [{r['severity']}] {r.get('claim_id') or '—'} {r.get('file')}:{r.get('line')} · {r['finding']}")
+            print(f"  [{severity_name(r['severity'])}] {r.get('claim_id') or '—'} {r.get('file')}:{r.get('line')} · {r['finding']}")
         return 0
     if a.action == "pack":
         sample = a.sample or int(rv_cfg.get("sample", 20))
@@ -1258,7 +1260,7 @@ def cmd_loop(a):
     if a.action == "status":
         cyc = sm.state.get("cycle", 1)
         arch = sorted((root / ENCORE_DIR / "cycles").glob("*")) if (root / ENCORE_DIR / "cycles").exists() else []
-        print(texto("cli.cmd_loop.ciclo_actual_fase_ciclos_archivados", cyc=cyc, phase=sm.phase, n_arch=len(arch)))
+        print(texto("cli.cmd_loop.ciclo_actual_fase_ciclos_archivados", cyc=cyc, phase=phase_name(sm.phase), n_arch=len(arch)))
         for d in arch:
             m = d / "metrics.json"
             if m.exists():
@@ -1376,8 +1378,9 @@ def cmd_security(a):
     print(texto("cli.cmd_security.el_sereno_hallazgos_critica_alta",
           dato=texto("cli.cmd_security.codigo_nuevo") if a.target else texto("cli.cmd_security.legado"), base=rep['base'],
           total=rep['total'], critica=c['critica'], alta=c['alta'], media=c['media'], baja=c['baja']))
+    wide = fit(7, security.SEVERITY_NAME.values(), 0)
     for f in rep["findings"][:a.limit]:
-        print(f"  [{f['severity']:<7}] {f['id']} {f['path']}:{f['line']} · {f['title']}" + (texto("cli.cmd_security.aceptado") if f.get("accepted") else ""))
+        print(f"  [{security.severity_name(f['severity']):<{wide}}] {f['id']} {f['path']}:{f['line']} · {f['title']}" + (texto("cli.cmd_security.aceptado") if f.get("accepted") else ""))
     if rep["total"] > a.limit:
         print(texto("cli.cmd_security.mas_en", total=rep['total'] - a.limit, markdown=rep['markdown']))
     print(f"→ {rep['markdown']}")
@@ -1412,7 +1415,7 @@ def cmd_db(a):
     rep = db.run(root, "target" if a.target else "legacy")
     if a.json:
         _out(rep, True); return 0 if rep["ok"] else 1
-    eng = ", ".join(f"{k} ({v['family']})" for k, v in rep["engines"].items()) or texto("cli.cmd_db.ninguno_detectado")
+    eng = ", ".join(f"{k} ({db.family_name(v['family'])})" for k, v in rep["engines"].items()) or texto("cli.cmd_db.ninguno_detectado")
     c = rep["counts"]
     print(texto("cli.cmd_db.el_bodeguero",
           dato=texto("cli.cmd_db.base_nueva") if a.target else texto("cli.cmd_db.base_actual"), base=rep['base']))
@@ -1422,8 +1425,10 @@ def cmd_db(a):
     print(texto("cli.cmd_db.tablas", n_tables=len(rep['tables'])) + (" · ".join(f"{k}: {len(v)}" for k,
         v in rep["objects"].items()) or texto("cli.cmd_db.sin_vistas_ni_triggers")))
     print(texto("cli.cmd_db.hallazgos_alta_media_baja", alta=c['alta'], media=c['media'], baja=c['baja']))
-    for f in [x for x in rep["findings"] if x["severity"] != "baja"][:a.limit]:
-        print(f"    [{f['severity']:<5}] {f['id']} · {f['message']}" + (texto("cli.cmd_db.aceptado") if f.get("accepted") else ""))
+    shown = [x for x in rep["findings"] if x["severity"] != "baja"][:a.limit]
+    wide = fit(5, [db.severity_name(x["severity"]) for x in shown], 0)
+    for f in shown:
+        print(f"    [{db.severity_name(f['severity']):<{wide}}] {f['id']} · {f['message']}" + (texto("cli.cmd_db.aceptado") if f.get("accepted") else ""))
     # la primera línea de `requests` dice para quién es la lista y qué hacer con ella según el modo
     for i, r in enumerate(rep["requests"]):
         print(f"  {r}" if i == 0 else f"    {'·' if rep.get('autopilot') else '?'} {r}")
@@ -1458,7 +1463,7 @@ def cmd_hypothesis(a):
             if who is None:
                 return 2
             h = hy.close(root, a.id_pos, a.result, a.note, who)
-            print(texto("cli.cmd_hypothesis.cerrada_como", id=h['id'], status=h['status'])
+            print(texto("cli.cmd_hypothesis.cerrada_como", id=h['id'], status=hy.status_name(h['status']))
                   + (texto("cli.cmd_hypothesis.retirada_por_el_piloto_queda",
                       decision=h['decision']) if h.get("decision") else ""))
             return 0
@@ -1482,7 +1487,7 @@ def cmd_hypothesis(a):
     for h in items:
         goal = "manual" if h["metric"] == "manual" else f"{h['metric']} {h['op']} {h['target']}"
         print(texto("cli.cmd_hypothesis.si",
-              icon=hy.ICON.get(h['status'], '?'), id=h['id'], status=h['status'], si=h['si'][:60],
+              icon=hy.ICON.get(h['status'], '?'), id=h['id'], status=hy.status_name(h['status']), si=h['si'][:60],
               entonces=h['entonces'][:60]))
         print(f"      {goal}" + (f" · {h['note']}" if h.get("note") else ""))
     if a.action == "check":
@@ -1621,7 +1626,7 @@ def cmd_decide(a):
         if a.action == "add":
             d = dc.add(root, a.question, a.chosen, a.why, a.option or [], a.agent, a.impact or "medio", a.claim)
             print(texto("cli.cmd_decide.registrada_impacto",
-                  id=d['id'], agent=d['agent'], impact=d['impact'], chosen=d['chosen'][:100]))
+                  id=d['id'], agent=d['agent'], impact=dc.impact_name(d['impact']), chosen=d['chosen'][:100]))
             print(texto("cli.cmd_decide.sigue_sin_esperar_respuesta",
                   relative_to=dc.report_path(root).relative_to(root).as_posix()))
             return 0
@@ -1650,7 +1655,7 @@ def cmd_decide(a):
                 done, left = dc.confirm_pending(root, [a.impact] if a.impact else None, a.note, who)
                 if not done and not left:
                     print(texto("cli.cmd_decide.sin_decisiones_por_revisar") + (texto("cli.cmd_decide.de_impacto",
-                        impact=a.impact) if a.impact else "") + ".")
+                        impact=dc.impact_name(a.impact)) if a.impact else "") + ".")
                 for did, why in sorted(left.items()):
                     print(texto("cli.cmd_decide.queda_fuera", did=did, why=why))
             elif a.change or len(ids) == 1:
@@ -1688,7 +1693,7 @@ def cmd_decide(a):
     for d in items:
         print(texto("cli.cmd_decide.impacto",
               icon=dc.ICON.get(d.get('status'), '?'), id=d['id'], label=dc.LABEL.get(d.get('status'), '?'),
-              dato=d.get('phase') or '—', dato2=d.get('agent') or '—', impact=d.get('impact')))
+              dato=phase_name(d.get('phase')) or '—', dato2=d.get('agent') or '—', impact=dc.impact_name(d.get('impact'))))
         # los signos de pregunta los pone el texto de cada idioma, no se arman aquí
         print(texto("cli.cmd_decide.pregunta_y_eleccion", question=d['question'].strip('¿?')[:110], chosen=d['chosen'][:110]))
         if d.get("status") == "cambiada":       # lo que indicó la persona es lo que hay que aplicar
@@ -1781,6 +1786,17 @@ def cmd_recap(a):
     return 0
 
 
+# Cómo se nombra entre paréntesis el estado de la ruta a la medida. En español es su clave, como siempre.
+ROUTE_STATUS = _K("ROUTE_STATUS", lambda: {
+    "entrevista": texto("cli.route_status.entrevista"),
+    "propuesta": texto("cli.route_status.propuesta"),
+    "aceptada": texto("cli.route_status.aceptada"),
+    "en-curso": texto("cli.route_status.en_curso"),
+    "terminada": texto("cli.route_status.terminada"),
+    "abandonada": texto("cli.route_status.abandonada"),
+})
+
+
 def cmd_rutas(a):
     """Las rutas recomendadas. Funciona en cualquier carpeta; dentro de un proyecto marca la ruta que lleva."""
     from . import routes
@@ -1837,7 +1853,8 @@ def cmd_rutas(a):
     from . import assisted
     print(routes.render_index(current, ui, database, medida=bool(assisted.registry_names(AGENTS_ROOT))))
     if governs:
-        print(texto("cli.cmd_rutas.este_proyecto_lleva_una_ruta", status=route_state(root)['status']))
+        status = route_state(root)["status"]
+        print(texto("cli.cmd_rutas.este_proyecto_lleva_una_ruta", status=ROUTE_STATUS.get(status, status)))
     return 0
 
 

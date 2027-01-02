@@ -274,7 +274,7 @@ def _open_text(cards: list[dict]) -> str:
     text = (" · ".join(parts) + texto("cards.open_text.el_primero", first=_cut(first, 70)) if parts
             else texto("cards.open_text.nada_quedo_abierto"))
     forced = [c.get("phase") for c in cards if c.get("forced")]
-    return (texto("cards.open_text.compuerta_forzada_en", forced=', '.join(str(x) for x in forced)) if forced else "") + text
+    return (texto("cards.open_text.compuerta_forzada_en", forced=', '.join(str(routes.phase_name(x)) for x in forced)) if forced else "") + text
 
 
 def _cost_text(seconds, tokens) -> str:
@@ -310,14 +310,14 @@ def render_phase(card: dict) -> str:
         then = texto("cards.render_phase.ciclo_concluido")
     elif nxt["stage"] == card.get("stage"):
         then = texto("cards.render_phase.misma_etapa_sin_pausa",
-              phase=nxt['phase'], who=_who(nxt.get('alias'), nxt.get('agent')))
+              phase=routes.phase_name(nxt['phase']), who=_who(nxt.get('alias'), nxt.get('agent')))
     else:
         then = texto("cards.render_phase.etapa_con",
-              stage=routes.stage_name(nxt['stage']), command=nxt.get('command'), phase=nxt['phase'],
+              stage=routes.stage_name(nxt['stage']), command=nxt.get('command'), phase=routes.phase_name(nxt['phase']),
               who=_who(nxt.get('alias'), nxt.get('agent')))
     return "\n".join([
         _rule(texto("cards.render_phase.fase_cerrada",
-              phase=card.get('phase'), who=_who(card.get('alias'), card.get('agent')))),
+              phase=routes.phase_name(card.get('phase')), who=_who(card.get('alias'), card.get('agent')))),
         *_rows([
             (texto("cards.render_phase.etapa"), where, 1),
             (texto("cards.render_phase.que_hizo"),
@@ -480,9 +480,9 @@ def render_stage(root, st: dict, stage: str, cards: list[dict] | None = None, cl
     arts = list(dict.fromkeys(a for c in mine for a in c.get("artifacts") or []))
     nxt = last.get("next") or {}
     if not closed:
-        then = texto("cards.render_stage.la_etapa_sigue_abierta_falta", phase=nxt.get('phase'))
+        then = texto("cards.render_stage.la_etapa_sigue_abierta_falta", phase=routes.phase_name(nxt.get('phase')))
     elif nxt.get("stage"):
-        phases = [p for p in STAGES[nxt["stage"]][1] if p != "init"] if nxt["stage"] in STAGES else []
+        phases = [routes.phase_name(p) for p in STAGES[nxt["stage"]][1] if p != "init"] if nxt["stage"] in STAGES else []
         then = texto("cards.render_stage.con", stage=routes.stage_name(nxt['stage']),
             command=nxt.get('command')) + (f": {', '.join(phases)}" if phases else "")
     else:
@@ -493,7 +493,7 @@ def render_stage(root, st: dict, stage: str, cards: list[dict] | None = None, cl
           stage=routes.stage_name(stage), command=command), texto("cards.render_stage.ciclo",
           cyc=cyc),
                                   texto("cards.render_stage.ruta", route=st['route']) if st.get("route") else "") if x)
-    rows = [(texto("cards.render_stage.fases"), f"{len(mine)}: " + ", ".join(c["phase"] for c in mine), 1),
+    rows = [(texto("cards.render_stage.fases"), f"{len(mine)}: " + ", ".join(routes.phase_name(c["phase"]) for c in mine), 1),
             (texto("cards.render_stage.resultado"),
                 last.get("summary") or texto("cards.render_stage.la_ultima_fase_avanzo_sin"), 2),
             (texto("cards.render_stage.archivos"), _plural(len(arts), texto("cards.render_stage.entregado"),
@@ -588,7 +588,7 @@ def render_cycle(root, st: dict, cards: list[dict] | None = None) -> str:
             n_high=len(high)) if high else "")
         rows.append((texto("cards.render_cycle.decisiones"), dec + (texto("cards.render_cycle.por_revisar", pending=pending,
             report=report) if pending else texto("cards.render_cycle.ninguna_por_revisar")), 2))
-        forced = [c["phase"] for c in mine if c.get("forced")]
+        forced = [routes.phase_name(c["phase"]) for c in mine if c.get("forced")]
         if forced:
             rows.append((texto("cards.render_cycle.alertas"),
                 texto("cards.render_cycle.compuertas_forzadas_en") + ", ".join(forced), 1))
@@ -602,7 +602,7 @@ def render_cycle(root, st: dict, cards: list[dict] | None = None) -> str:
         else:
             last = mine[-1].get("next") or {}
             rows.append((texto("cards.render_cycle.sigue"), texto("cards.render_cycle.con_fase",
-                  dato=routes.stage_name(last.get('stage')) or '—', dato2=last.get('command') or '—', phase=last.get('phase')), 1))
+                  dato=routes.stage_name(last.get('stage')) or '—', dato2=last.get('command') or '—', phase=routes.phase_name(last.get('phase'))), 1))
     total = texto("cards.render_cycle.total")
     heads = (texto("cards.render_cycle.etapa"), texto("cards.render_cycle.fases"), texto("cards.render_cycle.duracion"),
              texto("cards.render_cycle.decis"))
@@ -654,10 +654,10 @@ def on_advance(sm, prev: str, nxt: str, handoff: dict | None = None, forced: boo
     if stage and stage != after:                         # cerró la etapa: su tarjeta incluye lo de esta última fase
         out = [render_stage(root, st, stage, cards)]
         append_report(root, st, texto("cards.on_advance.etapa_cerrada_ultima_fase", stage=routes.stage_name(stage),
-            prev=prev), out[0])
+            prev=routes.phase_name(prev)), out[0])
     else:
         out = [render_phase(card)]
-        append_report(root, st, texto("cards.on_advance.fase", prev=prev), out[0])
+        append_report(root, st, texto("cards.on_advance.fase", prev=routes.phase_name(prev)), out[0])
     if nxt == "concluido":
         text = render_cycle(root, st, cards)
         append_report(root, st, texto("cards.on_advance.ciclo_concluido"), text)

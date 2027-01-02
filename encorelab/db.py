@@ -22,6 +22,7 @@ from pathlib import Path
 
 from . import DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR
 from .brief import normalize_target_path
+from .security import severity_name
 from .state import machine
 from .state.machine import decides_alone, effective_mode, work_mode
 from .idioma import constantes, texto
@@ -37,6 +38,22 @@ TEXT_EXT = {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".java", ".kt",
 MAX_BYTES = 1_000_000
 ACTIONS = ("migrar", "transformar", "fusionar", "dividir", "descartar")
 SEVERITIES = ("alta", "media", "baja")
+# Cómo se muestra cada familia de motores. Se guarda la clave.
+FAMILY_NAME = _K("FAMILY_NAME", lambda: {
+    "relacional": texto("db.family_name.relacional"),
+    "documental": texto("db.family_name.documental"),
+    "clave-valor": texto("db.family_name.clave_valor"),
+    "busqueda": texto("db.family_name.busqueda"),
+    "vectorial": texto("db.family_name.vectorial"),
+    "analitica": texto("db.family_name.analitica"),
+    "grafos": texto("db.family_name.grafos"),
+})
+
+
+def family_name(family):
+    """Cómo se muestra una familia de motores. Una que no se conoce sale tal cual."""
+    return FAMILY_NAME.get(family, family) if isinstance(family, str) else family
+
 
 # familia, motor, patrón (sobre el texto de archivos de código, configuración y manifiestos)
 ENGINES = [
@@ -637,7 +654,7 @@ def render(rep: dict) -> str:
     if rep["engines"]:
         out += [texto("db.render.motores"), "", texto("db.render.motor_familia_primera_evidencia_archivos"),
             "|---|---|---|---|"]
-        out += [f"| {k} | {v['family']} | `{v['evidence']}` | {v['files']} |" for k, v in sorted(rep["engines"].items())]
+        out += [f"| {k} | {family_name(v['family'])} | `{v['evidence']}` | {v['files']} |" for k, v in sorted(rep["engines"].items())]
         out.append("")
     if rep["orms"]:
         out += [texto("db.render.orm_y_migraciones") + ", ".join(f"{k} (`{v['evidence']}`)" for k,
@@ -659,7 +676,7 @@ def render(rep: dict) -> str:
         c = rep["counts"]
         out += [texto("db.render.hallazgos_alta_media_baja", alta=c['alta'], media=c['media'], baja=c['baja']), "",
                 texto("db.render.id_severidad_tabla_problema_como"), "|---|---|---|---|---|"]
-        out += [f"| {x['id']} | {x['severity']}{texto('db.render.aceptado') if x.get('accepted') else ''} | {x['table']}{'.' + x['column'] if x['column'] else ''} | {x['message']} | {x['fix']} |"
+        out += [f"| {x['id']} | {severity_name(x['severity'])}{texto('db.render.aceptado') if x.get('accepted') else ''} | {x['table']}{'.' + x['column'] if x['column'] else ''} | {x['message']} | {x['fix']} |"
                 for x in rep["findings"]]
         out.append("")
     if rep.get("warnings"):

@@ -55,6 +55,6 @@
   "statemachine.gate_report.verificacion_de_claims_con_violacion": "claims verification with {n_violations} violation(s)",
   "statemachine.gate_report.falta_informe_de_verificacion_de": "the claims verification report is missing (run `encorelab verify`)",
   "statemachine.advance.no_hay_fase_siguiente": "there is no next phase",
-  "statemachine.new_cycle.el_ciclo_actual_esta_en": "the current cycle is in '{phase}'; an encore starts from 'concluido'",
+  "statemachine.new_cycle.el_ciclo_actual_esta_en": "the current cycle is in '{phase}'; an encore starts from 'completed'",
   "set_next_folder.la_carpeta_de_la_nueva_version": "the new version's folder"
 }

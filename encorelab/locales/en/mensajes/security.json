@@ -1,4 +1,8 @@
 {
+  "severity_name.critica": "critical",
+  "severity_name.alta": "high",
+  "severity_name.media": "medium",
+  "severity_name.baja": "low",
   "rules.0.sec_secret_privkey.2": "Private key in the code",
   "rules.0.sec_secret_privkey.4": "Take the key out of the repository, rotate it, and read it from a secrets manager.",
   "rules.1.sec_secret_aws.2": "AWS access key",

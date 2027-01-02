@@ -47,9 +47,40 @@ STAGE_NAME = _K("STAGE_NAME", lambda: {
 })
 
 
+# El nombre con que se muestra cada fase. La clave (`reconocimiento`) es lo que se guarda y se compara; en español se
+# muestra igual que se guarda.
+PHASE_NAME = _K("PHASE_NAME", lambda: {
+    "init": texto("routes.phase_name.init"),
+    "preflight": texto("routes.phase_name.preflight"),
+    "ideacion": texto("routes.phase_name.ideacion"),
+    "reconocimiento": texto("routes.phase_name.reconocimiento"),
+    "excavacion": texto("routes.phase_name.excavacion"),
+    "interpretacion": texto("routes.phase_name.interpretacion"),
+    "datos": texto("routes.phase_name.datos"),
+    "generacion": texto("routes.phase_name.generacion"),
+    "revision": texto("routes.phase_name.revision"),
+    "ronda": texto("routes.phase_name.ronda"),
+    "arquitectura": texto("routes.phase_name.arquitectura"),
+    "datos-objetivo": texto("routes.phase_name.datos_objetivo"),
+    "diseno": texto("routes.phase_name.diseno"),
+    "construccion": texto("routes.phase_name.construccion"),
+    "control": texto("routes.phase_name.control"),
+    "entrega": texto("routes.phase_name.entrega"),
+    "concluido": texto("routes.phase_name.concluido"),
+})
+
+
 def stage_name(stage):
     """Cómo se muestra una etapa. Una que no se conoce (o ninguna) sale tal cual."""
     return STAGE_NAME.get(stage, stage) if isinstance(stage, str) else stage
+
+
+def phase_name(phase):
+    """Cómo se muestra una fase, con su marca `*` si la trae. Una que no se conoce (o ninguna) sale tal cual."""
+    if not isinstance(phase, str):
+        return phase
+    key = phase.rstrip("*")
+    return PHASE_NAME.get(key, key) + phase[len(key):]
 
 
 def stage_key(written) -> str | None:
@@ -285,7 +316,7 @@ def render_route(route: str, ui: bool | None = None, database: bool | None = Non
     for i, (s, name) in enumerate(zip(rows, names), 1):
         out.append(f"  {i}. {name:<{wide}} {s['command']:<14} {s['what']}")
         if s["phases"]:
-            out += _kv(label["phases"], ", ".join(s["phases"]), indent=under, pad=sub)
+            out += _kv(label["phases"], ", ".join(phase_name(p) for p in s["phases"]), indent=under, pad=sub)
             out += _kv(label["who"], ", ".join(s["who"]), indent=under, pad=sub)
     if any(s["optional"] for s in rows) or any(p.endswith("*") for s in rows for p in s["phases"]):
         out += ["", "  " + NOTE]

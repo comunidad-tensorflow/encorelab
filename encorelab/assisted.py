@@ -38,6 +38,7 @@ from . import ENCORE_DIR, DEFAULT_OUTPUT, DEFAULT_FORWARD, DEFAULT_NEXT, __versi
 from .hooks.check_policy import (ASSISTED_REL, ROUTE_BLOCKING, ROUTE_DRAFT, ROUTE_MODES, ROUTE_OPEN, ROUTE_SCHEMA,
                                  ROUTE_STATUSES, _epoch, cycle_started, decides_alone, route_state)     # noqa: F401
 from .idioma import constantes, en_todos, lectura, lectura_todos, texto
+from .routes import phase_name
 
 _K = constantes(globals(), "assisted")
 
@@ -3460,7 +3461,7 @@ def guard(root, agents_root, action, qid=None) -> None:
         if current is not None and _confirm_pending(current) and \
                 (action == "next" or (action == "answer" and qid == "exito-final")):
             return                                  # decir si quedó bien se puede aunque el ciclo ya haya empezado
-        text = M_CICLO.format(fase=state.get("phase"))
+        text = M_CICLO.format(fase=phase_name(state.get("phase")))
         if current is not None and current["status"] in ROUTE_DRAFT:
             text += M_CICLO_DRAFT
         raise Rejected(text, 1)

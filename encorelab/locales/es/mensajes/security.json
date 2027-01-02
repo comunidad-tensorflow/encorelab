@@ -1,4 +1,8 @@
 {
+  "severity_name.critica": "critica",
+  "severity_name.alta": "alta",
+  "severity_name.media": "media",
+  "severity_name.baja": "baja",
   "rules.0.sec_secret_privkey.2": "Clave privada en el código",
   "rules.0.sec_secret_privkey.4": "Sacar la clave del repositorio, rotarla y leerla desde un gestor de secretos.",
   "rules.1.sec_secret_aws.2": "Llave de acceso de AWS",
