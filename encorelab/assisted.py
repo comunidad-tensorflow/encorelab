@@ -37,7 +37,7 @@ from pathlib import Path
 from . import ENCORE_DIR, DEFAULT_OUTPUT, DEFAULT_FORWARD, DEFAULT_NEXT, __version__     # noqa: F401
 from .hooks.check_policy import (ASSISTED_REL, ROUTE_BLOCKING, ROUTE_DRAFT, ROUTE_MODES, ROUTE_OPEN, ROUTE_SCHEMA,
                                  ROUTE_STATUSES, _epoch, cycle_started, decides_alone, route_state)     # noqa: F401
-from .idioma import constantes, en_todos, lectura, lectura_todos, texto
+from .idioma import constantes, count, en_todos, lectura, lectura_todos, texto
 from .routes import phase_name
 
 _K = constantes(globals(), "assisted")
@@ -2553,13 +2553,6 @@ LOG_WORDS = _K("LOG_WORDS", lambda: {**QUESTION_WORDS, "tienes-aqui": texto("ass
 
 def _lower_first(text: str) -> str:
     return text[:1].lower() + text[1:]
-
-
-def count(n, one, many) -> str:
-    """Una cantidad con su nombre: con una, el primer texto («una etapa»); con otra cantidad, el segundo («2 etapas»).
-
-    Los dos textos llegan enteros, el segundo ya con su número: cada idioma pone el número donde va."""
-    return one if n == 1 else many
 
 
 def when(stamp) -> str:

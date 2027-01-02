@@ -45,7 +45,7 @@ import time
 from pathlib import Path
 
 from ..claims.model import now_iso
-from ..idioma import texto
+from ..idioma import count, texto
 
 PARITY_FILE = "migration/parity.json"
 TIMEOUT_S = 30
@@ -574,7 +574,8 @@ def run_parity(spec: dict, base: str | os.PathLike, sides: list[str] | None = No
     if not wanted:
         reasons.append(texto("parity_runner.run_parity.parity_json_no_define_ningun"))
     if failed:
-        reasons.append(texto("parity_runner.run_parity.de_escenarios_fallan", failed=failed, n_results=len(results)))
+        reasons.append(count(len(results), texto("parity_runner.run_parity.de_un_escenario_falla", failed=failed),
+                             texto("parity_runner.run_parity.de_escenarios_fallan", failed=failed, n_results=len(results))))
     return {
         "schema": "encorelab.parity-report/1",
         "ran_at": now_iso(),
@@ -599,13 +600,16 @@ def render_parity_report(report: dict, path: str | os.PathLike) -> Path:
     p.parent.mkdir(parents=True, exist_ok=True)
     sides = report["sides_run"]
     partial = texto("parity_runner.render_parity_report.comprobacion_parcial") if report.get("partial") else ""       # que nadie la lea como la paridad completa
+    mark = "✅" if report["ok"] else "❌"
+    where = ", ".join(sides) or texto("parity_runner.render_parity_report.ningun_lado")
     lines = [texto("parity_runner.render_parity_report.informe_de_paridad"), "",
         texto("parity_runner.render_parity_report.generado_por_encorelab_parity_el",
           ran_at=report['ran_at']), "",
-             texto("parity_runner.render_parity_report.resultado_escenarios_pasan_en",
-                   dato='✅' if report['ok'] else '❌', partial=partial, passed=report['passed'],
-                   scenarios=report['scenarios'],
-                   dato2=', '.join(sides) or texto("parity_runner.render_parity_report.ningun_lado"))]
+             count(report["scenarios"],
+                   texto("parity_runner.render_parity_report.resultado_un_escenario",
+                         dato=mark, partial=partial, passed=report["passed"], dato2=where),
+                   texto("parity_runner.render_parity_report.resultado_escenarios_pasan_en",
+                         dato=mark, partial=partial, passed=report["passed"], scenarios=report["scenarios"], dato2=where))]
     for n, why in report["sides_skipped"].items():
         lines.append(texto("parity_runner.render_parity_report.lado_omitido", n=n, why=why))
     if report["sides_skipped"]:

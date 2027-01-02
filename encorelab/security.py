@@ -24,7 +24,7 @@ from pathlib import Path
 from . import DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR
 from .claims.verify import split_lines
 from .state.machine import decides_alone
-from .idioma import constantes, texto
+from .idioma import constantes, count, texto
 
 _K = constantes(globals(), "security")
 
@@ -231,8 +231,10 @@ def render(rep: dict) -> str:
     c = rep["counts"]
     lines = [texto("security.render.escaneo_de_seguridad", title=title), "",
              texto("security.render.generado_por_encorelab_security_el", at=rep['at'], base=rep['base']), "",
-             texto("security.render.hallazgos_critica_alta_media_baja",
-                   total=rep['total'], critica=c['critica'], alta=c['alta'], media=c['media'], baja=c['baja']), ""]
+             count(rep["total"], texto("security.render.un_hallazgo", critica=c["critica"], alta=c["alta"], media=c["media"],
+                                       baja=c["baja"]),
+                   texto("security.render.hallazgos_critica_alta_media_baja",
+                         total=rep['total'], critica=c['critica'], alta=c['alta'], media=c['media'], baja=c['baja'])), ""]
     if rep["scope"] == "target":
         lines += [(texto("security.render.sin_hallazgos_criticos_o_altos") if rep["ok"] else
                    texto("security.render.hallazgo_s_critico_s_o", open_blocking=rep['open_blocking'])), ""]

@@ -37,7 +37,7 @@ from pathlib import Path
 
 from .claims.model import Claim, now_iso
 from .parity.runner import resolve_executable, run_captured
-from .idioma import armado, constantes, en_todos, lectura_todos, plantilla, texto
+from .idioma import armado, constantes, count, en_todos, lectura_todos, plantilla, texto
 
 _K = constantes(globals(), "review")
 
@@ -521,8 +521,10 @@ def render_reconcile_md(rec: dict, proposals: list[dict] | None = None) -> str:
     o = rec.get("outcomes", {})
     pct = lambda x: texto("review.render_reconcile_md.n_d") if x is None else f"{x * 100:.0f}%"
     lines = [texto("review.render_reconcile_md.informe_de_los_fiscales"), "",
-             texto("review.render_reconcile_md.fiscales_muestra_claims_juzgadas",
-                   dato=', '.join(rec['names']) or '—', sampled=rec['sampled'], judged=rec['judged']), "",
+             count(rec["sampled"], texto("review.render_reconcile_md.fiscales_muestra_de_una",
+                                         dato=", ".join(rec["names"]) or "—", judged=rec["judged"]),
+                   texto("review.render_reconcile_md.fiscales_muestra_claims_juzgadas",
+                         dato=", ".join(rec["names"]) or "—", sampled=rec["sampled"], judged=rec["judged"])), "",
              texto("review.render_reconcile_md.indicador_valor"), "|---|---|",
              texto("review.render_reconcile_md.acuerdo_entre_fiscales", pct=pct(rec['agreement_rate'])),
              texto("review.render_reconcile_md.tasa_de_alucinacion_ambos_sin", pct=pct(rec['hallucination_rate'])),

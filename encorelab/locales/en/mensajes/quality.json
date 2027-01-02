@@ -14,5 +14,6 @@
   "render_md.nueva_version": "New version",
   "render_md.puntos_calientes": "**Hotspots · {title}**",
   "render_md.complejidad_lineas": "- `{path}` · complexity {cc} · {loc} lines",
+  "render_md.complejidad_una_linea": "- `{path}` · complexity {cc} · 1 line",
   "render_md.sin_codigo": "- (no code)"
 }

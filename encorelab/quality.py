@@ -17,7 +17,7 @@ from pathlib import Path
 from . import DEFAULT_FORWARD, DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR
 from .facts.languages import CODE_LANGS, EXCLUDED_DIRS, is_test_file, language_of
 from .facts.scanner import _walk
-from .idioma import texto
+from .idioma import count, texto
 
 QUALITY_FILE = f"{ENCORE_DIR}/quality.json"
 SKIP = {ENCORE_DIR, DEFAULT_OUTPUT, DEFAULT_FORWARD, DEFAULT_NEXT, ".claude", ".agents"}
@@ -151,8 +151,8 @@ def render_md(q: dict) -> str:
         out.append(f"| {labels.get(k, k)} | {d['before']} | {d['after']} | {ch} |")
     for side, title in (("before", texto("quality.render_md.legado")), ("after", texto("quality.render_md.nueva_version"))):
         out += ["", texto("quality.render_md.puntos_calientes", title=title), ""]
-        out += [texto("quality.render_md.complejidad_lineas", path=h['path'], cc=h['cc'],
-            loc=h['loc']) for h in q[side]["hotspots"]] or [texto("quality.render_md.sin_codigo")]
+        out += [count(h["loc"], texto("quality.render_md.complejidad_una_linea", path=h["path"], cc=h["cc"]),
+                      texto("quality.render_md.complejidad_lineas", path=h["path"], cc=h["cc"], loc=h["loc"])) for h in q[side]["hotspots"]] or [texto("quality.render_md.sin_codigo")]
     return "\n".join(out) + "\n"
 
 

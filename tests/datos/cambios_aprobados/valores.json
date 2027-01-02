@@ -1,0 +1,10 @@
+{
+  "cli.cmd_facts.facts_archivos_de_codigo_modulos": "Uno y varios: la línea llevaba los conteos dentro de una sola frase y con uno decía «1 archivos». Ahora cada cantidad tiene su texto para uno y para varios. Con 0 o con 2 o más, lo que se ve en español no cambia.",
+  "cli.cmd_quality.legado_archivos_lineas_funciones": "Uno y varios: la línea llevaba los conteos dentro de una sola frase y con uno decía «1 funciones». Ahora cada cantidad tiene su texto para uno y para varios. Con 0 o con 2 o más, lo que se ve en español no cambia.",
+  "cli.cmd_agents.instalados_agentes_para_archivos_creados": "Uno y varios: la línea llevaba los conteos dentro de una sola frase y con uno decía «1 archivos creados». Ahora cada cantidad tiene su texto para uno y para varios. Con 0 o con 2 o más, lo que se ve en español no cambia.",
+  "cli.cmd_odd.tareas_claims_citadas": "Uno y varios: la línea llevaba los conteos dentro de una sola frase y con uno decía «1 claims citadas». Ahora cada cantidad tiene su texto para uno y para varios. Con 0 o con 2 o más, lo que se ve en español no cambia.",
+  "render_markdown.render_inventory.git_commits_autores": "Uno y varios: la línea llevaba los conteos dentro de una sola frase y con uno decía «1 autores». Ahora cada cantidad tiene su texto para uno y para varios. Con 0 o con 2 o más, lo que se ve en español no cambia.",
+  "render_markdown.render_confidence_report.precision_validada_por_humano_aceptadas": "Uno y varios: la línea llevaba los conteos dentro de una sola frase y con uno decía «1 aceptadas». Ahora cada cantidad tiene su texto para uno y para varios. Con 0 o con 2 o más, lo que se ve en español no cambia.",
+  "cards.stage_facts.sistema_original_criticos_altos_no": "Uno y varios: la línea llevaba los conteos dentro de una sola frase y con uno decía «1 críticos». Ahora cada cantidad tiene su texto para uno y para varios. Con 0 o con 2 o más, lo que se ve en español no cambia.",
+  "cards.tokens.millones_de_tokens": "El número va dentro del texto («{n} millones de tokens») y no pegado delante: así cada idioma lo pone como lo escribe («1.2M tokens»). Lo que se ve en español no cambia."
+}

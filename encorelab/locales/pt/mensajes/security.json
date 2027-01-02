@@ -42,6 +42,7 @@
   "render.escaneo_de_seguridad": "# Varredura de segurança · {title}",
   "render.generado_por_encorelab_security_el": "_Gerado por `encorelab security` em {at}. Escopo: `{base}`. Varredura determinística de padrões; O Vigia acrescenta a análise._",
   "render.hallazgos_critica_alta_media_baja": "**{total} achados** · crítica {critica} · alta {alta} · média {media} · baixa {baja}",
+  "render.un_hallazgo": "**1 achado** · crítica {critica} · alta {alta} · média {media} · baixa {baja}",
   "render.sin_hallazgos_criticos_o_altos": "✓ Sem achados críticos ou altos em aberto.",
   "render.hallazgo_s_critico_s_o": "✗ {open_blocking} achado(s) crítico(s) ou alto(s) em aberto: a entrega não fecha.",
   "render.sin_hallazgos": "_Sem achados._",

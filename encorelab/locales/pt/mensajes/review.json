@@ -29,6 +29,7 @@
   "render_reconcile_md.n_d": "n/d",
   "render_reconcile_md.informe_de_los_fiscales": "# Relatório dos Fiscais",
   "render_reconcile_md.fiscales_muestra_claims_juzgadas": "Fiscais: {dato} · amostra de {sampled} claims · julgadas {judged}",
+  "render_reconcile_md.fiscales_muestra_de_una": "Fiscais: {dato} · amostra de 1 claim · julgadas {judged}",
   "render_reconcile_md.indicador_valor": "| Indicador | Valor |",
   "render_reconcile_md.acuerdo_entre_fiscales": "| Concordância entre os fiscais | {pct} |",
   "render_reconcile_md.tasa_de_alucinacion_ambos_sin": "| Taxa de alucinação (ambos: nada que sustente) | {pct} |",
