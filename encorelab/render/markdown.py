@@ -19,7 +19,7 @@ from pathlib import Path
 from ..brief import name_digest, safe_path
 from ..claims import model as claims_model
 from ..claims.model import EMOJI, Claim
-from ..idioma import armado, constantes, en_todos, texto
+from ..idioma import armado, constantes, count, en_todos, texto
 
 _K = constantes(globals(), "render_markdown")
 
@@ -197,8 +197,12 @@ def render_confidence_report(output_dir: Path, metrics: dict, verification: dict
               texto("render_markdown.render_confidence_report.cachos_bloqueantes_preguntas_abiertas",
                     blocking_gaps=m['blocking_gaps'], open_questions=m['open_questions'])]
     if m.get("expert_precision") is not None:
-        lines.append(texto("render_markdown.render_confidence_report.precision_validada_por_humano_aceptadas",
-              expert_precision=m['expert_precision'], validated=m['validated'], rejected=m['rejected']))
+        lines.append(texto("render_markdown.render_confidence_report.precision_validada_por_humano",
+              expert_precision=m['expert_precision'],
+              validated=count(m["validated"], texto("render_markdown.render_confidence_report.una_aceptada"),
+                              texto("render_markdown.render_confidence_report.aceptadas", n=m["validated"])),
+              rejected=count(m["rejected"], texto("render_markdown.render_confidence_report.una_rechazada"),
+                             texto("render_markdown.render_confidence_report.rechazadas", n=m["rejected"]))))
     fc, uc = m["file_coverage"], m["unit_coverage"]
     lines += ["", texto("render_markdown.render_confidence_report.cobertura"), "",
               texto("render_markdown.render_confidence_report.archivos_de_codigo_con_evidencia",
@@ -418,8 +422,11 @@ def render_inventory(output_dir: Path, facts: dict) -> Path:
         # `git init` sin ningún commit, o git no respondió: el escáner guarda None en cada dato, no un texto vacío
         lines.append(texto("render_markdown.render_inventory.git_repositorio_sin_commits_todavia"))
     elif g:
-        lines.append(texto("render_markdown.render_inventory.git_commits_autores",
-              commits=g.get('commits'), authors=g.get('authors'), dato=(g.get('first_commit') or '')[:10],
+        lines.append(texto("render_markdown.render_inventory.git",
+              commits=count(g.get("commits"), texto("render_markdown.render_inventory.un_commit"),
+                            texto("render_markdown.render_inventory.commits", n=g.get("commits"))),
+              authors=count(g.get("authors"), texto("render_markdown.render_inventory.un_autor"),
+                            texto("render_markdown.render_inventory.autores", n=g.get("authors"))), dato=(g.get('first_commit') or '')[:10],
               dato2=(g.get('last_commit') or '')[:10]))
     lines += ["", texto("render_markdown.render_inventory.lenguajes"), "",
         texto("render_markdown.render_inventory.lenguaje_archivos_loc_tipo"), "|---|---:|---:|---|"]
@@ -427,14 +434,16 @@ def render_inventory(output_dir: Path, facts: dict) -> Path:
         lines.append(f"| {l['name']} | {l['files']} | {l['loc']} | {l['kind']} |")
     lines += ["", texto("render_markdown.render_inventory.dependencias"), ""]
     for m in facts["manifests"]:
-        lines.append(texto("render_markdown.render_inventory.deps",
-              path=m['path'], manager=m['manager'], n_dependencies=len(m['dependencies'])))
+        lines.append(count(len(m["dependencies"]),
+                           texto("render_markdown.render_inventory.una_dep", path=m["path"], manager=m["manager"]),
+                           texto("render_markdown.render_inventory.deps", path=m["path"], manager=m["manager"],
+                                 n_dependencies=len(m["dependencies"]))))
         lines.append("")
         for d in m["dependencies"][:60]:
             lines.append(f"- {d['name']} `{d['version']}` _{d['scope']}_")
         lines.append("")
     lines += [texto("render_markdown.render_inventory.puntos_de_entrada"),
-        ""] + [f"- `{e['path']}` ({e['type']})" for e in facts["entry_points"][:60]] or [texto("render_markdown.render_inventory.ninguno_detectado")]
+        ""] + ([f"- `{e['path']}` ({e['type']})" for e in facts["entry_points"][:60]] or [texto("render_markdown.render_inventory.ninguno_detectado")])
     lines += ["", texto("render_markdown.render_inventory.pistas_de_base_de_datos"),
         ""] + ([f"- `{d['path']}` ({d['type']})" for d in facts["database_hints"][:60]] or [texto("render_markdown.render_inventory.ninguna")])
     ts = facts["test_summary"]

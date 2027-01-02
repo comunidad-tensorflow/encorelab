@@ -24,12 +24,26 @@ from pathlib import Path
 from . import DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR
 from .claims.verify import split_lines
 from .state.machine import decides_alone
-from .idioma import constantes, texto
+from .idioma import constantes, count, texto
 
 _K = constantes(globals(), "security")
 
 SEVERITIES = ("critica", "alta", "media", "baja")
 BLOCKING = ("critica", "alta")
+# Cómo se muestra cada severidad, aquí y en `encorelab db` y `encorelab review`. Se guarda la clave.
+SEVERITY_NAME = _K("SEVERITY_NAME", lambda: {
+    "critica": texto("security.severity_name.critica"),
+    "alta": texto("security.severity_name.alta"),
+    "media": texto("security.severity_name.media"),
+    "baja": texto("security.severity_name.baja"),
+})
+
+
+def severity_name(severity):
+    """Cómo se muestra una severidad. Una que no se conoce sale tal cual."""
+    return SEVERITY_NAME.get(severity, severity) if isinstance(severity, str) else severity
+
+
 SCOPES = ("legacy", "target")
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "env", "__pycache__", ".pytest_cache", "dist", "build",
@@ -217,8 +231,10 @@ def render(rep: dict) -> str:
     c = rep["counts"]
     lines = [texto("security.render.escaneo_de_seguridad", title=title), "",
              texto("security.render.generado_por_encorelab_security_el", at=rep['at'], base=rep['base']), "",
-             texto("security.render.hallazgos_critica_alta_media_baja",
-                   total=rep['total'], critica=c['critica'], alta=c['alta'], media=c['media'], baja=c['baja']), ""]
+             count(rep["total"], texto("security.render.un_hallazgo", critica=c["critica"], alta=c["alta"], media=c["media"],
+                                       baja=c["baja"]),
+                   texto("security.render.hallazgos_critica_alta_media_baja",
+                         total=rep['total'], critica=c['critica'], alta=c['alta'], media=c['media'], baja=c['baja'])), ""]
     if rep["scope"] == "target":
         lines += [(texto("security.render.sin_hallazgos_criticos_o_altos") if rep["ok"] else
                    texto("security.render.hallazgo_s_critico_s_o", open_blocking=rep['open_blocking'])), ""]
@@ -226,7 +242,7 @@ def render(rep: dict) -> str:
         return "\n".join(lines + [texto("security.render.sin_hallazgos"), ""])
     lines += [texto("security.render.id_severidad_hallazgo_donde_como"), "|---|---|---|---|---|"]
     for f in rep["findings"]:
-        sev = f["severity"] + (texto("security.render.aceptado") if f.get("accepted") else "")
+        sev = severity_name(f["severity"]) + (texto("security.render.aceptado") if f.get("accepted") else "")
         lines.append(f"| `{f['id']}` | {sev} | {f['title']}: `{f['snippet'].replace('|', '¦')}` | `{f['path']}:{f['line']}` | {f['fix']} |")
     return "\n".join(lines + [""])
 

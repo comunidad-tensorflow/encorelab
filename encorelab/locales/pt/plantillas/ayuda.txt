@@ -1,0 +1,32 @@
+CLI do EncoreLab.
+
+encorelab init        Assistente de configuração: projeto, empresa, modelos, nível e modo (--bare: só .encorelab/)
+encorelab facts       Extrai fatos determinísticos → .encorelab/facts.json + inventory.md
+encorelab slice       Recorte dos fatos para um módulo (contexto limitado para um agente)
+encorelab claims      add | list | answer | lint
+encorelab verify      Verifica a evidência das claims (--stamp sela hashes, --apply reclassifica)
+encorelab metrics     Métricas do protocolo de avaliação → metrics.json + confidence-report.md
+encorelab render      Markdown a partir das claims (units/, questions.md, traceability/)
+encorelab parity      Cenários de paridade sistema legado ↔ reimplementação (--side roda um lado só: não abre o gate)
+encorelab handoff     validate <arquivo>
+encorelab state       show | advance [--handoff f] [--force] | checkpoint <agente> [k=v…] | specs
+                      set-next <pasta> | set campo=valor
+encorelab agents      list | doctor | install | uninstall | status | show <agente>
+encorelab brief       template | validate | show      (Ato 0 · preflight)
+encorelab review      pack | prompt | run | record | reconcile | decide   (Os Fiscais, Claude + Codex)
+encorelab odd         new | check                     (EncoreBuild com ODD verificado)
+encorelab loop        status | new                    (Encore: novo ciclo de melhoria contínua)
+encorelab quality     Qualidade antes vs. depois (LOC, funções, complexidade, testes)
+encorelab usage       Custo por fase: tempo, chamadas e tokens (--claude soma o Claude Code)
+encorelab security    O Vigia: varredura de segurança do sistema legado (ou --target, do código novo) · accept <id>
+encorelab db          O Almoxarife: sistemas de banco de dados, esquema e problemas (ou --target, o novo) · accept <id>
+encorelab resume      Onde o trabalho parou: mapa da rota, último agente e o comando para continuar
+encorelab mode        paso | etapa | piloto           (ver ou mudar como você trabalha; voltar a paso: --by human)
+encorelab medida [ação]   rota sob medida: entrevista, proposta e etapas só com os agentes necessários
+encorelab decide      add | list | review | applied   (decisões tomadas sem perguntar; --from-file aplica as suas respostas)
+encorelab hook        policy | stop                   (uso interno: quem chama são os hooks do Claude Code)
+encorelab setup       Uma vez por computador: deixa /encorelab disponível em todos os seus projetos (Claude Code, Codex, Gemini)
+encorelab upgrade     Verifica se há uma versão nova do programa e a instala (--check: só verifica)
+encorelab update      Atualiza os agentes, o hook e as regras deste projeto com a versão instalada do kernel
+encorelab export      plugin | claude-ai              (plugin do Claude Code · skill para claude.ai/API)
+encorelab doctor      Diagnóstico: o seu computador (sistema, Python, PATH, modelos), os agentes e o projeto

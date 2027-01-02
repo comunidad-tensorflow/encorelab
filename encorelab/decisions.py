@@ -53,6 +53,7 @@ from pathlib import Path
 
 from . import DEFAULT_OUTPUT, ENCORE_DIR
 from .hooks.check_policy import cycle_running
+from .routes import phase_name
 from .state.machine import work_mode
 from .idioma import armado, constantes, en_todos, lectura_todos, texto
 
@@ -69,9 +70,17 @@ STATUSES = ("pendiente", "confirmada", "cambiada")
 ICON = {"pendiente": "○", "confirmada": "🟢", "cambiada": "🟡"}
 LABEL = _K("LABEL", lambda: {"pendiente": texto("decisions.label.pendiente"),
     "confirmada": texto("decisions.label.confirmada"), "cambiada": texto("decisions.label.cambiada")})
+# Cómo se muestra el impacto. La clave (`alto`) es lo que se guarda y lo que se escribe en `--impact`.
+IMPACT_NAME = _K("IMPACT_NAME", lambda: {"alto": texto("decisions.impact_name.alto"),
+    "medio": texto("decisions.impact_name.medio"), "bajo": texto("decisions.impact_name.bajo")})
 ID_RE = re.compile(r"D-\d{3,}")
 CRITERION = _K("CRITERION")
 NEXT_ENCORE = "/encoreloop evolve"
+
+
+def impact_name(impact):
+    """Cómo se muestra un impacto. Uno que no se conoce (o ninguno) sale tal cual."""
+    return IMPACT_NAME.get(impact, impact) if isinstance(impact, str) else impact
 
 
 class DamagedLog(ValueError):
@@ -770,7 +779,7 @@ def add(root: Path, question: str, chosen: str, why: str, options: list[str] | N
         items.append(d)
         _save(root, items)
     _log(root, texto("decisions.add.decision_impacto",
-          did=did, agent=agent, impact=impact, question=question[:90], chosen=chosen[:90]))
+          did=did, agent=agent, impact=impact_name(impact), question=question[:90], chosen=chosen[:90]))
     return d
 
 
@@ -941,7 +950,7 @@ def review(root: Path, did: str, result: str, value: str = "", note: str = "", b
 
 
 def _contradicts(answers: dict[str, str]) -> str:
-    said = " · ".join(f"{k}: «{v[:120]}»" for k, v in sorted(answers.items()))
+    said = " · ".join(texto("decisions.contradicts.respuesta", id=k, answer=v[:120]) for k, v in sorted(answers.items()))
     return (texto("decisions.contradicts.en_el_archivo_hay_una", said=said))
 
 
@@ -1071,7 +1080,7 @@ def carry_over(root: Path, cycle: int) -> None:
                 lines = [texto("decisions.carry_over.ciclo_decisiones_que_la_persona", cycle=cycle)]
                 for d in changed:
                     lines.append(texto("decisions.carry_over.encorelab_eligio_la_persona_indico",
-                          id=d['id'], phase=d.get('phase'), agent=d.get('agent'), question=d['question'],
+                          id=d['id'], phase=phase_name(d.get('phase')), agent=d.get('agent'), question=d['question'],
                           chosen=d['chosen'], value=d['review']['value'])
                                  + (f" · {d['review']['note']}" if d["review"].get("note") else ""))
                 with p.open("a", encoding="utf-8") as fh:
@@ -1137,15 +1146,15 @@ def _render(root: Path, items: list[dict], answered: tuple[str, ...] | list[str]
     order = {"alto": 0, "medio": 1, "bajo": 2}
     ranked = sorted(items, key=lambda d: (d.get("status") != "pendiente", order.get(d.get("impact"), 1), d.get("id", "")))
     for d in ranked:
-        lines.append(f"| {ICON.get(d.get('status'), '?')} | {d['id']} | {clean(d.get('phase'))} | {clean(d.get('agent'))} | "
-                     f"{clean(d['question'])} | {clean(d['chosen'])} | {d.get('impact')} | {LABEL.get(d.get('status'), '?')} |")
+        lines.append(f"| {ICON.get(d.get('status'), '?')} | {d['id']} | {clean(phase_name(d.get('phase')))} | {clean(d.get('agent'))} | "
+                     f"{clean(d['question'])} | {clean(d['chosen'])} | {impact_name(d.get('impact'))} | {LABEL.get(d.get('status'), '?')} |")
     if not items:
         lines.append(texto("decisions.render.sin_decisiones_en_este_ciclo"))
     if items:
         lines += ["", texto("decisions.render.detalle")]
     for d in ranked:
         lines += ["", texto("decisions.render.impacto",
-              id=d['id'], dato=_flat(d.get('phase')) or '—', dato2=_flat(d.get('agent')) or '—', impact=d.get('impact'),
+              id=d['id'], dato=_flat(phase_name(d.get('phase'))) or '—', dato2=_flat(d.get('agent')) or '—', impact=impact_name(d.get('impact')),
               label=LABEL.get(d.get('status'), '?')), "",
                   texto("decisions.render.lo_que_habria_preguntado", flat=_flat(d['question']))]
         others = [_flat(o) for o in d.get("options") or [] if _flat(o) != _flat(d["chosen"])]

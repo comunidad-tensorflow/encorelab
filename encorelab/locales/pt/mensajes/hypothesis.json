@@ -1,4 +1,9 @@
 {
+  "status_name.abierta": "aberta",
+  "status_name.confirmada": "confirmada",
+  "status_name.refutada": "refutada",
+  "status_name.inconclusa": "inconclusiva",
+  "status_name.descartada": "retirada",
   "validate_metric.metrica_desconocida_usa_manual_o": "métrica desconhecida '{metric}'. Use `manual` ou uma destas: {known}",
   "number.no_entiendo_como_numero_para": "não entendi “{shown}” como número para `--target`. Escreva com algarismos, por exemplo 2.5, 1000 ou -30%",
   "number.no_se_cuanto_es_puede": "não sei quanto é “{shown}”: {dato} pode separar milhares ou decimais. Se forem milhares, escreva sem separador ({sign}{whole}{frac}{pct}). Se forem decimais, escreva com outra quantidade de casas ({sign}{whole}{used}{other}{pct})",
@@ -28,7 +33,7 @@
   "evaluate.cambio_legado_nueva_objetivo": "mudança {change}% (sistema legado {base} → nova {value}); meta {op} {target}%",
   "evaluate.valor_objetivo": "valor {value}; meta {op} {target}",
   "check.hipotesis": "hipótese {id}: {status} · {dato}",
-  "close.el_resultado_debe_ser_confirmada": "o resultado deve ser confirmada, refutada ou descartada",
+  "close.el_resultado_debe_ser_confirmada": "o resultado deve ser confirmada, refutada ou descartada (retirada)",
   "close.cerrar_una_hipotesis_exige_note": "encerrar uma hipótese exige `--note` com o porquê (10 caracteres ou mais)",
   "close.no_existe": "{hid} não existe",
   "close.hipotesis_cerrada_por_una_persona": "hipótese {hid} encerrada por uma pessoa: {result} · {note}",

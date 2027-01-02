@@ -14,5 +14,6 @@
   "render_md.nueva_version": "Nueva versión",
   "render_md.puntos_calientes": "**Puntos calientes · {title}**",
   "render_md.complejidad_lineas": "- `{path}` · complejidad {cc} · {loc} líneas",
+  "render_md.complejidad_una_linea": "- `{path}` · complejidad {cc} · 1 línea",
   "render_md.sin_codigo": "- (sin código)"
 }

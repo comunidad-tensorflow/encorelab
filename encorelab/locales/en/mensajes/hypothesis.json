@@ -1,4 +1,9 @@
 {
+  "status_name.abierta": "open",
+  "status_name.confirmada": "confirmed",
+  "status_name.refutada": "refuted",
+  "status_name.inconclusa": "inconclusive",
+  "status_name.descartada": "withdrawn",
   "validate_metric.metrica_desconocida_usa_manual_o": "unknown metric '{metric}'. Use `manual` or one of: {known}",
   "number.no_entiendo_como_numero_para": "could not read \"{shown}\" as a number for `--target`. Write it in digits, for example 2.5, 1000, or -30%",
   "number.no_se_cuanto_es_puede": "\"{shown}\" can be read in two ways: {dato} can separate thousands or decimals. If it separates thousands, write the number without it ({sign}{whole}{frac}{pct}). If it separates decimals, write a different number of digits ({sign}{whole}{used}{other}{pct})",
@@ -28,7 +33,7 @@
   "evaluate.cambio_legado_nueva_objetivo": "change {change}% (legacy {base} → new {value}); target {op} {target}%",
   "evaluate.valor_objetivo": "value {value}; target {op} {target}",
   "check.hipotesis": "hypothesis {id}: {status} · {dato}",
-  "close.el_resultado_debe_ser_confirmada": "the result must be confirmada, refutada, or descartada",
+  "close.el_resultado_debe_ser_confirmada": "the result must be confirmada (confirmed), refutada (refuted), or descartada (withdrawn)",
   "close.cerrar_una_hipotesis_exige_note": "closing a hypothesis needs `--note` with the reason (10 characters or more)",
   "close.no_existe": "{hid} does not exist",
   "close.hipotesis_cerrada_por_una_persona": "hypothesis {hid} closed by a person: {result} · {note}",

@@ -1,4 +1,11 @@
 {
+  "family_name.relacional": "relacional",
+  "family_name.documental": "de documentos",
+  "family_name.clave_valor": "chave-valor",
+  "family_name.busqueda": "de busca",
+  "family_name.vectorial": "vetorial",
+  "family_name.analitica": "analítico",
+  "family_name.grafos": "de grafos",
   "lint.tabla_sin_clave_primaria_filas": "Tabela sem chave primária: linhas duplicadas impossíveis de distinguir e replicação frágil.",
   "lint.agregar_una_clave_primaria_sustituta": "Acrescentar uma chave primária (substituta ou natural) antes de migrar.",
   "lint.clave_foranea_sin_indice_joins": "Chave estrangeira {columns} → {ref_table} sem índice: joins e exclusões lentos.",

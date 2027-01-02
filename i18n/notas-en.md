@@ -86,7 +86,7 @@ Elecciones que no están en `GLOSARIO.md`. Una línea cada una: español, inglé
 - **afirmación** (el texto de una claim): "statement", que es el nombre del campo. "Claim" queda para el registro.
 - **sin sustento**: "no support"; **con reparos**: "with objections"; **exagerada**: "overstated".
 - **Fiscal optimizador**: "optimizer examiner"; **modo Fiscales dual**: "dual Examiners mode".
-- **severidad «media»** en una frase: "medium"; el valor guardado sigue siendo `media`.
+- **severidad «media»**: "medium"; el valor guardado sigue siendo `media`. Los nombres visibles de cada valor (fase, impacto, estado, severidad) están en `routes.phase_name`, `decisions.impact_name`, `hypothesis.status_name`, `security.severity_name`, `db.family_name` y `cli.route_status`.
 - **en etapa autónoma** dentro de una frase: "in autonomous stage mode".
 - **clave primaria sustituta**: "surrogate primary key"; **volcado SOLO de estructura**: "schema-ONLY dump".
 - **puntos calientes** (calidad): "hotspots"; **misma vara para ambos lados**: "Both sides are measured the same way".
@@ -115,7 +115,7 @@ Elecciones que no están en `GLOSARIO.md`. Una línea cada una: español, inglé
 - "canceled", con una sola l.
 - Ayuda de comandos: el resumen corto empieza con el verbo en su forma base ("Check for a new version"); la descripción larga, en tercera persona ("Looks up the latest version…").
 - Los niveles (`ligero`, `completo`, `detallado`) salen en pantalla como claves: la explicación empieza con su nombre en inglés ("light: fast and cheap…").
-- Miles y millones de tokens: "12 K tokens" y "1.2 M tokens". El segundo lleva espacio porque su texto empieza con un espacio que no se puede quitar; el primero lo sigue.
+- Miles y millones de tokens: "12K tokens" y "1.2M tokens", sin espacio.
 
 ## Para las tandas que vienen
 
@@ -125,16 +125,6 @@ Elecciones que no están en `GLOSARIO.md`. Una línea cada una: español, inglé
 
 ## Dudas
 
-- `cards.tokens.millones_de_tokens`: lo normal en Estados Unidos es "1.2M" y "12K", sin espacio. El borde fijo del texto no lo permite. Se arregla juntando el número y la palabra en un solo texto (`{n}M tokens`).
-- `cli.cmd_decide.impacto`, `.registrada_impacto` y `.de_impacto`: `{impact}` llega como clave (`alto`), así que en pantalla sale "impact: alto" (con dos puntos, para que se lea como un valor). Lo mismo pasa con `{status}` en `cli.cmd_hypothesis.*` y `cli.cmd_rutas.este_proyecto_lleva_una_ruta`, y con las severidades. Haría falta un nombre visible por valor.
 - `routes.scenarios.rebuild.tips.1`: `/encoreauto hasta arquitectura` queda tal cual. Falta saber si el comando en inglés va a aceptar "until arquitectura".
-- La descripción larga de `encorelab --help` (la lista de comandos) sale en español: es el texto inicial de `cli.py` y no tiene clave en `cli.json`.
-- Las fases se muestran con su clave (`reconocimiento`, `excavacion`) en tarjetas y en `encorelab resume`: `{phase}` llega sin nombre visible, aunque el glosario trae uno en inglés.
-- `assisted.and.y` y `assisted.or.o`: el mismo texto sirve para dos cosas y para tres o más, así que las listas que arma el programa salen sin la coma final ("a, b and c"). Haría falta un texto para dos y otro para más.
-- `assisted.same_offer` y `assisted.event_words.left`: el código agrega el motivo entre « » (`same_offer()` y `_event_words()`), también en inglés. Las comillas tienen que ir en un texto.
-- `assisted.m_ciclo`: `{fase}` llega como clave (`excavacion`).
 - `assisted.reworded.del`: en inglés la palabra va después ("the `allowLegacyEdits` option") y el filtro la busca antes. La tabla `filtro` en inglés no alcanza para ese orden.
-- `review.run_engine.review_engines_debe_ser_una`: el ejemplo queda `"--opcion"` en español, porque la prueba exige las opciones tal cual. Es un hueco de ejemplo: con una excepción en `tests/datos/traduccion_excepciones.json` se puede escribir `"--option"`.
-- `render_markdown.render_inventory.ninguno_detectado`: el texto no sale nunca. En `render/markdown.py` la lista empieza con el título, así que el `or` no se cumple y "Entry points" queda vacío. Pasa también en español.
-- `decisions.render.impacto` y las columnas de severidad de `db.json` y `security.json`: el valor sale como clave (`alto`, `alta`). Es la misma duda anotada para `{impact}`.
 - `render_markdown.render_questions.las_escribio_la_persona_y` y `decisions.render.ok_la_confirma_cualquier_otro` citan "I don't know" y "pending": la tabla de lectura en inglés tiene que entender los dos como sin responder.

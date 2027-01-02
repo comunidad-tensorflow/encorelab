@@ -1,4 +1,11 @@
 {
+  "family_name.relacional": "relational",
+  "family_name.documental": "document",
+  "family_name.clave_valor": "key-value",
+  "family_name.busqueda": "search",
+  "family_name.vectorial": "vector",
+  "family_name.analitica": "analytical",
+  "family_name.grafos": "graph",
   "lint.tabla_sin_clave_primaria_filas": "Table without a primary key: duplicate rows cannot be told apart, and replication is fragile.",
   "lint.agregar_una_clave_primaria_sustituta": "Add a primary key (surrogate or natural) before migrating.",
   "lint.clave_foranea_sin_indice_joins": "Foreign key {columns} → {ref_table} without an index: slow joins and deletes.",

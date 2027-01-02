@@ -1,4 +1,9 @@
 {
+  "status_name.abierta": "abierta",
+  "status_name.confirmada": "confirmada",
+  "status_name.refutada": "refutada",
+  "status_name.inconclusa": "inconclusa",
+  "status_name.descartada": "descartada",
   "validate_metric.metrica_desconocida_usa_manual_o": "métrica desconocida '{metric}'. Usa `manual` o una de: {known}",
   "number.no_entiendo_como_numero_para": "no entiendo «{shown}» como número para `--target`. Escríbelo con cifras, por ejemplo 2.5, 1000 o -30%",
   "number.no_se_cuanto_es_puede": "no sé cuánto es «{shown}»: {dato} puede separar miles o decimales. Si son miles, escríbelo sin separador ({sign}{whole}{frac}{pct}). Si son decimales, escríbelo con otra cantidad de cifras ({sign}{whole}{used}{other}{pct})",

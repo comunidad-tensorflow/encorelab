@@ -216,6 +216,13 @@ def plantilla(nombre: str, /, **datos) -> str:
     return f"[{nombre}]"
 
 
+def count(n, one: str, many: str) -> str:
+    """Una cantidad con su nombre: con una, el primer texto («una etapa»); con otra cantidad, el segundo («2 etapas»).
+
+    Los dos textos llegan enteros, el segundo ya con su número: cada idioma pone el número donde va."""
+    return one if n == 1 else many
+
+
 def constantes(espacio: dict, modulo: str) -> Callable:
     """Registro de las constantes de texto de un módulo. Uso, una vez por módulo::
 

@@ -1,4 +1,8 @@
 {
+  "severity_name.critica": "critica",
+  "severity_name.alta": "alta",
+  "severity_name.media": "media",
+  "severity_name.baja": "baja",
   "rules.0.sec_secret_privkey.2": "Clave privada en el código",
   "rules.0.sec_secret_privkey.4": "Sacar la clave del repositorio, rotarla y leerla desde un gestor de secretos.",
   "rules.1.sec_secret_aws.2": "Llave de acceso de AWS",
@@ -38,6 +42,7 @@
   "render.escaneo_de_seguridad": "# Escaneo de seguridad · {title}",
   "render.generado_por_encorelab_security_el": "_Generado por `encorelab security` el {at}. Alcance: `{base}`. Escaneo determinista de patrones; El Sereno agrega el análisis._",
   "render.hallazgos_critica_alta_media_baja": "**{total} hallazgos** · crítica {critica} · alta {alta} · media {media} · baja {baja}",
+  "render.un_hallazgo": "**1 hallazgo** · crítica {critica} · alta {alta} · media {media} · baja {baja}",
   "render.sin_hallazgos_criticos_o_altos": "✓ Sin hallazgos críticos o altos abiertos.",
   "render.hallazgo_s_critico_s_o": "✗ {open_blocking} hallazgo(s) crítico(s) o alto(s) abiertos: la entrega no cierra.",
   "render.sin_hallazgos": "_Sin hallazgos._",

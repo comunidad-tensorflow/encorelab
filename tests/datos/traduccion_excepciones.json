@@ -1,0 +1,8 @@
+{
+  "en": {
+    "review.run_engine.review_engines_debe_ser_una": "`--opcion` no es una opción del programa: es el hueco de un ejemplo, y se traduce (`--option`, `--opcao`)."
+  },
+  "pt": {
+    "review.run_engine.review_engines_debe_ser_una": "`--opcion` no es una opción del programa: es el hueco de un ejemplo, y se traduce (`--option`, `--opcao`)."
+  }
+}

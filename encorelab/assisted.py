@@ -37,7 +37,8 @@ from pathlib import Path
 from . import ENCORE_DIR, DEFAULT_OUTPUT, DEFAULT_FORWARD, DEFAULT_NEXT, __version__     # noqa: F401
 from .hooks.check_policy import (ASSISTED_REL, ROUTE_BLOCKING, ROUTE_DRAFT, ROUTE_MODES, ROUTE_OPEN, ROUTE_SCHEMA,
                                  ROUTE_STATUSES, _epoch, cycle_started, decides_alone, route_state)     # noqa: F401
-from .idioma import constantes, en_todos, lectura, lectura_todos, texto
+from .idioma import constantes, count, en_todos, lectura, lectura_todos, texto
+from .routes import phase_name
 
 _K = constantes(globals(), "assisted")
 
@@ -1787,7 +1788,7 @@ def _followup(route, topic) -> dict | None:
 
 def same_offer(reason=None) -> str:
     """La salida «mismas etapas» como se le ofrece a la persona, con el motivo de su último rechazo."""
-    return SAME_OFFER + (f": «{reason}»" if reason else "")
+    return texto("assisted.same_offer_con_motivo", reason=reason) if reason else SAME_OFFER
 
 
 def _same_stages(route) -> bool:
@@ -2554,13 +2555,6 @@ def _lower_first(text: str) -> str:
     return text[:1].lower() + text[1:]
 
 
-def count(n, one, many) -> str:
-    """Una cantidad con su nombre: con una, el primer texto («una etapa»); con otra cantidad, el segundo («2 etapas»).
-
-    Los dos textos llegan enteros, el segundo ya con su número: cada idioma pone el número donde va."""
-    return one if n == 1 else many
-
-
 def when(stamp) -> str:
     """Una fecha del archivo de ruta como la lee la persona: en la hora local del computador, `AAAA-MM-DD HH:MM`.
 
@@ -2573,6 +2567,13 @@ def when(stamp) -> str:
         return time.strftime("%Y-%m-%d %H:%M", time.localtime(epoch))
     except (OSError, OverflowError, ValueError):
         return ""
+
+
+def _extra_words(route) -> list[str]:
+    """Lo que la persona pidió sumar, como se le dice. Lo que después quitó en la segunda vuelta ya no cuenta."""
+    added, gone = value_of(route, "extras") or [], value_of(route, "excluir") or []
+    return [text.lower() for label, text, agent in ADDABLE.get(value_of(route, "necesitas"), ())
+            if label in added and agent not in gone]
 
 
 def _understood_lines(route, mode=None, applies=False) -> list[str]:
@@ -2593,7 +2594,7 @@ def _understood_lines(route, mode=None, applies=False) -> list[str]:
     two = texto("assisted.understood_lines.2_tienes_y_necesitas", tienes_words=TIENES_WORDS[A('tienes')], wants=wants)
     if A("alcance") == "parte" and A("alcance-parte"):
         two += texto("assisted.understood_lines.solo_en", a=A('alcance-parte'))
-    extras = [text.lower() for label, text, _ in ADDABLE.get(need, ()) if label in (A("extras") or [])]
+    extras = _extra_words(route)
     if extras:
         two += texto("assisted.understood_lines.y_ademas", extras=_and(extras))
     two += texto("assisted.understood_lines.recibes", kind_short=KIND_SHORT[kind])
@@ -2656,7 +2657,7 @@ def _deduced_words(route) -> list[str]:
         said["exito"] = said["exito-texto"] = texto("assisted.deduced_words.vas_a_saber_que_quedo", criterion=criterion)
     if A("explicacion") in _EXPLAIN_WORDS:
         said["explicacion"] = texto("assisted.deduced_words.te_lo_explico", explain_words=_EXPLAIN_WORDS[A('explicacion')])
-    extras = [text.lower() for label, text, _ in ADDABLE.get(A("necesitas"), ()) if label in (A("extras") or [])]
+    extras = _extra_words(route)
     said["extras"] = texto("assisted.deduced_words.ademas_se_revisa",
         and_=_and(extras)) if extras else texto("assisted.deduced_words.no_se_suma_nada_mas")
     words = [said[q] for q in QUESTION_ORDER if q in deduced and said.get(q)]
@@ -2849,7 +2850,7 @@ def _questions_line(route) -> str:
 
 
 def _understood_step(route, applies=False) -> str:
-    extras = texto("assisted.understood_step.si_sobra_algo_de_lo") if value_of(route, "extras") else ""
+    extras = texto("assisted.understood_step.si_sobra_algo_de_lo") if _extra_words(route) else ""
     return _step(
         texto("assisted.understood_step.esto_entendi"),
         (texto("assisted.understood_step.para_ti"), texto("assisted.understood_step.muestrale_esto_a_la_persona")),
@@ -3460,7 +3461,7 @@ def guard(root, agents_root, action, qid=None) -> None:
         if current is not None and _confirm_pending(current) and \
                 (action == "next" or (action == "answer" and qid == "exito-final")):
             return                                  # decir si quedó bien se puede aunque el ciclo ya haya empezado
-        text = M_CICLO.format(fase=state.get("phase"))
+        text = M_CICLO.format(fase=phase_name(state.get("phase")))
         if current is not None and current["status"] in ROUTE_DRAFT:
             text += M_CICLO_DRAFT
         raise Rejected(text, 1)
@@ -4155,15 +4156,19 @@ def _and(items) -> str:
     items = list(items)
     if len(items) == 1:
         return items[0]
-    if _other_and(items[-1]):
-        return texto("assisted.and.e", items=", ".join(items[:-1]), items2=items[-1])
-    return texto("assisted.and.y", items=", ".join(items[:-1]), items2=items[-1])
+    first, last, two = ", ".join(items[:-1]), items[-1], len(items) == 2        # de tres en adelante, otro texto
+    if _other_and(last):
+        return texto("assisted.and.e", items=first, items2=last) if two else texto("assisted.and.e_varios", items=first, items2=last)
+    return texto("assisted.and.y", items=first, items2=last) if two else texto("assisted.and.y_varios", items=first, items2=last)
 
 
 def _or(items) -> str:
     """Como `_and`, con «o»: «a», «a o b», «a, b o c»."""
     items = list(items)
-    return items[0] if len(items) == 1 else texto("assisted.or.o", items=', '.join(items[:-1]), items2=items[-1])
+    if len(items) == 1:
+        return items[0]
+    first, last = ", ".join(items[:-1]), items[-1]
+    return texto("assisted.or.o", items=first, items2=last) if len(items) == 2 else texto("assisted.or.o_varios", items=first, items2=last)
 
 
 _LEFT = _K("_LEFT")    # `slash_cycle`
@@ -4401,7 +4406,7 @@ def _event_words(event) -> str:
         return texto("assisted.event_words.la_ruta_se_archivo_porque",
                      dato=LEFT_BY_CYCLE if known else event.get('reason') or LEFT_BY_CYCLE)
     if kind == "left" and event.get("reason"):
-        return f"{EVENT_WORDS[kind]}: «{event['reason']}»"
+        return texto("assisted.event_words.left_con_motivo", reason=event["reason"])
     if kind == "stage-stopped" and event.get("status") == "no-empezo":
         return texto("assisted.event_words.la_etapa_no_pudo_empezar", n=event.get('n'))
     qid, met = event.get("id"), event.get("met")

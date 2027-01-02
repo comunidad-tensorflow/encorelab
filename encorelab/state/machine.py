@@ -592,9 +592,10 @@ class StateMachine:
         Las hipótesis del ciclo quedan archivadas y resumidas en ``memoria/aprendizajes.md``; el nuevo ciclo
         parte sin hipótesis y debe declarar las suyas antes de cerrar la arquitectura. Las decisiones del piloto
         que la persona cambió también quedan en ``aprendizajes.md``, para aplicarlas en el ciclo que se abre."""
+        from ..routes import phase_name
         self._route_block()
         if self.phase != "concluido":
-            raise GateError([texto("state_machine.statemachine.new_cycle.el_ciclo_actual_esta_en", phase=self.phase)])
+            raise GateError([texto("state_machine.statemachine.new_cycle.el_ciclo_actual_esta_en", phase=phase_name(self.phase))])
         cyc = int(self.state.get("cycle", 1))
         arch = self.encore_dir / "cycles" / f"{cyc:02d}"
         arch.mkdir(parents=True, exist_ok=True)
