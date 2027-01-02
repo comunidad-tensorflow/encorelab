@@ -1096,6 +1096,34 @@ def test_the_smoke_script_fails_when_the_installer_does_not_ask(tmp_path, stubs)
     assert r.returncode != 0 and "FALLA: con terminal, responde 1: la pregunta no es lo primero que sale" in r.stdout + r.stderr
 
 
+# Tres instaladores que, apagados, dejarían pasar un idioma, cada uno por un solo camino: (la línea de `choose_language`
+# que lo impide, por cuál se cambia, el caso del script de CI que tiene que notarlo).
+_OFF_LEAKS = {
+    "la variable": ('    language_on || return 0\n  else\n', '    [ "$from" = "--lang" ] && ! language_on && return 0\n  else\n',
+                    "apagada, con terminal y ENCORELAB_LANG=pt-BR"),
+    "lo guardado": ('  else\n    language_on || return 0\n', '  else\n', "apagada, con terminal y un idioma ya guardado"),
+    "la opcion": ('    language_on || return 0\n  else\n', '    [ "$from" = "--lang" ] || language_on || return 0\n  else\n',
+                  "apagada, con terminal y --lang en"),
+}
+
+
+@posix
+@pytest.mark.parametrize("leak", sorted(_OFF_LEAKS))
+def test_the_smoke_script_fails_when_a_switched_off_installer_speaks_another_language(tmp_path, stubs, leak):
+    """Cada caso «apagada» del script de CI nota lo suyo. Solo ese script ejecuta install.ps1 apagado y con un idioma pedido."""
+    guard, without, case = _OFF_LEAKS[leak]
+    text = _read(INSTALL_SH)
+    assert text.count(guard) == 1
+    copy = tmp_path / "repo"
+    (copy / ".github" / "scripts").mkdir(parents=True)
+    shutil.copy(SMOKE, copy / ".github" / "scripts" / "probar_idioma.py")
+    _write(copy / "install.sh", text.replace(guard, without))
+    r = _smoke_world(tmp_path, stubs, script=copy / ".github" / "scripts" / "probar_idioma.py")
+    assert r.returncode != 0 and f"FALLA: {case}: el instalador no hablo en es" in r.stdout + r.stderr
+    # Todo lo anterior pasó, con ese mismo instalador: ese caso es el primero que falla, y no por otra cosa.
+    assert re.findall(r"^=== (.*)$", r.stdout, re.M)[-1] == case and (r.stdout + r.stderr).count("FALLA:") == 1
+
+
 def test_the_witness_notes_how_each_python_was_called(tmp_path):
     log = smoke.poner_testigo(tmp_path / "testigo")
     fake = tmp_path / "bin" / "encorelab"
