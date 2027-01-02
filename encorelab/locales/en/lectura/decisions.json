@@ -76,6 +76,7 @@
   ],
   "no_es_visto_bueno_antes_de": [],
   "pregunta": {
+    "alternativa": ["or"],
     "antes": [
       "in", "on", "at", "for", "with", "from", "by", "to", "about", "of", "under", "until", "since", "through",
       "after", "before", "and", "so"

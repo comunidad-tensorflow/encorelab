@@ -2287,11 +2287,17 @@ def refresh(route) -> None:
 
 
 def _match(options, raw) -> str | None:
-    """El valor de la opción que nombra `raw`: por su número, por su valor o por su etiqueta exacta."""
+    """El valor de la opción que nombra `raw`: por su número, por su valor o por su etiqueta exacta. Donde una opción es
+    `si` o `no`, también la nombra un sí o un no en cualquier idioma («sim», «yes»)."""
     text = normalize(raw)
     if text.isdecimal() and len(text) <= 3 and 1 <= int(text) <= len(options):
         return options[int(text) - 1][0]
-    return next((value for value, label in options if text in (normalize(value), normalize(label))), None)
+    found = next((value for value, label in options if text in (normalize(value), normalize(label))), None)
+    if found is None:
+        said = text.strip(" .!¡")
+        found = next((value for value, _ in options if value in ("si", "no")
+                      and said in {normalize(word) for word in lectura_todos(f"assisted.{value}")}), None)
+    return found
 
 
 def _match_many(options, raw) -> list[str] | None:
@@ -2323,8 +2329,9 @@ def _clean_text(qid, raw) -> str:
         text = text.replace(mark, " ")
     text = " ".join(text.split())
     low, high = _TEXT_LENGTH[qid]
-    if qid == "algo-mas" and normalize(text) in ("", *(normalize(word) for word in lectura_todos("assisted.nada_mas"))):
-        return "nada"                               # «no» o «nada», en el idioma en que conteste: se guarda la clave
+    nothing = {normalize(word) for word in lectura_todos("assisted.nada_mas")}
+    if qid == "algo-mas" and (not text or not nothing.isdisjoint((normalize(text), normalize(text).strip(" .!¡")))):
+        return "nada"                               # «no» o «Nada.», en el idioma en que conteste: se guarda la clave
     if not low <= len(text) <= high:
         raise _t(28, valor=text, id=qid, valen=texto("assisted.clean_text.un_texto_de_a_caracteres", low=low, high=high))
     return text
@@ -5708,10 +5715,14 @@ def _grammar() -> dict:
     grammar = {
         "key": key,
         "dets": _alt([*words("determinantes", "de_uno"), *many]), "many_dets": low(many),
+        "one_dets": low(words("determinantes", "de_uno")),
         "nums": _alt(words("numeros")) + r"|\d+",
         "articles": low(words("articulos")) | {""},
         "contracted": {k.lower(): f"{v} " for k, v in pairs("contracciones").items()},     # «del archivo x»: queda «de …»
-        "sep": rf"(?:\s*,\s*|\s*,?\s+(?i:{_alt(words('entre_dos'))})\s+)",      # entre dos cosas de una lista: «a, b y c»
+        "joins": {k.lower(): v for k, v in pairs("se_juntan").items()},      # «de» + «o Olheiro»: «do Olheiro»
+        # entre dos cosas de una lista: «a, b y c», y «a, b, and c» donde va una coma antes de la última
+        "sep": rf"(?:\s*,\s+(?i:{_alt(words('detras', 'tras_la_coma'))})\s+|\s*,\s*"
+               rf"|\s*,?\s+(?i:{_alt(words('entre_dos'))})\s+)",
         "either": re.compile(rf"\s(?i:{_alt(words('una_u_otra'))})\s"),          # «D-001 o D-002»: una de las dos
         "stop": rf"(?!(?i:{_alt(words('sigue_la_frase'))})(?![\w-]))",           # ahí sigue la frase
         "abbreviations": low(words("abreviaturas")),
@@ -5726,6 +5737,12 @@ def _grammar() -> dict:
                 "number": _alt(words("decision", "numero")), "articles": _alt(words("decision", "articulos")),
                 # «…quedó anotada»: no se dice «anotada» dos veces
                 "noted": re.compile(rf"\s+(?:\w+\s+){{0,2}}(?:{_alt(words('decision', 'ya_dicho'))})")},
+        # El idioma que pone el nombre después («the `x.json` file», «the encore-scout agent») o el determinante solo, sin
+        # nombre («your `x.json`»), lo dice en `detras`; el que no escribe así deja esas listas vacías
+        "bare": _alt(words("detras", "determinantes")), "theirs": _alt(words("detras", "no_es_un_agente")),
+        "tail": {kind: re.compile(rf"\s+(?i:{_alt(words('detras', name))})(?![\w-])") for kind, name in
+                 (("file", "archivo"), ("files", "archivos"), ("cmd", "comando"), ("cmds", "comandos"), ("dir", "carpeta"),
+                  ("perm", "permiso"), ("agent", "agente"), ("dec", "decision"))},
     }
     if len(_GRAMMARS) >= 8:
         _GRAMMARS.clear()
@@ -5823,14 +5840,16 @@ def _filter(own=()) -> dict:
     inner = [
         ("keep", rf"(?<![\w+.@-])(?:[A-Za-z][\w+.-]*://[^\s`<>\"'«»]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)*)"
                  rf"|\b(?i:{g['not_agent']})\s+`*{_AGENT}(?![\w-])`*"),
-        ("file", rf"(?:{file_lead})?(?P<fitem>{item})"),
+        ("file", rf"(?:{file_lead}|\b(?P<fbare>(?i:{g['bare']}))\s+)?(?P<fitem>{item})"),
         ("dir", rf"\b(?:(?P<gdet>(?i:{g['dets']}))\s+)?(?i:{g['folder']})\s+"
-                + _ticked("gq", _PATH_HEAD + _DOT_NAMED) + "|" + _ticked("gr", _PATH_HEAD + _DOT_FOLDER)),
+                + _ticked("gq", _PATH_HEAD + _DOT_NAMED)
+                + rf"|(?:\b(?P<gbare>(?i:{g['bare']}))\s+)?" + _ticked("gr", _PATH_HEAD + _DOT_FOLDER)),
         ("perm", rf"(?:\b(?P<pfem>(?i:{perm['kept']}))\s+|(?:\b(?P<pprep>(?i:{perm['preps']}))\s+)?"
                  rf"(?:\b(?P<pdet>(?i:{perm['dets']}))\s+(?:(?i:{perm['nouns']})\s+)?)?)"
                  + _ticked("pq", r"\ballowLegacyEdits\b")),
         ("agent", rf"(?:\b(?P<adet>(?i:{agent['dets']}))\s+)?(?:\b(?P<anoun>(?i:{agent['nouns']}))\s+)?"
-                  + _ticked("aq", rf"(?<![\w/.\\-])(?P<aname>{_AGENT})(?![\w/\\-])(?!\.\w)")),
+                  + _ticked("aq", rf"(?<![\w/.\\-])(?P<aname>{_AGENT})(?![\w/\\-])(?!\.\w)"
+                                  rf"(?!`*\s+(?i:{g['theirs']})(?![\w-]))")),
     ]
     if ids:
         one = rf"(?<![\w/-])(?:{'|'.join(map(re.escape, ids))})(?![\w-]|/\w)"
@@ -5845,7 +5864,7 @@ def _filter(own=()) -> dict:
             _COMMANDS.clear()
         commands = _COMMANDS[g["key"]] = {"first": _command_item("c", g["stop"]),
                                           "more": re.compile(_command_item("n", g["stop"]))}
-    full = [inner[0], ("cmd", rf"(?:{command_lead})?{commands['first']}"), *inner[1:],
+    full = [inner[0], ("cmd", rf"(?:{command_lead}|\b(?P<cbare>(?i:{g['bare']}))\s+)?{commands['first']}"), *inner[1:],
             ("tick", rf"(?P<tk>{_TICKS})(?P<tin>[^`]+)(?P=tk)(?!`)")]
     if len(_FILTERS) >= 16:                         # un proceso largo con muchos proyectos: no se guardan todos
         _FILTERS.clear()
@@ -5928,7 +5947,7 @@ def _phrase(g, kind, n, det="", same=True) -> str:
     EncoreLab». Qué es un artículo, qué determinante es de varios y qué deja cada contracción lo dice el vocabulario
     del idioma (`g`)."""
     low = det.lower()
-    keep = det if same and low not in g["articles"] and (low in g["many_dets"]) == (n > 1) else ""
+    keep = det if same and low not in g["articles"] and low in g["many_dets" if n > 1 else "one_dets"] else ""
     return g["contracted"].get(low, "") + _instead(kind, n, keep)
 
 
@@ -5978,42 +5997,60 @@ def _reworded(m, end, rules) -> tuple[str, int]:
     def left(det) -> str:                           # lo que deja una contracción: «del» deja «de », «al» deja «a »
         return g["contracted"].get((det or "").lower(), "")
 
+    def behind(at, *kinds) -> int:                  # dónde termina el nombre que viene después («… file»); sin él, ahí mismo
+        tails = (g["tail"][name].match(text, at, end) for name in kinds)
+        return next((tail.end() for tail in tails if tail), at)
+
+    def listed(item, many, lead) -> tuple[int, int]:
+        """Cuántas cosas más siguen y dónde terminan. Sin el plural adelante (`lead`), cuentan solo si viene detrás
+        («the a and b files»), y con tope, porque se mira desde cada cosa; el nombre de atrás no entra en el largo."""
+        more, last = _listed(text, stop, end if lead else min(end, stop + 400), rules, item)
+        return (more, last) if lead or more and g["tail"][many].match(text, last, end) else (0, stop)
+
     if kind == "keep":                              # una dirección web, un correo, una carpeta de la persona
         return m.group(), stop
     if kind == "tick":                              # un tramo entre comillas invertidas que no es un comando de EncoreLab
         return f"{m.group('tk')}{_scan(text, rules, 'inner', m.start('tin'), m.end('tin'))}{m.group('tk')}", stop
     if kind == "cmd":
-        more, stop = _listed(text, stop, end, rules, "command") if m.group("cpl") else (0, stop)
-        new = _phrase(g, "cmd", 1 + more, m.group("cdet") or "")
+        more, last = listed("command", "cmds", m.group("cpl"))
+        stop = last if m.group("cnoun") or m.group("cpl") else behind(last, "cmd", "cmds")
+        new = _phrase(g, "cmd", 1 + more, m.group("cdet") or m.group("cbare") or "")
     elif kind == "file":
-        det, head = m.group("fdet") or "", left(m.group("fdet"))
-        more, stop = _listed(text, stop, end, rules, "item") if m.group("fpl") else (0, stop)
-        at, item = m.start("fitem"), text[m.start("fitem"):stop]
+        det = m.group("fdet") or m.group("fbare") or ""
+        head = left(det)
+        more, last = listed("item", "files", m.group("fpl"))
+        at, item = m.start("fitem"), text[m.start("fitem"):last]
+        stop = last if m.group("fnoun") or m.group("fpl") else behind(last, "file", "files", "dir")
+        folder = not more and stop != last and behind(last, "dir") == stop          # «your `.encorelab/x` folder»
+        named = bool(m.group("fbare")) or stop != last              # «your `x.json`», «this `x.json` file»: dice «archivo»
         marks = len(item) - len(item.rstrip("*"))
         if marks and _closes_emphasis(text, at, item, marks):
-            stop, item = stop - marks, item[:-marks]                # son de la negrita, no un comodín, y se quedan
+            stop, item = last - marks, item[:-marks]                # son de la negrita, no un comodín, y se quedan
         if "*" in item:
             new = head + _SOME_FILES
         elif not more and _IS_CONFIG.search(item):
             new = head + _CONFIG_WORDS
-        elif item.endswith(("/", "\\")):            # «**.encorelab/respaldos/**»: sin los asteriscos, es una carpeta
+        elif folder or item.endswith(("/", "\\")):  # «**.encorelab/respaldos/**»: sin los asteriscos, es una carpeta
             new = head + _FOLDER_WORDS
         else:                                       # el determinante se queda si la frase decía la misma palabra («su archivo»)
             said = (m.group("fnoun") or m.group("fpl") or "").lower()
-            new = _phrase(g, "file", 1 + more, det, said in g["file"]["same"])
+            new = _phrase(g, "file", 1 + more, det, named or said in g["file"]["same"])
     elif kind == "dir":
-        new = left(m.group("gdet")) + _FOLDER_WORDS
+        new, stop = left(m.group("gdet") or m.group("gbare")) + _FOLDER_WORDS, behind(stop, "dir")
     elif kind == "perm":
         if m.group("pfem"):                         # «la opción x»: la palabra se queda, para que lo demás concuerde
             new = texto("assisted.reworded.del", group=m.group('pfem'), permission_words=_PERMISSION_WORDS)
         else:                                       # con su artículo, una frase entera por caso: «el», «del» o «al permiso…»
             low = (m.group("pprep") or m.group("pdet") or "").lower()
             new = texto("assisted.permission_words_del") if low in g["perm"]["of"] else \
-                texto("assisted.permission_words_al") if low in g["perm"]["to"] else texto("assisted.permission_words_el")
+                texto("assisted.permission_words_al") if low in g["perm"]["to"] else \
+                left(low) + texto("assisted.permission_words_el")
+            stop = behind(stop, "perm")
     elif kind == "agent":
         det = m.group("adet") or ""
         alias = FICHA_TEXT.get(m.group("aname"), {}).get("alias")
-        if alias is None and m.group("anoun") and det.lower() not in g["articles"]:
+        stop = behind(stop, "agent")
+        if alias is None and (m.group("anoun") or stop != m.end()) and det.lower() not in g["articles"]:
             new = texto("assisted.reworded.agente", det=det)                   # «ese agente encore-x»: «ese agente»
         else:
             new = left(det) + (alias or texto("assisted.reworded.un_agente"))
@@ -6021,13 +6058,32 @@ def _reworded(m, end, rules) -> tuple[str, int]:
         from . import decisions
         det, listed = m.group("ddet") or "", m.group("dlist")
         n = len(decisions.ID_RE.findall(listed))
+        stop = behind(stop, "dec")
         noted = g["dec"]["noted"].match(text, stop, end) is not None       # la frase ya dice «…quedó anotada»
         if n > 1 and g["either"].search(listed):                # «D-001 o D-002»: una de las dos
             new = left(det) + (texto("assisted.decision_noted_una_de", n=n) if noted else
                                texto("assisted.decision_words_una_de", n=n))
         else:
-            new = _phrase(g, "noted" if noted else "dec", n, det, bool(m.group("dnoun")))
+            new = _phrase(g, "noted" if noted else "dec", n, det, bool(m.group("dnoun")) or stop != m.end())
     return (new[:1].upper() + new[1:] if _opens(text, m.start(), g["abbreviations"]) else new), stop
+
+
+def _joined(before, new, joins) -> tuple[str, str]:
+    """El trozo de antes y las palabras que entran, con la preposición y el artículo juntos donde el idioma los junta
+    («de» + «o Olheiro»: «do Olheiro»). Cada unión se busca dentro de lo que entra y en el borde entre los dos."""
+    def like(one, was) -> str:                      # con la mayúscula que traía
+        return one[:1].upper() + one[1:] if was[:1].isupper() else one
+
+    if joins:
+        two = re.match(r"(\w+) (\w+)", new)
+        one = joins.get(two.group().lower()) if two else None
+        if one:
+            return before, like(one, new) + new[two.end():]
+        last, first = re.search(r"(?<![\w-])(\w+) $", before), re.match(r"\w+", new)
+        one = joins.get(f"{last.group(1)} {first.group()}".lower()) if last and first else None
+        if one:
+            return before[:last.start()], like(one, last.group(1)) + new[first.end():]
+    return before, new
 
 
 def _scan(text, rules, which="full", start=0, end=None) -> str:
@@ -6039,7 +6095,7 @@ def _scan(text, rules, which="full", start=0, end=None) -> str:
         if m is None:
             break
         new, stop = _reworded(m, end, rules)
-        parts += (text[at:m.start()], new)
+        parts += _joined(text[at:m.start()], new, rules["grammar"]["joins"])
         at = stop
     parts.append(text[at:end])
     return "".join(parts)

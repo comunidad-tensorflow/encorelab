@@ -369,10 +369,10 @@ class _Reading:
         self.answers = list({(a[0].pattern, a[1]): a for a in map(_answer_rx, answer) if a}.values())
         # --- cómo empieza una respuesta y qué quiere decir
         later = "(?:" + _alt(lectura_todos("decisions.despues")) + r")\b"
+        self.approves = re.compile(r"\b(?:" + _expr(lectura_todos("decisions.expresiones.visto_bueno")) + r")\b(?! (?:"
+                                   + _alt(lectura_todos("decisions.no_es_visto_bueno_antes_de")) + r")\b)")
         self.phrases = (
-            (re.compile(r"[✓✔✅👍👌]"), f" {_OK} "),
-            (re.compile(r"\b(?:" + _expr(lectura_todos("decisions.expresiones.visto_bueno")) + r")\b(?! (?:"
-                        + _alt(lectura_todos("decisions.no_es_visto_bueno_antes_de")) + r")\b)"), f" {_OK} "),
+            (re.compile(r"[✓✔✅👍👌]"), f" {_OK} "), (self.approves, f" {_OK} "),
             (re.compile(r"\b(?:" + _expr(lectura_todos("decisions.expresiones.si_con_enfasis")) + r")\b"), f" {_YES} "),
             (re.compile(r"\b(?:" + _alt(lectura_todos("decisions.cortesia")) + r")\b"), " "))
         # las listas pasan por lo mismo que la respuesta: así «I don't know» se escribe tal cual en su archivo
@@ -397,6 +397,8 @@ class _Reading:
         self.sure_question = frozenset(str(w).lower() for w in sure)
         self.open_question = re.compile(r"^[¿\s]*(?:(?:" + _alt(lectura_todos("decisions.pregunta.antes")) + r")\s+)?("
                                         + _alt((*sure, *maybe)) + r")\b", re.IGNORECASE)
+        # «¿seguimos adelante o esperamos?»: la palabra que separa dos alternativas, nunca la primera («O prazo está bom?»)
+        self.either = re.compile(r"\w\W+(?:" + _alt(lectura_todos("decisions.pregunta.alternativa")) + r")\s+\w")
         # con qué empieza lo decidido: una letra sola («s», «n») no cuenta al principio de una frase
         starts = [w for w in self.yes | self.no if len(w) > 1 and " " not in w]
         self.polarity = re.compile("(" + _alt(starts) + r")(?=\s*(?:$|[,.;:(])|\s+[-–—]\s)")
@@ -546,14 +548,21 @@ def _asks_for_data(question) -> bool:
     es «¿se reembolsa?». Si el texto parte preguntando, decide esa primera pregunta. Si antes hay texto (una
     condición, una explicación, una pregunta citada), el «sí» puede responder cualquiera de las que vengan: tienen
     que pedir un dato todas, y con tilde («El legado no reembolsa. ¿Qué hacemos? ¿Lo mantenemos?» es de sí o no).
+    Donde no hay «¿» que diga dónde empieza («The old system does not refund. What do we do?»), la pregunta es lo que
+    viene después del último punto, y vale la misma regla.
     Ante la duda es de sí o no: ahí un «sí» se compara con lo decidido en vez de confirmarlo.
     """
-    parts = unicodedata.normalize("NFC", str(question or "")).split("?")
+    question = unicodedata.normalize("NFC", str(question or ""))
+    parts = question.split("?")
     if len(parts) > 1 and "¿" not in parts[-1]:
         parts.pop()                                          # lo que queda después de la última pregunta
     asked = [q[max(q.find("¿"), 0):] for q in parts]
     if not parts[0][:max(parts[0].find("¿"), 0)].strip():
-        return _one_asks_for_data(asked[0])
+        if _one_asks_for_data(asked[0]) or "¿" in question or "?" not in question:
+            return _one_asks_for_data(asked[0])
+        asked = [re.split(r"(?<=[.!;:])\s+", q.strip())[-1] for q in parts]
+        if asked[0] == parts[0].strip():                     # no hay texto antes: ya se miró
+            return False
     return all(_one_asks_for_data(q, sure=True) for q in asked if q.strip())
 
 
@@ -572,6 +581,28 @@ def _one_asks_for_data(asked: str, sure: bool = False) -> bool:
         return True
     parts = re.split(r",\s+", asked)
     return not sure and (len(parts) == 1 or bool(reading.open_question.match(parts[-1])))
+
+
+def _offered(plain: str, d: dict) -> bool:
+    """¿Ese visto bueno es la otra alternativa? En «¿Seguimos adelante o esperamos?», con «esperamos» decidido, «adelante»
+    responde la pregunta: dice lo contrario de lo decidido y no lo confirma.
+
+    Cuentan las palabras de visto bueno de la respuesta y, de una frase («let's go ahead»), su última palabra propia y
+    las dos del final, si están en la pregunta que ofrece alternativas o en una opción que no se eligió. Si lo decidido
+    también las dice, confirman, salvo que las niegue («no seguir adelante»). Un «sí» o un «no» se comparan después con
+    lo decidido: aquí cuentan solo si lo decidido no es ni lo uno ni lo otro (la talla «S», la opción «Y»).
+    """
+    reading = _lee()
+    raw = lambda text: re.findall(r"[^\W_]+", _plain(text))
+    question, chosen = _plain(d.get("question")), raw(d.get("chosen"))
+    offers = [raw(o) for o in d.get("options") or [] if raw(o) != chosen] + [raw(question)] * bool(reading.either.search(question))
+    said = set(raw(plain)) & (reading.ok if _polarity(d.get("chosen")) else reading.ok | reading.yes | reading.no)
+    for m in reading.approves.finditer(plain):
+        words = raw(m.group())
+        said |= {" ".join(words[-2:]), *[w for w in words if len(w) > 1 and w not in reading.filler][-1:]}
+    within = lambda some, words: f" {some} " in f" {' '.join(words)} "
+    negated = not reading.no.isdisjoint(chosen)
+    return any(within(x, offer) and (negated or not within(x, chosen)) for x in said for offer in offers)
 
 
 def _kind(answer: str, d: dict) -> str:
@@ -599,6 +630,8 @@ def _kind(answer: str, d: dict) -> str:
         return "unclear" if len(plain) < 2 and not plain.isdigit() else "change"
     rest = [d.get("question"), *(o for o in d.get("options") or [] if _plain(o) != _plain(d.get("chosen")))]
     if core & _lee().data & {w for text in rest for w in _words(_plain(text))}:      # «¿exacto o con tolerancia?» · «exacto»: es el dato
+        return "unclear"
+    if _offered(plain, d):                                   # «¿seguimos adelante o esperamos?» · «adelante»: la que no se eligió
         return "unclear"
     ok, yes, no = core & OK, core & YES, core & NO
     if core & REJECT or (no and (ok or yes)):                # la rechaza, pero no dice qué corresponde
