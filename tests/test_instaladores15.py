@@ -1118,7 +1118,7 @@ def test_install_ps1_keeps_to_windows_powershell_5_1():
     # Los textos van entre comillas simples y sus datos son {0}, {1}: nada de $variables dentro de la tabla.
     assert "function Msg([string]$key)" in code and "$text -f $args" in code
     # Lo que pregunta por la consola va dentro de try: en PowerShell sin consola eso falla, y el instalador sigue.
-    for call in ("[Console]::IsInputRedirected", "Read-Host", "Get-UICulture", "[System.IO.File]::ReadAllLines"):
+    for call in ("[Console]::IsInputRedirected", "Read-Host", "Get-UICulture", "[System.IO.File]::ReadAllText"):
         assert [line for line in _ps_code_lines() if call in line], call
         assert all(re.search(r"\btry \{.*" + re.escape(call), line) for line in _ps_code_lines() if call in line), call
 

@@ -125,6 +125,42 @@ def test_enter_takes_the_marked_option_and_the_system_language_only_suggests(wor
 
 
 @posix
+def test_a_computer_that_comes_from_1_7_gets_spanish_marked_so_enter_changes_nothing(world):
+    """Sección 4 del plan: ya tenía EncoreLab y ningún idioma guardado. Aunque el sistema esté en inglés, Enter es español."""
+    world.have("pipx")
+    english = {**ASK, "LANG": "en_US.UTF-8"}
+    registry = world.home / ".encorelab" / "global.json"
+    registry.parent.mkdir()
+    _write(registry, '{"version": "1.7.0"}\n')
+    rc, screen = tty(world, "", env=english)
+    assert rc == 0 and "\n  > [2] \n" in screen and said("es", "ready") in screen, screen
+    assert world.setup_lang() == "es"
+    # Elegir otro sigue siendo posible, y en la carpeta de ENCORELAB_HOME, que es nueva, sugiere el sistema.
+    (world.user_bin / "encorelab").unlink()
+    rc, screen = tty(world, "1", env=english)
+    assert rc == 0 and said("en", "ready") in screen and world.setup_lang() == "en", screen
+    rc, screen = tty(world, "", env={**english, **DRY, "ENCORELAB_HOME": str(world.root / "casa nueva")})
+    assert rc == 0 and "\n  > [1] \n" in screen and said("en", "dry_done") in screen, screen
+
+
+@posix
+def test_without_a_home_folder_it_says_what_the_1_7_installer_said(world):
+    """Sin la variable HOME (un contenedor, un servicio), buscar el idioma guardado no agrega un error de la shell.
+
+    Es una simulación a propósito: sin HOME, los programas de mentira escribirían en la raíz del disco.
+    """
+    world.have("pipx")
+
+    def run(script):
+        env = {k: v for k, v in world.environ({"ENCORELAB_DRY_RUN": "1"}).items() if k != "HOME"}
+        argv, piped = world.command(script=script)
+        r = subprocess.run(argv, executable=str(world.sys / "sh"), env=env, input=piped or "", capture_output=True, text=True,
+                           encoding="utf-8", timeout=60)
+        return r.returncode, r.stdout, r.stderr
+    assert run(INSTALL_SH) == run(INSTALL_1_7) and run(INSTALL_SH)[0] == 0 and run(INSTALL_SH)[2] == ""
+
+
+@posix
 def test_the_names_carry_their_accents_only_when_the_terminal_says_utf8(world):
     accents = "  [1] English   [2] Español   [3] Português"
     for system in ({"LANG": "es_CL.UTF-8"}, {"LANG": "C", "LC_CTYPE": "en_US.utf8"}, {"LC_ALL": "C.UTF-8"}):
@@ -218,11 +254,11 @@ def test_install_ps1_asks_and_decides_like_install_sh():
     main = ps[ps.index("    $asksLanguage = "):]
     # La decisión va antes de cualquier mensaje: la pregunta es lo primero que sale.
     first_output = min(main.index(word) for word in ("Say ", "Step ", "Note ", "Warn ", "Write-Host "))
-    assert main.index("$lang = Read-Language") < first_output
+    assert main.index("$answered = Read-Language") < first_output
     assert first_output == main.index('Say (Msg "not_windows")')
     # El orden: lo pedido con la variable, lo guardado, la pregunta (encendida y con una persona), español.
     order = ["if ($env:ENCORELAB_LANG) {", "$wanted = Get-LangCode $env:ENCORELAB_LANG", "$saved = Get-SavedLanguage", "if ($saved) {",
-             "elseif ($asksLanguage -and (Test-Person)) {", "$lang = Read-Language"]
+             "elseif ($asksLanguage -and (Test-Person)) {", "$answered = Read-Language", "if ($answered) {", "$lang = $answered"]
     places = [main.index(line) for line in order]
     assert places == sorted(places) and ps.count("Read-Language") == 2 and ps.index('$lang = "es"') < ps.index("$asksLanguage = ")
     # Ya tiene idioma: lo dice en una línea, justo bajo el título, como install.sh.
@@ -232,6 +268,7 @@ def test_install_ps1_asks_and_decides_like_install_sh():
     assert [line.strip() for line in _ps_function("Test-Person").splitlines()] == [
         "if (Test-Flag $env:CI) { return $false }",
         'if ("$env:CLAUDECODE".Trim() -eq "1" -or "$env:GEMINI_CLI".Trim() -eq "1") { return $false }',
+        "if (@([Environment]::GetCommandLineArgs()) -match '^[-/]noni[a-z]*$') { return $false }",
         "try { return (-not ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected)) } catch { return $false }"]
     sh = _read(INSTALL_SH)
     for rule in ('flag "${CI:-}" && return 1', '[ "${CLAUDECODE:-}" = "1" ] && return 1', '[ "${GEMINI_CLI:-}" = "1" ] && return 1',
@@ -240,10 +277,10 @@ def test_install_ps1_asks_and_decides_like_install_sh():
     # La pregunta: el mismo texto, la opción marcada sale del idioma del sistema y si no se reconoce es Español;
     # Enter la acepta; valen 1, 2, 3 y el idioma escrito; a la tercera respuesta que no se entiende, vale la marcada.
     ask = _ps_function("Read-Language")
-    for line in ("try { $marked = Get-LangCode (Get-UICulture).Name } catch { }", 'if (-not $marked) { $marked = "es" }',
+    for line in ("try { $marked = Get-LangCode (Get-UICulture).Name } catch { }", 'if (-not $marked -or [System.IO.File]::Exists((Get-UserFile "global.json"))) { $marked = "es" }',
                  '$numbers = @{ en = "1"; es = "2"; pt = "3" }', '$options = @{ "1" = "en"; "2" = "es"; "3" = "pt" }',
                  "for ($attempt = 0; $attempt -lt 3; $attempt++) {", f'Write-Host "{QUESTION}"', 'Write-Host "  $names"',
-                 'Write-Host "  > [$($numbers[$marked])] " -NoNewline', 'try { $answer = "$(Read-Host)".Trim() } catch { Write-Host "" }',
+                 'Write-Host "  > [$($numbers[$marked])] " -NoNewline', 'try { $answer = "$(Read-Host)".Trim() } catch { Write-Host ""; return "" }',
                  "if (-not $answer) { return $marked }", "if ($options.ContainsKey($answer)) { return $options[$answer] }",
                  "$code = Get-LangCode $answer", "if ($code) { return $code }"):
         assert line in ask, line
@@ -581,8 +618,8 @@ def ps_lang_code(value):
     """Lo que responde Get-LangCode de install.ps1: sus mismas expresiones, leídas del archivo y aplicadas aquí."""
     body = _ps_function("Get-LangCode")
     lines = [line.strip() for line in body.splitlines()]
-    assert lines[:2] == ['$raw = ("$value" -replace \'\\s\', \'\').ToLowerInvariant()', "$raw = @($raw -split '[-_.@]')[0]"]
-    raw = re.split(r"[-_.@]", re.sub(r"\s", "", value).lower())[0]
+    assert lines[:2] == ['$raw = "$value".Trim().ToLowerInvariant()', "$raw = @($raw -split '[-_.@\\s]')[0]"]
+    raw = re.split(r"[-_.@\s]", value.strip().lower())[0]
     rules = [re.fullmatch(r"if \(\$raw -match '(\^\(.*\)\$)'\) \{ return \"(\w\w)\" \}", line) for line in lines[2:-1]]
     assert all(rules) and [rule.group(2) for rule in rules] == ["en", "es", "pt"] and lines[-1] == 'return ""'
     for rule in rules:
@@ -595,8 +632,8 @@ def test_both_installers_read_a_language_the_same_way():
     sh = INSTALL_SH.read_text(encoding="ascii")
     arms = re.findall(r"^    ([a-z*|]+)\) printf '(\w\w)' ;;$", sh, re.M)
     assert [code for _, code in arms] == ["en", "es", "pt"]
-    assert """raw="$(printf '%s' "$1" | LC_ALL=C tr -d '[:space:]' | LC_ALL=C tr '[:upper:]' '[:lower:]')"\n""" in sh
-    assert 'case "${raw%%[-_.@]*}" in' in sh
+    assert """raw="$(printf '%s' "$1" | LC_ALL=C tr -s '[:space:]' ' ' | LC_ALL=C tr '[:upper:]' '[:lower:]')"\n""" in sh
+    assert 'case "${raw%%[-_.@ ]*}" in' in sh
     body = _ps_function("Get-LangCode")
     for glob, code in arms:                                       # las mismas formas, escritas en la lengua de cada uno
         assert "if ($raw -match '^(%s)$') { return \"%s\" }" % (glob.replace("*", ".*"), code) in body
@@ -609,7 +646,7 @@ def test_the_installers_understand_the_same_forms_as_the_program(world, monkeypa
     from encorelab import idioma
     monkeypatch.setattr(idioma, "existentes", lambda: ("es", "en", "pt"))
     forms = sorted(set(idioma.ALIAS) | {"pt-BR", "pt_BR", "pt-br", "es-CL", "es_CL.UTF-8", "es-419", "en-US", "en_GB.UTF-8@euro",
-                                        "EN", "English", "PORTUGUÊS", "Español", " pt ", "Portuguese (Brazil)"})
+                                        "EN", "English", "PORTUGUÊS", "Español", " pt ", "Portuguese (Brazil)", "English (US)", "es CL", "pt BR"})
     assert len(forms) > 30
     for form in forms:
         expected = idioma.normalizar(form)
@@ -617,7 +654,7 @@ def test_the_installers_understand_the_same_forms_as_the_program(world, monkeypa
         r = _ok(world.run(env={"ENCORELAB_LANG": form, "ENCORELAB_DRY_RUN": "1"}))
         assert said(expected, "dry_done") in r.stdout, form
         assert ps_lang_code(form) == expected, form
-    for form in ("xx", "de", "german", "e", "p", "1", "ens", "ptx", "esperanto", "-", "français"):
+    for form in ("xx", "de", "german", "e", "p", "1", "ens", "ptx", "esperanto", "-", "français", "e n", "xx pt"):
         assert idioma.normalizar(form) is None, form
         _fails(world.run(env={"ENCORELAB_LANG": form, "ENCORELAB_DRY_RUN": "1"}), "en, es o pt")
         assert ps_lang_code(form) == "", form
@@ -687,15 +724,21 @@ def test_the_saved_language_is_read_from_the_encorelab_home_when_it_is_set(world
     rc, screen = tty(world, "2", env={**DRY, "ENCORELAB_HOME": str(empty)})       # ahí no hay idioma: pregunta
     assert rc == 0 and screen.startswith(asked() + "2\n"), screen
     ps = INSTALL_PS1.read_text(encoding="ascii")
-    body = _ps_function("Get-SavedLanguage")
+    (elsewhere / "pt").mkdir()
+    save(elsewhere / "pt", "pt\n")
+    rc, screen = tty(world, env={**DRY, "HOME": str(elsewhere), "ENCORELAB_HOME": "~/pt"})    # el programa también entiende ~
+    assert rc == 0 and QUESTION not in screen and said("pt", "saved_language") in screen, screen
+    body = _ps_function("Get-UserFile")
     assert "$userHome = $env:ENCORELAB_HOME" in body and "if (-not $userHome) { $userHome = $env:USERPROFILE }" in body
-    assert 'Join-Path $userHome ".encorelab\\lang"' in body and "$saved = Get-SavedLanguage" in ps
-    assert '${ENCORELAB_HOME:-$HOME}/.encorelab/lang' in _read(INSTALL_SH)
+    assert '[System.IO.Path]::Combine($here, $userHome, ".encorelab", $name)' in body and "$saved = Get-SavedLanguage" in ps
+    assert '$langFile = Get-UserFile "lang"' in _ps_function("Get-SavedLanguage")
 
 
 @posix
-@pytest.mark.parametrize("content, lang", [("zz\n", None), ("", None), ("\n", None), ("klingon\n", None), ("es pt\n", None),
-                                           ("pt", "pt"), ("PT\n", "pt"), ("pt\r\n", "pt"), ("en\nsobra\n", "en")])
+@pytest.mark.parametrize("content, lang", [("zz\n", None), ("", None), ("\n", None), ("klingon\n", None), ("xx pt\n", None),
+                                           ("pt", "pt"), ("PT\n", "pt"), ("pt\r\n", "pt"), ("en\nsobra\n", "en"),
+                                           # lo que el programa también lee: una línea vacía antes, la marca de un editor
+                                           ("\n  en\n", "en"), ("\ufeffpt\r\n", "pt"), ("es pt\n", "es")])
 def test_a_saved_file_that_is_not_a_language_counts_as_no_saved_language(world, content, lang):
     saved = save(world.home, content)
     if lang:
@@ -726,7 +769,7 @@ def test_switched_off_the_saved_language_is_used_but_nothing_new_is_said(world, 
 
 @posix
 @pytest.mark.parametrize("version, asks", [("1.7.0", False), ("1.5.1", False), ("1.7", False), ("1.7.0rc1", False),
-                                           ("0.9.0", False), ("1.8.0", True), ("1.8.0rc1", True), ("1.10.0", True),
+                                           ("0.9.0", False), ("v1.7.0", False), ("v1.8.0", True), ("1.8.0", True), ("1.8.0rc1", True), ("1.10.0", True),
                                            ("1.70.0", True), ("2.0.0", True)])
 def test_an_older_version_is_not_asked(world, version, asks):
     world.have("pipx")
@@ -766,7 +809,7 @@ def test_the_language_travels_in_the_variable_and_only_setup_writes_the_file():
     assert "setup --lang" not in ps and ps.count("$langChosen = $true") == 2          # pedido o respondido, no el guardado
     assert "$lang = $saved\n            $savedLanguage = $asksLanguage" in ps
     # Ninguno escribe el idioma del computador: lo leen.
-    assert sh.count("lang_file") == 3 and '{ IFS= read -r saved_line < "$lang_file"; } 2>/dev/null' in sh
+    assert sh.count("lang_file") == 3 and '< "$lang_file"; } 2>/dev/null' in sh
     assert not re.search(r">+\s*\"?\$\{?(lang_file|ENCORELAB_HOME|HOME)", sh)
     assert ps.count("$langFile") == 3 and not re.search(r"Set-Content|Add-Content|Out-File|WriteAll|New-Item|\bmkdir\b", ps)
 
@@ -926,6 +969,7 @@ def test_the_smoke_script_that_ci_runs_passes_against_install_sh(tmp_path, stubs
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
     assert "OK: la pregunta de idioma, verificada en" in r.stdout
     for name in ("con terminal, responde 1", "con terminal, responde 2", "con terminal, responde 3", "con terminal, Enter",
+                 "con terminal, Enter, viniendo de la 1.7.0",
                  "sin terminal", "con terminal y CI", "con terminal y CLAUDECODE", "con terminal y GEMINI_CLI",
                  "con terminal y un idioma ya guardado", "con terminal y ENCORELAB_LANG=pt-BR", "con terminal y --lang en",
                  "con terminal y ENCORELAB_VERSION=1.7.0", "apagada, con terminal"):

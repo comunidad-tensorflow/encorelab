@@ -250,10 +250,12 @@ msg_pt() {
 
 # ---------------------------------------------------------------- el idioma
 # El codigo (en, es, pt) de lo que escribio la persona: el codigo, con region (pt-BR, es_CL.UTF-8) o el nombre
-# (english, Portugues). No escribe nada si no es ninguno de los tres. install.ps1 acepta las mismas formas.
+# (english, Portugues). Manda la primera palabra. No escribe nada si no es ninguno de los tres. install.ps1 acepta
+# las mismas formas.
 lang_code() {
-  raw="$(printf '%s' "$1" | LC_ALL=C tr -d '[:space:]' | LC_ALL=C tr '[:upper:]' '[:lower:]')"
-  case "${raw%%[-_.@]*}" in
+  raw="$(printf '%s' "$1" | LC_ALL=C tr -s '[:space:]' ' ' | LC_ALL=C tr '[:upper:]' '[:lower:]')"
+  raw="${raw# }"
+  case "${raw%%[-_.@ ]*}" in
     en|eng|english|ingl*s) printf 'en' ;;
     es|esp|spa|espa*ol|spanish|castellano) printf 'es' ;;
     pt|por|ptbr|portugu*|brasileiro|brazilian) printf 'pt' ;;
@@ -268,14 +270,22 @@ bad_language() {
   exit 1
 }
 
-# El idioma que ya tiene el computador: lo escribe `encorelab setup` y este instalador solo lo lee. Un archivo que
-# no trae uno de los tres idiomas cuenta como si no estuviera.
+# La carpeta donde EncoreLab guarda lo del computador: la misma que usa el programa, tambien si ENCORELAB_HOME trae ~.
+encorelab_dir() {
+  user_home="${ENCORELAB_HOME:-${HOME:-}}"
+  case "$user_home" in
+    "~"|"~/"*) user_home="${HOME:-}${user_home#?}" ;;
+  esac
+  printf '%s/.encorelab' "$user_home"
+}
+
+# El idioma que ya tiene el computador: lo escribe `encorelab setup` y este instalador solo lo lee. Vale la primera
+# palabra, como en el programa, y se salta lo que no es ASCII (la marca que algunos editores ponen al principio).
+# Un archivo que no trae uno de los tres idiomas cuenta como si no estuviera.
 saved_language() {
-  lang_file="${ENCORELAB_HOME:-$HOME}/.encorelab/lang"
+  lang_file="$(encorelab_dir)/lang"
   [ -f "$lang_file" ] || return 0
-  saved_line=""
-  { IFS= read -r saved_line < "$lang_file"; } 2>/dev/null
-  lang_code "$saved_line"
+  lang_code "$( { LC_ALL=C tr -cd '[:alnum:][:space:]_.@-' < "$lang_file"; } 2>/dev/null )"
 }
 
 # La pregunta se hace solo si esta encendida (el interruptor de arriba, o ENCORELAB_ASK_LANG en las pruebas) y
@@ -283,7 +293,8 @@ saved_language() {
 asks_language() {
   [ "$ASK_LANGUAGE" = "1" ] || flag "${ENCORELAB_ASK_LANG:-}" || return 1
   [ -n "${ENCORELAB_SOURCE:-}" ] && return 0
-  case "${ENCORELAB_VERSION:-}" in
+  asked_version="${ENCORELAB_VERSION:-}"
+  case "${asked_version#[vV]}" in
     0.*|1.[0-7]|1.[0-7][!0-9]*) return 1 ;;
   esac
   return 0
@@ -303,10 +314,13 @@ person_at_terminal() {
 
 # La primera pregunta. Va en los tres idiomas a la vez, porque todavia no se sabe cual lee la persona. Enter acepta
 # la opcion marcada entre corchetes: sale del idioma del sistema, que solo sugiere, y si no se reconoce es Espanol.
+# Tambien es Espanol si EncoreLab ya estaba en este computador sin idioma guardado (la 1.7.0 o antes): un Enter deja
+# todo igual (seccion 4 de i18n/PLAN.md).
 # Valen 1, 2 y 3, y tambien el idioma escrito (en, es, pt). Deja la respuesta en `chosen`.
 ask_language() {
   chosen=""
   marked_code="$(lang_code "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}")"
+  [ -f "$(encorelab_dir)/global.json" ] && marked_code="es"
   case "$marked_code" in
     en) marked=1 ;;
     pt) marked=3 ;;

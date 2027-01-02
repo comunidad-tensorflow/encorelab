@@ -220,44 +220,57 @@ function Install-EncoreLab {
 
     # ---------------------------------------------------------------- el idioma
     # El codigo (en, es, pt) de lo que escribio la persona: el codigo, con region (pt-BR, es_CL.UTF-8) o el nombre
-    # (english, Portugues). Vacio si no es ninguno de los tres. install.sh acepta las mismas formas.
+    # (english, Portugues). Manda la primera palabra. Vacio si no es ninguno de los tres. install.sh acepta las
+    # mismas formas.
     function Get-LangCode([string]$value) {
-        $raw = ("$value" -replace '\s', '').ToLowerInvariant()
-        $raw = @($raw -split '[-_.@]')[0]
+        $raw = "$value".Trim().ToLowerInvariant()
+        $raw = @($raw -split '[-_.@\s]')[0]
         if ($raw -match '^(en|eng|english|ingl.*s)$') { return "en" }
         if ($raw -match '^(es|esp|spa|espa.*ol|spanish|castellano)$') { return "es" }
         if ($raw -match '^(pt|por|ptbr|portugu.*|brasileiro|brazilian)$') { return "pt" }
         return ""
     }
 
-    # El idioma que ya tiene el computador: lo escribe `encorelab setup` y este instalador solo lo lee. Un archivo
-    # que no trae uno de los tres idiomas cuenta como si no estuviera.
-    function Get-SavedLanguage {
+    # Un archivo de la carpeta donde EncoreLab guarda lo del computador: la misma que usa el programa, tambien si
+    # ENCORELAB_HOME trae ~ o una ruta que parte de la carpeta donde estas. Vacio si no hay carpeta de usuario.
+    function Get-UserFile([string]$name) {
         $userHome = $env:ENCORELAB_HOME
         if (-not $userHome) { $userHome = $env:USERPROFILE }
         if (-not $userHome) { return "" }
-        $langFile = Join-Path $userHome ".encorelab\lang"
+        if ($userHome -match '^~($|[\\/])') { $userHome = $env:USERPROFILE + $userHome.Substring(1) }
+        try {
+            $here = (Get-Location -PSProvider FileSystem).ProviderPath
+            return [System.IO.Path]::Combine($here, $userHome, ".encorelab", $name)
+        } catch { return "" }
+    }
+
+    # El idioma que ya tiene el computador: lo escribe `encorelab setup` y este instalador solo lo lee. Vale la
+    # primera palabra, como en el programa. Un archivo que no trae uno de los tres idiomas cuenta como si no estuviera.
+    function Get-SavedLanguage {
+        $langFile = Get-UserFile "lang"
         if (-not [System.IO.File]::Exists($langFile)) { return "" }
-        $firstLine = ""
-        try { $firstLine = "$(@([System.IO.File]::ReadAllLines($langFile))[0])" } catch { return "" }
-        return (Get-LangCode $firstLine)
+        try { return (Get-LangCode ([System.IO.File]::ReadAllText($langFile))) } catch { return "" }
     }
 
     # Hay una persona en una terminal de verdad? Sin ella nunca se pregunta ni se espera: CI, un asistente que se
-    # reconoce (Claude Code y Gemini CLI lo anotan en el entorno), o una entrada o una salida que no es la consola.
+    # reconoce (Claude Code y Gemini CLI lo anotan en el entorno), un PowerShell abierto con -NonInteractive, o una
+    # entrada o una salida que no es la consola.
     function Test-Person {
         if (Test-Flag $env:CI) { return $false }
         if ("$env:CLAUDECODE".Trim() -eq "1" -or "$env:GEMINI_CLI".Trim() -eq "1") { return $false }
+        if (@([Environment]::GetCommandLineArgs()) -match '^[-/]noni[a-z]*$') { return $false }
         try { return (-not ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected)) } catch { return $false }
     }
 
     # La primera pregunta. Va en los tres idiomas a la vez, porque todavia no se sabe cual lee la persona. Enter
     # acepta la opcion marcada entre corchetes: sale del idioma del sistema, que solo sugiere, y si no se reconoce
-    # es Espanol. Valen 1, 2 y 3, y tambien el idioma escrito (en, es, pt).
+    # es Espanol. Tambien es Espanol si EncoreLab ya estaba en este computador sin idioma guardado (la 1.7.0 o
+    # antes): un Enter deja todo igual (seccion 4 de i18n/PLAN.md). Valen 1, 2 y 3, y tambien el idioma escrito (en,
+    # es, pt). Devuelve vacio si nadie pudo responder: el idioma del sistema nunca decide solo.
     function Read-Language {
         $marked = ""
         try { $marked = Get-LangCode (Get-UICulture).Name } catch { }
-        if (-not $marked) { $marked = "es" }
+        if (-not $marked -or [System.IO.File]::Exists((Get-UserFile "global.json"))) { $marked = "es" }
         $numbers = @{ en = "1"; es = "2"; pt = "3" }
         $options = @{ "1" = "en"; "2" = "es"; "3" = "pt" }
         # Este archivo es ASCII: las tildes de los nombres van por su codigo.
@@ -267,7 +280,7 @@ function Install-EncoreLab {
             Write-Host "  $names"
             Write-Host "  > [$($numbers[$marked])] " -NoNewline
             $answer = ""
-            try { $answer = "$(Read-Host)".Trim() } catch { Write-Host "" }
+            try { $answer = "$(Read-Host)".Trim() } catch { Write-Host ""; return "" }
             if (-not $answer) { return $marked }
             if ($options.ContainsKey($answer)) { return $options[$answer] }
             $code = Get-LangCode $answer
@@ -339,7 +352,7 @@ function Install-EncoreLab {
     # La pregunta se hace solo si esta encendida (el interruptor de arriba, o ENCORELAB_ASK_LANG en las pruebas) y
     # nunca cuando se pide una version anterior a la 1.8, que solo trae espanol.
     $asksLanguage = (($ASK_LANGUAGE -eq 1) -or (Test-Flag $env:ENCORELAB_ASK_LANG))
-    if (-not $env:ENCORELAB_SOURCE -and "$env:ENCORELAB_VERSION" -match '^(0\.|1\.[0-7]([^0-9]|$))') { $asksLanguage = $false }
+    if (-not $env:ENCORELAB_SOURCE -and "$env:ENCORELAB_VERSION" -match '^[vV]?(0\.|1\.[0-7]([^0-9]|$))') { $asksLanguage = $false }
     $langChosen = $false     # lo eligio la persona: viaja a `encorelab setup`
     $savedLanguage = $false  # ya tenia idioma: no se vuelve a preguntar y se dice en una linea
     if ($env:ENCORELAB_LANG) {
@@ -360,8 +373,11 @@ function Install-EncoreLab {
             $savedLanguage = $asksLanguage
         }
         elseif ($asksLanguage -and (Test-Person)) {
-            $lang = Read-Language
-            $langChosen = $true
+            $answered = Read-Language
+            if ($answered) {
+                $lang = $answered
+                $langChosen = $true
+            }
         }
     }
 

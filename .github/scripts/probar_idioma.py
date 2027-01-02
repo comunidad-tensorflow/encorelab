@@ -9,6 +9,7 @@ Uso: python probar_idioma.py <wheel o carpeta con el wheel> [pipx|uv]
 Qué comprueba:
 
 - la pregunta es lo primero que sale, y Enter, 1, 2 y 3 funcionan;
+- si el computador viene de la 1.7.0, la opción marcada es Español;
 - sin terminal, en CI o dentro de un asistente no pregunta ni se queda esperando;
 - con un idioma ya guardado, o pedido con `ENCORELAB_LANG` o `--lang`, no pregunta;
 - el idioma elegido le llega a `encorelab setup` en la variable `ENCORELAB_LANG`, nunca con `--lang`.
@@ -244,10 +245,12 @@ def llamadas(registro):
     return [x for x in todas if x["argv"] and os.path.basename(x["argv"][0]).lower().startswith("encorelab")]
 
 
-def _instalador(opciones=""):
+def _instalador(opciones="", interactivo=True):
     """El instalador por tubería, como lo corre una persona: (argv para una terminal, argv sin terminal, entrada)."""
     if WINDOWS:
         argv = ["powershell", "-NoProfile", "-ExecutionPolicy", "ByPass", "-Command", "Get-Content -Raw ./install.ps1 | iex"]
+        if not interactivo:                     # PowerShell abierto por un programa: Read-Host falla en vez de esperar
+            argv.insert(1, "-NonInteractive")
         return argv, argv, None
     cola = ["-s", "--"] + opciones.split() if opciones else []
     return ["sh", "-c", " ".join(["cat ./install.sh | sh"] + cola)], ["sh"] + cola, (REPO / "install.sh").read_bytes()
@@ -282,26 +285,29 @@ def main():
                  "PYTHONPATH": os.pathsep.join(x for x in (str(trabajo / "testigo"), os.environ.get("PYTHONPATH", "")) if x)})
     casas = [0]
 
-    def casa(idioma=None):
-        """Una carpeta de usuario de EncoreLab nueva y vacía, o con un idioma ya guardado."""
+    def casa(idioma=None, de_la_1_7=False):
+        """Una carpeta de usuario de EncoreLab nueva y vacía, con un idioma ya guardado o como la deja la 1.7.0."""
         casas[0] += 1
         carpeta = trabajo / f"casa-{casas[0]}"
         (carpeta / ".encorelab").mkdir(parents=True)
         if idioma:
             with open(carpeta / ".encorelab" / "lang", "w", encoding="utf-8", newline="\n") as fh:
                 fh.write(idioma + "\n")
+        if de_la_1_7:
+            (carpeta / ".encorelab" / "global.json").write_text('{"version": "1.7.0"}\n', encoding="utf-8")
         return carpeta
 
-    def correr(nombre, respuestas=None, con_terminal=True, opciones="", guardado=None, espera=900, **variables):
+    def correr(nombre, respuestas=None, con_terminal=True, opciones="", guardado=None, de_la_1_7=False,
+               interactivo=True, espera=900, **variables):
         """Corre el instalador con la pregunta encendida. Devuelve (salida, llamadas a encorelab, carpeta de usuario)."""
         print(f"\n=== {nombre}", flush=True)
         if registro.exists():
             registro.unlink()
-        carpeta = casa(guardado)
+        carpeta = casa(guardado, de_la_1_7)
         env = dict(base, ENCORELAB_ASK_LANG="1", ENCORELAB_HOME=str(carpeta))
         env.update(variables)
         env = {k: v for k, v in env.items() if v is not None}
-        en_terminal, a_secas, entrada = _instalador(opciones)
+        en_terminal, a_secas, entrada = _instalador(opciones, interactivo)
         try:
             if con_terminal:
                 rc, salida = terminal(en_terminal, env=env, cwd=str(REPO), respuestas=respuestas or (), espera=espera)
@@ -348,6 +354,14 @@ def main():
     comprobar(junto(PASO[idioma]) in junto(salida), f"{nombre}: Enter no dejo la opcion marcada ({idioma})")
     a_setup(nombre, veces, idioma, carpeta, salida)
 
+    # Un computador que viene de la 1.7.0, con el sistema en inglés: la marcada es Español y Enter deja todo igual.
+    nombre = "con terminal, Enter, viniendo de la 1.7.0"
+    salida, veces, _ = correr(nombre, respuestas=[""], de_la_1_7=True, espera=180, ENCORELAB_DRY_RUN="1",
+                              LANG="en_US.UTF-8", LC_ALL=None, LC_MESSAGES=None)
+    marcada = _PIDE.search(limpio(salida))
+    comprobar(marcada is not None and "[2]" in marcada.group(0), f"{nombre}: la marcada no es Espanol")
+    comprobar(junto(SIMULA["es"]) in junto(salida), f"{nombre}: Enter no dejo el espanol")
+
     # Sin terminal no pregunta ni se queda esperando: instala en español y a setup no le llega ningún idioma.
     nombre = "sin terminal"
     salida, veces, carpeta = correr(nombre, con_terminal=False)
@@ -358,6 +372,11 @@ def main():
     for variable in ("CI", "CLAUDECODE", "GEMINI_CLI"):
         nombre = f"con terminal y {variable}"
         salida, veces, _ = correr(nombre, espera=180, ENCORELAB_DRY_RUN="1", **{variable: "true" if variable == "CI" else "1"})
+        sin_pregunta(nombre, salida, "es")
+
+    if WINDOWS:
+        nombre = "con terminal y PowerShell -NonInteractive"
+        salida, veces, _ = correr(nombre, interactivo=False, espera=180, ENCORELAB_DRY_RUN="1")
         sin_pregunta(nombre, salida, "es")
 
     # El computador ya tiene idioma: no vuelve a preguntar, y lo dice con el comando para cambiarlo.
