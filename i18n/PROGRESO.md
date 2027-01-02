@@ -23,9 +23,9 @@ Se ejecuta en este orden. Un paso se marca hecho cuando cumple su «Listo cuando
 | 1.3 Fallas que ya existen | hecho |
 | 1.4 Motor, textos a sus archivos y skills a `locales/es/` | hecho |
 | 1.2 Separar lo que el programa lee de lo que muestra | hecho |
-| 1.5 Elegir y cambiar idioma | sin empezar |
-| 1.6 Mensajes en inglés y portugués | sin empezar |
-| 1.7 Revisión final | sin empezar |
+| 1.5 Elegir y cambiar idioma | hecho |
+| 1.6 Mensajes en inglés y portugués | hecho, sin publicar |
+| 1.7 Revisión final | en curso |
 
 ## Para retomar
 
@@ -200,3 +200,84 @@ tenga la misma forma que la del español; que la letra del «S/n» de cada idiom
 - `rutas --json` entrega la clave de cada etapa, sin el nombre que se muestra.
 - Cuatro uniones con « o » en la ruta a la medida no pasan por la lista del idioma: con tres elementos dicen «a o b
   o c». Cambiarlas cambia el español.
+
+## Pasos 1.5 y 1.6: cómo quedaron
+
+El paso 1.5 se hizo en tres áreas (programa, instaladores, exportar y bloqueo) y el 1.6 en tres (valores visibles,
+mensajes y tablas de lectura de cada idioma). Cada una se programó y después la revisó alguien que no la había escrito. El paso 1.7 las unió,
+tradujo los textos del 1.5 y recorrió todo junto, desde el instalador hasta el bloqueo de lo exportado. Ese recorrido es una
+prueba: `tests/test_cierre18_programa.py`.
+
+El inglés y el portugués ya están en `encorelab/locales/`, pero no se ofrecen: `PUBLICADOS = ("es",)` en
+`encorelab/idioma.py`. Publicarlos es cambiar esa línea, cuando los agentes estén traducidos.
+
+### Qué se construyó
+
+- **De dónde sale el idioma.** Un proyecto preparado manda siempre. Donde no hay proyecto: `--lang`, `ENCORELAB_LANG`, lo
+  guardado en el computador (`~/.encorelab/lang`), la pregunta y, al final, español.
+- **`setup` e `init`** preguntan el idioma una sola vez y solo a una persona en la terminal.
+- **`encorelab lang`** muestra el idioma del proyecto y el del computador, y los cambia.
+- **`install.sh` e `install.ps1`** hablan los tres idiomas. La pregunta está apagada. El idioma viaja a `encorelab setup` en
+  `ENCORELAB_LANG`, y `setup` lo guarda.
+- **`export --lang`** arma el plugin y el paquete para claude.ai en un idioma. Viajan los mensajes de todos y los agentes de
+  uno solo. El idioma queda anotado en `run.py` y en `policy-hook.sh`.
+- **El bloqueo** (`hooks/check_policy.py`) lleva sus textos adentro en los tres idiomas y decide el idioma por su cuenta.
+- **Los valores que se ven** (fase, etapa, nivel, estado, impacto, severidad, familia de base de datos) tienen nombre en cada
+  idioma. Lo guardado sigue siendo la clave.
+
+### Las funciones que importan
+
+| Dónde | Qué hace |
+|---|---|
+| `idioma.decidir(ambito, raiz, pedido)` | El idioma y de dónde salió. No pregunta ni escribe |
+| `idioma.publicado(valor)` | El código si es un idioma que se ofrece, escrito de cualquier forma. Es la única validación |
+| `idioma.carpeta_skills` y `idioma.carpeta_agentes` | La primera es estricta y la usa `export`. La segunda da los agentes que sí vienen, y la usan instalar, actualizar y cambiar de idioma |
+| `idioma.del_paquete()` y `idioma.no_viaja(idioma)` | El idioma de un paquete exportado (lo dice su lanzador) y si el que se pide no viene en él |
+| `idioma.sugerido()` | La opción marcada en la pregunta. Español si el computador viene de la 1.7.0 |
+| `idioma.count(n, uno, varios)` | El texto de uno o el de varios |
+| `Registry.missing()` | Los agentes que el español trae y este catálogo no. Es la única comparación |
+| `installer.refresh_rules(raiz)` | Rehace las reglas del asistente después de cambiar `lang` o `chat_language` |
+| `routes.phase_name`, `routes.stage_name`, `setup_wizard.level_name` | El nombre visible de una fase, una etapa y un nivel |
+| `check_policy.TEXTS`, `PHASE_SHOWN`, `STAGE_SHOWN` | Los textos del bloqueo. No están en `locales/`: quien revise traducciones tiene que mirarlos aparte |
+| `tests/conftest.py`, `proyecto_en(raiz, codigo)` | Deja un proyecto de prueba en ese idioma. `ENCORELAB_LANG` no basta: el proyecto manda |
+
+### Anotado para la segunda entrega
+
+- **Encender la pregunta de los instaladores (paso 2.9).** Es cambiar 0 por 1 en la línea `ASK_LANGUAGE` de los dos. Hay que
+  ajustar las pruebas que exigen que esté apagada, en `tests/test_elegir18_instaladores.py`:
+  `test_the_switch_is_one_line_at_the_top_the_same_in_both_and_off`,
+  `test_switched_off_a_person_at_the_terminal_sees_what_they_saw_with_the_1_7_installer`,
+  `test_turning_it_on_is_a_change_of_that_one_line` y
+  `test_switched_off_the_saved_language_is_used_but_nothing_new_is_said`. También el caso «apagada, con terminal» de
+  `.github/scripts/probar_idioma.py`.
+- **Lo que las skills traducidas citan igual que el programa:** en portugués “COLE ISTO”, “PARA O AGENTE”, “DEPOIS”, “O que
+  eu entendi”, “rota expressa”, `Agora: …` y “Rota: sob medida”; en inglés “PASTE THIS”, “FOR THE AGENT”, “THEN” y
+  `Now: …`. Los textos están en `locales/<idioma>/mensajes/`.
+- **`/encoreauto hasta arquitectura`** sigue en español en los consejos de la ruta rebuild. Hay que decidir si la skill en
+  inglés y portugués acepta también «until» y «até».
+- **`/encorelab`, `/encoreauto` y `/encoreidea`** tienen que revisar primero el idioma del proyecto (sección 5 del plan).
+- **`encorelab lang` y `--lang`** faltan en el `README` y en `docs/`.
+- Las descripciones de `agents list` salen de las skills: siguen en español hasta traducirlas.
+- Ver pasar en GitHub el trabajo `idioma` de `verify.yml`. `install.ps1` no se ha ejecutado con estos cambios.
+
+### Límites conocidos
+
+- Una skill sin traducir se copia en español aunque el proyecto esté en otro idioma. Las reglas y los mensajes sí salen en
+  el del proyecto.
+- Con `ENCORELAB_NO_SETUP=1`, el instalador no guarda el idioma elegido: solo lo escribe `setup`.
+- Correr `setup` desde un plugin guarda el idioma del plugin como el del computador, porque su lanzador deja puesta la
+  variable.
+- El bloqueo entiende códigos (`pt`, `pt-BR`) y no nombres (`português`).
+- Un catálogo en español cortado, que todavía trae los tres comandos de entrada, no se detecta: no hay con qué compararlo.
+- El informe de los Fiscales y `review` muestran valores internos en inglés (supported, disputed), también en español.
+- En la ruta a la medida, los códigos que se escriben en el comando (`objetivo`, `si`) no se traducen.
+- `update --json` con un catálogo que no sirve, o con un paquete en otro idioma, deja el error en stderr y nada en stdout.
+
+### Fallas que ya existían en la 1.7.0 y siguen igual
+
+Salen en los tres idiomas. Se dejan para después de esta entrega:
+
+- Al concluir el ciclo, el programa dice «(agente: None)».
+- `encorelab review decide` sin id dice «no existe None».
+- `state show` y `state advance` terminan en un error de Python (`KeyError`) si `state.json` trae una fase que no existe.
+- Si `~/.encorelab` no se puede crear, `setup` dice que otro comando está instalando los comandos.

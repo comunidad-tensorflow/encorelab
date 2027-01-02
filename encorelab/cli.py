@@ -826,7 +826,8 @@ def cmd_setup(a):
                 if res["lang_removed"]:
                     print(texto("cli.cmd_setup.idioma_borrado"))
                 return 0
-            print(count(len(res["removed"]), texto("cli.cmd_setup.quitado_un_archivo_conservados_los", n_kept=len(res["kept"])),
+            print(count(len(res["removed"]),
+                        texto("cli.cmd_setup.quitado_un_archivo_conservados_los", n_kept=len(res["kept"])),
                         texto("cli.cmd_setup.quitados_archivos_conservados_los",
                               n_removed=len(res['removed']), n_kept=len(res['kept']))))
             for k in res["kept"]:
