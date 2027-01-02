@@ -114,7 +114,7 @@ Elecciones que no están en `GLOSARIO.md`. Una línea cada una: español, inglé
 - Coma antes del "and" final de una lista (costumbre de Estados Unidos).
 - "canceled", con una sola l.
 - Ayuda de comandos: el resumen corto empieza con el verbo en su forma base ("Check for a new version"); la descripción larga, en tercera persona ("Looks up the latest version…").
-- Los niveles (`ligero`, `completo`, `detallado`) salen en pantalla como claves: la explicación empieza con su nombre en inglés ("light: fast and cheap…").
+- Los niveles se ven con su nombre ("light", "full", "detailed": `setup_wizard.level_name.*`); en `--level` se sigue escribiendo la clave (`ligero`, `completo`, `detallado`). La explicación del menú ya no repite el nombre.
 - Miles y millones de tokens: "12K tokens" y "1.2M tokens", sin espacio.
 
 ## Para las tandas que vienen

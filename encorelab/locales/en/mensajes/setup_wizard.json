@@ -1,7 +1,7 @@
 {
   "levels.ligero.help": "fast and cheap: the essentials, 10-claim sample per examiner",
-  "levels.completo.help": "full: balanced (recommended); complete specs, sample of 20",
-  "levels.detallado.help": "detailed: as much detail as possible; more evidence, sample of 40",
+  "levels.completo.help": "balanced (recommended); complete specs, sample of 20",
+  "levels.detallado.help": "as much detail as possible; more evidence, sample of 40",
   "level_name.ligero": "light",
   "level_name.completo": "full",
   "level_name.detallado": "detailed",
