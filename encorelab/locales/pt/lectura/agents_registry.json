@@ -1,0 +1,17 @@
+{
+  "gatillos": [
+    "digitar \"",
+    "Use com \"",
+    "Ative com ",
+    "pedir \"",
+    "Acione com ",
+    "Use quando o usuário digitar",
+    "Use quando o usuário escrever",
+    "Use quando o usuário disser",
+    "Use quando o usuário pedir",
+    "Use quando a pessoa digitar",
+    "Use quando a pessoa escrever",
+    "Use quando a pessoa disser",
+    "Use quando a pessoa pedir"
+  ]
+}

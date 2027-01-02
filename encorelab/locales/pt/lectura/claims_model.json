@@ -1,0 +1,19 @@
+{
+  "confianza": {
+    "confirmed": [
+      "ok",
+      "confirmado"
+    ],
+    "inferred": [
+      "olhômetro",
+      "olhometro",
+      "no olhômetro",
+      "no olhometro",
+      "no-olhometro",
+      "inferido"
+    ],
+    "gap": [
+      "lacuna"
+    ]
+  }
+}
