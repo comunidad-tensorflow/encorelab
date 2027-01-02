@@ -17,7 +17,6 @@
     "concordamos",
     "conforme",
     "bem",
-    "bom",
     "boa",
     "ótimo",
     "ótima",
@@ -59,9 +58,7 @@
     "aprovado",
     "aprovada",
     "combinado",
-    "combinada",
-    "bom",
-    "boa"
+    "combinada"
   ],
   "si": [
     "sim",
@@ -113,6 +110,7 @@
     "tá",
     "tô",
     "é",
+    "bom",
     "eu",
     "de",
     "com",
@@ -252,7 +250,6 @@
   "pregunta": {
     "antes": [
       "a",
-      "a partir de",
       "ao",
       "com",
       "de",
@@ -377,6 +374,7 @@
       "(?:vamos|bora) (?:nessa|l[áa]|com isso|assim|seguir|fazer)",
       "manda (?:ver|bala)|vai (?:fundo|nessa)|toca (?:o barco|ficha)",
       "(?:muito|bem) legal",
+      "muito (?:bom|boa)",
       "show de bola",
       "sem (?:nenhum )?problemas?",
       "nenhum problema",

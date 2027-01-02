@@ -523,6 +523,15 @@ def _agent(folder, name, description):
 
 def test_el_doctor_reconoce_una_lista_de_gatillos_en_espanol_portugues_ingles_y_otro_idioma(tmp_path, idioma_falso):
     _zz_lectura("agents_registry", {"gatillos": ["Benutze es, wenn der Nutzer schreibt"]})
+    con_tabla = {idioma_falso, "es"}
+    for codigo in ("en", "pt"):                      # cada idioma trae las suyas, en su propia carpeta
+        tabla = idioma._PAQUETE / codigo / "lectura" / "agents_registry.json"
+        if tabla.is_file():
+            (idioma.RAIZ / codigo / "mensajes").mkdir(parents=True)
+            (idioma.RAIZ / codigo / "lectura").mkdir()
+            (idioma.RAIZ / codigo / "lectura" / tabla.name).write_bytes(tabla.read_bytes())
+            con_tabla.add(codigo)
+    idioma.recargar()
     said = {"limpio": "Revisa la paridad entre el sistema original y la versión nueva.",
             "clean": "Reviews parity between the original system and the new version.",
             "es": 'Use cuando el usuario escriba "revisa la paridad".',
@@ -537,7 +546,7 @@ def test_el_doctor_reconoce_una_lista_de_gatillos_en_espanol_portugues_ingles_y_
         errors = Registry(tmp_path / "agentes").doctor()
         flagged = sorted(n for n in said if any(f"encore-{n}:" in e or f"encore-{n} " in e or e.rstrip("⟧").endswith(f"encore-{n}")
                                                 for e in errors))
-        assert flagged == ["en", "en2", "es", "pt", "zz"], (lang, errors)
+        assert flagged == [n for n in ("en", "en2", "es", "pt", "zz") if n[:2] in con_tabla], (lang, errors)
     idioma.usar("es")
     assert Registry(sw.AGENTS_ROOT).doctor() == []                          # el catálogo de verdad sigue limpio
 
