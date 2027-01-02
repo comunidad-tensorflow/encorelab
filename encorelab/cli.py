@@ -1037,7 +1037,7 @@ def _show_language(root: Path, as_json: bool) -> int:
     outer = None if project else enclosing_project(root)
     saved = idioma.del_computador()
     computer = saved or idioma.BASE
-    variable = idioma.normalizar(os.environ.get(idioma.VARIABLE))
+    variable = idioma.publicado(os.environ.get(idioma.VARIABLE))
     options = [x for x in idioma.opciones() if not idioma.no_viaja(x)]
     if as_json:
         _out({"project": {"lang": project, "source": origin, "inside": str(outer) if outer else None},
@@ -1050,8 +1050,10 @@ def _show_language(root: Path, as_json: bool) -> int:
            "danado": texto("cli.cmd_lang.proyecto_danado", nombre=name, encore_dir=ENCORE_DIR),
            "sin_anotar": texto("cli.cmd_lang.proyecto_sin_anotar", nombre=name)}.get(origin)
           or (texto("cli.cmd_lang.proyecto_dentro_de", outer=outer) if outer else texto("cli.cmd_lang.proyecto_no_hay")))
-    print(texto("cli.cmd_lang.computador_guardado", nombre=idioma.nombre(computer), archivo=idioma.archivo_computador()) if saved
-          else texto("cli.cmd_lang.computador_nadie_eligio", nombre=idioma.nombre(computer)))
+    if saved:
+        print(texto("cli.cmd_lang.computador_guardado", nombre=idioma.nombre(computer), archivo=idioma.archivo_computador()))
+    elif idioma.del_paquete() in (None, computer):       # un paquete en otro idioma no va a hablar español: no se dice
+        print(texto("cli.cmd_lang.computador_nadie_eligio", nombre=idioma.nombre(computer)))
     # el lanzador de un paquete exportado siempre deja la variable puesta con el idioma del paquete: eso no se avisa
     if idioma.variable_distinta(computer) not in (None, idioma.del_paquete()):
         print(_variable_line(variable))
@@ -1083,8 +1085,9 @@ def _language_in_project(root: Path, sm: StateMachine, before: str, code: str) -
     from .hooks.check_policy import ROUTE_OPEN, route_state
     from .setup_wizard import translate_context
     new = {"lang": code}
+    noted = idioma.normalizar(sm.state.get("lang")) or before      # el anotado, aunque no esté publicado y no mande
     for field in ("chat_language", "doc_language"):
-        if _plain_language(sm.state.get(field), before):
+        if _plain_language(sm.state.get(field), before) or _plain_language(sm.state.get(field), noted):
             new[field] = code
     new = {k: v for k, v in new.items() if sm.state.get(k) != v}
     if new:
@@ -2306,6 +2309,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--primary", choices=["claude", "codex", "gemini"]); s.add_argument("--secondary", choices=["claude",
         "codex", "gemini", "none", "auto"], help=texto("cli.build_parser.auto_el_segundo_modelo_instalado"))
     s.add_argument("--level", choices=["ligero", "completo", "detallado"])
+    # hasta la 1.7.0 `--l` bastaba para `--level`; con `--lang` al lado quedó ambiguo. Se acepta igual, sin anunciarlo
+    s.add_argument("--l", dest="level", choices=["ligero", "completo", "detallado"], help=argparse.SUPPRESS)
     s.add_argument("--mode", choices=["paso", "etapa", "piloto"],
                    help=texto("cli.build_parser.como_trabajar_paso_por_etapas"))
     s.add_argument("--autopilot", action="store_true", help=texto("cli.build_parser.lo_mismo_que_mode_piloto"))
@@ -2652,11 +2657,15 @@ def _peek(argv: list[str]) -> tuple[str | None, str, str | None]:
 
 def _may_ask_language(a) -> bool:
     """¿Corresponde preguntar el idioma? Solo ``setup`` e ``init``, con más de un idioma publicado y una persona en
-    la terminal. Nunca con ``--yes``, ``--json``, ``--status``, ``--uninstall`` ni ``init --bare``, que no pregunta nada."""
+    la terminal. Nunca con ``--yes``, ``--json``, ``--status``, ``--uninstall`` ni ``init --bare``, que no pregunta nada,
+    ni con la variable ``CI`` encendida: ahí puede haber terminal, pero nadie que conteste. Vacía, ``0``, ``false`` o
+    ``no`` es apagada, como en los instaladores."""
     from .state.machine import person_at_terminal
     if a.fn not in (cmd_setup, cmd_init) or len(idioma.disponibles()) < 2 or getattr(a, "yes", False):
         return False
     if any(getattr(a, flag, False) for flag in ("json", "status", "uninstall", "bare")):
+        return False
+    if os.environ.get("CI", "").strip().lower() not in ("", "0", "false", "no"):
         return False
     return person_at_terminal()
 

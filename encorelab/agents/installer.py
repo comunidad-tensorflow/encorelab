@@ -1274,8 +1274,9 @@ def manifest_status(project_root: str | Path) -> dict:
             status["intact"].append(rel)
         else:
             status["modified"].append(rel)
-    return {"installed": True, "version": m.get("version"), "lang": m.get("lang"), "engines": m.get("engines"),
-            "agents": m.get("agents"), "kept": m.get("kept") or [], **status}
+    # `lang`: en qué idioma se copiaron los agentes y las reglas. Sin anotar (hasta la 1.7.0), español
+    return {"installed": True, "version": m.get("version"), "lang": idioma.normalizar(m.get("lang")) or BASE,
+            "engines": m.get("engines"), "agents": m.get("agents"), "kept": m.get("kept") or [], **status}
 
 
 def project_checkup(project_root: str | Path, on_path: bool = True) -> dict:
@@ -1299,7 +1300,7 @@ def project_checkup(project_root: str | Path, on_path: bool = True) -> dict:
         elif v != __version__:
             bad.append(texto("agents_installer.project_checkup.los_agentes_de_este_proyecto_2", v=v, version=__version__))
         lang, says = idioma.anotado_en(root)
-        copied = idioma.normalizar(m.get("lang")) or BASE
+        copied = m["lang"]
         if says == "estado" and copied != lang:     # `encorelab lang` guarda el idioma antes de copiar, y se cortó ahí
             bad.append(texto("agents_installer.project_checkup.cambio_de_idioma_a_medias",
                              nombre=idioma.nombre(lang), antes=idioma.nombre(copied), codigo=lang))

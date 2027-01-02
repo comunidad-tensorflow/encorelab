@@ -27,6 +27,8 @@ De dónde sale el idioma (sección 4 de ``i18n/PLAN.md``). Se guarda en dos luga
   guardado en el computador y, si nada lo dice, español. ``decidir("proyecto", carpeta)`` es el de todo lo demás: el
   del proyecto si ya está preparado, ``--lang``, la variable, el del computador y español. La pregunta va entre el
   último guardado y el español, y la hace quien llama: aquí no se le pregunta nada a nadie.
+- Un idioma que tiene carpeta y no está en ``PUBLICADOS`` es, para todos esos orígenes, como si no existiera
+  (``publicado()``). Lo guardado no se reescribe por eso: el día que se publique vuelve a valer.
 
 Este módulo no importa nada del resto del paquete: cualquiera lo puede importar sin dar vueltas.
 """
@@ -42,16 +44,17 @@ RAIZ = Path(__file__).resolve().parent / "locales"
 BASE = "es"                       # el original: lo que se muestra si falta una traducción
 PUBLICADOS = ("es",)              # los idiomas que se ofrecen al instalar; `existentes()` son los que tienen carpeta
 NOMBRES = {"en": "English", "es": "Español", "pt": "Português"}
-# Formas en que una persona escribe el idioma. Las claves van sin tildes y en minúsculas.
+# Formas en que una persona escribe el idioma, en minúsculas. Cada forma va como se escribe: con tilde y sin tilde son
+# dos claves, porque `normalizar` no quita las tildes.
 ALIAS = {
-    "en": "en", "eng": "en", "english": "en", "ingles": "en", "inglês": "en",
+    "en": "en", "eng": "en", "english": "en", "ingles": "en", "inglés": "en", "inglês": "en",
     "es": "es", "esp": "es", "spa": "es", "espanol": "es", "español": "es", "spanish": "es", "castellano": "es",
     "espanhol": "es",
-    "pt": "pt", "por": "pt", "ptbr": "pt", "portugues": "pt", "português": "pt", "portuguese": "pt",
-    "brasileiro": "pt", "brazilian": "pt",
+    "pt": "pt", "por": "pt", "ptbr": "pt", "portugues": "pt", "portugués": "pt", "português": "pt",
+    "portuguese": "pt", "brasileiro": "pt", "brazilian": "pt",
 }
 
-VARIABLE = "ENCORELAB_LANG"       # el idioma por una variable del entorno: vale cualquiera que exista
+VARIABLE = "ENCORELAB_LANG"       # el idioma por una variable del entorno: vale si está publicado
 CARPETA_PROYECTO = ".encorelab"   # la carpeta del proyecto y la del usuario se llaman igual (`encorelab.ENCORE_DIR`)
 ARCHIVO = "lang"                  # ~/.encorelab/lang: el idioma del computador
 # De dónde puede salir el idioma, en palabras que no dependen del idioma. `pregunta` lo pone quien pregunta.
@@ -87,7 +90,9 @@ def disponibles() -> tuple[str, ...]:
 def normalizar(valor) -> str | None:
     """El código de idioma (`es`, `en`, `pt`) de lo que escribió la persona, o None si no es ninguno que exista.
 
-    Acepta el código, el código con región (`pt-BR`, `es_CL`) y el nombre (`english`, `Português`).
+    Acepta el código, el código con región (`pt-BR`, `es_CL`) y el nombre (`english`, `Português`). Mira si el idioma
+    existe, no si está publicado: para un idioma que viene de afuera (un comando, una variable, un archivo) se usa
+    ``publicado()``.
     """
     raw = str(valor or "").strip().lower()
     if not raw:
@@ -114,7 +119,8 @@ def conocido(valor) -> str | None:
 def publicado(valor) -> str | None:
     """El código de lo escrito si es un idioma de los que se ofrecen (`disponibles()`). None si no lo es.
 
-    Es lo que vale en `--lang`, en `encorelab lang <idioma>` y en la respuesta a la pregunta.
+    Es lo que vale para todo lo que viene de afuera: `--lang`, `encorelab lang <idioma>`, la respuesta a la pregunta,
+    la variable ``ENCORELAB_LANG``, el idioma guardado en el computador y el anotado en un proyecto.
     """
     code = normalizar(valor)
     return code if code in disponibles() else None
@@ -413,7 +419,7 @@ def _del_lanzador() -> str | None:
     except (OSError, ValueError):
         return None
     dice = re.search(rf'\["{VARIABLE}"\] = .* or "([^"]+)"', codigo)
-    return normalizar(dice.group(1)) if dice else None
+    return publicado(dice.group(1)) if dice else None
 
 
 def del_paquete() -> str | None:
@@ -425,7 +431,7 @@ def del_paquete() -> str | None:
     """
     traen = [x for x in existentes() if (RAIZ / x / "skills").is_dir()]
     if _exportado():
-        return _del_lanzador() or (traen[0] if traen else normalizar(os.environ.get(VARIABLE)) or BASE)
+        return _del_lanzador() or (traen[0] if traen else publicado(os.environ.get(VARIABLE)) or BASE)
     return traen[0] if traen and not carpeta_skills(BASE).is_dir() else None
 
 
@@ -439,8 +445,8 @@ def no_viaja(idioma: str) -> bool:
 
 
 def variable_distinta(idioma: str) -> str | None:
-    """El idioma que dice ``ENCORELAB_LANG`` si no es ``idioma``. None si no está puesta, dice lo mismo o no existe."""
-    puesta = normalizar(os.environ.get(VARIABLE))
+    """El idioma que dice ``ENCORELAB_LANG`` si no es ``idioma``. None si no está puesta, dice lo mismo o no vale."""
+    puesta = publicado(os.environ.get(VARIABLE))
     return puesta if puesta != idioma else None
 
 
@@ -463,21 +469,21 @@ def _texto_de(datos: bytes) -> str:
 
 
 def del_computador() -> str | None:
-    """El idioma guardado en el computador. None si no hay archivo o si lo que dice no es un idioma que exista."""
+    """El idioma guardado en el computador. None si no hay archivo o si lo que dice no es un idioma publicado."""
     try:
         lineas = _texto_de(archivo_computador().read_bytes()).split()
     except (OSError, RuntimeError):                # RuntimeError: este usuario no tiene carpeta (un contenedor)
         return None
-    return normalizar(lineas[0]) if lineas else None
+    return publicado(lineas[0]) if lineas else None
 
 
 def guardar_computador(idioma: str) -> Path:
     """Deja ``idioma`` como el del computador: una línea con el código y un salto de línea. Devuelve el archivo.
 
     Se escribe de una vez (archivo temporal y cambio de nombre): un comando cortado no lo deja a medias. Con un
-    idioma que no existe lanza ``ValueError`` y no escribe nada.
+    idioma que no está publicado lanza ``ValueError`` y no escribe nada.
     """
-    code = normalizar(idioma)
+    code = publicado(idioma)
     if not code:
         raise ValueError(str(idioma))
     path = archivo_computador()
@@ -515,7 +521,7 @@ def _json_de(path: Path):
 def del_proyecto(raiz) -> str | None:
     """El idioma del proyecto de esa carpeta. None si la carpeta no está preparada (no tiene ``state.json``).
 
-    Lo dice el campo ``lang`` de ``.encorelab/state.json``. Sin el campo, o con un idioma que este paquete no trae,
+    Lo dice el campo ``lang`` de ``.encorelab/state.json``. Sin el campo, o con un idioma que no está publicado,
     el proyecto es español: así sigue uno de la 1.7.0, sin que nadie haga nada. Si ``state.json`` está dañado, el
     idioma se recupera del registro de lo instalado (``.encorelab/manifest.json``), que también lo anota.
     """
@@ -526,7 +532,7 @@ def anotado_en(raiz) -> tuple[str | None, str | None]:
     """El idioma del proyecto y qué archivo lo dice: ``(código, origen)``. Es ``del_proyecto`` con su explicación.
 
     Origen: ``estado`` (``state.json``), ``registro`` (``state.json`` está dañado y lo dice ``manifest.json``),
-    ``danado`` (está dañado y nadie más lo dice: español), ``sin_anotar`` (no dice un idioma conocido: español) o
+    ``danado`` (está dañado y nadie más lo dice: español), ``sin_anotar`` (no dice un idioma publicado: español) o
     None, con código None, si la carpeta no está preparada.
     """
     base = Path(raiz) / CARPETA_PROYECTO
@@ -534,9 +540,9 @@ def anotado_en(raiz) -> tuple[str | None, str | None]:
         return None, None
     estado = _json_de(base / "state.json")
     if estado is None:
-        code = normalizar((_json_de(base / "manifest.json") or {}).get("lang"))
+        code = publicado((_json_de(base / "manifest.json") or {}).get("lang"))
         return (code, "registro") if code else (BASE, "danado")
-    code = normalizar(estado.get("lang"))
+    code = publicado(estado.get("lang"))
     return (code, "estado") if code else (BASE, "sin_anotar")
 
 
@@ -544,19 +550,19 @@ def decidir(ambito: str = "proyecto", raiz=None, pedido=None) -> tuple[str, str]
     """En qué idioma habla este comando y de dónde salió: ``(código, origen)``. No pregunta ni escribe nada.
 
     ``ambito``: ``"computador"`` para ``encorelab setup`` y ``"proyecto"`` para todo lo demás, con ``raiz`` = la
-    carpeta del proyecto. ``pedido`` es lo que vino en ``--lang``: vale solo si es un idioma publicado; si no lo
-    es, aquí se ignora, y quien llama da el error (``publicado(pedido)`` es None).
+    carpeta del proyecto. ``pedido`` es lo que vino en ``--lang``. Solo valen los idiomas publicados, vengan de donde
+    vengan: otro se ignora aquí, y si vino en ``--lang``, quien llama da el error (``publicado(pedido)`` es None).
 
     El origen es uno de ``ORIGENES``: ``proyecto`` (el proyecto ya está preparado), ``opcion`` (``--lang``),
-    ``variable`` (``ENCORELAB_LANG``, que acepta cualquier idioma que exista), ``computador`` (el guardado) o
-    ``defecto`` (nadie eligió: español). Con ``defecto``, quien puede preguntar pregunta y pone ``pregunta``.
+    ``variable`` (``ENCORELAB_LANG``), ``computador`` (el guardado) o ``defecto`` (nadie eligió: español). Con
+    ``defecto``, quien puede preguntar pregunta y pone ``pregunta``.
     El computador nunca mira el proyecto.
     """
     if ambito != "computador" and raiz is not None:
         suyo = del_proyecto(raiz)
         if suyo:
             return suyo, "proyecto"
-    for valor, origen in ((publicado(pedido), "opcion"), (normalizar(os.environ.get(VARIABLE)), "variable"),
+    for valor, origen in ((publicado(pedido), "opcion"), (publicado(os.environ.get(VARIABLE)), "variable"),
                           (del_computador(), "computador")):
         if valor:
             return valor, origen

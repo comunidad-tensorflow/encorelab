@@ -396,8 +396,9 @@ def install(agents_root: str | Path, targets: list[str] | None = None, force: bo
 
 
 def _copied_in(data: dict | None) -> str:
-    """El idioma en que ``global.json`` dice que se copiaron los comandos. Sin el campo (hasta la 1.7.0), español."""
-    return idioma.normalizar((data or {}).get("lang")) or idioma.BASE
+    """El idioma en que ``global.json`` dice que se copiaron los comandos. Sin el campo (hasta la 1.7.0) o con uno
+    que no está publicado, español."""
+    return idioma.publicado((data or {}).get("lang")) or idioma.BASE
 
 
 def status() -> dict:
@@ -614,7 +615,7 @@ def differs_from_project(project_root: str | Path) -> list[str]:
     data = load()
     mine_lang, mine_v = _copied_in(data), (data or {}).get("version")
     manifest = _load_manifest(root) or {}
-    their_lang = idioma.normalizar(manifest.get("lang")) or idioma.del_proyecto(root) or idioma.BASE
+    their_lang = idioma.publicado(manifest.get("lang")) or idioma.del_proyecto(root) or idioma.BASE
     their_v = manifest.get("version")
     # un idioma sin agentes propios usa los del español: ahí el idioma no es lo que las hace distintas
     other_lang = mine_lang != their_lang and not _same_path(idioma.carpeta_agentes(mine_lang), idioma.carpeta_agentes(their_lang))

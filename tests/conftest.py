@@ -8,7 +8,13 @@ FIXTURE = Path(__file__).parent / "fixtures" / "legacy-shop"
 
 # Variables que cambian dónde busca el kernel la carpeta del usuario o qué proyecto vigila el hook.
 # Si quien corre la suite las tiene puestas (por ejemplo, dentro de Claude Code), las pruebas no deben heredarlas.
-_AMBIENT = ("ENCORELAB_HOME", "CLAUDE_CONFIG_DIR", "CLAUDE_PROJECT_DIR", "ENCORELAB_PLUGIN", "ENCORELAB_LANG")
+# Tampoco `CI`: GitHub la trae encendida, y con ella el programa no pregunta el idioma.
+_AMBIENT = ("ENCORELAB_HOME", "CLAUDE_CONFIG_DIR", "CLAUDE_PROJECT_DIR", "ENCORELAB_PLUGIN", "ENCORELAB_LANG", "CI")
+# Las pruebas que muestran y leen en los tres idiomas de verdad y en el inventado («zz»): corren con todos publicados.
+_EN_TODOS = ("test_lectura18_", "test_valores18")
+TODOS = ("en", "pt", "zz")
+# Salvo esta, que compara los avisos de un programa con un solo idioma: con más, se suma el que ofrece cambiarlo.
+_UNO_SOLO = ("test_upgrade_recoge_los_avisos_de_la_version_nueva_en_cualquier_idioma",)
 
 
 def pytest_configure(config):
@@ -51,6 +57,49 @@ def _en_espanol():
     yield
     if idioma.activo() != idioma.BASE:
         idioma.usar(idioma.BASE)
+
+
+def publicar(monkeypatch, *codigos: str) -> None:
+    """Publica esos idiomas junto al español mientras dura la prueba. Es el único lugar donde las pruebas lo hacen.
+
+    El programa que se entrega tiene publicado solo el español y no hay variable que lo cambie: un idioma sin publicar
+    no existe para ``--lang``, ``ENCORELAB_LANG``, ``~/.encorelab/lang``, ``state.json`` ni el bloqueo. Publica también
+    en el bloqueo, que tiene su propia lista. Vale en este proceso; para un programa o un bloqueo que corre en otro,
+    ``publicar_en``. Uno que no tiene carpeta no se ofrece aunque esté aquí (``idioma.disponibles``).
+    """
+    from encorelab import idioma
+    from encorelab.hooks import check_policy
+    todos = tuple(dict.fromkeys((idioma.BASE, *codigos)))
+    monkeypatch.setattr(idioma, "PUBLICADOS", todos)
+    monkeypatch.setattr(check_policy, "PUBLISHED", tuple(x for x in todos if x in check_policy.LANGS))
+
+
+def publicar_en(copia: Path, *codigos: str) -> Path:
+    """Lo mismo en una copia del programa, de algo exportado o del bloqueo suelto: cambia la línea en sus archivos.
+
+    ``copia`` es un archivo (``check_policy.py``) o una carpeta, donde se buscan. Falla si no hay nada que cambiar.
+    """
+    from encorelab import idioma
+    from encorelab.hooks import check_policy
+    todos = tuple(dict.fromkeys((idioma.BASE, *codigos)))
+    listas = {"idioma.py": ("PUBLICADOS", todos),
+              "check_policy.py": ("PUBLISHED", tuple(x for x in todos if x in check_policy.LANGS))}
+    archivos = [copia] if copia.is_file() else [p for nombre in listas for p in sorted(copia.rglob(nombre))]
+    assert archivos, copia
+    for archivo in archivos:
+        lista, valor = listas[archivo.name]
+        codigo = archivo.read_bytes().decode("utf-8")
+        linea = f'\n{lista} = ("es",)'
+        assert codigo.count(linea) == 1, archivo
+        archivo.write_bytes(codigo.replace(linea, f"\n{lista} = {valor!r}").encode("utf-8"))
+    return copia
+
+
+@pytest.fixture(autouse=True)
+def _todos_publicados(request, monkeypatch):
+    """En los archivos de ``_EN_TODOS``, los idiomas de verdad y el inventado están publicados."""
+    if request.module.__name__.rpartition(".")[2].startswith(_EN_TODOS) and request.node.name not in _UNO_SOLO:
+        publicar(monkeypatch, *TODOS)
 
 
 def codigo_y_textos(modulo: str) -> str:
@@ -104,9 +153,12 @@ def proyecto_en(root: Path, codigo: str) -> None:
 
     Un proyecto ya preparado habla en su idioma, no en el de ``ENCORELAB_LANG`` (sección 4 de ``i18n/PLAN.md``): la
     variable vale donde todavía no hay proyecto. Esto es la parte del estado de lo que hace ``encorelab lang``; no
-    vuelve a copiar agentes ni reglas. Sirve para probar que algo escrito en un idioma se lee bien en otro.
+    vuelve a copiar agentes ni reglas. Sirve para probar que algo escrito en un idioma se lee bien en otro. El idioma
+    tiene que estar publicado (``publicar``): si no, el proyecto hablaría español y la prueba no probaría nada.
     """
     import json
+    from encorelab import idioma
+    assert idioma.publicado(codigo), f"«{codigo}» no está publicado en esta prueba"
     path = Path(root) / ".encorelab" / "state.json"
     state = json.loads(path.read_text(encoding="utf-8"))
     state["lang"] = codigo
@@ -115,7 +167,8 @@ def proyecto_en(root: Path, codigo: str) -> None:
 
 @pytest.fixture
 def idioma_falso(tmp_path_factory):
-    """Un idioma inventado, «zz», disponible mientras dura la prueba. No lo activa: eso lo hace ``idioma.usar("zz")``."""
+    """Un idioma inventado, «zz», que existe mientras dura la prueba. No lo activa (``idioma.usar("zz")``) ni lo publica
+    (``publicar(monkeypatch, "zz")``)."""
     from encorelab import idioma
     antes = idioma.RAIZ
     idioma.RAIZ = idioma_de_prueba(tmp_path_factory.mktemp("locales"))

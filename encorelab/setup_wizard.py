@@ -190,7 +190,7 @@ class UI:
                 v = ""
             if not v:
                 return options[default - 1][0]
-            if v.isdigit() and 1 <= int(v) <= len(options):
+            if v.isdecimal() and 1 <= int(v) <= len(options):
                 return options[int(v) - 1][0]
             self.out(self.c(RED, texto("setup_wizard.ui.choose.elige_un_numero_entre_1", n_options=len(options))))
 
@@ -239,12 +239,13 @@ def ask_language(ui: "UI | None" = None) -> str:
         try:
             v = input(f"  > [{codes.index(default) + 1}] ").strip()
         except EOFError:
+            ui.out()                       # con Ctrl-D nadie bajó de línea: lo que sigue no queda pegado a la pregunta
             break
         if not v:
             break
-        if v.isdigit() and 1 <= int(v) <= len(codes):
+        if v.isdecimal() and 1 <= int(v) <= len(codes):
             return codes[int(v) - 1]
-        if not v.isdigit() and publicado(v):
+        if publicado(v):
             return publicado(v)
     return default
 
@@ -629,7 +630,8 @@ def _run_wizard(root: Path, args, writing: list) -> int:
     from .state.machine import StateMachine, cycle_running, in_assistant_session, person_at_terminal, work_mode
 
     # dentro de una sesión de asistente quien corre el comando es el agente, aunque haya una terminal: no se le pregunta
-    interactive = sys.stdin.isatty() and not getattr(args, "yes", False) and not in_assistant_session()
+    # `sys.stdin` es None si quien lanzó el comando cerró la entrada (`<&-`)
+    interactive = bool(sys.stdin and sys.stdin.isatty()) and not getattr(args, "yes", False) and not in_assistant_session()
     color = use_color()
     ui = UI(color)
     det = detect_models()

@@ -184,29 +184,16 @@ def idioma_pedido(valor) -> str:
     return codigo
 
 
-def _codigo(lang) -> str:
-    """El código del idioma en que se arma lo exportado: el de ``lang`` o, sin ``lang``, el del proceso.
-
-    Vale cualquier idioma que exista en la carpeta, publicado o no; uno que no existe lanza ``IdiomaNoDisponible``.
-    """
-    if lang is None:
-        return idioma.activo()
-    codigo = idioma.normalizar(lang)
-    if codigo is None:
-        raise _no_disponible(lang)
-    return codigo
-
-
 @contextmanager
 def exportando_en(lang: str | None = None):
     """Mientras dura el bloque, los textos se arman en ese idioma. Al salir, el proceso vuelve al que tenía.
 
     También vuelve si el bloque falla a la mitad. ``idioma.usar()`` rearma las constantes registradas (lanzadores,
-    README, instrucciones) al entrar y al salir. Sin ``lang`` no cambia nada. Vale cualquier idioma que exista en la
-    carpeta, publicado o no; uno que no existe lanza ``IdiomaNoDisponible`` antes de tocar nada.
+    README, instrucciones) al entrar y al salir. Sin ``lang`` no cambia nada. Un idioma sin publicar lanza
+    ``IdiomaNoDisponible`` antes de tocar nada.
     """
     antes = idioma.activo()
-    codigo = _codigo(lang)
+    codigo = idioma_pedido(lang)
     try:
         yield idioma.usar(codigo)
     finally:
@@ -247,12 +234,12 @@ def catalogo_revisado(lang: str | None = None) -> Registry:
 def _en_un_idioma(armar):
     """Para las dos funciones que exportan: reciben ``lang=`` y arman todo dentro de ``exportando_en(lang)``.
 
-    Antes de entrar, y por lo tanto antes de escribir o borrar nada, se comprueba que el idioma existe y que su
-    catálogo de agentes sirve. El motivo de un rechazo sale en el idioma del proceso, no en el que se iba a exportar.
+    Antes de entrar, y por lo tanto antes de escribir o borrar nada, se comprueba que el idioma está publicado y que
+    su catálogo de agentes sirve. El motivo de un rechazo sale en el idioma del proceso, no en el que se iba a exportar.
     """
     @wraps(armar)
     def exportar(dest_root: Path, *args, lang: str | None = None, **kwargs) -> Path:
-        codigo = _codigo(lang)
+        codigo = idioma_pedido(lang)
         catalogo_revisado(codigo)
         with exportando_en(codigo):
             return armar(dest_root, *args, **kwargs)

@@ -413,27 +413,19 @@ def test_doctor_dice_que_hacer_con_cada_version(listo, del_computador, del_proye
 
 
 # ------------------------------------------------------------------ 9 y 10 · dentro de un paquete exportado
-@pytest.fixture
-def plugin(exportado, tmp_path_factory):
-    """En el programa copiado, «zz» cuenta como publicado: se agrega a la lista que trae su ``idioma.py``."""
-    for path in tmp_path_factory.getbasetemp().rglob("lib/encorelab/idioma.py"):
-        path.write_text(leer(path).replace('PUBLICADOS = ("es",)', 'PUBLICADOS = ("es", "zz")'), encoding="utf-8")
-    return exportado
-
-
-def test_en_un_plugin_pedir_otro_idioma_lo_dice_y_no_cambia_nada(plugin, tmp_path):
+def test_en_un_plugin_pedir_otro_idioma_lo_dice_y_no_cambia_nada(exportado, tmp_path):
     root, nuevo = tmp_path / "p", tmp_path / "nuevo"
     root.mkdir(), nuevo.mkdir()
-    assert plugin(root, "init", "--yes", "--primary", "claude", "--secondary", "none").returncode == 0
+    assert exportado(root, "init", "--yes", "--primary", "claude", "--secondary", "none").returncode == 0
     antes = foto(root, nuevo, casa())
     for carpeta, argv in ((root, ("lang", "es")), (nuevo, ("lang", "es")), (nuevo, ("init", "--yes", "--lang", "es")),
                           (nuevo, ("setup", "--lang", "es"))):
-        r = plugin(carpeta, *argv)
+        r = exportado(carpeta, *argv)
         assert r.returncode == 2 and "trae los agentes solo en zz, no en Español" in r.stderr and r.stdout == "", (argv, r)
         assert "Traceback" not in r.stderr and foto(root, nuevo, casa()) == antes
     # la variable la puso el lanzador: no se avisa, ni al mirar ni al cambiar al idioma del paquete
     for argv in (("lang",), ("lang", "zz")):
-        r = plugin(root, *argv)
+        r = exportado(root, *argv)
         assert r.returncode == 0 and "ENCORELAB_LANG" not in r.stdout, (argv, r)
 
 
