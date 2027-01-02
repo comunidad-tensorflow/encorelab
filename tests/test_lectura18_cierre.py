@@ -238,6 +238,7 @@ def test_la_alternativa_elegida_y_la_pregunta_sin_alternativas_confirman_igual_q
     for pregunta, elegido, dicho in (
             ("¿Seguimos adelante o esperamos?", "seguimos adelante", "adelante"), ("¿Se aprueba o se rechaza?", "se aprueba", "aprobado"),
             ("¿Seguimos adelante o esperamos?", "seguir adelante sin esperar", "adelante"), ("¿Está bien así o lo cambiamos?", "está bien así, sin cambios", "está bien"),
+            ("¿Seguimos adelante o está todo por ver?", "está decidido: seguimos adelante", "adelante"),       # «está» no nombra la otra
             ("¿Seguimos adelante con el corte?", "Sí, el viernes", "adelante"), ("¿Está bien migrar?", "Sí, todo", "está bien"),
             ("¿Hay respaldo o no?", "Sí, diario", "no hay problema"), ("¿Hay respaldo, sí o no?", "Yes, diario", "sí"),
             ("¿Probamos primero o migramos?", "migramos", "aprobado"), ("O prazo de 30 dias está bom?", "Sim, 30 dias", "tá bom")):
@@ -250,12 +251,13 @@ def test_una_opcion_que_no_se_eligio_tampoco_confirma():
     assert leida("s", "¿Qué talla?", "M", "S", "M") == "unclear"
     assert leida("sí", "¿Qué hacemos?", "solo pedidos", "sí, todo", "no") == "unclear"
     assert leida("ok", "¿Qué hacemos?", "esperar", "adelante ya", "esperar") == "ok"
+    assert leida("adelante", "¿Qué hacemos?", "adelante, no esperar", "adelante, no esperar", "esperar") == "ok"      # la que sí se eligió
 
 
 def test_la_misma_palabra_conjugada_se_reconoce_y_una_parecida_no():
     for a, b in (("aprobado", "aprueba"), ("confirmo", "confirmamos"), ("approved", "approve"), ("sigamos", "seguimos"), ("s", "s")):
         assert dc._same_word(a, b) and dc._same_word(b, a)
-    for a, b in (("aprobado", "probamos"), ("bien", "buena"), ("s", "si"), ("vale", "valor"), ("enviar", "envase"), ("ok", "oki")):
+    for a, b in (("aprobado", "probamos"), ("bien", "buena"), ("s", "si"), ("vale", "valor"), ("enviar", "envase"), ("confirmo", "confirmaciones"), ("ok", "oki")):
         assert not dc._same_word(a, b)
 
 

@@ -561,8 +561,6 @@ def _asks_for_data(question) -> bool:
         if _one_asks_for_data(asked[0]) or "¿" in question or "?" not in question:
             return _one_asks_for_data(asked[0])
         asked = [re.split(r"(?<=[.!;:])\s+", q.strip())[-1] for q in parts]
-        if asked[0] == parts[0].strip():                     # no hay texto antes: ya se miró
-            return False
     return all(_one_asks_for_data(q, sure=True) for q in asked if q.strip())
 
 
