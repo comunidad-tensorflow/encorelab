@@ -6,5 +6,11 @@
   "shim_cmd.comentario": "Kernel do EncoreLab (plugin do Claude Code) para cmd e PowerShell do Windows.\nO Git Bash usa o arquivo \"encorelab\" desta mesma pasta, que faz a mesma coisa.",
   "shim_sh.sin_python": "EncoreLab: não encontrei o Python 3.9 ou superior. Instale o Python, abra um terminal novo e rode o comando de novo.",
   "hook_sh.sin_python": "EncoreLab: não encontrei o Python 3.9 ou superior e, sem Python, não consigo examinar esta escrita, por isso ela foi barrada. Instale o Python, abra um terminal novo e confira se python --version responde.",
-  "shim_cmd.sin_python": "EncoreLab: falta o Python 3.9 ou superior. Instale o Python, abra um terminal novo e rode o comando de novo."
+  "shim_cmd.sin_python": "EncoreLab: falta o Python 3.9 ou superior. Instale o Python, abra um terminal novo e rode o comando de novo.",
+  "idioma_no_disponible": "Não consigo exportar em “{pedido}”: não é um idioma que o EncoreLab tenha publicado. Os que existem: {hay}.",
+  "opcion_lang": "idioma do que é exportado ({hay}): leva os agentes e os textos desse idioma, e o EncoreLab que vai dentro fala nele. Sem esta opção, usa o idioma em que o EncoreLab fala com você agora",
+  "catalogo.no_exporte_nada": "Não exportei nada.",
+  "catalogo.falta_un_agente": "Não consigo exportar em “{idioma}”: a pasta de agentes dele não traz {falta}, que existe em espanhol. Confira {carpeta}. Não exportei nada.",
+  "catalogo.faltan_agentes": "Não consigo exportar em “{idioma}”: a pasta de agentes dele não traz {n} agentes que existem em espanhol ({faltan}). Confira {carpeta}. Não exportei nada.",
+  "catalogo.faltan_muchos": "Não consigo exportar em “{idioma}”: a pasta de agentes dele não traz {n} agentes que existem em espanhol, entre eles {faltan}. Confira {carpeta}. Não exportei nada."
 }
