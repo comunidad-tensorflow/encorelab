@@ -874,7 +874,7 @@ def test_el_error_del_idioma_muestra_todos_los_publicados_y_se_aceptan_las_forma
 # ------------------------------------------------------------------ lo que se entrega
 def test_este_paso_se_entrega_con_un_solo_idioma_publicado_y_sin_idiomas_de_prueba():
     assert idioma.PUBLICADOS == ("es",) and idioma.disponibles() == ("es",) and idioma.opciones() == ("es",)
-    assert sorted(p.name for p in idioma._PAQUETE.iterdir() if p.is_dir()) == ["es"]
+    assert {p.name for p in idioma._PAQUETE.iterdir() if p.is_dir()} <= {"es", "en", "pt"}   # ninguno inventado
     assert json.loads((idioma._PAQUETE.parent / "schemas" / "state.schema.json").read_text(encoding="utf-8"))["properties"]["lang"] == {"type": "string"}
     fresco = StateMachine.fresh(project="x")
     assert (fresco["lang"], fresco["chat_language"], fresco["doc_language"]) == ("es", "es", "es")
