@@ -2330,7 +2330,7 @@ def _clean_text(qid, raw) -> str:
     text = " ".join(text.split())
     low, high = _TEXT_LENGTH[qid]
     nothing = {normalize(word) for word in lectura_todos("assisted.nada_mas")}
-    if qid == "algo-mas" and (not text or not nothing.isdisjoint((normalize(text), normalize(text).strip(" .!¡")))):
+    if qid == "algo-mas" and (not normalize(text) or not nothing.isdisjoint((normalize(text), normalize(text).strip(" .!¡")))):
         return "nada"                               # «no» o «Nada.», en el idioma en que conteste: se guarda la clave
     if not low <= len(text) <= high:
         raise _t(28, valor=text, id=qid, valen=texto("assisted.clean_text.un_texto_de_a_caracteres", low=low, high=high))

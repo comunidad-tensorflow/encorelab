@@ -513,7 +513,8 @@ def test_el_vocabulario_del_filtro_no_esta_en_el_codigo():
     interno son del idioma: están en `lectura/assisted.json`, y con otra tabla el filtro lee otra gramática."""
     tabla = idioma.lectura("assisted.filtro")
     assert {"determinantes", "articulos", "contracciones", "numeros", "entre_dos", "una_u_otra", "sigue_la_frase",
-            "abreviaturas", "no_es_un_agente", "archivo", "comando", "carpeta", "permiso", "agente", "decision"} == set(tabla)
+            "abreviaturas", "no_es_un_agente", "archivo", "comando", "carpeta", "permiso", "agente", "decision",
+            "detras", "se_juntan"} == set(tabla)
     for viejo in ("_DETS", "_NUMS", "_ARTICLES", "_CONTRACTED", "_LIST_SEP", "_STOP_WORD", "_NOT_AN_AGENT",
                   "_ABBREVIATIONS", "_ALREADY_NOTED", "_PERMISSION_ARTICLE", "_MANY", "NEED_WORDS"):
         assert not hasattr(assisted, viejo), viejo

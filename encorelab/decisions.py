@@ -583,26 +583,43 @@ def _one_asks_for_data(asked: str, sure: bool = False) -> bool:
     return not sure and (len(parts) == 1 or bool(reading.open_question.match(parts[-1])))
 
 
+def _same_word(a: str, b: str) -> bool:
+    """¿Son la misma palabra, aunque una venga conjugada de otra forma («aprobado» y «aprueba», «approved» y «approve»)?
+    Empiezan con la misma letra, comparten tres consonantes o más desde el comienzo y difieren a lo más en las dos del
+    final. Una palabra corta tiene que ser igual."""
+    if a == b or a[0] != b[0]:
+        return a == b
+    a, b = (re.sub(r"[aeiou\W]", "", unicodedata.normalize("NFD", w)) for w in (a, b))
+    both = len(os.path.commonprefix((a, b)))
+    return both >= 3 and max(len(a), len(b)) - both <= 2
+
+
 def _offered(plain: str, d: dict) -> bool:
     """¿Ese visto bueno es la otra alternativa? En «¿Seguimos adelante o esperamos?», con «esperamos» decidido, «adelante»
     responde la pregunta: dice lo contrario de lo decidido y no lo confirma.
 
-    Cuentan las palabras de visto bueno de la respuesta y, de una frase («let's go ahead»), su última palabra propia y
-    las dos del final, si están en la pregunta que ofrece alternativas o en una opción que no se eligió. Si lo decidido
-    también las dice, confirman, salvo que las niegue («no seguir adelante»). Un «sí» o un «no» se comparan después con
-    lo decidido: aquí cuentan solo si lo decidido no es ni lo uno ni lo otro (la talla «S», la opción «Y»).
+    Cuentan la respuesta entera, sus palabras de visto bueno y, de cada frase hecha («let's go ahead»), su última palabra
+    propia y las dos del final, si están en la pregunta que ofrece alternativas o en una opción que no se eligió. Si lo
+    decidido también las dice, confirman, salvo que las niegue («no seguir adelante»). Un «sí» o un «no» a secas se
+    comparan después con lo decidido: aquí cuentan solo si eso no es ni un sí ni un no (la talla «S», la opción «Y»).
     """
     reading = _lee()
     raw = lambda text: re.findall(r"[^\W_]+", _plain(text))
-    question, chosen = _plain(d.get("question")), raw(d.get("chosen"))
-    offers = [raw(o) for o in d.get("options") or [] if raw(o) != chosen] + [raw(question)] * bool(reading.either.search(question))
-    said = set(raw(plain)) & (reading.ok if _polarity(d.get("chosen")) else reading.ok | reading.yes | reading.no)
+    question, chosen, answer = _plain(d.get("question")), raw(d.get("chosen")), raw(plain)
+    offers = [raw(o) for o in d.get("options") or [] if raw(o) != chosen]
+    if reading.either.search(question):
+        offers.append(raw(question))
+    said = {w for w in answer if w in reading.ok}
+    if not _polarity(d.get("chosen")):
+        said |= {w for w in answer if w in reading.yes | reading.no} | {" ".join(answer)}
     for m in reading.approves.finditer(plain):
         words = raw(m.group())
         said |= {" ".join(words[-2:]), *[w for w in words if len(w) > 1 and w not in reading.filler][-1:]}
-    within = lambda some, words: f" {some} " in f" {' '.join(words)} "
+
+    def says(words: list[str], x: str) -> bool:
+        return f" {x} " in f" {' '.join(words)} " if " " in x else any(_same_word(x, w) for w in words)
     negated = not reading.no.isdisjoint(chosen)
-    return any(within(x, offer) and (negated or not within(x, chosen)) for x in said for offer in offers)
+    return any(says(offer, x) and (negated or not says(chosen, x)) for x in said - {""} for offer in offers)
 
 
 def _kind(answer: str, d: dict) -> str:
