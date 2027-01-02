@@ -9,6 +9,7 @@ from __future__ import annotations
 import ast
 import builtins
 import json
+import re
 import shutil
 import unicodedata
 from pathlib import Path
@@ -305,3 +306,73 @@ def test_el_consejo_de_detenerse_en_arquitectura_va_en_su_idioma(monkeypatch, tm
         # la fase se llama igual que en el resto del programa, con minúscula y sin artículo
         fase = consejos[codigo].strip("`").rsplit(" ", 1)[1]
         assert idioma.en_idioma(codigo, lambda: routes.phase_name("arquitectura")).lower() == fase
+
+
+# ------------------------------------------------------------------ 11 · los números con decimales
+FLOJO = "def a(x):\n    if x:\n        return 1\n    for i in x:\n        if i:\n            return i\n\n\ndef b():\n    return 2\n"
+MEJOR = "def a(x):\n    if x:\n        return 1\n\n\ndef b():\n    return 2\n\n\ndef c():\n    return 3\n"
+
+
+def _numeros(root, codigo, capsys):
+    """Lo que muestran y guardan `quality`, `hypothesis`, `metrics` y `facts` en ese idioma: (texto, datos)."""
+    (root / "src").mkdir(parents=True)
+    (root / "src" / "a.py").write_text(FLOJO, encoding="utf-8")
+    (root / "src" / "z.py").write_text("x = 1\n", encoding="utf-8")
+    (root / "src" / "w.py").write_text("y = 1\n", encoding="utf-8")
+    (root / "tests").mkdir()
+    (root / "tests" / "test_a.py").write_text("def test_a():\n    assert True\n", encoding="utf-8")
+
+    def ver(*argv):
+        assert run_cli(root, *argv) == 0, argv
+        return capsys.readouterr().out
+    ver("init", "--bare", "--project", "qq", "--route", "rebuild", "--lang", codigo)
+    ver("facts")
+    dicho = [ver("quality")]                                   # solo el legado
+    (root / "_encore_next").mkdir()
+    (root / "_encore_next" / "a.py").write_text(MEJOR, encoding="utf-8")
+    dicho.append(ver("quality"))                               # antes y después
+    ver("hypothesis", "add", "--si", "qq 1 zz", "--entonces", "zz 2 qq", "--metric", "quality.cc_per_function", "--op", "<=", "--target", "-10%")
+    ver("hypothesis", "add", "--si", "qq 1 zz", "--entonces", "zz 2 qq", "--metric", "quality.cc_per_function", "--op", "<=", "--target", "1.5")
+    dicho.append(ver("hypothesis", "check"))
+    for i, nivel in enumerate(("confirmed", "inferred", "inferred")):
+        ver("claims", "add", "--agent", "encore-archaeologist", "--unit", "src", "--kind", "business_rule", "--confidence", nivel,
+            "--statement", f"Qq zz qq zz numero {i}", "--evidence", "src/a.py:1-3", *(("--evidence", "src/z.py:1-1") if i else ()), "--stamp")
+    ver("verify")
+    dicho.append(ver("metrics"))
+    ver("render")
+    sdd, enc = root / "_encore_sdd", root / ENCORE_DIR
+    for informe in ("quality-report.md", "hipotesis.md", "confidence-report.md", "inventory.md"):
+        dicho.append((sdd / informe).read_text(encoding="utf-8"))
+    datos = {n: json.loads((enc / n).read_text(encoding="utf-8")) for n in ("quality.json", "metrics.json", "hypotheses.json")}
+    datos["metrics.json"].pop("usage", None)
+    return "\n".join(dicho), datos
+
+
+def test_los_decimales_van_con_coma_en_portugues_y_el_espanol_no_cambia(monkeypatch, tmp_path, capsys):
+    publicar(monkeypatch, "en", "pt")
+    dicho, datos = {}, {}
+    for codigo in TRES:
+        dicho[codigo], datos[codigo] = _numeros(tmp_path / codigo, codigo, capsys)
+    # en español y en inglés, con punto, como en la 1.7
+    decimales = {c: re.findall(r"(?<![\w.,-])[+-]?\d+[.,]\d+(?![\w.,]*\.[a-z])", dicho[c]) for c in TRES}
+    assert len(decimales["es"]) > 30 and not [x for x in decimales["es"] + decimales["en"] if "," in x]
+    assert "cc_per_function  3.5 → 1.33 (-62.0%)" in dicho["es"] and "(-62.0%)" in dicho["en"]
+    assert "cambio -62.0% (legado 3.5 → nueva 1.33); objetivo <= -10%" in dicho["es"]
+    assert "valor 1.33; objetivo <= 1.5" in dicho["es"] and "índice 66.7% · densidad 1.67" in dicho["es"]
+    # en portugués los mismos números, con coma
+    assert [x.replace(",", ".") for x in decimales["pt"]] == decimales["es"] == decimales["en"]
+    # lo único que queda con punto es la meta, que va como la escribió la persona
+    assert {x for x in decimales["pt"] if "." in x} == {"1.5"}
+    assert "mudança -62,0% (sistema legado 3,5 → nova 1,33); meta <= -10%" in dicho["pt"] and "valor 1,33; meta <= 1,5" in dicho["pt"]
+    # lo que se guarda para el programa no cambia con el idioma
+    for archivo in ("quality.json", "metrics.json"):
+        sin_ruta = [json.dumps(datos[c][archivo], sort_keys=True).replace(json.dumps(str(tmp_path / c))[1:-1], "") for c in TRES]
+        assert sin_ruta[0] == sin_ruta[1] == sin_ruta[2], archivo
+    assert len({json.dumps([(h["value"], h["baseline"], h["target"], h["status"]) for h in datos[c]["hypotheses.json"]["hypotheses"]])
+                for c in TRES}) == 1
+
+
+def test_sin_nada_que_medir_la_medida_no_se_rompe():
+    idioma_de = {"es": "0.5", "en": "0.5", "pt": "0,5"}
+    for codigo, sale in idioma_de.items():
+        assert idioma.en_idioma(codigo, lambda: (idioma.medida(0.5), idioma.medida(None), idioma.medida(3))) == (sale, "None", "3")

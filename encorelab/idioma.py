@@ -343,6 +343,16 @@ def lectura(clave: str, idioma: str | None = None):
     return _en(BASE, clave) if valor is None and idioma != BASE else valor
 
 
+def medida(x) -> str:
+    """Una medida con decimales (la complejidad, un índice, cuánto cambió) con el signo decimal del idioma activo.
+
+    En español lleva punto, como siempre se mostró, y los tokens llevan coma: por eso es otra entrada de la tabla
+    (``lectura/cards.json`` → ``numeros``). Lo que no es un número (``None``) sale como lo escribe Python.
+    """
+    marca = lectura("cards.numeros.decimal_medidas")
+    return str(x).replace(".", marca) if isinstance(marca, str) and marca else str(x)
+
+
 def lectura_todos(clave: str) -> tuple:
     """La unión de esa lista en todos los idiomas que existen, sin repetir y con el español primero.
 

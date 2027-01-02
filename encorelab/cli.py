@@ -26,7 +26,7 @@ from .state.handoff import load_handoff, validate_handoff
 from .state.machine import ORDER, GateError, StateMachine
 from . import review, telemetry
 from . import idioma
-from .idioma import constantes, count, plantilla, texto
+from .idioma import constantes, count, medida, plantilla, texto
 
 _K = constantes(globals(), "cli")
 
@@ -391,7 +391,7 @@ def cmd_metrics(a):
         d = m["confidence_distribution"]
         print(texto("cli.cmd_metrics.claims_firme_al_ojimetro_cacho",
               claims_total=m['claims_total'], confirmed=d['confirmed'], inferred=d['inferred'], gap=d['gap'],
-              confidence_index=m['confidence_index'], traceability_density=m['traceability_density'],
+              confidence_index=medida(m['confidence_index']), traceability_density=medida(m['traceability_density']),
               blocking_gaps=m['blocking_gaps']))
         print(f"→ {ENCORE_DIR}/metrics.json  → {p.relative_to(root)}")
     return 0
@@ -1557,7 +1557,7 @@ def cmd_loop(a):
             if m.exists():
                 mm = json.loads(m.read_text(encoding="utf-8"))
                 print(texto("cli.cmd_loop.ciclo_claims_indice_bloqueantes",
-                      name=d.name, claims_total=mm.get('claims_total'), confidence_index=mm.get('confidence_index'),
+                      name=d.name, claims_total=mm.get('claims_total'), confidence_index=medida(mm.get('confidence_index')),
                       blocking_gaps=mm.get('blocking_gaps')))
         return 0
     from .state.machine import ROUTE_BLOCK, ROUTE_BLOCKING, route_state
@@ -1613,8 +1613,8 @@ def cmd_quality(a):
         if a.json:
             return _out(data["delta"], True) and 0
         for k, d in data["delta"].items():
-            ch = "" if d["change_pct"] is None else f" ({d['change_pct']:+.1f}%)"
-            print(f"{k:16} {d['before']} → {d['after']}{ch}")
+            ch = "" if d["change_pct"] is None else medida(f" ({d['change_pct']:+.1f}%)")
+            print(f"{k:16} {medida(d['before'])} → {medida(d['after'])}{ch}")
         return 0
     data = {"before": b}
     if sm:
@@ -1625,7 +1625,7 @@ def cmd_quality(a):
           files=count(b["files"], texto("cli.count.archivo"), texto("cli.count.archivos", n=b["files"])),
           loc=count(b["loc"], texto("cli.count.linea"), texto("cli.count.lineas", n=b["loc"])),
           functions=count(b["functions"], texto("cli.count.funcion"), texto("cli.count.funciones", n=b["functions"])), cc_total=b['cc_total'],
-          cc_per_function=b['cc_per_function'], test_ratio=b['test_ratio']))
+          cc_per_function=medida(b['cc_per_function']), test_ratio=medida(b['test_ratio'])))
     print(texto("cli.cmd_quality.sin_nueva_version_en_todavia", name=after.name))
     return 0
 

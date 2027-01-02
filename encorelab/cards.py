@@ -26,7 +26,7 @@ from pathlib import Path
 
 from . import DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR
 from . import routes
-from .idioma import constantes, count, lectura, lectura_todos, texto
+from .idioma import constantes, count, lectura, lectura_todos, medida as _measure, texto
 
 _K = constantes(globals(), "cards")
 
@@ -88,13 +88,6 @@ def _decimal(number: str) -> str:
     """Un número escrito con punto, con el signo decimal del idioma activo (``lectura/cards.json`` → ``numeros``)."""
     mark = lectura("cards.numeros.decimal")
     return number.replace(".", mark) if isinstance(mark, str) and mark else number
-
-
-def _measure(x) -> str:
-    """Una medida (la complejidad, cuánto cambió) con el signo decimal del idioma activo. En español lleva punto,
-    como siempre se mostró, y los tokens llevan coma: por eso es otra entrada de la tabla."""
-    mark = lectura("cards.numeros.decimal_medidas")
-    return str(x).replace(".", mark) if isinstance(mark, str) and mark else str(x)
 
 
 def _tokens(n) -> str:

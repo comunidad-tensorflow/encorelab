@@ -45,7 +45,7 @@ from pathlib import Path
 from . import DEFAULT_OUTPUT, ENCORE_DIR
 from .state import machine
 from .state.machine import decides_alone, person_at_terminal, work_mode
-from .idioma import constantes, texto
+from .idioma import constantes, medida, texto
 
 _K = constantes(globals(), "hypothesis")
 
@@ -299,11 +299,11 @@ def evaluate(h: dict, root: Path) -> dict:
         change = round(100 * (value - base) / base, 1)
         ok = OPS[h["op"]](change, target)
         res.update(value=value, note=texto("hypothesis.evaluate.cambio_legado_nueva_objetivo",
-              change=format(change, '+.1f'), base=base, value=value, op=h['op'], target=format(target, '+.0f')))
+              change=medida(format(change, '+.1f')), base=medida(base), value=medida(value), op=h['op'], target=format(target, '+.0f')))
     else:
         ok = OPS[h["op"]](float(value), target)
         res.update(value=value, note=texto("hypothesis.evaluate.valor_objetivo",
-              value=value, op=h['op'], target=format(target, 'g')))
+              value=medida(value), op=h['op'], target=medida(format(target, 'g'))))
     res["status"] = "confirmada" if ok else "refutada"
     return res
 
