@@ -906,10 +906,11 @@ def solo_zz(zz_con_agentes, monkeypatch):
 
 def test_sin_los_agentes_en_espanol_la_referencia_es_el_catalogo_que_viaja(solo_zz):
     for codigo in ("es", "zz", None):                                        # para cualquier idioma vale el que hay
-        assert idioma.carpeta_skills(codigo) == solo_zz
+        assert idioma.carpeta_agentes(codigo) == solo_zz
+    assert not idioma.carpeta_skills("es").exists()                          # la de un idioma sigue siendo la suya: lo usa `export`
     assert installer.other_languages(solo_zz, solo_zz / "core") == []        # no hay otra copia con que comparar
     shutil.rmtree(solo_zz)                                                   # el paquete para claude.ai: no viaja ninguno
-    assert idioma.carpeta_skills("zz") == idioma.carpeta_skills("es") == idioma.RAIZ / "es" / "skills"
+    assert idioma.carpeta_agentes("zz") == idioma.carpeta_agentes("es") == idioma.RAIZ / "es" / "skills"
 
 
 def test_los_comandos_de_usuario_se_renuevan_sin_los_agentes_en_espanol(solo_zz):

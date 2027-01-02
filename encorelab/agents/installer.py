@@ -24,7 +24,7 @@ Reglas que valen para instalar, poner al día y desinstalar:
 - Una carpeta de agentes que no existe, está vacía o no trae las tres puertas de entrada es un error
   (``CatalogueError``): no se instala, no se pone al día y no se retira nada desde ahí (``catalogue_problem``).
 - El proyecto tiene un idioma (``lang`` en ``state.json``; sin el campo, español). Quien llama pasa la carpeta de
-  agentes de ese idioma (``idioma.carpeta_skills``). Las reglas del asistente se escriben en él, empiezan con la
+  agentes de ese idioma (``idioma.carpeta_agentes``). Las reglas del asistente se escriben en él, empiezan con la
   regla del idioma en que se le responde a la persona (``language_rule``, que sale de ``chat_language``) y se rehacen
   si ese campo cambia (``refresh_rules``). El manifiesto anota el idioma: si ``state.json`` se daña, sale de ahí.
 """
@@ -43,10 +43,10 @@ from .. import DEFAULT_FORWARD, DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR, WRITAB
 from ..state.machine import StateMachine
 from .registry import BUCKETS, ENGINES, RENAMED, CatalogueError, Registry, current_name
 from .. import idioma
-from ..idioma import BASE, carpeta_skills, plantilla, texto
+from ..idioma import BASE, carpeta_agentes, plantilla, texto
 
 MANIFEST = f"{ENCORE_DIR}/manifest.json"
-PACKAGE_SKILLS = carpeta_skills(BASE)       # el catálogo que trae este paquete: locales/es/skills
+PACKAGE_SKILLS = carpeta_agentes(BASE)      # el catálogo que trae este paquete: locales/es/skills
 HOOK_SRC = Path(__file__).resolve().parent.parent / "hooks" / "check_policy.py"
 HOOK_REL = f"{ENCORE_DIR}/hooks/check_policy.py"
 CLAUDE_SETTINGS = ".claude/settings.json"

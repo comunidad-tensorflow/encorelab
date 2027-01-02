@@ -60,9 +60,9 @@ _K = constantes(globals(), "cli")
 
 PKG_ROOT = Path(__file__).resolve().parent.parent
 # El catálogo de agentes en español: el original, contra el que se sabe qué agentes existen. En un paquete exportado en
-# otro idioma el español no viaja, y es el del idioma que sí viaja (`idioma.carpeta_skills`). De dónde se copian los
+# otro idioma el español no viaja, y es el del idioma que sí viaja (`idioma.carpeta_agentes`). De dónde se copian los
 # agentes lo dice `--agents-root`, que queda vacío y se resuelve con la carpeta del idioma decidido (`main`).
-AGENTS_ROOT = idioma.carpeta_skills(idioma.BASE)
+AGENTS_ROOT = idioma.carpeta_agentes(idioma.BASE)
 # Los comandos que traen `--lang` para elegir el idioma, y con qué orden lo decide cada uno (`idioma.decidir`).
 # `export` también tiene un `--lang`, pero es el idioma de lo que exporta, no el de este comando: lo lee `cmd_export`.
 LANG_SCOPE = {"setup": "computador", "init": "proyecto"}
@@ -865,7 +865,7 @@ def cmd_setup(a):
             print(texto("cli.cmd_setup.idioma_de_este_computador", nombre=idioma.nombre(lang),
                         otros="|".join(x for x in idioma.opciones() if x != lang)))
         # el idioma queda guardado en el computador cuando alguien lo eligió: con --lang, con la variable o al preguntar
-        res = gs.install(a.agents_root or idioma.carpeta_skills(lang), [alias.get(e, e) for e in (a.engine or [])] or None,
+        res = gs.install(a.agents_root or idioma.carpeta_agentes(lang), [alias.get(e, e) for e in (a.engine or [])] or None,
                          force=getattr(a, "force", False), lang=lang, save_lang=origin in ("opcion", "variable", "pregunta"))
     except (ValueError, FileNotFoundError) as e:
         print(f"✗ {e}", file=sys.stderr)
@@ -2393,7 +2393,7 @@ def _settle_language(a, peeked: tuple, decided: tuple) -> int:
         idioma.usar(decided[0])
     a.language = decided
     if getattr(a, "agents_root", "") is None:
-        a.agents_root = str(idioma.carpeta_skills(decided[0]))
+        a.agents_root = str(idioma.carpeta_agentes(decided[0]))
     return 0
 
 

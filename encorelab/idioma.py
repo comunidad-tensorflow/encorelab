@@ -368,18 +368,30 @@ def armado(armar: Callable) -> Callable:
 def carpeta_skills(idioma: str | None = None) -> Path:
     """La carpeta de skills del idioma pedido (o del activo). Si ese idioma no trae skills, la del español.
 
-    Un paquete exportado lleva las skills de un solo idioma, que puede no ser el español (``encorelab export --lang``).
-    Ahí no hay otra que usar: para cualquier idioma vale la que viaja. Si no viaja ninguna (el paquete para claude.ai),
-    devuelve la ruta donde iría la del español, que no existe.
+    La del español puede no estar: un paquete exportado en otro idioma lleva solo las suyas. Para instalar, poner al
+    día o saber qué agentes existen se usa ``carpeta_agentes``, que ahí da la que sí viaja.
     """
     pedido = (normalizar(idioma) or BASE) if idioma else _activo
-    for path in (RAIZ / pedido / "skills", RAIZ / BASE / "skills", _PAQUETE / BASE / "skills"):
+    for path in (RAIZ / pedido / "skills", RAIZ / BASE / "skills"):
         if path.is_dir():
             return path
-    for code in existentes():
-        if (RAIZ / code / "skills").is_dir():
-            return RAIZ / code / "skills"
     return _PAQUETE / BASE / "skills"
+
+
+def carpeta_agentes(idioma: str | None = None) -> Path:
+    """De dónde se copian los agentes para ese idioma (o el activo): ``carpeta_skills`` o, si no está, la que viaja.
+
+    Un paquete exportado lleva las skills de un solo idioma (``encorelab export --lang``). Ahí no hay otras: valen para
+    cualquier proyecto, esté en el idioma que esté. Si no viaja ninguna (el paquete para claude.ai), devuelve la ruta
+    donde irían las del español, que no existe. ``export`` no usa esta función: pedirle un idioma cuyos agentes no
+    están es un error, no un paquete con los de otro.
+    """
+    suya = carpeta_skills(idioma)
+    if not suya.is_dir():
+        for code in existentes():
+            if (RAIZ / code / "skills").is_dir():
+                return RAIZ / code / "skills"
+    return suya
 
 
 # ------------------------------------------------------------------ de dónde sale el idioma

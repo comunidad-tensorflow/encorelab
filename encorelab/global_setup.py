@@ -532,7 +532,7 @@ def refresh_if_stale(agents_root: str | Path | None = None) -> dict | None:
             return None
         if not any(t in TARGETS for t in data["targets"]):
             return None
-        return install(agents_root or idioma.carpeta_skills(lang), refresh=True, lang=lang)
+        return install(agents_root or idioma.carpeta_agentes(lang), refresh=True, lang=lang)
     except Exception:
         return None
 

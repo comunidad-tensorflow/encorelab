@@ -33,12 +33,12 @@ from pathlib import Path
 
 from . import DEFAULT_FORWARD, DEFAULT_OUTPUT, ENCORE_DIR, __version__
 from . import routes as route_plan
-from .idioma import (BASE, carpeta_skills, constantes, decidir, en_cada_idioma, en_idioma, en_todos, guardar_computador,
+from .idioma import (BASE, carpeta_agentes, constantes, decidir, en_cada_idioma, en_idioma, en_todos, guardar_computador,
                      lectura, lectura_todos, nombre, opciones, publicado, sugerido, texto)
 
 _K = constantes(globals(), "setup_wizard")
 
-AGENTS_ROOT = carpeta_skills(BASE)       # el catálogo de agentes en español que trae el paquete: locales/es/skills
+AGENTS_ROOT = carpeta_agentes(BASE)      # el catálogo de agentes en español que trae el paquete: locales/es/skills
 _PACKAGE_AGENTS = AGENTS_ROOT            # para saber si alguien puso otro catálogo en `AGENTS_ROOT` (una prueba)
 AMBER, DIM, BOLD, GREEN, RED, RESET = "\033[38;5;42m", "\033[2m", "\033[1m", "\033[32m", "\033[31m", "\033[0m"
 
@@ -257,7 +257,7 @@ def language_kept(args, lang: str, origin: str) -> str | None:
 
 def catalogue(lang: str) -> Path:
     """La carpeta de agentes de ese idioma. Si alguien cambió ``AGENTS_ROOT`` (una prueba), vale la que puso."""
-    return carpeta_skills(lang) if AGENTS_ROOT is _PACKAGE_AGENTS else AGENTS_ROOT
+    return carpeta_agentes(lang) if AGENTS_ROOT is _PACKAGE_AGENTS else AGENTS_ROOT
 
 
 def detect_models() -> dict[str, bool]:
