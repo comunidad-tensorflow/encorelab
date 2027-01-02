@@ -17,6 +17,7 @@ de que el agente se acuerde: si la fase cerró, su entrada existe.
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -180,6 +181,16 @@ def record_answer(root: Path, st: dict, claim_id: str, question: str | None, not
               replace=_now()[:16].replace('T', ' '), claim_id=claim_id, by=by, clean=clean(note)[:160]))
 
 
+# El motivo que ``decisions._answer_claim`` guarda en la claim es fijo, en español: se busca al releerla. Aquí solo se muestra.
+_BY_DECISION = re.compile(r"respuesta de la persona a (D-\d+): (.*)", re.DOTALL)
+
+
+def _shown_answer(reason):
+    """El motivo con que se resolvió un cacho, como se muestra: si respondió una decisión, en el idioma activo."""
+    m = _BY_DECISION.fullmatch(reason) if isinstance(reason, str) else None
+    return texto("memory.render_resume.respuesta_a", id=m.group(1), answer=m.group(2)) if m else reason
+
+
 def questions_view(root: Path, st: dict) -> dict:
     """Cachos pendientes y respondidos, leídos de las claims (la fuente de verdad)."""
     from .claims.store import ClaimStore
@@ -195,7 +206,7 @@ def questions_view(root: Path, st: dict) -> dict:
             pending.append({"id": c.id, "question": c.question or c.statement, "blocking": c.blocking})
         elif human or any(h.get("from") == "gap" for h in c.history):
             h = (human or [h for h in c.history if h.get("from") == "gap"])[-1]
-            answered.append({"id": c.id, "answer": h.get("reason"), "at": h.get("at"), "by": h.get("by"),
+            answered.append({"id": c.id, "answer": _shown_answer(h.get("reason")), "at": h.get("at"), "by": h.get("by"),
                              "assumed": h.get("by") == "piloto"})
     try:
         from .render.markdown import unapplied_answers

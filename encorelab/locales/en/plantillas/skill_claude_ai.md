@@ -24,7 +24,7 @@ Follow `references/agents/encorelab.md` (the full orchestrator) with these adjus
 
 - Where the instructions say `encorelab <cmd>`, run `$K --root <project> <cmd>`.
 - Each phase's agent is in `references/agents/<name>.md`: read it in full before you run it.
-- **Dual examiners**: there is no Codex here. Use `reviewers.mode: single` in the brief or, if the person wants two
+- **Dual Examiners**: there is no Codex here. Use `reviewers.mode: single` in the brief or, if the person wants two
   examiners, you are the first one (`review record --reviewer claude`), and the second one is the person or a second pass of yours
   *without* reading your verdicts (`--reviewer claude-b`), stated that way in the report. Do not present it as two providers.
 - There is no policy hook: you are responsible for following the non-destructive rule. Write only in `.encorelab/`, `_encore_*`.

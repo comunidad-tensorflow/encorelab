@@ -82,12 +82,12 @@ skill `encorelab` (`encorelab agents show encorelab --path` diz onde está o `SK
    em aberto. O kernel escreve o diário de bordo a cada `state advance`; o agente deixa suas decisões no campo
    `decisions` do handoff. Assim dá para usar `/clear` a qualquer momento sem perder o fio da meada.
    No meio de uma fase longa, registre o avanço com `encorelab state checkpoint <agente> chave=valor` (por exemplo,
-   `progress=3/7 ultimo=units/pagos`): ele fica no diário de bordo, e `resume` o mostra a quem retomar.
+   `progress=3/7 ultimo=units/pagamentos`): ele fica no diário de bordo, e `resume` o mostra a quem retomar.
 1. Os fatos do repositório estão em `{encore_dir}/facts.json` (gerado por `encorelab facts`): use esses fatos
    em vez de explorar a árvore de novo.
 2. Toda afirmação sobre o sistema é registrada como **claim** em `{output_folder}/claims/<agente>.jsonl`
    com evidência `caminho:linha`. 🟢 só se o kernel conseguir verificar (`encorelab verify`).
-3. Nenhum agente termina com um "pronto": ele entrega um **handoff** JSON em `{output_folder}/handoffs/` e o
+3. Nenhum agente termina com um “pronto”: ele entrega um **handoff** JSON em `{output_folder}/handoffs/` e o
    valida com `encorelab handoff validate`.
 4. O orquestrador avança de fase com `encorelab state advance`, que recusa a transição se faltarem
    artefatos, se o handoff for inválido, se houver claims 🟢 sem evidência, se Os Fiscais não reconciliaram os vereditos (modo dual),

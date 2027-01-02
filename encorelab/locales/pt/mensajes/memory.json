@@ -54,6 +54,7 @@
   "render_resume.cachos_pendiente_s_bloqueante_s": "Lacunas: {n_pending} em aberto, {blocking} bloqueante(s) · {n_answered} preenchida(s)",
   "render_resume.resuelto_por_supuesto": "preenchida por suposição",
   "render_resume.respondido": "preenchida",
+  "render_resume.respuesta_a": "resposta da pessoa a {id}: {answer}",
   "render_resume.la_persona_respondio_algo_distinto": "A pessoa respondeu coisas diferentes em cada arquivo (",
   "render_resume.y": "{d} e {c}",
   "render_resume.no_apliques_ninguna_ni_elijas": "): não aplique nenhuma nem escolha por ela. Ao terminar, peça que ela deixe uma resposta só.",

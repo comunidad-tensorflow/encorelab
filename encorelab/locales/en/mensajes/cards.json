@@ -16,7 +16,7 @@
   "pct.n_d": "n/a",
   "claims_text.no_pude_leer_las_claims": "could not read the claims (run `encorelab verify`)",
   "claims_text.todavia_no_hay_claims": "no claims yet",
-  "claims_text.firme_al_ojimetro_cacho": "🟢 {confirmed} firm · 🟡 {inferred} eyeballed · 🔴 {gap} gap",
+  "claims_text.firme_al_ojimetro_cacho": "🟢 firm: {confirmed} · 🟡 eyeballed: {inferred} · 🔴 gaps: {gap}",
   "claims_text.bloqueante": "blocking",
   "claims_text.bloqueantes": "blocking",
   "claims_text.en_esta_fase": " · +{added} in this phase",
