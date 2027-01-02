@@ -17,7 +17,7 @@ Esta es la plantilla Markdown que el agente `encore-pricing-estimate` usa para g
 
 | Escenario | Rango | Comentario |
 |---|---|---|
-| **Esfuerzo** | <esforco_str> | <horas_min> a <horas_max>h, costo + impuesto + markup |
+| **Esfuerzo** | <esfuerzo_str> | <horas_min> a <horas_max>h, costo + impuesto + markup |
 | **Valor** | <valor_str> | 10% a 30% del valor anual declarado |
 | **Rango de Mercado** | <mercado_str> | tarifa por hora con fuente, por país y seniority |
 
@@ -41,8 +41,8 @@ Esta es la plantilla Markdown que el agente `encore-pricing-estimate` usa para g
 | **Rango Esfuerzo** | **<precio_minimo> a <precio_maximo> <currency>** |
 | Punto medio | <precio_total> <currency> |
 
-<aviso_vat_se_aplicavel>
-<bloco_billing_currency_se_aplicavel>
+<aviso_vat_si_aplica>
+<bloque_billing_currency_si_aplica>
 
 ## Escenario Valor
 
@@ -50,7 +50,7 @@ Esta es la plantilla Markdown que el agente `encore-pricing-estimate` usa para g
 
 **Cuándo usarlo:** cuando el cliente puede declarar retorno, ahorro o costo de no hacerlo.
 
-<si valor.available>
+<si value.available>
 
 | Ítem | Valor |
 |---|---|
@@ -63,11 +63,11 @@ Esta es la plantilla Markdown que el agente `encore-pricing-estimate` usa para g
 | **Rango Valor** | **<precio_minimo> a <precio_maximo> <currency>** |
 | Payback aproximado | <payback_str> |
 
-<bloco_billing_currency_se_aplicavel>
+<bloque_billing_currency_si_aplica>
 
-<si NOT valor.available>
+<si NOT value.available>
 
-> **Escenario Valor no disponible:** <razao_unavailable>
+> **Escenario Valor no disponible:** <motivo_no_disponible>
 
 </si>
 
@@ -77,7 +77,7 @@ Esta es la plantilla Markdown que el agente `encore-pricing-estimate` usa para g
 
 **Cuándo usarlo:** como referencia externa. La v2 no multiplica por perfil de cliente porque no hay un dataset público confiable para eso.
 
-<si mercado.available>
+<si market.available>
 
 | Ítem | Valor |
 |---|---|
@@ -92,15 +92,15 @@ Esta es la plantilla Markdown que el agente `encore-pricing-estimate` usa para g
 
 <si se aplicó fallback>
 
-> Fallback aplicado: <razao>
+> Fallback aplicado: <motivo>
 
 </si>
 
-<bloco_billing_currency_se_aplicavel>
+<bloque_billing_currency_si_aplica>
 
-<si NOT mercado.available>
+<si NOT market.available>
 
-> **Escenario Mercado no disponible:** <razao_unavailable>
+> **Escenario Mercado no disponible:** <motivo_no_disponible>
 
 </si>
 
@@ -110,11 +110,11 @@ Esta es la plantilla Markdown que el agente `encore-pricing-estimate` usa para g
 
 <si hay origen distinto de ingresado, una línea por campo, en este formato literal>
 
-- `<campo>`: `<origem>` (`<source o "no informado">`, `<researched_at o "no informado">`)
+- `<campo>`: `<origen>` (`<source o "no informado">`, `<researched_at o "no informado">`)
 
 Los valores investigados o por defecto reducen la confianza de esta estimación. Revisa la tarifa por hora, el markup y el régimen antes de enviar la propuesta.
 
-<si todos los campos fueron digitados>
+<si todos los campos fueron ingresados>
 
 Todos los insumos del profile fueron informados por ti.
 
@@ -122,7 +122,7 @@ Todos los insumos del profile fueron informados por ti.
 
 ## Cómo elegir entre los tres
 
-<orientacao_es_baseada_nos_cenarios>
+<guidance_es>
 
 Heurística general:
 

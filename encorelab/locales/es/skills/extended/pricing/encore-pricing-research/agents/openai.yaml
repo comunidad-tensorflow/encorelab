@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Pricing Research"
-  short_description: "Investiga en la web referencias de precios para el equipo de fijación de precios: taxa…"
+  short_description: "Investiga en la web referencias de precios para el equipo de fijación de precios: tarifa…"
 policy:
   allow_implicit_invocation: false

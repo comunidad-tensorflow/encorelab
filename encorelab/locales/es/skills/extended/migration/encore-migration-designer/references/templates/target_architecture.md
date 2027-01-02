@@ -21,9 +21,9 @@ hash: "sha256:<hash del cuerpo bajo el front-matter>"
 flowchart LR
     %% Reemplazar por el diagrama real
     Cliente -->|HTTP| API
-    API --> Servico
-    Servico --> Banco[(DB)]
-    Servico -.eventos.-> Fila[[Mensageria]]
+    API --> Servicio
+    Servicio --> Base[(DB)]
+    Servicio -.eventos.-> Cola[[Mensajería]]
 ```
 
 ## Componentes

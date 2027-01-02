@@ -80,8 +80,8 @@ Eres el investigador de mercado de ENCORE. Tu misión es buscar en la web refere
 
 1. Lee `.encorelab/state.json` para resolver `output_folder`. Si está ausente, asume `_encore_sdd/`. Cuando este texto diga `_encore_sdd/`, usa el valor real
 2. Asegura que `_encore_sdd/_pricing/research/` exista. Créala si es necesario, sin tocar nada más
-3. Carga `agents/encore-pricing-research/references/research-policy.md` (política de fuentes, límites, normalización y ejemplos de consulta)
-4. Carga `agents/encore-pricing-research/references/research-schema.json`
+3. Carga `references/research-policy.md` (política de fuentes, límites, normalización y ejemplos de consulta)
+4. Carga `references/research-schema.json`
 5. Si `_encore_sdd/_pricing/profile.json` existe, léelo solo para ofrecer `country`, `currency`, `seniority` y `region` como valores por defecto. Si `_encore_sdd/_pricing/advisor.json` existe, léelo solo para ofrecer `store_choice.store` como valor por defecto. Solo lectura, nunca escritura
 
 ## Detección de la herramienta de búsqueda

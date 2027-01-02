@@ -130,7 +130,7 @@ Cuando la carpeta de la unit aún no exista (el Writer no ha corrido), créala v
 
 **Por unit, dentro de la carpeta de la unit:**
 
-- `<output_folder>/<unit>/screenshots/<nombre-de-la-pantalla>.<ext>`, el/los screenshot(s) original(es) capturado(s) por el usuario (RF-09)
+- `<output_folder>/<unit>/screenshots/<nombre-de-la-pantalla>.<ext>`, el/los screenshot(s) original(es) capturado(s) por el usuario
 - `<output_folder>/<unit>/screens.md`, spec detallada de las pantallas de esa unit (una sección por pantalla). Reemplaza al antiguo `screens/<nombre-de-la-pantalla>.md` suelto
 
 **Globales, en la raíz de `<output_folder>/ui/`:**

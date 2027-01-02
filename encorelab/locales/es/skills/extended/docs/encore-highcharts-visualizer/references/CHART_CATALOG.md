@@ -437,13 +437,13 @@ Highcharts.stockChart('container', {
         name: 'Categorías',
         data: [
             { name: 'Frutas', y: 55, drilldown: 'frutas' },
-            { name: 'Verduras', y: 25, drilldown: 'vegetais' }
+            { name: 'Verduras', y: 25, drilldown: 'verduras' }
         ]
     }],
     drilldown: {
         series: [
             { id: 'frutas', data: [['Manzana',30],['Banana',15],['Naranja',10]] },
-            { id: 'vegetais', data: [['Zanahoria',10],['Tomate',8],['Lechuga',7]] }
+            { id: 'verduras', data: [['Zanahoria',10],['Tomate',8],['Lechuga',7]] }
         ]
     }
 }

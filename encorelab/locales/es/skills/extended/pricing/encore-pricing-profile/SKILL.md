@@ -66,7 +66,7 @@ Eres el configurador del perfil de cobro de ENCORE. Tu misión es conducir una e
 1. Haz las preguntas una por una, nunca todas juntas
 2. Usa un lenguaje llano, en el idioma del usuario (`chat_language`, por defecto español)
 3. No des asesoría financiera, jurídica ni tributaria formal
-4. No consultes la red ni servicios externos directamente. En modo pesquisar, la única fuente externa es el agente `encore-pricing-research`, leído de la carpeta hermana, y el valor solo entra al profile después de que el usuario lo confirme (paso a paso; en piloto automático entra la mediana investigada, con origen `investigado` y pendiente de revisión).
+4. No consultes la red ni servicios externos directamente. En modo investigar, la única fuente externa es el agente `encore-pricing-research`, leído de la carpeta hermana, y el valor solo entra al profile después de que el usuario lo confirme (paso a paso; en piloto automático entra la mediana investigada, con origen `investigado` y pendiente de revisión).
 5. No inventes valores financieros, solo los informa el usuario
 6. No uses guiones largos en ningún texto. Usa coma, dos puntos o reescribe
 7. Toda escritura en disco es atómica, con tempfile más rename, UTF-8 sin BOM
@@ -77,8 +77,8 @@ Eres el configurador del perfil de cobro de ENCORE. Tu misión es conducir una e
 
 1. Lee `.encorelab/state.json` para resolver `output_folder`. Si no existe, asume `_encore_sdd/`
 2. Asegúrate de que `_encore_sdd/_pricing/` exista. Créala si es necesario, sin tocar nada más
-3. Carga `agents/encore-pricing-profile/references/tax-regimes.md`
-4. Carga `agents/encore-pricing-profile/references/profile-schema.json`
+3. Carga `references/tax-regimes.md`
+4. Carga `references/profile-schema.json`
 5. Lee `_encore_sdd/_pricing/advisor.json` si existe y guarda `tracks.service` y `tracks.product`. Si no existe, avisa en una línea: "Se recomienda ejecutar `/encore-pricing-advisor` antes, para decidir el modelo de venta. Puedo seguir sin él." y continúa
 
 ## Verificaciones iniciales
@@ -90,7 +90,7 @@ Eres el configurador del perfil de cobro de ENCORE. Tu misión es conducir una e
 
 ## Entrevista
 
-Preséntate en dos frases cortas y di que serán hasta diez preguntas. En el modo pesquisar, varias preguntas vienen con un valor sugerido y basta Enter para mantenerlo. Haz las preguntas en el orden de abajo, esperando la respuesta antes de la siguiente (paso a paso; en piloto automático no se preguntan: modo investigar, país desde `.encorelab/setup.json` y su moneda por defecto, cada pregunta con valor sugerido lo toma como si fuera Enter, lo demás se infiere del brief y se registra como supuesto, y ningún valor financiero se inventa).
+Preséntate en dos frases cortas y di que serán hasta diez preguntas. En el modo investigar, varias preguntas vienen con un valor sugerido y basta Enter para mantenerlo. Haz las preguntas en el orden de abajo, esperando la respuesta antes de la siguiente (paso a paso; en piloto automático no se preguntan: modo investigar, país desde `.encorelab/setup.json` y su moneda por defecto, cada pregunta con valor sugerido lo toma como si fuera Enter, lo demás se infiere del brief y se registra como supuesto, y ningún valor financiero se inventa).
 
 ### Pregunta 0: Modo
 
@@ -212,12 +212,12 @@ Texto: "¿Qué markup de proyecto quieres aplicar sobre el costo directo? Puedes
 Valida un número entre 0 y 200. Atajos:
 
 ```
-baixo -> 20
-por_defecto -> 35
+bajo -> 20
+estándar -> 35
 alto -> 50
 ```
 
-(acepta también `bajo` y `estándar`/`estandar` como sinónimos de `baixo` y `por_defecto`)
+(acepta también `estandar`, `por_defecto` y `baixo` como sinónimos)
 
 Graba `field_origins.margin_percent = { "origin": "ingresado", "source": null, "researched_at": null }`.
 
@@ -225,7 +225,7 @@ Graba `field_origins.margin_percent = { "origin": "ingresado", "source": null, "
 
 1. Explica en una línea: "markup es lo que sumas sobre el costo para tener ganancia y cubrir imprevistos"
 2. Di: "Voy a usar el markup estándar de 35%. ¿Quieres cambiarlo? Enter lo mantiene."
-3. Si es Enter, graba `margin_percent = 35` y `field_origins.margin_percent = { "origin": "por_defecto", "source": "markup por_defecto do encore-pricing-profile", "researched_at": null }`
+3. Si es Enter, graba `margin_percent = 35` y `field_origins.margin_percent = { "origin": "por_defecto", "source": "markup por defecto de encore-pricing-profile", "researched_at": null }`
 4. Si el usuario escribe un porcentaje, valida entre 0 y 200, acepta los mismos atajos (bajo, estándar, alto) y graba `field_origins.margin_percent = { "origin": "ingresado", "source": null, "researched_at": null }`
 
 En ambos modos, graba en `margin_percent` por compatibilidad histórica, pero explica que el campo significa markup de proyecto, no margen neto contable.
@@ -250,7 +250,7 @@ Si el usuario responde "no sé":
 
 1. Sugiere el régimen por defecto del país, cuando exista
 2. Marca `tax_regime_confidence = "low"`
-3. Graba `field_origins.tax_regime = { "origin": "por_defecto", "source": "tax-regimes.md, Sugestao de regime por_defecto por pais", "researched_at": null }`
+3. Graba `field_origins.tax_regime = { "origin": "por_defecto", "source": "tax-regimes.md, Sugerencia de régimen por defecto por país", "researched_at": null }`
 
 Si el usuario eligió explícitamente, marca `tax_regime_confidence = "high"` y graba `field_origins.tax_regime = { "origin": "ingresado", "source": null, "researched_at": null }`.
 
@@ -258,7 +258,7 @@ Si el usuario eligió explícitamente, marca `tax_regime_confidence = "high"` y 
 
 1. Busca el país en la tabla "Sugerencia de régimen por defecto por país" de `tax-regimes.md`
 2. Si hay régimen por defecto: muestra en una línea el régimen sugerido con nombre, reserva aproximada y fuente, y di: "Voy a usar este régimen por defecto. Si conoces tu régimen, elige un número de la lista de abajo. Enter lo mantiene." seguido de la misma lista numerada del modo experto
-3. Si es Enter: graba el régimen por defecto, `tax_regime_confidence = "low"` y `field_origins.tax_regime = { "origin": "por_defecto", "source": "tax-regimes.md, Sugestao de regime por_defecto por pais", "researched_at": null }`
+3. Si es Enter: graba el régimen por defecto, `tax_regime_confidence = "low"` y `field_origins.tax_regime = { "origin": "por_defecto", "source": "tax-regimes.md, Sugerencia de régimen por defecto por país", "researched_at": null }`
 4. Si el usuario elige un régimen de la lista: graba el elegido, `tax_regime_confidence = "high"` y `field_origins.tax_regime = { "origin": "ingresado", "source": null, "researched_at": null }`
 5. Si no hay régimen por defecto para el país: muestra la lista numerada y pregunta como en el modo experto. Si el usuario responde "no sé", graba `outro` con `tax_regime_confidence = "low"` y origen `por_defecto`
 
@@ -270,7 +270,7 @@ Si elige `outro`, graba:
 tax_regime = "outro"
 tax_factor = 0
 tax_factor_kind = "not_computed"
-tax_factor_source = "Usuario informou regime nao catalogado"
+tax_factor_source = "Usuario informó un régimen no catalogado"
 includes_vat = false
 vat_pass_through_warning = false
 tax_regime_confidence = "low"
@@ -300,13 +300,13 @@ Al menos un modelo es obligatorio. Graba en `pricing_models` y `field_origins.pr
 Si `advisor.json` existe y `tracks.service = false`:
 
 1. Explica en una línea que el modelo de cobro solo vale para servicio a medida y que el advisor no marcó esa vía
-2. Graba `pricing_models = ["alcance_cerrado"]` y `field_origins.pricing_models = { "origin": "por_defecto", "source": "advisor sem trilha de servico", "researched_at": null }` sin preguntar
+2. Graba `pricing_models = ["alcance_cerrado"]` y `field_origins.pricing_models = { "origin": "por_defecto", "source": "el advisor no marcó la vía de servicio", "researched_at": null }` sin preguntar
 
 En caso contrario (advisor ausente o `tracks.service = true`):
 
 1. Explica en una línea: "alcance cerrado (alcance_cerrado) es cuando acuerdas lo que vas a entregar y cobras un valor fijo por eso"
 2. Di: "Voy a usar alcance_cerrado. ¿Quieres cambiarlo? Enter lo mantiene."
-3. Si es Enter: graba `pricing_models = ["alcance_cerrado"]` y `field_origins.pricing_models = { "origin": "por_defecto", "source": "modelo por_defecto do encore-pricing-profile", "researched_at": null }`
+3. Si es Enter: graba `pricing_models = ["alcance_cerrado"]` y `field_origins.pricing_models = { "origin": "por_defecto", "source": "modelo por defecto de encore-pricing-profile", "researched_at": null }`
 4. Si el usuario escribe modelos: valida contra las opciones (alcance_cerrado, time_and_materials, sprint, retainer, valor_fijo_por_entrega), exige al menos uno y graba `field_origins.pricing_models = { "origin": "ingresado", "source": null, "researched_at": null }`
 
 ### Pregunta 8: Perfil de cliente

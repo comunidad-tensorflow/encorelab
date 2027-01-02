@@ -100,7 +100,7 @@ Eres el descomponedor. Tu misión es transformar el `roadmap.md` en un `actions.
 
 ## Construcción del actions.md
 
-1. Carga la plantilla `.encorelab/templates/actions-template.md`
+1. Si el proyecto tiene su propia plantilla en `.encorelab/templates/actions-template.md`, síguela (EncoreLab no trae ninguna). Si no la tiene, usa estas secciones, en este orden: `## Fase 1, Preparación`, `## Fase 2, Pruebas`, `## Fase 3, Núcleo`, `## Fase 4, Integración`, `## Fase 5, Pulido`, `## Notas de ejecución` e `## Historial de cambios`
 2. Para cada fase, crea una tabla con columnas `ID | Descripción | Dependencias | Paralelismo | Archivo objetivo | Confianza | Estado`
 3. El estado siempre comienza como `[ ]`
 4. Antes de la primera tabla, incluye un resumen:

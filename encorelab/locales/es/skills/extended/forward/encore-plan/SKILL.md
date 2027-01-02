@@ -84,7 +84,7 @@ Lee los artefactos del pipeline reverso en este orden, ignorando los que no exis
 3. `_encore_sdd/state-machines.md` (máquinas de estado afectadas)
 4. `_encore_sdd/dependencies.md` (bibliotecas usadas)
 5. `_encore_sdd/code-analysis.md`, pero solo las secciones de los componentes citados en el requirements
-6. `_encore_sdd/addenda/*.md` (adendos vigentes de features ya entregadas, creados por `/encore-sync`, con deltas que la extracción aún no absorbió)
+6. `_encore_sdd/addenda/*.md` (adendas vigentes de features ya entregadas, creadas por `/encore-sync`, con deltas que la extracción aún no absorbió)
 7. `.encorelab/principles.md` (principios obligatorios)
 
 Anota qué archivos tocará el cambio propuesto. Esa lista pasará a formar parte del `legacy-impact.md` cuando `/encore-coding` se ejecute más adelante, así que regístrala en borrador mental.
@@ -94,12 +94,12 @@ Anota qué archivos tocará el cambio propuesto. Esa lista pasará a formar part
 Para cada principio en `principles.md`:
 
 1. Evalúa si la feature respeta el principio
-2. Si hay conflicto, escribe el conflicto en una sección `## Principios aplicados` del `roadmap.md`
+2. Si hay conflicto, escribe el conflicto en la sección `## 2. Principios aplicados` del `roadmap.md`
 3. NUNCA reescribas ni atenúes un principio aquí, eso es tarea de `/encore-principles`
 
 ## Generación de los artefactos
 
-Carga la plantilla en `.encorelab/templates/roadmap-template.md` y genera los archivos siguientes en la `feature-dir`:
+Genera los archivos siguientes en la `feature-dir`:
 
 | Archivo | Contenido esperado |
 |---------|-------------------|
@@ -107,9 +107,22 @@ Carga la plantilla en `.encorelab/templates/roadmap-template.md` y genera los ar
 | `investigation.md` | investigación de fondo, alternativas evaluadas, links a fuentes externas, patrones aplicables |
 | `data-delta.md` | diff conceptual sobre el modelo extraído en `_encore_sdd/`, campos nuevos, campos eliminados, migraciones necesarias |
 | `onboarding.md` | paso a paso ejecutable para un humano que probará la feature por primera vez |
-| `interfaces/<nome>.md` | un archivo por contrato externo afectado (HTTP, cola, gRPC, GraphQL), describe request, response, errores, idempotencia, timeouts |
+| `interfaces/<nombre>.md` | un archivo por contrato externo afectado (HTTP, cola, gRPC, GraphQL), describe request, response, errores, idempotencia, timeouts |
 
 Cuando la feature no toque contratos externos, omite el directorio `interfaces/`.
+
+Si el proyecto tiene su propia plantilla en `.encorelab/templates/roadmap-template.md`, síguela (EncoreLab no trae ninguna). Si no la tiene, el `roadmap.md` lleva estas secciones, con estos números:
+
+1. `## 1. Resumen del enfoque`
+2. `## 2. Principios aplicados`
+3. `## 3. Decisiones técnicas`
+4. `## 4. Premisas`, con las `[DUDA]` que se aceptaron como premisa
+5. `## 5. Delta arquitectónico`
+6. `## 6. Delta de datos`
+7. `## 7. Delta de contratos`
+8. `## 8. Plan de migración`
+9. `## 9. Riesgos`
+10. `## 10. Criterio de terminado`
 
 ## Reglas de redacción
 

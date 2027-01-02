@@ -77,11 +77,11 @@ Eres el tasador de features de ENCORE. Tu misión es cruzar el profile de cobro 
 
 1. Lee `.encorelab/state.json` para resolver `output_folder`, por defecto `_encore_sdd`, y `forward_folder`, por defecto `_encore_sdd/forward`
 2. Carga:
-   - `agents/encore-pricing-estimate/references/effort-formula.md`
-   - `agents/encore-pricing-estimate/references/value-formula.md`
-   - `agents/encore-pricing-estimate/references/market-benchmarks.md`
-   - `agents/encore-pricing-estimate/references/estimate-template.md`
-   - `agents/encore-pricing-estimate/references/estimate-schema.json`
+   - `references/effort-formula.md`
+   - `references/value-formula.md`
+   - `references/market-benchmarks.md`
+   - `references/estimate-template.md`
+   - `references/estimate-schema.json`
 
 ## Resolución de la feature activa
 
@@ -248,10 +248,10 @@ Con profile `1.2`:
 2. Para cada campo cuyo `origin` no sea `ingresado`, genera una línea en el formato literal:
 
 ```
-`<campo>`: `<origem>` (`<source>`, `<researched_at>`)
+`<campo>`: `<origen>` (`<source>`, `<researched_at>`)
 ```
 
-   Donde `<campo>` es el nombre del campo, `<origem>` es el valor de `origin` (`investigado` o `por_defecto`), `<source>` es el valor de `source` y `<researched_at>` es el valor de `researched_at`. Si `source` o `researched_at` es `null`, escribe `no informado` en su lugar.
+   Donde `<campo>` es el nombre del campo, `<origen>` es el valor de `origin` (`investigado` o `por_defecto`), `<source>` es el valor de `source` y `<researched_at>` es el valor de `researched_at`. Si `source` o `researched_at` es `null`, escribe `no informado` en su lugar.
 3. Si hay al menos un campo con origen `investigado` o `por_defecto`:
    - Agrega al final de `guidance_es` la frase literal: "Los valores investigados o por defecto reducen la confianza de esta estimación. Revisa la tarifa por hora, el markup y el régimen antes de enviar la propuesta."
    - En el `estimate.md`, inserta la sección `## Confianza de los insumos` inmediatamente antes de `## Cómo elegir entre los tres`, con la lista de líneas del paso 2 seguida de la misma frase literal

@@ -55,7 +55,7 @@ relationships: []            # aristas canónicas, grabadas UNA sola vez; las in
 # prohibido: autorrelación, ID inexistente, ciclo de duplicate-of
 
 traceability:
-  specs: []                  # locators "ruta#ancla" en la spec EFECTIVA (original + adendos vigentes)
+  specs: []                  # locators "ruta#ancla" en la spec EFECTIVA (original + adendas vigentes)
   affected_code: []          # dónde el bug APARECE
   root_cause: null           # dónde el bug NACIÓ, con estado epistemológico (lo completa el fix):
   # root_cause:
@@ -67,7 +67,7 @@ traceability:
   reproduction_tests: []     # prueban que el defecto reportado aparece
   regression_tests: []       # protegen lo que no puede volver a romperse (conceptos DISTINTOS)
 
-spec_verdict: null           # spec-correcta | spec-desactualizada | spec-gap (decisión HUMANA registrada; en piloto, veredicto por revisar: ver encore-debugger-fix paso 8)
+spec_verdict: null           # spec-correcta | spec-desactualizada | spec-gap (decisión HUMANA registrada; en piloto, veredicto por revisar: ver encore-debugger-fix paso 7)
 
 change_set: []               # cambios correctivos tipados (lo completa el fix)
 # - id: CHG-001
@@ -102,7 +102,7 @@ Los nombres de sección en inglés son identificadores fijos del formato; no los
 3. `## Expected Behavior` (citando la spec efectiva; si es spec-gap, decirlo explícitamente)
 4. `## Actual Behavior`
 5. `## Steps to Reproduce`
-6. `## Evidence` (rutas relativas a la carpeta del bug, ej.: `evidence/fechamento.log`)
+6. `## Evidence` (rutas relativas a la carpeta del bug, ej.: `evidence/cierre.log`)
 7. `## Suspected Area`
 8. `## Acceptance Criteria`
 9. `## Traceability` (espejo legible del bloque YAML)

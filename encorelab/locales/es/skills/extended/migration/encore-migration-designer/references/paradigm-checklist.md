@@ -4,7 +4,7 @@ Lista de verificación rápida que el Designer aplica antes de cerrar `target_ar
 
 ## Event-driven
 
-- [ ] Los eventos tienen nombre en pasado (`PedidoCriado`, no `CriarPedido`).
+- [ ] Los eventos tienen nombre en pasado (`PedidoCreado`, no `CrearPedido`).
 - [ ] Cada evento tiene un schema explícito con versionado.
 - [ ] Los comandos y los eventos son distintos.
 - [ ] La idempotencia está garantizada por construcción (event ID, clave de deduplicación).

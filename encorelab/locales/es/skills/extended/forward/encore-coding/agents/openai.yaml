@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Coding"
-  short_description: "Executa o actions.md em código: marca checkboxes [X], escreve progress…"
+  short_description: "Ejecuta actions.md como código: marca los checkboxes [X], escribe progr…"
 policy:
   allow_implicit_invocation: false

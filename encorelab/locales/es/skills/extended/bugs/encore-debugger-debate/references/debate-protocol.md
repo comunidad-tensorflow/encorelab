@@ -32,7 +32,7 @@ _encore_bugs/<contexto>/bugs/<ID>/debate/
 ```yaml
 ---
 protocol_version: 1
-debate_id: <ID>-r<rodada>
+debate_id: <ID>-r<ronda>
 bug_id: BUG-20260715-A7K3
 role: solver            # solver | critic | judge
 solver_id: agente-2
@@ -60,7 +60,7 @@ Cuerpo, secciones fijas (el juez solo acepta salidas con este formato):
   reproducción; propone un probe que discrimine entre hipótesis; no contradice hechos registrados.
 - `repair`: elimina la causa raíz confirmada; menor cambio coherente; menor riesgo de regresión
   (considerando change_risk); reversibilidad; adherencia a la spec efectiva y a las Agent Notes.
-- `spec`: pondera el comportamiento observado, la spec efectiva, la evidencia histórica (git, adendos) y
+- `spec`: pondera el comportamiento observado, la spec efectiva, la evidencia histórica (git, adendas) y
   los contratos/consumidores; produce una RECOMENDACIÓN de veredicto (spec-correcta | spec-desactualizada |
   spec-gap) con evidencias. Nunca decide: la decisión es humana.
 

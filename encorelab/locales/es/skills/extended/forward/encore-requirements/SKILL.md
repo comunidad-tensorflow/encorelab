@@ -217,9 +217,20 @@ Identifica los archivos relevantes. Cada cita dentro del requirements debe apunt
 
 ## Construcción del requirements.md
 
-1. Carga la plantilla en `.encorelab/templates/requirements-template.md`
+1. Si el proyecto tiene su propia plantilla en `.encorelab/templates/requirements-template.md`, síguela y respeta sus comentarios (EncoreLab no trae ninguna). Si no la tiene, usa estas secciones obligatorias:
+   1.1. `## 1. Resumen ejecutivo`
+   1.2. `## 2. Contexto a partir del legado`
+   1.3. `## 3. Personas y escenarios de uso`
+   1.4. `## 4. Reglas de negocio nuevas o modificadas`
+   1.5. `## 5. Requisitos funcionales`
+   1.6. `## 6. Requisitos no funcionales`
+   1.7. `## 7. Criterios de aceptación`, en Gherkin
+   1.8. `## 8. Prioridad`, en MoSCoW
+   1.9. `## 9. Aclaraciones`, que llena `/encore-clarify`
+   1.10. `## 10. Lagunas`, con los `[DUDA]` abiertos
+   1.11. `## 11. Historial de cambios`
 2. Conserva el orden de las secciones obligatorias
-3. Completa cada sección respetando el comentario en línea orientador
+3. Completa cada sección. Si una no aplica, dilo en una línea y por qué
 4. Marca con `[DUDA]` cualquier punto donde falte información o sea ambigua
 5. Limita el número total de marcadores `[DUDA]` a un máximo de tres en el documento inicial
    5.1. Prioriza, en orden: alcance, seguridad y privacidad, experiencia del usuario, técnico
@@ -227,7 +238,7 @@ Identifica los archivos relevantes. Cada cita dentro del requirements debe apunt
 
 ## Autovalidación iterativa
 
-1. Tras escribir el `requirements.md`, lee la plantilla `quality-template.md`
+1. Tras escribir el `requirements.md`, repasa las categorías de `/encore-requirements-quality` (o `.encorelab/templates/quality-template.md`, si el proyecto la tiene)
 2. Aplica mentalmente la checklist
 3. Si hay ítems reprobados, reescribe las secciones afectadas
 4. Repite este ciclo como máximo tres veces

@@ -42,7 +42,7 @@ hash: "sha256:<hash del cuerpo bajo el front-matter>"
 
 | Evento | Publicado por | Consumido por | Schema (resumido) |
 |---|---|---|---|
-| <PedidoCriado> | AGG-Pedido | Pagamento, Estoque | <campos> |
+| <PedidoCreado> | AGG-Pedido | Pagos, Inventario | <campos> |
 
 ## Reglas de dominio
 > Mapeo de las reglas provenientes de `target_business_rules.md` (solo las MIGRAR) hacia los aggregates / servicios donde viven ahora.

@@ -2,7 +2,7 @@
 
 **Versión de la fórmula:** 1.0
 
-Documenta el cálculo determinístico que el agente `encore-pricing-product` aplica a cada modelo de venta de producto (suscripcion, alquiler, licencia perpetua y loja de apps). La fórmula responde a una única pregunta: **cuántos clientes pagantes exige cada precio de la escalera** para cubrir el costo y para alcanzar la meta de ingresos. No prevé cuántos clientes van a aparecer.
+Documenta el cálculo determinístico que el agente `encore-pricing-product` aplica a cada modelo de venta de producto (suscripcion, alquiler, licencia perpetua y tienda de apps). La fórmula responde a una única pregunta: **cuántos clientes pagantes exige cada precio de la escalera** para cubrir el costo y para alcanzar la meta de ingresos. No prevé cuántos clientes van a aparecer.
 
 ## Fuente y criterio
 
@@ -32,7 +32,7 @@ recovery_horizon_months       meses para recuperar y evaluar la venta única (en
 price_ladders                 una escalera por unidad presente (mensual, anual, licencia), cada una con 3 a 5 precios positivos, ordenados
 ```
 
-Cada modelo usa la escalera de su unidad (`ladder_unit`): `mensual` para suscripcion, alquiler mensual y loja con suscripción; `anual` para alquiler anual; `licencia` para licencia perpetua y loja con venta única.
+Cada modelo usa la escalera de su unidad (`ladder_unit`): `mensual` para suscripcion, alquiler mensual y tienda con suscripción; `anual` para alquiler anual; `licencia` para licencia perpetua y tienda con venta única.
 
 Provenientes del modelo:
 
@@ -52,28 +52,28 @@ La comisión se descuenta antes del impuesto porque la tienda retiene su parte a
 
 Guarda: si `neto <= 0`, la fila queda `available = false` con `reason = "no disponible: el precio no cubre comisión e impuesto"` y no se calcula ningún conteo.
 
-## Paso 2: modelos recurrentes (suscripcion, alquiler, loja con suscripción)
+## Paso 2: modelos recurrentes (suscripcion, alquiler, tienda con suscripción)
 
 ```
 precio_mensual_equivalente = precio / period_months
-liquido_mensual = neto(precio_mensual_equivalente)
+neto_mensual = neto(precio_mensual_equivalente)
 costo_mensual_total = monthly_recurring_cost + development_cost_to_recover / recovery_horizon_months
-pagadores_para_cubrir_costo = ceil(costo_mensual_total / liquido_mensual)
-pagadores_para_meta = ceil((costo_mensual_total + monthly_target_income) / liquido_mensual)
+pagadores_para_cubrir_costo = ceil(costo_mensual_total / neto_mensual)
+pagadores_para_meta = ceil((costo_mensual_total + monthly_target_income) / neto_mensual)
 ```
 
 La inversión a recuperar se diluye en cuotas mensuales iguales a lo largo del horizonte. `costo_mensual_total` se calcula sin redondear (precisión decimal completa). Cuando `costo_mensual_total = 0`, `pagadores_para_cubrir_costo = 0`.
 
-En el alquiler anual (`period_months = 12`), el precio de la escalera es por año y la tabla muestra también el equivalente mensual. En suscripcion y loja con suscripción, `period_months = 1` y `precio_mensual_equivalente = precio`.
+En el alquiler anual (`period_months = 12`), el precio de la escalera es por año y la tabla muestra también el equivalente mensual. En suscripcion y tienda con suscripción, `period_months = 1` y `precio_mensual_equivalente = precio`.
 
-## Paso 3: venta única (licencia perpetua, loja con venta única)
+## Paso 3: venta única (licencia perpetua, tienda con venta única)
 
 ```
-liquido_unidade = neto(precio)
+neto_unidad = neto(precio)
 costo_horizonte = monthly_recurring_cost * recovery_horizon_months + development_cost_to_recover
 meta_horizonte = monthly_target_income * recovery_horizon_months
-unidades_para_cubrir_costo = ceil(costo_horizonte / liquido_unidade)
-unidades_para_meta = ceil((costo_horizonte + meta_horizonte) / liquido_unidade)
+unidades_para_cubrir_costo = ceil(costo_horizonte / neto_unidad)
+unidades_para_meta = ceil((costo_horizonte + meta_horizonte) / neto_unidad)
 unidades_por_mes_para_meta = ceil(unidades_para_meta / recovery_horizon_months)
 ```
 
@@ -83,7 +83,7 @@ La venta única no tiene ingreso recurrente, así que la cuenta se hace sobre el
 
 1. Redondeo comercial, mitad hacia arriba (half up), calculado en decimal, nunca en float binario
 2. Moneda con 2 decimales: `precio_mensual_equivalente` y `neto` se redondean a 2 decimales antes de cualquier división
-3. Orden en el alquiler anual: `precio_mensual_equivalente = precio / 12` y se redondea a 2 decimales primero; después `liquido_mensual = neto(precio_mensual_equivalente ya redondeado)`; después `liquido_mensual` se redondea a 2 decimales; solo entonces el `ceil`
+3. Orden en el alquiler anual: `precio_mensual_equivalente = precio / 12` y se redondea a 2 decimales primero; después `neto_mensual = neto(precio_mensual_equivalente ya redondeado)`; después `neto_mensual` se redondea a 2 decimales; solo entonces el `ceil`
 4. `costo_mensual_total` y `costo_horizonte` no se redondean: entran en la división con precisión decimal completa. El product.md imprime ambos con 2 decimales en la tabla de insumos, para que el lector rehaga la cuenta
 5. Los conteos usan el `neto` ya redondeado, para que quien lee la tabla pueda rehacer la cuenta con los números impresos
 6. Los conteos son enteros, siempre con `ceil` (redondear hacia arriba): no existe una fracción de cliente
@@ -124,7 +124,7 @@ Precio 9,90:
 ```
 precio_mensual_equivalente = 9.90 / 1 = 9.90
 9.90 * 0.85 = 8.415
-8.415 * 0.85 = 7.15275  ->  liquido_mensual = 7.15
+8.415 * 0.85 = 7.15275  ->  neto_mensual = 7.15
 pagadores_para_cubrir_costo = ceil(300.00 / 7.15) = ceil(41.958...) = 42
 pagadores_para_meta = ceil(5300.00 / 7.15) = ceil(741.258...) = 742
 ```
@@ -133,7 +133,7 @@ Precio 19,90:
 
 ```
 19.90 * 0.85 = 16.915
-16.915 * 0.85 = 14.37775  ->  liquido_mensual = 14.38
+16.915 * 0.85 = 14.37775  ->  neto_mensual = 14.38
 pagadores_para_cubrir_costo = ceil(300.00 / 14.38) = ceil(20.862...) = 21
 pagadores_para_meta = ceil(5300.00 / 14.38) = ceil(368.567...) = 369
 ```
@@ -142,7 +142,7 @@ Precio 29,90:
 
 ```
 29.90 * 0.85 = 25.415
-25.415 * 0.85 = 21.60275  ->  liquido_mensual = 21.60
+25.415 * 0.85 = 21.60275  ->  neto_mensual = 21.60
 pagadores_para_cubrir_costo = ceil(300.00 / 21.60) = ceil(13.888...) = 14
 pagadores_para_meta = ceil(5300.00 / 21.60) = ceil(245.370...) = 246
 ```
@@ -191,7 +191,7 @@ costo_horizonte + meta_horizonte = 12000.00 + 48000.00 = 60000.00
 Precio 1500:
 
 ```
-liquido_unidade = 1500 * 0.85 = 1275.00
+neto_unidad = 1500 * 0.85 = 1275.00
 unidades_para_cubrir_costo = ceil(12000.00 / 1275.00) = ceil(9.411...) = 10
 unidades_para_meta = ceil(60000.00 / 1275.00) = ceil(47.058...) = 48
 unidades_por_mes_para_meta = ceil(48 / 12) = ceil(4.0) = 4
@@ -200,7 +200,7 @@ unidades_por_mes_para_meta = ceil(48 / 12) = ceil(4.0) = 4
 Precio 3000:
 
 ```
-liquido_unidade = 3000 * 0.85 = 2550.00
+neto_unidad = 3000 * 0.85 = 2550.00
 unidades_para_cubrir_costo = ceil(12000.00 / 2550.00) = ceil(4.705...) = 5
 unidades_para_meta = ceil(60000.00 / 2550.00) = ceil(23.529...) = 24
 unidades_por_mes_para_meta = ceil(24 / 12) = ceil(2.0) = 2
@@ -209,7 +209,7 @@ unidades_por_mes_para_meta = ceil(24 / 12) = ceil(2.0) = 2
 Precio 6000:
 
 ```
-liquido_unidade = 6000 * 0.85 = 5100.00
+neto_unidad = 6000 * 0.85 = 5100.00
 unidades_para_cubrir_costo = ceil(12000.00 / 5100.00) = ceil(2.352...) = 3
 unidades_para_meta = ceil(60000.00 / 5100.00) = ceil(11.764...) = 12
 unidades_por_mes_para_meta = ceil(12 / 12) = ceil(1.0) = 1

@@ -6,9 +6,9 @@
     "market": "2.0"
   },
   "created_at": "2026-05-06T16:42:00Z",
-  "feature_dir": "_encore_sdd/forward/042-pagamento-pix",
+  "feature_dir": "_encore_sdd/forward/042-pago-pix",
   "profile_ref": "_encore_sdd/_pricing/profile.json",
-  "size_ref": "_encore_sdd/_pricing/042-pagamento-pix/size.json",
+  "size_ref": "_encore_sdd/_pricing/042-pago-pix/size.json",
   "currency": "BRL",
   "billing_currency": null,
   "exchange_rate_to_local": null,

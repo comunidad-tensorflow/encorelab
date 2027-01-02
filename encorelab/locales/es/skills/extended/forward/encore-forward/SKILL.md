@@ -106,7 +106,7 @@ Incluso en el camino greenfield, el pipeline necesita saber cómo se organizará
 1. Lee `.encorelab/config.toml`, sección `[specs]`, y mézclala clave a clave con `.encorelab/config.user.toml#[specs]` (el override del usuario tiene precedencia)
 2. La sección se considera **decidida** cuando, tras la mezcla, `granularity` está completada con uno de los valores válidos: `module`, `use-case`, `endpoint`, `hybrid`, `feature`, `custom`
 3. Si está decidida, salta a la siguiente sección de la skill (Detección de la etapa física)
-4. Si hay override en `config.user.toml` pero `config.toml` no tiene `granularity`, avisa al usuario antes de mostrar el menú, conforme a la regla RF-18 de `/encorelab`. Lista las claves del override y pide confirmación. Una respuesta negativa aborta sin persistir nada (paso a paso; en piloto automático el override se aplica sin pedir confirmación)
+4. Si hay override en `config.user.toml` pero `config.toml` no tiene `granularity`, avisa al usuario antes de mostrar el menú. Lista las claves del override y pide confirmación. Una respuesta negativa aborta sin persistir nada (paso a paso; en piloto automático el override se aplica sin pedir confirmación)
 
 ### 2. Presentar el menú
 

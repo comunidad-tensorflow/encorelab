@@ -1,6 +1,7 @@
 # Schema — .encorelab/context/modules.json
 
-Archivo generado por el Arqueólogo. Lo usan el Detective, el Arquitecto y el Redactor.
+Formato de origen, queda como guía. En EncoreLab nadie escribe este archivo: el análisis por unidad va en
+`_encore_sdd/code-analysis.md` y en las claims, que es lo que usan el Detective, el Arquitecto y el Redactor.
 
 ## Estructura completa
 

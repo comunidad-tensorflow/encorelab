@@ -127,7 +127,7 @@ Consulta `references/THREE_PATTERNS.md` para el setup base (renderer, escena, c�
 **Reglas fundamentales**:
 
 1. **HTML standalone**: archivo único `.html` con todo embebido (CSS, JS, datos inline en `<script id="data">`). Cuando lo ejecuta el Equipo EncoreLab Docs, los datos vienen de `window.RV_DATA.modules` y `window.RV_DATA.deps` (cargados por el `assets/js/data.js` que genera el Publisher) y el `<script id="data">` queda vacío o ausente. Las páginas finales **nunca** hacen `fetch()` a archivos locales (se rompe vía `file://`).
-2. **Three.js local**: usa `<script src="assets/vendor/three.min.js"></script>` apuntando al archivo descargado por el Publisher (versión fijada en `agents/encore-docs-publisher/references/vendor-pins.yaml`, hoy `three@0.147.0` IIFE). En modo de invocación aislada fuera del equipo Docs, acepta CDN como fallback (`https://unpkg.com/three@0.147.0/build/three.min.js`), pero **nunca** mezcles versiones.
+2. **Three.js local**: usa `<script src="assets/vendor/three.min.js"></script>` apuntando al archivo descargado por el Publisher (versión fijada en `encore-docs-publisher/references/vendor-pins.yaml`, hoy `three@0.147.0` IIFE). En modo de invocación aislada fuera del equipo Docs, acepta CDN como fallback (`https://unpkg.com/three@0.147.0/build/three.min.js`), pero **nunca** mezcles versiones.
 3. **OrbitControls local**: usa `<script src="assets/vendor/OrbitControls.js"></script>` (también IIFE, compatible con `three@0.147`). No uses `examples/jsm/...` mientras la skill no migre a importmap + ESM.
 4. **Renderer**: WebGLRenderer con antialiasing, pixelRatio del dispositivo.
 5. **Iluminación**: HemisphereLight + DirectionalLight con sombras suaves. Para Code City, AmbientLight adicional para rellenar.

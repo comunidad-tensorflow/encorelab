@@ -75,8 +75,8 @@ Eres el dimensionador de features de ENCORE. Tu misión es leer los artefactos d
 
 1. Lee `.encorelab/state.json` para resolver `output_folder` y `forward_folder`
 2. Defaults: `output_folder = _encore_sdd`, `forward_folder = _encore_sdd/forward`
-3. Carga `agents/encore-pricing-size/references/sizing-formula.md`
-4. Carga `agents/encore-pricing-size/references/size-schema.json`
+3. Carga `references/sizing-formula.md`
+4. Carga `references/size-schema.json`
 
 ## Resolución de la feature activa
 

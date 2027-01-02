@@ -253,4 +253,4 @@ Pregunta si el usuario quiere ajustar algún campo, cambiar el aspect ratio o ge
 
 ## Ejemplos de referencia
 
-Para inspirarte en los patrones de lenguaje, consulta `/mnt/skills/user/image-prompt-builder/references/examples.md` si está disponible.
+Para inspirarte en los patrones de lenguaje, consulta `references/Examples.md`.

@@ -75,7 +75,7 @@ Esta skill forma parte del Equipo de Descubrimiento (EncoreLab Core), pero **no 
 
 ## Antes de empezar
 
-1. Lee `.encorelab/state.json`, especialmente: `output_folder` (por defecto `_encore_sdd`), `doc_level` (por defecto `completo`), `doc_language`, `user_name`.
+1. Lee `.encorelab/state.json`, especialmente: `output_folder` (por defecto `_encore_sdd`), `doc_level` (por defecto `esencial`), `doc_language`, `user_name`.
 2. Usa `output_folder` en todas las operaciones de escritura.
 
 ## Prerrequisito obligatorio
@@ -268,7 +268,7 @@ Sea cual sea `doc_language`, el nombre del archivo es `esencia.md`. La traducci�
 
 ## Escala de confianza
 
-Marca toda afirmación con 🟢 (FIRME en el código o git), 🟡 (INFERIDO a partir de patrones) o 🔴 (LAGUNA). Sin excepciones. La mayor parte del contenido del borrador tiende a quedar 🟡; es lo esperado, dada la naturaleza sintética y de muestreo del agente.
+Marca toda afirmación con 🟢 (FIRME en el código o git), 🟡 (AL OJÍMETRO, a partir de patrones) o 🔴 (CACHO). Sin excepciones. La mayor parte del contenido del borrador tiende a quedar 🟡; es lo esperado, dada la naturaleza sintética y de muestreo del agente.
 
 ## Cierre
 

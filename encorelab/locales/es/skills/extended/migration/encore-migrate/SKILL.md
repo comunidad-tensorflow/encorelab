@@ -97,7 +97,7 @@ Ejecuta estrictamente en este orden:
 1. Verifica que `_encore_sdd/` exista.
    - Si no: termina con el mensaje:
      > "No encontré `_encore_sdd/`. Ejecuta `/encorelab` primero para generar las specs del sistema legado."
-2. Carga la lista de artefactos esperados en `references/expected_legacy_artifacts.yaml` (copia local de la skill).
+2. Carga la lista de artefactos esperados en `references/expected_legacy_artifacts.yaml`.
 3. Para cada artefacto `required: true`, verifica su presencia en `_encore_sdd/` (considera también los alias declarados).
    - Si falta alguno: lista todos los faltantes, informa que el pipeline está bloqueado, pide al usuario ejecutar `/encorelab` de nuevo y termina.
 
@@ -350,7 +350,7 @@ _encore_sdd/
 │   ├── screen_deviation_log.md
 │   ├── parity_specs.md
 │   ├── parity_tests/
-│   │   ├── 01-<fluxo>.feature
+│   │   ├── 01-<flujo>.feature
 │   │   └── ...
 │   ├── ambiguity_log.md
 │   ├── handoff.md

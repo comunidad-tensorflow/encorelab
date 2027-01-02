@@ -17,7 +17,7 @@
 #    Publisher recorre "fallbacks" en orden. Prefiere siempre al menos 2
 #    CDNs por archivo: unpkg + jsdelivr cubren el 99% de las fallas observadas.
 #  - "local" es la ruta relativa dentro de _encore_docs/. Las
-#    plantillas HTML referencian exactamente esa ruta vía <script src>.
+#    páginas HTML referencian exactamente esa ruta vía <script src>.
 
 schema_version: 1
 
@@ -30,8 +30,7 @@ libs:
       Fijado en 0.147 porque es la última release que aún publica OrbitControls
       en formato IIFE (examples/js/controls/). A partir de 0.150 solo existe la
       versión ES module en examples/jsm/, que exige importmap. Migrar a 0.158+
-      con importmap es trabajo futuro y está documentado en el Error 3 del informe
-      de campo (specs/erros_em_docs.md).
+      con importmap es trabajo futuro.
     files:
       - url: "https://unpkg.com/three@0.147.0/build/three.min.js"
         local: "assets/vendor/three.min.js"

@@ -25,7 +25,7 @@ gente. Conduces la fase `diseno` con **El Copuchento** (`encore-ux-researcher`, 
 ## Precondiciones
 
 1. `encorelab state show` → `phase: diseno` (solo existe si el brief dice `ui: true`).
-2. Existen `_encore_sdd/target/architecture.md` y `plan.md` (de /encoreshift) y, si el Forge corrió UX,
+2. Existen `_encore_sdd/target/architecture.md` y `plan.md` (de /encoreshift) y, si la Forja corrió UX,
    `_encore_sdd/ux/` (recorridos y fricciones del sistema actual).
 3. **Marca**: `brief.branding` = `keep` (mantener la identidad actual), `evolve` (evolucionarla) o `new` (crear otra).
    "El branding y los colores se preguntan al principio": si falta, pregúntalo ahora, una sola vez (paso a paso; sin

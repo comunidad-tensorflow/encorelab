@@ -186,7 +186,7 @@ Una frase por línea, además de las líneas de vigencia cuando correspondan:
   
   Después agrega: "Si nunca has fijado precio a un software, sigue el orden sugerido; el advisor explica las opciones de venta antes de cualquier número."
 - **`sin_profile`:** di "`advisor.json` grabado con los modelos `<selected_models>`; falta el perfil de cobro (tarifa por hora, markup y régimen), que usan size, estimate y product."
-- **`sin_product`:** di "El advisor marcó la vía de producto (`<modelos elegidos sin servicio_sob_medida>`); falta calcular cuántos pagadores exige cada precio de la escalera."
+- **`sin_product`:** di "El advisor marcó la vía de producto (`<modelos elegidos sin servicio_a_medida>`); falta calcular cuántos pagadores exige cada precio de la escalera."
 - **`sin_feature`:** di "La vía de servicio fija precio a una feature por vez y el size lee su planificación (requirements, plan y tasks en `<forward_folder>/`), no el código. No hay una feature activa con tasks: ejecuta `/encore-forward` hasta el to-do y vuelve aquí."
 - **`sin_size`:** di "La feature activa `<feature>` tiene tasks; falta medir el tamaño en `_encore_sdd/_pricing/<feature>/size.json`."
 - **`sin_estimate`:** di "`size.json` de `<feature>` listo (clase `<complexity_class>`); faltan los tres escenarios de precio."

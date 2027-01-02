@@ -9,12 +9,12 @@ Tabla de referencia para definir el conjunto mínimo de escenarios `.feature` po
 | sin cambio | `@paridad` (entrada → salida esperada) |
 | procedural → OO | `@paridad` + `@invariante` (invariante de aggregate validado) |
 | procedural → event-driven | `@paridad` + `@idempotencia` + `@orden` + `@dlq` (comportamiento ante falla de cola) |
-| OO clásico → OO con DI | `@paridad` + `@composicao` (sin dependencia de Active Record) |
+| OO clásico → OO con DI | `@paridad` + `@composicion` (sin dependencia de Active Record) |
 | OO clásico → event-driven | `@paridad` + `@idempotencia` + `@orden` + `@saga` (compensación al fallar) |
-| OO clásico → funcional | `@paridad` + `@imutabilidade` + `@composicao` |
+| OO clásico → funcional | `@paridad` + `@inmutabilidad` + `@composicion` |
 | OO con DI → event-driven | `@paridad` + `@idempotencia` + `@orden` |
 | funcional → event-driven | `@paridad` + `@idempotencia` + `@orden` |
-| cualquiera → actor model | `@paridad` + `@supervisao` (recuperación tras una falla) |
+| cualquiera → actor model | `@paridad` + `@supervision` (recuperación tras una falla) |
 
 ## Tags convencionales
 
@@ -26,9 +26,9 @@ Tabla de referencia para definir el conjunto mínimo de escenarios `.feature` po
 - `@dlq`: comportamiento al llegar a la dead letter queue.
 - `@saga`: compensación en una transacción distribuida.
 - `@invariante`: invariante de aggregate validado.
-- `@composicao`: comportamiento equivalente bajo composición funcional.
-- `@imutabilidade`: no hay mutación compartida.
-- `@supervisao`: el supervisor recupera al actor fallido.
+- `@composicion`: comportamiento equivalente bajo composición funcional.
+- `@inmutabilidad`: no hay mutación compartida.
+- `@supervision`: el supervisor recupera al actor fallido.
 
 ## Criterios típicos de "paridad aceptada"
 
@@ -46,9 +46,9 @@ Cuando `_encore_sdd/characterization_specs/` existe:
 
 1. Para cada spec → derivar el `.feature` correspondiente, adaptando entradas/salidas al sistema nuevo.
 2. Mantener el `spec-id` original en la trazabilidad.
-3. Agregar escenarios extra según la tabla "Escenarios mínimos por flujo".
+3. Agregar escenarios extra según la tabla de *Cobertura por transición*.
 
 Cuando no existe:
 
 1. Inferir los flujos críticos a partir de `code-analysis.md` + `sequences/` + reglas `BR-MIGRAR` marcadas como críticas.
-2. Documentar la brecha en `parity_specs.md § Reutilización de characterization_specs`.
+2. Documentar la brecha en `parity_specs.md § Reuso de characterization_specs del equipo de descubrimiento`.

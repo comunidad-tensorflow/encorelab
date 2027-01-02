@@ -105,7 +105,7 @@ Lista ESPARCIDA de aristas (nunca una matriz NxN global): `origen | tipo | desti
 Página HTML AUTOCONTENIDA (CSS inline, sin dependencias externas, meta viewport), tema oscuro, título "Grafo de Bugs · <contexto>":
 
 1. Línea de metadatos: generado por /encore-debugger-graph, fecha, N bugs, N inconsistencias, leyenda "aristas punteadas = relación proposed (hipótesis)"
-2. **Tarjetas de estadística** arriba: total de bugs, resolved · fixed, abiertos/activos, adendos de spec generados, inconsistencias
+2. **Tarjetas de estadística** arriba: total de bugs, resolved · fixed, abiertos/activos, adendas de spec generadas, inconsistencias
 3. El grafo en SVG con **nodos clicables**: cada nodo es un enlace relativo al `bug.md` del bug; contenido del nodo: display_number + sufijo del ID, título corto, severidad/área y la línea de status (`resolved · fixed` en verde, `active`/`awaiting-human` en amarillo, abierto en rojo); borde rojo para severidad high/critical, amarillo para medium; flechas con el tipo de la relación, punteadas cuando son `proposed`
 4. Leyenda en prosa que señale el nodo central del grafo y cuente la historia de las relaciones confirmadas
 5. Sección "Bugs abiertos / activos": tabla con #, ID (enlace), severidad, prioridad, título, area/module/feature y status
@@ -113,7 +113,7 @@ Página HTML AUTOCONTENIDA (CSS inline, sin dependencias externas, meta viewport
 7. Los bugs `restricted` quedan fuera, como en las demás vistas
 
 ### spec-matrix.md
-Matriz BUG ↔ SPEC según `traceability.specs`: filas por sección de spec, columnas open/active/resolved con los IDs. Fila propia para `spec-gap` (bugs sin spec, que delatan comportamiento no especificado). Señala los adendos de bug vigentes en `addenda/`.
+Matriz BUG ↔ SPEC según `traceability.specs`: filas por sección de spec, columnas open/active/resolved con los IDs. Fila propia para `spec-gap` (bugs sin spec, que delatan comportamiento no especificado). Señala las adendas de bug vigentes en `addenda/`.
 
 ## Etapa 3: espejo del lado de la spec
 
@@ -122,7 +122,7 @@ Genera `_encore_sdd/traceability/bugs.md` (crea la carpeta `traceability/` si no
 1. Encabezado GENERATED
 2. Una sección por artefacto de spec, listando los bugs que lo afectan: `- <ID> (status/resolution_kind, priority): título`, con la ruta de la carpeta del bug
 3. Los bugs `restricted` quedan fuera del espejo
-4. Ningún otro archivo de `_encore_sdd/` se toca. El espejo registra el vínculo; el cambio de contenido de una spec es asunto de los adendos.
+4. Ningún otro archivo de `_encore_sdd/` se toca. El espejo registra el vínculo; el cambio de contenido de una spec es asunto de las adendas.
 
 ## Informe final al usuario
 

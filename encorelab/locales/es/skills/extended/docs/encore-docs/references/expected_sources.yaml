@@ -55,6 +55,4 @@ sources:
       - "modulos.html"
       - "metricas.html"
     description: "Código fuente del proyecto legado. Origen de las métricas de LOC, complejidad y dependencias."
-    extraction_scripts:
-      - "extract_modules.py"
-      - "extract_deps.py"
+    extraction_policy: "encore-docs-mapper/references/extraction-policy.md"

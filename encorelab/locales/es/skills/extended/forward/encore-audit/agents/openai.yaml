@@ -1,5 +1,5 @@
 interface:
   display_name: "EncoreLab Audit"
-  short_description: "Auditoria leitora estrita"
+  short_description: "Auditoría de solo lectura estricta"
 policy:
   allow_implicit_invocation: false

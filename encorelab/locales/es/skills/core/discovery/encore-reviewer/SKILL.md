@@ -110,7 +110,8 @@ escribió en **Respuesta**.
 ### 6. Cierre
 `encorelab verify --stamp` → verde. `encorelab metrics` y luego `encorelab render` → `confidence-report.md` (lo calcula el
 kernel; añade al final una sección `## Lectura del Reviewer` con: reclasificaciones hechas (de→para, cuántas),
-contradicciones abiertas, qué unidades merecen una segunda extracción). `gaps.md` (`completo`+) con las 🔴
+contradicciones abiertas, qué unidades merecen una segunda extracción; ejemplo en
+`references/confidence-report-template.md`). `gaps.md` (`completo`+) con las 🔴
 que siguen abiertas, por severidad en `detallado`.
 
 ## En piloto automático

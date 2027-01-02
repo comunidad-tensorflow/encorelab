@@ -168,7 +168,7 @@ Antes de invocar a los agentes, presenta el plan al usuario:
 
 ### 5. Ejecución secuencial de los 4 agentes
 
-**Fase 0 (vendor bundle), antes del Mapper**: asegura que `assets/vendor/` esté poblado ejecutando el procedimiento de bundle vendor descrito en el Paso 0 del Publisher (`agents/encore-docs-publisher/SKILL.md`). Esto descarga Three.js, OrbitControls, D3, Highcharts y módulos mediante `agents/encore-docs-publisher/references/vendor-pins.yaml`, con retry de CDN. Las páginas que generan el Mapper, el Analyst y el Storyteller referencian esas librerías locales con `<script src="assets/vendor/...">`; si las librerías no están en disco cuando el usuario abra el sitio, las páginas se rompen.
+**Fase 0 (vendor bundle), antes del Mapper**: asegura que `assets/vendor/` esté poblado ejecutando el procedimiento de bundle vendor descrito en el Paso 0 del Publisher (`encore-docs-publisher/SKILL.md`, carpeta hermana). Esto descarga Three.js, OrbitControls, D3, Highcharts y módulos mediante `encore-docs-publisher/references/vendor-pins.yaml`, con retry de CDN. Las páginas que generan el Mapper, el Analyst y el Storyteller referencian esas librerías locales con `<script src="assets/vendor/...">`; si las librerías no están en disco cuando el usuario abra el sitio, las páginas se rompen.
 
 En modo aislado (el usuario llamó a `/encore-docs-mapper` sin orquestador), el agente aislado debe ejecutar el mismo Paso 0 del Publisher como preámbulo de su propio proceso, si `assets/vendor/` está vacío.
 
@@ -303,8 +303,8 @@ nadie la escriba:
 Estas invariantes valen para Mapper, Analyst, Storyteller y Publisher. El Publisher es el guardián final, pero cualquier agente que las viole rompe la invariante:
 
 1. **Funciona vía `file://`**: el usuario abre `index.html` con doble clic y todo funciona. Ninguna página hace `fetch()` a archivos locales (CORS bloquea el origin `null`). Los datos vienen de `window.RV_DATA.<clave>`, inyectado por el `assets/js/data.js` que genera el Publisher en el paso 3.
-2. **Funciona offline**: ninguna página tiene `<script src="https://...">` hacia un CDN. Las librerías externas (Three.js, D3, Highcharts, OrbitControls y módulos) quedan en `assets/vendor/`, descargadas por el Publisher mediante `agents/encore-docs-publisher/references/vendor-pins.yaml`.
-3. **El nav refleja `pagesGenerated`**: el `<!-- NAV_LINKS -->` del `viewer.html` lo completa el Publisher en el paso 4, leyendo `.state.json.pagesGenerated`. Las páginas omitidas no aparecen en el nav. Mapper, Analyst y Storyteller **dejan el marcador como está**, sin completarlo de forma hardcoded.
+2. **Funciona offline**: ninguna página tiene `<script src="https://...">` hacia un CDN. Las librerías externas (Three.js, D3, Highcharts, OrbitControls y módulos) quedan en `assets/vendor/`, descargadas por el Publisher mediante `encore-docs-publisher/references/vendor-pins.yaml`.
+3. **El nav refleja `pagesGenerated`**: el `<!-- NAV_LINKS -->` del chasis común (`encore-docs-publisher/references/chasis.md`) lo completa el Publisher en el paso 4, leyendo `.state.json.pagesGenerated`. Las páginas omitidas no aparecen en el nav. Mapper, Analyst y Storyteller **dejan el marcador como está**, sin completarlo de forma hardcoded.
 4. **Smoke test en el Publisher**: el Publisher hace una prueba real de carga (http.server + GET + grep de patrones de error) antes de declarar éxito. La falla aparece destacada en el resumen final.
 5. **Los scripts Python emitidos siempre empiezan con un preámbulo de encoding** para evitar `UnicodeEncodeError` en Windows con Python 3.12+ por defecto cp1252:
 

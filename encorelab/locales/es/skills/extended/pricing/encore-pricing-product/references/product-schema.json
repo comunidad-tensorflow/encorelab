@@ -45,7 +45,7 @@
     },
     "research_ref": {
       "type": ["string", "null"],
-      "description": "Ruta del research/comparables.json cuando la escalera de precios fue investigada; null cuando fue digitada."
+      "description": "Ruta del research/comparables.json cuando la escalera de precios fue investigada; null cuando fue ingresada."
     },
     "currency": {
       "type": "string",
@@ -107,7 +107,7 @@
           "type": "object",
           "additionalProperties": false,
           "minProperties": 1,
-          "description": "Una escalera de precios por unidad presente entre los modelos calculados. mensual = precio por mes (suscripcion, alquiler mensual, loja con suscripción); anual = precio por año (alquiler anual); licencia = precio por licencia (licencia perpetua, loja con venta única).",
+          "description": "Una escalera de precios por unidad presente entre los modelos calculados. mensual = precio por mes (suscripcion, alquiler mensual, tienda con suscripción); anual = precio por año (alquiler anual); licencia = precio por licencia (licencia perpetua, tienda con venta única).",
           "properties": {
             "mensual": { "$ref": "#/$defs/price_ladder" },
             "anual": { "$ref": "#/$defs/price_ladder" },

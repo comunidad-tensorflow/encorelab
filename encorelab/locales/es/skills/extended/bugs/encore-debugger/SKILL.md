@@ -181,7 +181,7 @@ Antes de crear, busca duplicados:
 
 ### 2.4 Trazabilidad vertical (rol Tracer)
 
-1. Localiza en `_encore_sdd/` la sección de spec que define el comportamiento esperado (architecture.md, domain.md, specs en `sdd/`). Considera la **spec efectiva**: original + adendos vigentes en `addenda/`.
+1. Localiza en `_encore_sdd/` la sección de spec que define el comportamiento esperado (architecture.md, domain.md, specs en `sdd/`). Considera la **spec efectiva**: original + adendas vigentes en `addenda/`.
 2. Completa `traceability.specs` (locators `ruta#ancla`), `affected_code` (archivos sospechosos) y las pruebas existentes relacionadas.
 3. Sin spec correspondiente: agrega el label `spec-gap` y registra en Expected Behavior que el comportamiento nunca se especificó. La pregunta "¿es un bug o nunca se especificó?" queda abierta para el fix.
 
@@ -253,4 +253,4 @@ menú. En este equipo:
 ## Regla absoluta
 
 **Nunca borres, modifiques ni sobrescribas archivos preexistentes del proyecto.**
-Esta skill escribe SOLO en `_encore_bugs/` (y en el espejo `_encore_sdd/traceability/bugs.md`, que es una vista generada). El código del proyecto, las specs originales y los adendos existentes son de solo lectura aquí. Esta skill NUNCA corrige el defecto. En la ruta exprés, quienes corrigen son las instrucciones de `/encore-debugger-fix` ejecutadas a continuación, con sus gates.
+Esta skill escribe SOLO en `_encore_bugs/` (y en el espejo `_encore_sdd/traceability/bugs.md`, que es una vista generada). El código del proyecto, las specs originales y las adendas existentes son de solo lectura aquí. Esta skill NUNCA corrige el defecto. En la ruta exprés, quienes corrigen son las instrucciones de `/encore-debugger-fix` ejecutadas a continuación, con sus gates.

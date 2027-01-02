@@ -14,7 +14,7 @@ scan_roots:
 categories:
   - id: review
     label: "Code Reviews"
-    description: "PRs anotados generados por encore-reviewer y similares."
+    description: "Revisiones de código en HTML que deje el equipo."
   - id: design-system
     label: "Design System"
     description: "Living Design System de encore-design-system."

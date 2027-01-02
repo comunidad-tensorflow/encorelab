@@ -65,7 +65,7 @@ spec.lines:
 spec.input_prompts:
   - kind: accept-line
     prompt_bytes: "   \x1b[96m>>\x1b[97m Seleccione una opción: \x1b[0m"
-    captures: opcao
+    captures: opcion
     valid: ["0", "1", "2", "3", "4", "5"]
 ```
 
@@ -86,9 +86,9 @@ spec.root:
       submit_event: cliente.create
       children:
         - component: FormField
-          name: nome
+          name: nombre
           label: "Nombre completo"
-          legacy_origin: "TForm1.edtNome"
+          legacy_origin: "TForm1.edtNombre"
           validation:
             required: true
             max_length: 80
@@ -105,7 +105,7 @@ spec.root:
         - component: Button
           variant: primary
           label: "Guardar"
-          legacy_origin: "TForm1.btnSalvar"
+          legacy_origin: "TForm1.btnGuardar"
           action: form.submit
         - component: Button
           variant: ghost
@@ -122,11 +122,11 @@ spec.state_messages:
 
 ```yaml
 spec.kind: route-component
-spec.route: /clientes/novo
+spec.route: /clientes/nuevo
 spec.layout: AppLayout
 spec.states: [idle, loading, error, success]
 spec.component:
-  component: ClientesNovoPage
+  component: ClienteNuevoPage
   legacy_origin: "/admin/cliente_nuevo.asp"
   state:
     cliente:
@@ -164,7 +164,7 @@ spec.composable: |
           ),
     ),
     floatingActionButton: FloatingActionButton(
-      onPressed: () => Navigator.pushNamed(ctx, '/clientes/novo'),
+      onPressed: () => Navigator.pushNamed(ctx, '/clientes/nuevo'),
       child: Icon(Icons.add),
     ),
   )

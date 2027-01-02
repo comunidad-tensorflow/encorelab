@@ -12,7 +12,7 @@ Esta es la plantilla Markdown que el agente `encore-pricing-product` usa para ge
 **Prerrequisitos consumidos:**
 - Advisor: `<output_folder>/_pricing/advisor.json` (modelos elegidos: <selected_models_legible>)
 - Profile: `<output_folder>/_pricing/profile.json` (reserva de impuesto `<tax_factor>`, régimen `<tax_regime>`)
-- Research: `<research_ref_ou_"no usado">`
+- Research: `<research_ref_o_"no usado">`
 
 ## Insumos
 
@@ -23,17 +23,17 @@ Esta es la plantilla Markdown que el agente `encore-pricing-product` usa para ge
 | Inversión a recuperar | <development_cost_to_recover> <currency> |
 | Horizonte de recuperación | <recovery_horizon_months> meses |
 | Reserva de impuesto (profile) | <tax_factor_percent>% |
-| Costo mensual total (costo más inversión diluida) | <custo_mensal_total_2_casas> <currency> |
-| Costo en el horizonte (costo por horizonte más inversión) | <custo_horizonte_2_casas> <currency> |
+| Costo mensual total (costo más inversión diluida) | <costo_mensual_total_2_decimales> <currency> |
+| Costo en el horizonte (costo por horizonte más inversión) | <costo_horizonte_2_decimales> <currency> |
 | Escalera de precios por mes | <price_ladders.mensual.precios_legible> (<price_ladders.mensual.origem>) |
 | Escalera de precios por año | <price_ladders.anual.precios_legible> (<price_ladders.anual.origem>) |
 | Escalera de precios por licencia | <price_ladders.licencia.precios_legible> (<price_ladders.licencia.origem>) |
 
 Incluye solo las líneas de escalera cuyo grupo existe en `inputs.price_ladders`. `costo_mensual_total` y `costo_horizonte` se graban sin redondear en el product.json y se imprimen aquí con 2 decimales, para que el lector rehaga la cuenta.
 
-<aviso_tax_factor_zero_se_aplicavel>
+<aviso_de_tax_factor_cero_si_aplica>
 
-## Modelo: <nombre_novato_do_modelo>
+## Modelo: <nombre_llano_del_modelo>
 
 **Canal:** <directo o tienda: nombre de la tienda>
 **Cobro:** <mensual, anual o venta única>
@@ -60,13 +60,13 @@ Las filas no disponibles aparecen como "no disponible: <reason>" en todas las co
 
 **Lectura:** <reading_es>
 
-<nota_de_excecoes_da_loja_se_aplicavel>
+<nota_de_excepciones_de_la_tienda_si_aplica>
 
 ## Resumen
 
 | Modelo | Menor exigencia (precio más alto) | Mayor exigencia (precio más bajo) |
 |---|---|---|
-| <nombre_novato_do_modelo> | a <precio_mas_alto>: <N> para el costo, <M> para la meta | a <precio_mas_bajo>: <N> para el costo, <M> para la meta |
+| <nombre_llano_del_modelo> | a <precio_mas_alto>: <N> para el costo, <M> para la meta | a <precio_mas_bajo>: <N> para el costo, <M> para la meta |
 
 ## Cómo elegir
 
@@ -85,7 +85,7 @@ Esta calculadora muestra lo que exige cada precio, no cuántos clientes logrará
 
 ## Nombres llanos de los modelos
 
-| model | nombre_novato_do_modelo |
+| model | nombre_llano_del_modelo |
 |---|---|
 | licencia_perpetua | Licencia perpetua (venta única, el cliente instala) |
 | alquiler | Alquiler (licencia por período, el cliente instala y renueva) |

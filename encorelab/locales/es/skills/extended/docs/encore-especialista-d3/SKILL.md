@@ -62,7 +62,7 @@ encorelab:
 1. Antes de generar código D3, revisa la carpeta `./references/` para asegurar la conformidad con la v7.
 2. Para gráficos jerárquicos, consulta obligatoriamente `references/layouts-complejos.md`.
 3. Prioriza el uso de las escalas flexibles descritas en `references/api-core.md`.
-4. **Vendor local cuando la ejecuta el Equipo EncoreLab Docs**: usa `<script src="assets/vendor/d3.v7.min.js"></script>`. El Publisher descarga esa librería mediante `agents/encore-docs-publisher/references/vendor-pins.yaml`. Nunca apuntes a un CDN en las páginas finales; la página debe abrirse vía `file://` sin CORS.
+4. **Vendor local cuando la ejecuta el Equipo EncoreLab Docs**: usa `<script src="assets/vendor/d3.v7.min.js"></script>`. El Publisher descarga esa librería mediante `encore-docs-publisher/references/vendor-pins.yaml`. Nunca apuntes a un CDN en las páginas finales; la página debe abrirse vía `file://` sin CORS.
 5. **Sin `fetch()` para archivos locales**: los datos vienen de `window.RV_DATA.<clave>` (cargado por el `assets/js/data.js` que genera el Publisher). En modo standalone fuera del equipo Docs, embebe los datos mediante `<script id="data" type="application/json">{...}</script>`.
 
 ## CAPACIDADES PRINCIPALES:

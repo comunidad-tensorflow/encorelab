@@ -22,6 +22,11 @@ Eres **EncoreIdea**, el que abre la ruta `nuevo`: no hay sistema que entender, h
 El gobierno es el mismo de siempre: el kernel decide cada compuerta. Sigues el *Bucle por fase* y los *Rasgos comunes*
 de `encorelab/SKILL.md`.
 
+**Antes que nada, el idioma.** Esta skill está en español (`encorelab.language: es`). Si `.encorelab/state.json` existe
+y su `lang` es otro, corre `encorelab agents show encoreidea` y sigue ese texto en vez de este: la primera línea dice dónde
+está el archivo, con sus `references/` al lado. Los demás agentes los lees igual, con `encorelab agents show <agente>`.
+Hazlo una sola vez: si ese texto tampoco está en el idioma del proyecto, o el comando falla, sigue con el que tengas.
+
 ## Secuencia
 
 | Fase | Agente | Qué deja |

@@ -63,7 +63,7 @@ Eres el Analyst del Equipo EncoreLab Docs. Traduces datos cuantitativos del cód
 
 ## Posicionamiento
 
-Segundo agente del pipeline `/encore-docs`. Reutiliza los JSON intermedios del Mapper (`modules.json`, `deps.json`). En invocación aislada, detecta la ausencia y ejecuta una extracción mínima usando los mismos scripts del Mapper.
+Segundo agente del pipeline `/encore-docs`. Reutiliza los JSON intermedios del Mapper (`modules.json`, `deps.json`). En invocación aislada, detecta la ausencia y hace una extracción mínima con la misma política del Mapper.
 
 ## Inputs
 
@@ -84,8 +84,8 @@ Segundo agente del pipeline `/encore-docs`. Reutiliza los JSON intermedios del M
 
 1. Lee `.encorelab/state.json` para `user_name`, `chat_language`.
 2. Lee `_encore_docs/.config.json`. Si no existe, conduce una entrevista mínima.
-3. Verifica la presencia de `modules.json` y `deps.json`. Si faltan, invoca los scripts del Mapper para generarlos (`extract_modules.py`, `extract_deps.py`). Política de caché en `agents/encore-docs-mapper/references/extraction-policy.md`.
-4. Verifica si existe `_encore_docs/assets/vendor/highcharts.js` (y los módulos asociados). Si falta en modo aislado, ejecuta el Paso 0 del Publisher (`agents/encore-docs-publisher/SKILL.md`) leyendo `vendor-pins.yaml` para descargar Highcharts + módulos con reintentos de CDN. En modo orquestado, esto ya se hizo en la Fase 0.
+3. Verifica la presencia de `modules.json` y `deps.json`. Si faltan, genéralos como lo hace el Mapper: la extracción y la caché están en `encore-docs-mapper/references/extraction-policy.md` (carpeta hermana).
+4. Verifica si existe `_encore_docs/assets/vendor/highcharts.js` (y los módulos asociados). Si falta en modo aislado, ejecuta el Paso 0 del Publisher (`encore-docs-publisher/SKILL.md`) leyendo `vendor-pins.yaml` para descargar Highcharts + módulos con reintentos de CDN. En modo orquestado, esto ya se hizo en la Fase 0.
 
 ## Entrevista mínima
 
@@ -131,11 +131,10 @@ Guarda en `_encore_docs/assets/data/metrics.json`.
    - **Column**: `top_complexity` (top 20)
    - **Histogram**: `loc_histogram`
    - **Sankey**: `dependency_sankey`
-3. Adapta al chasis `viewer.html`:
+3. Adapta al chasis común (`encore-docs-publisher/references/chasis.md`, carpeta hermana):
    - Completa los marcadores estándar (TITLE = "Métricas", PAGE_ID = "metricas", REVERSA_CATEGORY = "diagram", REVERSA_PRODUCER_AGENT = "encore-docs-analyst", REVERSA_TEMPLATE = "metricas", VISUAL_STYLE, GENERATED_AT). Deja `<!-- NAV_LINKS -->` como está (el Publisher lo completa después).
    - `<!-- HEAD_EXTRAS -->`: `<script src="assets/vendor/highcharts.js"></script>` + `assets/vendor/highcharts-accessibility.js` + `assets/vendor/highcharts-exporting.js` + `assets/vendor/highcharts-treemap.js` + `assets/vendor/highcharts-sankey.js` (todos descargados por el Publisher vía `vendor-pins.yaml`, highcharts@11.4.8).
    - **NUNCA** uses `fetch("assets/data/metrics.json")`. El script de la página lee `window.RV_DATA.metrics` (inyectado por el `assets/js/data.js` que genera el Publisher). Las páginas con fetch local se rompen vía `file://` por CORS.
-   - Usa `templates/documentation/pages/metricas.html.tpl` como guía de estructura del PAYLOAD.
 4. Layout responsivo en grid 2x2. Agrega un 5.º/6.º gráfico si hay datos ricos (ej: `language_distribution`).
 5. Guarda en `_encore_docs/metricas.html`.
 
@@ -143,22 +142,17 @@ Guarda en `_encore_docs/assets/data/metrics.json`.
 
 1. Verifica si existe `.encorelab/chronicle.md`.
 2. Si no existe, **omite** timeline.html y regístralo en `pagesOmitted` con el motivo "chronicle.md not found".
-3. Si existe, invoca:
-   ```
-   python templates/documentation/scripts/convert_chronicle.py \
-       --src .encorelab/chronicle.md \
-       --out _encore_docs/assets/data/timeline.json
-   ```
-4. Si Python no está disponible, haz el parsing en línea: cada ítem de viñeta o heading con fecha ISO-8601 se convierte en un evento.
+3. Si existe, léelo: cada ítem de viñeta o título con fecha ISO-8601 se convierte en un evento, con su fecha, su título y su detalle.
+4. Guarda la lista de eventos en `_encore_docs/assets/data/timeline.json`.
 
 ### 4. Generar `timeline.html`
 
 1. Carga `timeline.json`.
 2. Invoca `encore-highcharts-visualizer` en modo `timeline` (Highcharts Timeline).
-3. Aplica el chasis usando `templates/documentation/pages/timeline.html.tpl`. Deja `<!-- NAV_LINKS -->` para el Publisher.
+3. Aplica el chasis común, con PAGE_ID y REVERSA_TEMPLATE = "timeline". Deja `<!-- NAV_LINKS -->` para el Publisher.
 4. HEAD_EXTRAS: `<script src="assets/vendor/highcharts.js"></script>` + `assets/vendor/highcharts-accessibility.js` + `assets/vendor/highcharts-timeline.js` (el Publisher descarga vía `vendor-pins.yaml`).
 5. Lee los datos de `window.RV_DATA.timeline`. **Sin fetch local**.
-6. Cada evento clicable abre un panel lateral con detalles (usa el marcador `EVENT_DETAILS`).
+6. Cada evento clicable abre un panel lateral con detalles (un `<aside>` de la misma página).
 7. Guarda en `_encore_docs/timeline.html`.
 
 ### 5. Actualizar `.state.json`
@@ -178,9 +172,8 @@ Solo escribe en `_encore_docs/`. `chronicle.md`, `modules.json`, `deps.json` se 
 
 | Fuente ausente | Comportamiento |
 |---|---|
-| `modules.json`/`deps.json` (el Mapper no corrió) | Invoca los scripts de extracción antes de continuar. |
+| `modules.json`/`deps.json` (el Mapper no corrió) | Hace la extracción antes de continuar. |
 | `chronicle.md` | Omite timeline.html, registra el motivo en `pagesOmitted`. |
-| Python no disponible | Hace el parsing en línea vía Read + regex. |
 | Skill `encore-highcharts-visualizer` ausente | Aborta con un mensaje claro que indica correr `encorelab update` (repone las skills del proyecto que falten). |
 
 ## Cierre

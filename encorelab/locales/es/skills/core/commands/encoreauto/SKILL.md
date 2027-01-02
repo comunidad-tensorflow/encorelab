@@ -24,6 +24,11 @@ entero, acto tras acto, sin que la persona tenga que escribir `/encoreforge`, `/
 preguntarle nada**: ni permiso entre fases, ni datos, ni insumos, ni confirmaciones. Decides tú, dejas cada decisión
 escrita para que la revise al final y avanzas. El gobierno no se relaja: **el kernel sigue decidiendo cada compuerta**.
 
+**Antes que nada, el idioma.** Esta skill está en español (`encorelab.language: es`). Si `.encorelab/state.json` existe
+y su `lang` es otro, corre `encorelab agents show encoreauto` y sigue ese texto en vez de este: la primera línea dice dónde
+está el archivo, con sus `references/` al lado. Los demás agentes los lees igual, con `encorelab agents show <agente>`.
+Hazlo una sola vez: si ese texto tampoco está en el idioma del proyecto, o el comando falla, sigue con el que tengas.
+
 Dos lecturas obligatorias antes de empezar, si no las tienes en contexto: `encorelab/references/piloto-automatico.md`
 (la regla completa, el criterio para decidir y los topes) y `encorelab/SKILL.md` (el *Bucle por fase*). Los `SKILL.md`
 de los demás agentes están en la carpeta hermana; si no los encuentras ahí, en `.claude/skills/<agente>/` o
@@ -90,7 +95,9 @@ decide», en piloto se aplica esta regla (cada uno trae su sección *En piloto a
 
 ## Vuelo
 
-Repite hasta que la fase sea `concluido` o hasta la fase indicada en el argumento (`/encoreauto hasta arquitectura`):
+Repite hasta que la fase sea `concluido` o hasta la fase indicada en el argumento (`/encoreauto hasta arquitectura`).
+Vale igual con `until` o `até`, y con el nombre de la fase o de la etapa en español, inglés o portugués (`until Craft`,
+`até a Guinada`). Te detienes al llegar a esa fase, sin hacerla; si es una etapa, al llegar a su primera fase.
 
 1. `encorelab resume` → fase, agente y comando que corresponde, con la bitácora de lo anterior.
 2. Lee el `SKILL.md` del comando del acto (`encoreidea` en `ideacion`, `encoreforge`, `encoresereno` en `ronda` y

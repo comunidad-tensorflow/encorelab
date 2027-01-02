@@ -76,11 +76,11 @@
         "monthly_recurring_cost": {
           "type": ["number", "null"],
           "minimum": 0,
-          "description": "Respuesta de la pregunta 5: costo mensual para mantenerlo en ejecución, en la moneda del usuario. null cuando el usuario respondió 'nao sei' (no sé)."
+          "description": "Respuesta de la pregunta 5: costo mensual para mantenerlo en ejecución, en la moneda del usuario. null cuando el usuario respondió 'no sé'."
         },
         "recurring_cost_known": {
           "type": "boolean",
-          "description": "true cuando el usuario informó un número (incluido 0); false cuando respondió 'nao sei' (no sé)."
+          "description": "true cuando el usuario informó un número (incluido 0); false cuando respondió 'no sé'."
         },
         "income_preference": {
           "type": "string",

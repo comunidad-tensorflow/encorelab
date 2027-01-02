@@ -23,7 +23,7 @@ con **El Maestro** (`encore-architect`). Sigues el *Bucle por fase* y los *Rasgo
 
 ## Precondiciones (compruébalas y dilas en una línea)
 
-1. `encorelab state show` → `phase: arquitectura`. Si el Forge no terminó, vuelve a `/encoreforge`: El Maestro diseña
+1. `encorelab state show` → `phase: arquitectura`. Si la Forja no terminó, vuelve a `/encoreforge`: El Maestro diseña
    sobre una base **validada**, nunca sobre claims sin auditar (decisión de diseño de EncoreLab: el Arquitecto va
    después de Los Fiscales).
 2. Cachos bloqueantes: `encorelab claims list --confidence gap` con ⛔. Si uno quedó sin respuesta al cierre de la

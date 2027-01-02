@@ -57,6 +57,11 @@ hash: "sha256:<hash del cuerpo bajo el front-matter>"
 - **Origen**: `_encore_sdd/characterization_specs/` o equivalente disponible.
 - **Adaptaciones necesarias para el sistema nuevo**: <texto>
 
+## Excepciones
+> Solo cuando hay pantallas: las deviations aprobadas en `screen_deviation_log.md`.
+
+- <DEV-XXX>: <qué diverge y cómo cambia la prueba de paridad>
+
 ## Salidas
 - `parity_tests/*.feature`: escenarios en Gherkin para los flujos críticos.
 

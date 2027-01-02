@@ -22,7 +22,7 @@ hash: "sha256:<hash del cuerpo bajo el front-matter>"
 | Origen | Destino | Tipo | Notas |
 |---|---|---|---|
 | `<schema legado>.tb_pedidos` | `pedidos` | renombrado | normalización de tipos |
-| `<schema legado>.tb_pedido_item` | `pedido_itens` | renombrado | FK ajustada |
+| `<schema legado>.tb_pedido_item` | `pedido_items` | renombrado | FK ajustada |
 | `<schema legado>.usr_x` | `usuarios` (parcial) + `perfis` | división | extrae datos de perfil |
 
 ## Transformaciones

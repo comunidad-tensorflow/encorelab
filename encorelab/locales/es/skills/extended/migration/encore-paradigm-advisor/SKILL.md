@@ -131,7 +131,7 @@ Registra:
 
 Compara el paradigma del legado con el paradigma objetivo:
 
-- **Iguales**: mensaje corto `"Sin cambio de paradigma. ¿Confirmas?"`. Si el usuario confirma (en piloto automático se da por confirmado, sin preguntar), ve directo al paso 5 con `gap = nenhum` y `derived_appetite = balanced` por defecto (a menos que el brief indique un apetito explícito).
+- **Iguales**: mensaje corto `"Sin cambio de paradigma. ¿Confirmas?"`. Si el usuario confirma (en piloto automático se da por confirmado, sin preguntar), ve directo al paso 5 con `gap = ninguno` y `derived_appetite = balanced` por defecto (a menos que el brief indique un apetito explícito).
 - **Diferentes**: avanza al paso 4.
 
 ### 4. Presentar el gap de forma concreta
