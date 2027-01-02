@@ -43,6 +43,7 @@
   "review.en_el_archivo_decia": "the file said \"{written}\"",
   "review.en_questions_md_decia": "questions.md said \"{older}\"",
   "contradicts.en_el_archivo_hay_una": "the file has an answer that does not confirm it ({said}): nothing was confirmed. Apply it with `encorelab decide review --from-file --by human` or, if it no longer holds, delete it from \"Your answer\" and try again",
+  "contradicts.respuesta": "{id}: \"{answer}\"",
   "confirm_pending.en_el_archivo_respondiste_aplicala": "in the file you answered \"{v}\". Apply it with `encorelab decide review --from-file --by human`",
   "confirm.una_decision_la_revisa_una": "a decision is reviewed by a person, not by an agent",
   "confirm.no_hay_decisiones_que_confirmar": "there are no decisions to confirm",

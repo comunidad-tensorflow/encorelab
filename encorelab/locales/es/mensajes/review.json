@@ -22,6 +22,7 @@
   "build_delivery_prompt.sin_codigo": "(sin código)",
   "unknown_severity_note.1_hallazgo_traia_una_severidad": "1 hallazgo traía una severidad que no conozco ({seen}) y quedó en media. Revísalo, puede ser más grave: en el archivo de hallazgos lleva `severity_unknown`.",
   "unknown_severity_note.hallazgos_traian_una_severidad_que": "{n_words} hallazgos traían una severidad que no conozco ({seen}) y quedaron en media. Revísalos, pueden ser más graves: en el archivo de hallazgos llevan `severity_unknown`.",
+  "unknown_severity_note.palabra": "«{word}»",
   "reconcile.los_fiscales_no_encuentran_sustento": "Los fiscales ({reviewers}) no encuentran sustento para: «{statement}». ¿Es correcto?",
   "reconcile.fiscales_en_desacuerdo_o_con": "Fiscales en desacuerdo o con reparos sobre {cid}: {reasons}",
   "apply_reconcile.fiscales": "Fiscales: {outcome}",

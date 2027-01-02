@@ -434,7 +434,7 @@ def render_inventory(output_dir: Path, facts: dict) -> Path:
             lines.append(f"- {d['name']} `{d['version']}` _{d['scope']}_")
         lines.append("")
     lines += [texto("render_markdown.render_inventory.puntos_de_entrada"),
-        ""] + [f"- `{e['path']}` ({e['type']})" for e in facts["entry_points"][:60]] or [texto("render_markdown.render_inventory.ninguno_detectado")]
+        ""] + ([f"- `{e['path']}` ({e['type']})" for e in facts["entry_points"][:60]] or [texto("render_markdown.render_inventory.ninguno_detectado")])
     lines += ["", texto("render_markdown.render_inventory.pistas_de_base_de_datos"),
         ""] + ([f"- `{d['path']}` ({d['type']})" for d in facts["database_hints"][:60]] or [texto("render_markdown.render_inventory.ninguna")])
     ts = facts["test_summary"]

@@ -43,6 +43,7 @@
   "review.en_el_archivo_decia": "no arquivo dizia “{written}”",
   "review.en_questions_md_decia": "em questions.md dizia “{older}”",
   "contradicts.en_el_archivo_hay_una": "no arquivo há uma resposta que não confirma a decisão ({said}): não confirmei nada. Aplique-a com `encorelab decide review --from-file --by human` ou, se não vale mais, apague-a de “Sua resposta” e tente de novo",
+  "contradicts.respuesta": "{id}: “{answer}”",
   "confirm_pending.en_el_archivo_respondiste_aplicala": "no arquivo você respondeu “{v}”. Aplique com `encorelab decide review --from-file --by human`",
   "confirm.una_decision_la_revisa_una": "quem revisa uma decisão é uma pessoa, não um agente",
   "confirm.no_hay_decisiones_que_confirmar": "não há decisões para confirmar",

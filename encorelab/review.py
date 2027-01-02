@@ -375,7 +375,7 @@ def unknown_severity_note(findings: list[dict]) -> str:
     words = [str(f["severity_unknown"]) for f in findings if isinstance(f, dict) and f.get("severity_unknown")]
     if not words:
         return ""
-    seen = ", ".join(f"«{w}»" for w in dict.fromkeys(words))
+    seen = ", ".join(texto("review.unknown_severity_note.palabra", word=w) for w in dict.fromkeys(words))
     if len(words) == 1:
         return (texto("review.unknown_severity_note.1_hallazgo_traia_una_severidad", seen=seen))
     return (texto("review.unknown_severity_note.hallazgos_traian_una_severidad_que", n_words=len(words), seen=seen))

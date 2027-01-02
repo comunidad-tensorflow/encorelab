@@ -1,0 +1,32 @@
+CLI de EncoreLab.
+
+encorelab init        Asistente de instalación: proyecto, empresa, modelos, nivel y modo (--bare: solo .encorelab/)
+encorelab facts       Extrae hechos deterministas → .encorelab/facts.json + inventory.md
+encorelab slice       Recorte de facts para un módulo (contexto acotado para un agente)
+encorelab claims      add | list | answer | lint
+encorelab verify      Verifica evidencia de las claims (--stamp sella hashes, --apply reclasifica)
+encorelab metrics     Métricas del protocolo de evaluación → metrics.json + confidence-report.md
+encorelab render      Markdown desde claims (units/, questions.md, traceability/)
+encorelab parity      Escenarios de paridad legado ↔ reimplementación (--side corre un solo lado: no abre la puerta)
+encorelab handoff     validate <archivo>
+encorelab state       show | advance [--handoff f] [--force] | checkpoint <agente> [k=v…] | specs
+                      set-next <carpeta> | set campo=valor
+encorelab agents      list | doctor | install | uninstall | status | show <agente>
+encorelab brief       template | validate | show      (Acto 0 · preflight)
+encorelab review      pack | prompt | run | record | reconcile | decide   (Los Fiscales, Claude + Codex)
+encorelab odd         new | check                     (EncoreBuild con ODD verificado)
+encorelab loop        status | new                    (Encore: nuevo ciclo de mejora continua)
+encorelab quality     Calidad antes vs. después (LOC, funciones, complejidad, tests)
+encorelab usage       Costo por fase: tiempo, llamadas y tokens (--claude suma Claude Code)
+encorelab security    El Sereno: escaneo de seguridad del legado (o --target, del código nuevo) · accept <id>
+encorelab db          El Bodeguero: motores, esquema y problemas de la base (o --target, la nueva) · accept <id>
+encorelab resume      Dónde quedó el trabajo: mapa de la ruta, último agente y el comando para seguir
+encorelab mode        paso | etapa | piloto           (ver o cambiar cómo trabajas; volver a paso: --by human)
+encorelab medida [acción]   ruta a la medida: entrevista, propuesta y etapas con los agentes justos
+encorelab decide      add | list | review | applied   (decisiones tomadas sin preguntar; --from-file aplica tus respuestas)
+encorelab hook        policy | stop                   (uso interno: lo llaman los hooks de Claude Code)
+encorelab setup       Una vez por computador: deja /encorelab disponible en todos tus proyectos (Claude Code, Codex, Gemini)
+encorelab upgrade     Revisa si hay una versión nueva del programa y la instala (--check: solo revisa)
+encorelab update      Pone al día los agentes, el hook y las reglas de este proyecto con la versión instalada del kernel
+encorelab export      plugin | claude-ai              (Claude Code plugin · skill para claude.ai/API)
+encorelab doctor      Diagnóstico: tu computador (sistema, Python, PATH, modelos), los agentes y el proyecto

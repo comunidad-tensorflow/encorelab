@@ -950,7 +950,7 @@ def review(root: Path, did: str, result: str, value: str = "", note: str = "", b
 
 
 def _contradicts(answers: dict[str, str]) -> str:
-    said = " · ".join(f"{k}: «{v[:120]}»" for k, v in sorted(answers.items()))
+    said = " · ".join(texto("decisions.contradicts.respuesta", id=k, answer=v[:120]) for k, v in sorted(answers.items()))
     return (texto("decisions.contradicts.en_el_archivo_hay_una", said=said))
 
 

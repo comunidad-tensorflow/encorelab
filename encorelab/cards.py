@@ -101,8 +101,13 @@ def _tokens(n) -> str:
     if not isinstance(n, (int, float)) or n <= 0:
         return ""
     if n >= 1_000_000:
-        return _decimal(f"{n / 1_000_000:.1f}") + texto("cards.tokens.millones_de_tokens")
-    return texto("cards.tokens.mil_tokens", n=round(n / 1000)) if n >= 1000 else texto("cards.tokens.tokens", n=int(n))
+        shown = f"{n / 1_000_000:.1f}"
+        # de 1 a menos de 2, contado como se muestra: hay idiomas que dicen ahí «1,5 milhão» y después «2,0 milhões»
+        return (texto("cards.tokens.un_millon", n=_decimal(shown)) if float(shown) < 2
+                else texto("cards.tokens.millones_de_tokens", n=_decimal(shown)))
+    if n >= 1000:
+        return texto("cards.tokens.mil_tokens", n=round(n / 1000))
+    return texto("cards.tokens.un_token") if int(n) == 1 else texto("cards.tokens.tokens", n=int(n))
 
 
 def _pct(x) -> str:
