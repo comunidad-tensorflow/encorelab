@@ -59,7 +59,8 @@ from .idioma import constantes, texto
 _K = constantes(globals(), "cli")
 
 PKG_ROOT = Path(__file__).resolve().parent.parent
-# El catálogo de agentes en español: el original, contra el que se sabe qué agentes existen. De dónde se copian los
+# El catálogo de agentes en español: el original, contra el que se sabe qué agentes existen. En un paquete exportado en
+# otro idioma el español no viaja, y es el del idioma que sí viaja (`idioma.carpeta_skills`). De dónde se copian los
 # agentes lo dice `--agents-root`, que queda vacío y se resuelve con la carpeta del idioma decidido (`main`).
 AGENTS_ROOT = idioma.carpeta_skills(idioma.BASE)
 # Los comandos que traen `--lang` para elegir el idioma, y con qué orden lo decide cada uno (`idioma.decidir`).
@@ -2382,7 +2383,7 @@ def _settle_language(a, peeked: tuple, decided: tuple) -> int:
     if (a.root, asked) != peeked:
         decided = idioma.decidir(scope, a.root, asked)
         idioma.usar(decided[0])
-    if asked and not idioma.publicado(asked):
+    if asked is not None and not idioma.publicado(asked):
         print("✗ " + texto("cli.main.no_tengo_ese_idioma", pedido=asked,
                            hay=", ".join(f"{x} ({idioma.nombre(x)})" for x in idioma.opciones())), file=sys.stderr)
         return 2

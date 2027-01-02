@@ -8,7 +8,9 @@ pregunta completa. ``zz_con_agentes`` le da a «zz» su propia carpeta de agente
 from __future__ import annotations
 
 import json
+import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -891,3 +893,123 @@ def test_los_agentes_de_un_proyecto_en_otro_idioma_no_se_toman_por_editados(zz_c
     (root / MANIFEST).unlink()
     res = installer.install(root, zz_con_agentes, ["claude-code"], refresh=True)
     assert res["kept"] == [".claude/skills/encorelab"] and "una nota de la persona" in puerta.read_text(encoding="utf-8")
+
+
+# ------------------------------------------------------------------ 8 · un paquete que no trae los agentes en español
+@pytest.fixture
+def solo_zz(zz_con_agentes, monkeypatch):
+    """Como queda un paquete exportado en «zz»: viajan los mensajes de los dos idiomas, pero solo los agentes de «zz»."""
+    monkeypatch.setattr(idioma, "_PAQUETE", idioma.RAIZ)
+    assert not (idioma.RAIZ / "es" / "skills").exists()
+    return zz_con_agentes
+
+
+def test_sin_los_agentes_en_espanol_la_referencia_es_el_catalogo_que_viaja(solo_zz):
+    for codigo in ("es", "zz", None):                                        # para cualquier idioma vale el que hay
+        assert idioma.carpeta_skills(codigo) == solo_zz
+    assert installer.other_languages(solo_zz, solo_zz / "core") == []        # no hay otra copia con que comparar
+    shutil.rmtree(solo_zz)                                                   # el paquete para claude.ai: no viaja ninguno
+    assert idioma.carpeta_skills("zz") == idioma.carpeta_skills("es") == idioma.RAIZ / "es" / "skills"
+
+
+def test_los_comandos_de_usuario_se_renuevan_sin_los_agentes_en_espanol(solo_zz):
+    gs.install(solo_zz, ["claude"], lang="es")
+    _envejecer(version="1.3.0")
+    shutil.rmtree(casa() / ".claude" / "skills" / "encoreidea")
+    res = gs.refresh_if_stale()                                              # el computador está en español, que no viaja
+    assert res and res["ok"] and _global()["version"] == __version__ and MARCA in _puerta_de_usuario()
+    assert (casa() / ".claude" / "skills" / "encoreidea" / "SKILL.md").exists() and gs.refresh_if_stale() is None
+
+
+@pytest.fixture
+def exportado(tmp_path_factory):
+    """El programa de verdad copiado a otra carpeta, como viaja en un plugin exportado en «zz»: sin los agentes en
+    español. Devuelve una función que corre un comando ahí, en un proceso aparte."""
+    lib = tmp_path_factory.mktemp("plugin") / "lib"
+    paquete = lib / "encorelab"
+    shutil.copytree(Path(idioma.__file__).parent, paquete, ignore=shutil.ignore_patterns("__pycache__", "locales"))
+    idioma_de_prueba(paquete / "locales")
+    shutil.copytree(idioma.carpeta_skills("es"), paquete / "locales" / "zz" / "skills")
+    for skill in (paquete / "locales" / "zz" / "skills").rglob("SKILL.md"):
+        with open(skill, "a", encoding="utf-8", newline="\n") as fh:
+            fh.write(f"\n{MARCA}\n")
+
+    def correr(root: Path, *argv, lang="zz"):
+        env = {**os.environ, "PYTHONPATH": str(lib), "PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1"}
+        env["ENCORELAB_LANG"] = lang                                         # así lo deja el lanzador del paquete
+        return subprocess.run([sys.executable, "-m", "encorelab", "--root", str(root), *argv], env=env, cwd=str(lib),
+                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8")
+    return correr
+
+
+@pytest.mark.parametrize("lang", ["zz", "es"])
+def test_un_paquete_exportado_sin_los_agentes_en_espanol_funciona_entero(exportado, tmp_path, lang):
+    """``init`` fallaba aquí con «No encuentro la carpeta de agentes». También un proyecto en español tiene que andar."""
+    root = tmp_path / "p"
+    root.mkdir()
+
+    def bien(*argv):
+        r = exportado(root, *argv, lang=lang)
+        assert r.returncode == 0, (argv, r.stdout, r.stderr)
+        return r.stdout
+    bien("init", "--yes", "--primary", "claude", "--secondary", "none")
+    puerta = root / ".claude" / "skills" / "encorelab" / "SKILL.md"
+    assert MARCA in puerta.read_text(encoding="utf-8") and estado(root)["lang"] == lang == anotado(root)["lang"]
+    hay = set(anotado(root)["agents"])
+    bien("update")
+    assert set(anotado(root)["agents"]) == hay and {"encorelab", "encore-scout"} <= hay      # nada se dio por retirado
+    assert MARCA in bien("agents", "show", "encorelab") and "encore-scout" in bien("agents", "list")
+    bien("agents", "doctor")
+    assert json.loads(bien("rutas", "medida", "--json"))                     # la ruta a la medida se arma con ese catálogo
+    assert "medida" in bien("rutas")
+    bien("setup", "--engine", "claude")
+    assert MARCA in _puerta_de_usuario()
+    _envejecer(version="1.3.0")
+    shutil.rmtree(casa() / ".claude" / "skills" / "encoreidea")
+    bien("resume")                                                           # la puesta al día automática
+    assert _global()["version"] == __version__ and (casa() / ".claude" / "skills" / "encoreidea").is_dir()
+
+
+# ------------------------------------------------------------------ 9 y 10 · lo mismo que decide el bloqueo
+def test_un_proyecto_preparado_manda_siempre_y_sin_anotar_idioma_es_espanol(tres, monkeypatch, tmp_path):
+    """El bloqueo (``hooks/check_policy.py``) decide su idioma sin importar el paquete: los dos tienen que coincidir."""
+    from encorelab.hooks import check_policy
+    base = tmp_path / ".encorelab"
+    base.mkdir()
+    monkeypatch.setenv("ENCORELAB_LANG", "pt")                               # la variable y el computador dicen otro
+    idioma.guardar_computador("en")
+    for state, manifest, esperado, origen in (
+            (None, None, "pt", "variable"),                                  # sin preparar: manda la variable
+            (None, {"lang": "en"}, "pt", "variable"),                        # agentes sin estado: tampoco está preparado
+            ({}, None, "es", "proyecto"), ({}, {"lang": "en"}, "es", "proyecto"),      # uno de la 1.7.0: español
+            ({"lang": "klingon"}, None, "es", "proyecto"),
+            ({"lang": "en"}, {"lang": "pt"}, "en", "proyecto"),
+            ("dañado", {"lang": "en"}, "en", "proyecto"),                    # el registro de lo instalado, campo `lang`
+            ("dañado", {}, "es", "proyecto"), ("dañado", None, "es", "proyecto")):
+        for archivo, datos in (("state.json", state), ("manifest.json", manifest)):
+            (base / archivo).unlink() if (base / archivo).exists() else None
+            if datos is not None:
+                (base / archivo).write_text("{ cortado" if datos == "dañado" else json.dumps(datos), encoding="utf-8")
+        assert idioma.decidir("proyecto", tmp_path) == (esperado, origen), (state, manifest)
+        if hasattr(check_policy, "hook_lang"):                               # llega con el área «exportar»
+            assert check_policy.hook_lang(tmp_path) == esperado, (state, manifest)
+
+
+def test_decidir_el_idioma_nunca_hace_caer_un_comando(monkeypatch, tmp_path, capsys):
+    def sin_carpeta(*_):
+        raise RuntimeError("Could not determine home directory.")
+    with monkeypatch.context() as m:                                         # un contenedor: un usuario sin carpeta
+        m.setattr(Path, "home", sin_carpeta)
+        assert idioma.decidir("proyecto", tmp_path) == idioma.decidir("computador") == ("es", "defecto")
+        assert run_cli(tmp_path, "rutas") == 0
+    (tmp_path / ".encorelab").mkdir()
+    (tmp_path / ".encorelab" / "state.json").write_text("[" * 200000, encoding="utf-8")      # dañado de la peor forma
+    assert idioma.del_proyecto(tmp_path) == "es"
+    monkeypatch.setattr(Path, "exists", lambda self, **k: (_ for _ in ()).throw(PermissionError(13, "sin permiso")))
+    assert idioma.del_proyecto(tmp_path / "otra") is None                    # una carpeta que no se puede abrir
+
+
+@pytest.mark.parametrize("comando", ["setup", "init"])
+def test_lang_vacio_es_un_error_y_no_lo_mismo_que_no_pedirlo(tmp_path, capsys, comando):
+    assert run_cli(tmp_path, comando, "--lang", "") == 2
+    assert "Los que hay: es (Español)" in capsys.readouterr().err and not (casa() / ENCORE_DIR).exists()

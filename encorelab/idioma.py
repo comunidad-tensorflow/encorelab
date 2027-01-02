@@ -366,11 +366,19 @@ def armado(armar: Callable) -> Callable:
 
 # ------------------------------------------------------------------ los agentes de cada idioma
 def carpeta_skills(idioma: str | None = None) -> Path:
-    """La carpeta de skills del idioma pedido (o del activo). Si ese idioma no trae skills, la del español."""
+    """La carpeta de skills del idioma pedido (o del activo). Si ese idioma no trae skills, la del español.
+
+    Un paquete exportado lleva las skills de un solo idioma, que puede no ser el español (``encorelab export --lang``).
+    Ahí no hay otra que usar: para cualquier idioma vale la que viaja. Si no viaja ninguna (el paquete para claude.ai),
+    devuelve la ruta donde iría la del español, que no existe.
+    """
     pedido = (normalizar(idioma) or BASE) if idioma else _activo
-    for path in (RAIZ / pedido / "skills", RAIZ / BASE / "skills"):
+    for path in (RAIZ / pedido / "skills", RAIZ / BASE / "skills", _PAQUETE / BASE / "skills"):
         if path.is_dir():
             return path
+    for code in existentes():
+        if (RAIZ / code / "skills").is_dir():
+            return RAIZ / code / "skills"
     return _PAQUETE / BASE / "skills"
 
 
@@ -396,7 +404,7 @@ def del_computador() -> str | None:
     """El idioma guardado en el computador. None si no hay archivo o si lo que dice no es un idioma que exista."""
     try:
         lineas = _texto_de(archivo_computador().read_bytes()).split()
-    except OSError:
+    except (OSError, RuntimeError):                # RuntimeError: este usuario no tiene carpeta (un contenedor)
         return None
     return normalizar(lineas[0]) if lineas else None
 
@@ -437,7 +445,7 @@ def _json_de(path: Path):
     """El objeto JSON de un archivo. None si no se puede leer o no es un objeto."""
     try:
         data = json.loads(path.read_bytes())       # desde bytes: vale con BOM y en UTF-16
-    except (OSError, UnicodeDecodeError, ValueError):
+    except (OSError, ValueError, RecursionError):  # ValueError: no es JSON o no es texto
         return None
     return data if isinstance(data, dict) else None
 
@@ -450,7 +458,7 @@ def del_proyecto(raiz) -> str | None:
     idioma se recupera del registro de lo instalado (``.encorelab/manifest.json``), que también lo anota.
     """
     base = Path(raiz) / CARPETA_PROYECTO
-    if not (base / "state.json").exists():
+    if not os.path.exists(base / "state.json"):    # `Path.exists` lanza si la carpeta no se puede abrir
         return None
     estado = _json_de(base / "state.json")
     if estado is None:
