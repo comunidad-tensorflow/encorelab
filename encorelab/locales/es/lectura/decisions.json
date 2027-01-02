@@ -25,7 +25,7 @@
   "cortesia": ["por favor"],
   "no_es_visto_bueno_antes_de": ["que"],
   "pregunta": {
-    "alternativa": ["o", "u"],
+    "alternativa": ["o", "u", "ó"],
     "antes": ["a", "en", "con", "de", "para", "por", "desde", "hasta", "sobre"],
     "segura": [
       "qué", "cuál", "cuáles", "cómo", "cuánto", "cuánta", "cuántos", "cuántas", "dónde", "cuándo",

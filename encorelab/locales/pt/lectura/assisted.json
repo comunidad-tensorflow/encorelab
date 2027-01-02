@@ -788,7 +788,13 @@
         "deste",
         "desse",
         "outro",
-        "pro"
+        "pro",
+        "meu",
+        "seu",
+        "nosso",
+        "o meu",
+        "o seu",
+        "o nosso"
       ],
       "nombres": [
         "agente",
@@ -860,6 +866,33 @@
         "outro",
         "o outro"
       ],
+      "de_la_carpeta": [
+        "a",
+        "uma",
+        "da",
+        "na",
+        "à",
+        "pela",
+        "numa",
+        "duma",
+        "esta",
+        "essa",
+        "aquela",
+        "desta",
+        "dessa",
+        "daquela",
+        "nesta",
+        "nessa",
+        "naquela",
+        "minha",
+        "sua",
+        "nossa",
+        "a minha",
+        "a sua",
+        "a nossa",
+        "outra",
+        "a outra"
+      ],
       "tras_la_coma": [],
       "archivo": [],
       "archivos": [],
@@ -899,7 +932,23 @@
       "do a": "da",
       "ao a": "à",
       "pelo a": "pela",
-      "pro a": "para a"
+      "pro a": "para a",
+      "do o": "do",
+      "no o": "no",
+      "ao o": "ao",
+      "pelo o": "pelo",
+      "pro o": "pro",
+      "da a": "da",
+      "na a": "na",
+      "à a": "à",
+      "pela a": "pela",
+      "num um": "em um",
+      "dum um": "de um",
+      "os um": "um",
+      "nos um": "em um",
+      "dos um": "de um",
+      "aos um": "a um",
+      "pelos um": "por um"
     }
   }
 }

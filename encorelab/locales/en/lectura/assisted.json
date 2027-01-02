@@ -680,7 +680,14 @@
         "an",
         "this",
         "that",
-        "another"
+        "another",
+        "its",
+        "his",
+        "her",
+        "my",
+        "your",
+        "our",
+        "their"
       ],
       "nombres": [
         "agent",
@@ -733,15 +740,28 @@
         "every",
         "another"
       ],
+      "de_la_carpeta": [],
       "tras_la_coma": [
         "and",
         "or"
       ],
       "archivo": [
-        "file"
+        "file",
+        "config file",
+        "configuration file",
+        "settings file",
+        "state file",
+        "data file",
+        "JSON file",
+        "JSONL file"
       ],
       "archivos": [
-        "files"
+        "files",
+        "config files",
+        "configuration files",
+        "data files",
+        "JSON files",
+        "JSONL files"
       ],
       "comando": [
         "command"

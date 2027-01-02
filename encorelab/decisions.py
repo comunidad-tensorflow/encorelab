@@ -398,7 +398,7 @@ class _Reading:
         self.open_question = re.compile(r"^[¿\s]*(?:(?:" + _alt(lectura_todos("decisions.pregunta.antes")) + r")\s+)?("
                                         + _alt((*sure, *maybe)) + r")\b", re.IGNORECASE)
         # «¿seguimos adelante o esperamos?»: la palabra que separa dos alternativas, nunca la primera («O prazo está bom?»)
-        self.either = re.compile(r"\w\W+(?:" + _alt(lectura_todos("decisions.pregunta.alternativa")) + r")\s+\w")
+        self.either = re.compile(r"(?<=\w)\W+(?:" + _alt(lectura_todos("decisions.pregunta.alternativa")) + r")\s+(?=\w)")
         # con qué empieza lo decidido: una letra sola («s», «n») no cuenta al principio de una frase
         starts = [w for w in self.yes | self.no if len(w) > 1 and " " not in w]
         self.polarity = re.compile("(" + _alt(starts) + r")(?=\s*(?:$|[,.;:(])|\s+[-–—]\s)")
@@ -566,6 +566,13 @@ def _asks_for_data(question) -> bool:
     return all(_one_asks_for_data(q, sure=True) for q in asked if q.strip())
 
 
+def _after_plain_text(question) -> bool:
+    """De una pregunta que pide un dato: ¿viene después de un texto y sin el «¿» que dice dónde empieza? Ahí no se sabe
+    si el «sí» contesta la pregunta o lo que se dijo antes, así que por sí solo no confirma."""
+    question = unicodedata.normalize("NFC", str(question or ""))
+    return "¿" not in question and not _one_asks_for_data(question.split("?")[0])
+
+
 def _one_asks_for_data(asked: str, sure: bool = False) -> bool:
     """Lo mismo para una sola pregunta, desde su «¿» y sin el «?».
 
@@ -600,7 +607,8 @@ def _offered(plain: str, d: dict) -> bool:
 
     Cuentan la respuesta entera, sus palabras de visto bueno y, de cada frase hecha («let's go ahead»), su última palabra
     propia y las dos del final, si están en la pregunta que ofrece alternativas o en una opción que no se eligió. Si lo
-    decidido también las dice, confirman, salvo que las niegue («no seguir adelante»). Un «sí» o un «no» a secas se
+    decidido también las dice, confirman, salvo que las niegue («no seguir adelante») o que antes nombre la otra
+    («esperar antes de seguir adelante»). Un «sí» o un «no» a secas se
     comparan después con lo decidido: aquí cuentan solo si eso no es ni un sí ni un no (la talla «S», la opción «Y»).
     """
     reading = _lee()
@@ -616,10 +624,20 @@ def _offered(plain: str, d: dict) -> bool:
         words = raw(m.group())
         said |= {" ".join(words[-2:]), *[w for w in words if len(w) > 1 and w not in reading.filler][-1:]}
 
-    def says(words: list[str], x: str) -> bool:
-        return f" {x} " in f" {' '.join(words)} " if " " in x else any(_same_word(x, w) for w in words)
-    negated = not reading.no.isdisjoint(chosen)
-    return any(says(offer, x) and (negated or not says(chosen, x)) for x in said - {""} for offer in offers)
+    def where(words: list[str], x: str) -> int | None:       # en qué palabra empieza; None si no está
+        n = len(x.split())
+        return next((i for i, w in enumerate(words) if (_same_word(x, w) if n == 1 else " ".join(words[i:i + n]) == x)), None)
+
+    def backs(x: str) -> bool:                               # ¿lo decidido es eso, y no la otra alternativa?
+        at = where(chosen, x)
+        if at is None or not reading.no.isdisjoint(chosen):
+            return False
+        sides = [raw(side) for side in reading.either.split(question)]
+        mine = [w for side in sides if where(side, x) is not None for w in side]
+        other = [w for side in sides if where(side, x) is None for w in side
+                 if len(w) > 3 and w not in reading.filler and where(mine, w) is None]
+        return not any(where(other, w) is not None for w in chosen[:at])
+    return any(where(offer, x) is not None for x in said - {""} if not backs(x) for offer in offers)
 
 
 def _kind(answer: str, d: dict) -> str:
@@ -653,11 +671,14 @@ def _kind(answer: str, d: dict) -> str:
     ok, yes, no = core & OK, core & YES, core & NO
     if core & REJECT or (no and (ok or yes)):                # la rechaza, pero no dice qué corresponde
         return "unclear"
-    if _asks_for_data(d.get("question")):
+    question, chose = d.get("question"), _polarity(d.get("chosen"))
+    asks = _asks_for_data(question)
+    if asks and (no or not _after_plain_text(question)):
         return "unclear" if no else "ok"
-    chose = _polarity(d.get("chosen"))
     if ok:
         return "unclear" if yes and chose == _NO else "ok"
+    if asks and chose != _YES:                               # «El legado no reembolsa. Qué hacemos?» · «sí»: se pregunta
+        return "unclear"
     if chose:
         return "ok" if (_YES if yes else _NO) == chose else "change"
     return "unclear"

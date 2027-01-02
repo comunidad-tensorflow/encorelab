@@ -5740,6 +5740,8 @@ def _grammar() -> dict:
         # El idioma que pone el nombre después («the `x.json` file», «the encore-scout agent») o el determinante solo, sin
         # nombre («your `x.json`»), lo dice en `detras`; el que no escribe así deja esas listas vacías
         "bare": _alt(words("detras", "determinantes")), "theirs": _alt(words("detras", "no_es_un_agente")),
+        # el determinante solo, antes de la carpeta, donde tiene otro género que el archivo («na `.encorelab/`»)
+        "bare_dir": _alt([*words("detras", "determinantes"), *words("detras", "de_la_carpeta")]),
         "tail": {kind: re.compile(rf"\s+(?i:{_alt(words('detras', name))})(?![\w-])") for kind, name in
                  (("file", "archivo"), ("files", "archivos"), ("cmd", "comando"), ("cmds", "comandos"), ("dir", "carpeta"),
                   ("perm", "permiso"), ("agent", "agente"), ("dec", "decision"))},
@@ -5843,7 +5845,7 @@ def _filter(own=()) -> dict:
         ("file", rf"(?:{file_lead}|\b(?P<fbare>(?i:{g['bare']}))\s+)?(?P<fitem>{item})"),
         ("dir", rf"\b(?:(?P<gdet>(?i:{g['dets']}))\s+)?(?i:{g['folder']})\s+"
                 + _ticked("gq", _PATH_HEAD + _DOT_NAMED)
-                + rf"|(?:\b(?P<gbare>(?i:{g['bare']}))\s+)?" + _ticked("gr", _PATH_HEAD + _DOT_FOLDER)),
+                + rf"|(?:\b(?P<gbare>(?i:{g['bare_dir']}))\s+)?" + _ticked("gr", _PATH_HEAD + _DOT_FOLDER)),
         ("perm", rf"(?:\b(?P<pfem>(?i:{perm['kept']}))\s+|(?:\b(?P<pprep>(?i:{perm['preps']}))\s+)?"
                  rf"(?:\b(?P<pdet>(?i:{perm['dets']}))\s+(?:(?i:{perm['nouns']})\s+)?)?)"
                  + _ticked("pq", r"\ballowLegacyEdits\b")),

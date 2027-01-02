@@ -51,6 +51,16 @@ SE_JUNTAN = {
     "No seu .encorelab/state.json falta algo.": "No seu arquivo interno do EncoreLab falta algo.",
     "Neste .encorelab/config.json está.": "Na configuração do EncoreLab está.",
     "Este .encorelab/ é velho. Cada .encorelab/a.json conta.": "A pasta interna do EncoreLab é velho. Cada arquivo interno do EncoreLab conta.",
+    "A .encorelab/ guarda o estado. Apaguei a .encorelab/respaldos/ antiga.":      # «a» sola antes de la carpeta es su artículo
+        "A pasta interna do EncoreLab guarda o estado. Apaguei a pasta interna do EncoreLab antiga.",
+    "Falta algo na .encorelab/, parte da .encorelab/, e passa pela `.encorelab/`.":
+        "Falta algo na pasta interna do EncoreLab, parte da pasta interna do EncoreLab, e passa pela pasta interna do EncoreLab.",
+    "Mexi em minha .encorelab/ e na sua .encorelab/ também. Nesta .encorelab/ falta.":
+        "Mexi na pasta interna do EncoreLab e na pasta interna do EncoreLab também. Na pasta interna do EncoreLab falta.",
+    "Num .encorelab/state.json. Os .encorelab/a.json e .encorelab/b.json.":
+        "Em um arquivo interno do EncoreLab. Um arquivo interno do EncoreLab e um arquivo interno do EncoreLab.",
+    "Com seu encore-dba. Do seu encore-scout. Do seu agente encore-rare.": "Com O Almoxarife. Do Olheiro. Do seu agente.",
+    "Em relação a .encorelab/state.json e a .encorelab/config.json.": "Em relação a um arquivo interno do EncoreLab e à configuração do EncoreLab.",
     "É o que o encore-dba pediu.": "É o que O Almoxarife pediu.",
 }
 
@@ -62,7 +72,7 @@ def test_el_portugues_junta_la_preposicion_con_el_articulo_de_lo_que_entra():
 
 def test_cada_union_es_de_dos_palabras_y_solo_el_portugues_las_tiene():
     uniones = {codigo: idioma.lectura("assisted.filtro", codigo)["se_juntan"] for codigo in IDIOMAS}
-    assert uniones["es"] == uniones["en"] == {} and len(uniones["pt"]) == 28
+    assert uniones["es"] == uniones["en"] == {} and len(uniones["pt"]) == 44
     for dos, una in uniones["pt"].items():
         assert len(dos.split()) == 2 and assisted._joined("vem " + dos.split()[0] + " ", dos.split()[1] + " x", {dos: una}) == ("vem ", una + " x")
         assert assisted._joined("vem ", dos.capitalize() + " x", {dos: una}) == ("vem ", una[:1].upper() + una[1:] + " x")
@@ -89,6 +99,9 @@ DETRAS = {
     "Turn on the allowLegacyEdits option.": "Turn on the permission to apply changes.",
     "Ask the encore-scout agent.": "Ask The Scout.",
     "Ask that encore-rare agent.": "Ask that agent.",
+    "My encore-scout subagent and our encore-rare agent ran.": "The Scout and our agent ran.",
+    "I edited the .encorelab/config.json configuration file.": "I edited the EncoreLab configuration.",
+    "The .encorelab/state.json data file is broken.": "An internal EncoreLab file is broken.",
     "The D-001 decision is pending.": "A recorded decision is pending.",
     "This D-001 decision was recorded.": "This decision was recorded.",
     "I made the D-001, D-002, and D-003 decisions.": "I made 3 recorded decisions.",
@@ -177,10 +190,29 @@ def test_la_pregunta_abierta_con_texto_antes(pregunta, pide_dato):
         assert dc._asks_for_data(pregunta) is pide_dato
 
 
+SIN_MARCA = ["El legado no reembolsa. Qué hacemos?", "The legacy system does not refund. What do we do?", "O legado não devolve. Quais pedidos ficam?"]
+
+
+@pytest.mark.parametrize("pregunta", SIN_MARCA)
+def test_despues_de_un_texto_y_sin_signo_un_si_o_un_no_a_secas_se_preguntan(pregunta):
+    """El cambio va solo hacia volver a preguntar: un «sí» que antes no confirmaba sigue sin confirmar."""
+    for si, no in (("sí", "no"), ("yes", "no"), ("sim", "não")):
+        for elegido in ("se mantiene", "No, se archiva"):
+            assert leida(si, pregunta, elegido) == leida(no, pregunta, elegido) == "unclear"
+        assert leida(si, pregunta, "Sí, se migra") == "ok" and leida(no, pregunta, "Sí, se migra") == "unclear"
+        assert leida(f"{si}, ok", pregunta, "No, se archiva") == "unclear"
+    assert leida("ok", pregunta, "No, se archiva") == "ok" and leida("solo pedidos", pregunta, "todo") == "change"
+    con_signo = "El legado no reembolsa. ¿Qué hacemos?"                        # aquí se sabe qué se pregunta: igual que siempre
+    assert leida("sí", con_signo, "se mantiene") == leida("sí", "What do we do?", "keep it") == "ok"
+
+
 # ------------------------------------------------------------------ 6. la otra alternativa no confirma
 OTRA = [      # (pregunta, lo decidido, lo que nombra la otra alternativa, lo que sigue siendo un visto bueno)
     ("¿Seguimos adelante o esperamos?", "esperamos", "adelante|ok, adelante|sigamos adelante|Adelante, gracias", "ok|dale|de acuerdo|👍|esperamos"),
     ("¿Seguimos adelante o esperamos?", "no seguir adelante todavía", "adelante", "ok"),
+    ("¿Seguimos adelante ó esperamos?", "esperamos", "adelante", "ok"),
+    ("¿Seguimos adelante o esperamos?", "esperar el respaldo antes de seguir adelante", "adelante|ok, adelante", "ok|dale"),
+    ("Do we go ahead or wait?", "wait for the backup before we go ahead", "go ahead|let's go ahead", "ok"),
     ("¿Está bien así o lo cambiamos?", "cambiarlo", "está bien|así está bien|me parece bien", "ok|vale|sin problema"),
     ("¿Se aprueba o se rechaza?", "se rechaza", "apruebo|aprobado|apruebo la decisión", "ok|conforme"),
     ("¿Lo dejamos tal cual o lo migramos?", "migrarlo", "tal cual", "ok|sin problema"),
@@ -205,6 +237,7 @@ def test_la_alternativa_que_no_se_eligio_nunca_confirma(pregunta, elegido, otra,
 def test_la_alternativa_elegida_y_la_pregunta_sin_alternativas_confirman_igual_que_antes():
     for pregunta, elegido, dicho in (
             ("¿Seguimos adelante o esperamos?", "seguimos adelante", "adelante"), ("¿Se aprueba o se rechaza?", "se aprueba", "aprobado"),
+            ("¿Seguimos adelante o esperamos?", "seguir adelante sin esperar", "adelante"), ("¿Está bien así o lo cambiamos?", "está bien así, sin cambios", "está bien"),
             ("¿Seguimos adelante con el corte?", "Sí, el viernes", "adelante"), ("¿Está bien migrar?", "Sí, todo", "está bien"),
             ("¿Hay respaldo o no?", "Sí, diario", "no hay problema"), ("¿Hay respaldo, sí o no?", "Yes, diario", "sí"),
             ("¿Probamos primero o migramos?", "migramos", "aprobado"), ("O prazo de 30 dias está bom?", "Sim, 30 dias", "tá bom")):
