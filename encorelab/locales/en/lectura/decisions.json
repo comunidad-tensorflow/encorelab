@@ -2,7 +2,7 @@
   "ok": [
     "ok", "okay", "confirm", "confirmed", "agree", "agreed", "approve", "approved", "accept", "accepted",
     "correct", "right", "exactly", "exact", "fine", "good", "great", "perfect", "excellent", "awesome", "nice",
-    "cool", "alright", "proceed", "lgtm", "ack"
+    "cool", "alright", "proceed", "lgtm", "sgtm", "ack"
   ],
   "dato": [
     "confirmed", "agreed", "approved", "accepted", "correct", "right", "exact", "fine", "good", "great", "perfect",
@@ -18,15 +18,20 @@
     "declined", "denied"
   ],
   "relleno": [
-    "thanks", "thank", "you", "thx", "very", "much", "the", "it", "its", "this", "that", "thats", "these", "those",
-    "is", "are", "was", "be", "do", "does", "did", "will", "would", "should", "can", "could", "have", "need", "any",
+    "thanks", "thank", "you", "thx", "ty", "very", "much", "the", "it", "its", "this", "that", "thats", "these", "those",
+    "is", "are", "was", "be", "do", "does", "did", "will", "should", "have", "need", "needed", "necessary", "required", "any",
     "we", "they", "them", "there", "then", "with", "for", "of", "course", "and", "just", "really", "totally",
     "completely", "fully", "absolutely", "definitely", "certainly", "obviously", "sure", "decision", "t"
   ],
   "vago": [
     "sure", "for sure", "of course", "absolutely", "definitely", "certainly", "obviously", "totally", "probably",
     "i think so", "i believe so", "i guess so", "i guess", "i suppose so", "i suppose", "i don't think so",
-    "i do not think so", "i don't agree", "i do not agree", "i don't like it", "i don't like that", "i don't want it",
+    "i do not think so", "i don't believe so", "i think not", "i can't accept it",
+    "i can't accept that", "i can't approve it", "i'm not convinced", "i am not convinced", "that doesn't work",
+    "this doesn't work", "it doesn't work", "that won't work", "this won't work", "that doesn't work for me",
+    "that doesn't work for us", "this doesn't work for me", "this doesn't work for us", "no, i disagree",
+    "no, i don't agree", "that's not what i want", "no, that's not what i want", "no, i don't want that",
+    "i don't agree", "i do not agree", "i don't like it", "i don't like that", "i don't want it",
     "i don't want that", "i don't approve", "i don't approve it",
     "i disagree", "i disagree with this", "i disagree with that", "i disagree with it", "i reject it", "i reject this",
     "i am not agree", "i'm not agree", "i'm against it", "i am against it", "no way", "continue", "go on", "keep going",
@@ -43,12 +48,12 @@
     "skip this one", "skip for now", "pass", "maybe", "perhaps", "depends", "it depends", "whatever", "either",
     "either one", "either way", "no preference", "no opinion", "you decide", "you choose", "you pick", "your call",
     "your choice", "your decision", "up to you", "i need more information", "i need more info", "need more info",
-    "need more information", "thanks", "thank you", "thx"
+    "need more information", "thanks", "thank you", "thx", "ty", "hold on", "wait", "wait a moment", "not for now", "fine, whatever"
   ],
   "despues": ["later", "tomorrow", "tonight", "soon", "afterwards", "next week", "next time", "another day", "with"],
   "cortesia": [
     "please", "thanks a lot", "thanks so much", "many thanks", "thank you so much", "i'm", "i am", "it's", "that's",
-    "there's", "we're", "they're"
+    "there's", "we're", "they're", "at all"
   ],
   "no_es_visto_bueno_antes_de": [],
   "pregunta": {
@@ -75,15 +80,15 @@
       "(?:i |we )?(?:don't|do not|dont) (?:really )?have (?:(?:an|any|a) )?(?:idea|clue)\\b",
       "(?:i |we )(?:not|no) know\\b",
       "no sure{fin}",
-      "(?:who knows|hard to say|good question|no comment)$",
-      "i haven't (?:a clue|the faintest|decided|thought about it)\\b",
+      "(?:who knows|hard to say|good question)$",
+      "(?:(?:i|we) )?(?:haven't|have not|havent) (?:(?:really|yet) )?(?:decided|thought about it|a clue)\\b",
       "(?:(?:i'?m|i am|we're|we are) )?(?:still |really )?(?:not (?:(?:really|so|too|very|that|entirely|totally|completely|quite|yet) )?(?:sure|certain)|unsure|undecided)\\b",
       "(?:i|we) (?:really )?(?:don't|do not|dont|can't|cannot|can not|cant|didn't|did not|couldn't|could not) (?:really |quite )?(?:understand|remember|recall|say|tell|decide|get (?:it|this|that|the question))\\b",
       "(?:i )?(?:forgot|forget)(?:{fin}| (?:about )?(?:it|that|this)\\b)",
       "(?:(?:it|this|that) is |(?:it|that)'s )?(?:still )?(?:pending|tba|tbc)(?:{fin}| (?:for now|with|until|approval|confirmation|review)\\b)",
       "(?:it's |it is |still )?tbd(?: |, |: |; |\\. )(?:for now|with|until|by|after|once|when|waiting|i|i'?ll|we|we'?ll|let me|ask|need|not|as)\\b",
       "(?:(?:it|this|that) is |(?:it|that)'s )?(?:still )?to be (?:defined|decided|determined|confirmed|reviewed|discussed|announced|checked)(?:{fin}| (?:with|by)\\b)",
-      "(?:ok(?:ay)? |sure |yes |maybe )?(?:i'?ll|i will|let me|i'm going to|i am going to|i'm gonna|i need to|i have to|i've got to|i must|i should|i'd have to|i would have to|i gotta|i want to) (?:have to |need to |first )?(?:check|ask|confirm|review|look|think|see|verify|find out|get back|let you know|tell you|consult|talk|discuss|decide|double[- ]check|(?:answer|respond|reply|do|define)(?: (?:it|this|that|you))? (?:later|tomorrow|soon|another time))\\b",
+      "(?:(?:ok(?:ay)?|sure|yes|maybe|wait|hold on),? )?(?:i'?ll|i will|let me|i'm going to|i am going to|i'm gonna|i need to|i have to|i've got to|i must|i should|i'd (?:have|need|like) to|i would (?:have|need|like) to|i gotta|i want to) (?:have to |need to |first )?(?:check|ask|confirm|review|look|think|see|verify|find out|get back|let you know|tell you|consult|talk|discuss|decide|double[- ]check|(?:answer|respond|reply|do|define)(?: (?:it|this|that|you))? (?:later|tomorrow|soon|another time))\\b",
       "(?:we'll|we will|we need to|we have to|we've got to|we must|we should|need to|have to|gotta) (?:have to |need to |first )?(?:check|ask|confirm|review|look|think|see|verify|find out|consult|talk|discuss|decide)(?:(?: (?:into|about|over))? (?:it|this|that))?(?:{fin}| (?:with|about|internally|first)\\b| {despues})",
       "(?:let's|lets) (?:see|talk|discuss|decide|review|check)(?:(?: (?:about|over))? (?:it|this|that))?(?:{fin}| {despues})",
       "(?:i'?m|i am|we're|we are) (?:still )?waiting (?:for|on)\\b",
@@ -91,7 +96,12 @@
       "ask (?:me|us) (?:again|later|tomorrow|then|another time|at the end|when)\\b",
       "(?:please )?(?:you|claude|encorelab)(?: can| should)? (?:decide|choose|pick)(?: (?:it|one|for me|for us))*$",
       "(?:please )?(?:decide|choose|pick)(?: (?:it|one))?(?: (?:for me|for us|yourself|yourselves))?$",
-      "(?:it's |it is |that's |its |thats )?(?:totally |entirely |completely )?(?:up to you|your (?:call|choice|decision))$",
+      "(?:it's |it is |that's |its |thats )?(?:totally |entirely |completely )?(?:up to you|your (?:call|choice|decision))(?: guys| all)?$",
+      "no (?:preference|opinion)(?:{fin}| (?:on|about)\\b)",
+      "(?:you know|do what you think is) best$",
+      "(?:(?:i'm|i am|it's) )?(?:fine|ok|okay|good) either way$",
+      "(?:is|are|was|does|did|should|could|would|will|can) (?:it|this|that|these|those|they|we|i|there)\\b",
+      "do (?:we|you|they|i)\\b",
       "(?:do )?(?:whatever|whichever)(?: one)?(?: you (?:think|want|prefer|decide|say|like|recommend))?(?: is (?:best|better|fine|easier))?$",
       "(?:either|any)(?: one| way| of them| of those)?(?: is (?:fine|ok|okay|good)| works| will do)?(?: (?:for|with|by) me)?$",
       "(?:i |we )?(?:don't|do not|dont|couldn't) (?:really )?(?:care|mind|have (?:a|any) (?:preference|opinion))(?: either way)?$",
@@ -143,13 +153,17 @@
       "(?:ok|okay|fine|good) (?:from|on) my (?:part|side|end)",
       "as (?:you )?(?:proposed|suggested|recommended|decided)",
       "thumbs up",
-      "good (?:call|choice|decision|idea)"
+      "good (?:call|choice|decision|idea)",
+      "no comments?",
+      "i trust you",
+      "go with (?:your|the) (?:recommendation|suggestion|proposal|decision)",
+      "okey[- ]dokey"
     ],
     "si_con_enfasis": [
       "^y$",
       "(?:of course|absolutely|definitely|certainly|sure|oh),? (?:yes|yeah|yep)",
       "hell yes",
-      "(?:yes|yeah|yep|yup),? (?:please|sir|indeed|i do|i am|i would)"
+      "(?:yes|yeah|yep|yup),? (?:please|sir|indeed|i do|i am|i would|(?:it|we|they|you|that|this|there) (?:can|could|would|must|has|had))"
     ]
   }
 }

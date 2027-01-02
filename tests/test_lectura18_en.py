@@ -108,15 +108,15 @@ RESPUESTAS = {
         Looks good to me|lgtm|LGTM 👍|👍|Sounds great|perfect|Perfect, thank you very much|great|excellent|awesome|cool|nice|That works for me
         Please go ahead|go for it|go with it|Let’s do that|lets go ahead|proceed|good to go|no problem|no objections|makes sense
         I'm fine with it|I am OK with this|as proposed|good call|good idea|exactly|alright|it's ok|It's okay for me|everything looks good
-        I think it's fine|ok to all|approve all|Good enough|The decision is correct|Of course, go ahead|sure, go ahead
+        I think it's fine|ok to all|approve all|Good enough|The decision is correct|Of course, go ahead|sure, go ahead|I trust you|Go with your recommendation|sgtm
         I am agree|I am agree with this|is ok|For me is fine|all right|ok from my side""",
-    "oocu": """yes|Yes.|yes!|Yes, please|yeah|yep|yup|y|Y|yes, thanks|Yes, of course|yes, absolutely|Yes, we do|yes it is|yes, it does
+    "oocu": """yes|Yes.|yes!|Yes, please|yeah|yep|yup|y|Y|yes, thanks|Yes, of course|yes, absolutely|Yes, we do|yes it is|Yes, we can|Yes, it would|yes, it does
         Yes, we should|Yes, I do|of course yes""",
     "ucou": """no|No.|nope|nah|No, thank you|no, we don't|No, we don’t|No we do not|No, it isn't|no, it doesn't|not really|definitely not
-        of course not|don't|please don't|don't do it|do not do it|no need|no, we can't""",
+        of course not|don't|please don't|don't do it|do not do it|no need|not necessary|It isn't necessary|Not at all""",
     "uuuu": """wrong|that's wrong|This is wrong|incorrect|not ok|it's not ok|not good|that's not right|not approved|rejected|I disagree
         I don't agree|We don't agree|I am not agree|don't approve it|don't go ahead|sure|Of course|absolutely|definitely|continue|go on
-        keep going|leave it|leave it as is|keep it as is|as is|I think so|I guess so|I don't think so|probably|I don't like it|yes and no|no way""",
+        keep going|leave it|leave it as is|keep it as is|as is|I think so|I guess so|I don't think so|probably|I don't like it|This doesn't work for us|No, I disagree|I'm not convinced|yes and no|no way""",
     "uuuu?": """I don't know|i dont know|I don’t know|I do not know|I don't know yet|I really don't know|honestly, I don't know|Sorry, I don't know
         We don't know yet|idk|dunno|no idea|I have no idea|I've got no idea|I don't have idea|no clue|not sure|I'm not sure|I am not sure about this
         I'm not really sure|I'm not 100% sure|unsure|I don't understand the question|I don't remember|I forgot|I can't decide|pending|Pending.
@@ -127,13 +127,13 @@ RESPUESTAS = {
         it doesn't matter|either is fine|not now|skip this one|what do you recommend?|What do you think|which one is better?|what does that mean?
         can you explain it?|I need more information|n/a|thanks|Thank you|Thanks a lot|I don't know which one to use|I don't know what is better
         not sure if we should use Postgres|I don't know, I'll ask|I'm not sure but I'll ask|I'm waiting for an answer|I don't know, you choose
-        hmm, not sure|well, I don't know|no sure|I'll answer later|under review""",
+        hmm, not sure|well, I don't know|no sure|I'll answer later|under review|is this right|Is that ok|does this work|should we|haven't decided yet|We haven't decided|hold on|Wait, let me check|No preference, you choose|you know best|do what you think is best|I'd like to check first|I'm fine either way|maybe, I'll ask""",
     "cccc": """MySQL 8|use MySQL|ok, but 4 hours|Ok but only for new customers|yes, but only for 5 years|Yes, keep it for 5 years|no, use Redis
         No, delete it|30 days|200 thousand rows and it doesn't grow|I don't know, but use 30 days|I'm not sure, but use MySQL|I don't know, use MySQL
         not sure, just use Postgres|I don't know, I think MySQL|Not sure, but I'd go with MySQL|for now use SQLite|it should be MySQL|partial refund
         only administrators|let's go with MySQL|we need to keep the history for 7 years|We have to ask the customer for the receipt|Not yet
         keep both|none|never|all of them|two|Pending orders are not refunded|Later orders win|ask the customer for the receipt
-        whatever the customer chose|Depends on the customer type|skip canceled orders|No refunds after 30 days""",
+        whatever the customer chose|Depends on the customer type|skip canceled orders|wait until March|No, we can't|We can't accept cash|can you use MySQL|No refunds after 30 days""",
 }
 
 
@@ -147,6 +147,15 @@ def test_lo_que_contesta_alguien_en_ingles_se_entiende(activo):
             if fue != espera:
                 mal.append(f"{dicho!r}: {fue}, se esperaba {espera}")
     assert not mal, "\n".join(mal)
+
+
+def test_un_no_dicho_con_una_palabra_de_visto_bueno_nunca_confirma():
+    """Lo peor sería confirmar lo que la persona rechazó: aunque el programa no entienda bien la frase, no dice «ok»."""
+    for dicho in _partes("""We can't approve it|we can't agree|this can't be right|we can't accept this|that can't be good|I can't confirm that
+            that isn't right|we won't accept it|we would not approve it|nothing good|this should not be approved|isn't it right|I would never approve it
+            not fine by me|it could be good|I don't think it's fine|I can't say I agree|this is not good enough|it doesn't look good|don't go for it
+            I do not approve the decision|good, but no|is this correct|almost right|no good|neither is good|I no longer agree"""):
+        assert all(dc._kind(dicho, d) != "ok" for d in DECISIONES[:2]), dicho
 
 
 def test_una_palabra_que_tambien_es_un_dato_no_confirma_si_la_pregunta_la_nombra():
