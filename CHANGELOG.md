@@ -72,6 +72,14 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
     `edits_allowed`). La frase sigue ahí: una 1.7.0 los lee igual.
   - Si `decisiones-piloto.md` o `questions.md` trae títulos que EncoreLab no reconoce, no lo reescribe y avisa. Así no
     se borra lo que la persona respondió ahí.
+  - Una respuesta que es la otra alternativa de la pregunta ya no confirma la decisión: con «¿Seguimos adelante o
+    esperamos?» y «esperamos» decidido, «adelante» se vuelve a preguntar. Lo mismo con una opción que no se eligió, y
+    también cuando lo decidido la nombra después. Antes quedaba confirmado lo contrario de lo que dijo la persona.
+  - Una pregunta que viene después de un texto y está escrita sin «¿» («El legado no reembolsa. Qué hacemos?») se
+    reconoce como pregunta que pide un dato. Ahí un «sí» o un «no» a secas se vuelve a preguntar.
+  - En la ruta a la medida, «Nada.» y «No.» con punto cuentan como «nada más», y «Sí.» o «No.» con punto valen como
+    respuesta. El sí y el no se aceptan en español, inglés y portugués («yes», «sim», «não»).
+  - Los nombres internos que EncoreLab cambia por palabras simples se leen bien también en inglés y en portugués.
 
 ## 1.7.0 · 2026-12-30
 
