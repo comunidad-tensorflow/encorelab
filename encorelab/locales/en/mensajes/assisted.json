@@ -975,7 +975,7 @@
   "render_final.se_tomo_1_decision_sin": "1 decision was made without asking you:",
   "render_final.se_tomaron_decisiones_sin_preguntarte": "{n_made} decisions were made without asking you:",
   "render_final.y_mas": "  · and {n_made} more",
-  "render_final.si_alguna_no_te_calza": "If any of them does not suit you, tell me.",
+  "render_final.si_alguna_no_te_calza": "If anything there does not suit you, tell me.",
   "render_final.tu_entrega_quedo_en": "Your deliverable is in {placed}.",
   "render_final.tus_entregas_quedaron_en": "Your deliverables are in {placed}.",
   "render_final.las_entregas_quedaron_en": "The deliverables are in {and_}.",

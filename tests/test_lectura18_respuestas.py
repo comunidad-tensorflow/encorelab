@@ -1108,4 +1108,4 @@ def test_el_rotulo_de_la_respuesta_no_es_otro_campo_en_ningun_idioma_que_venga(t
 def test_el_rotulo_de_la_respuesta_no_es_otro_campo_con_un_idioma_mas(tmp_path, otro_idioma):
     _solo_la_respuesta_abre_una_respuesta(tmp_path)
     assert dc._answer_start("- **Your answer:** x") and dc._answer_start("- **Tu respuesta:** x")
-    assert not dc._answer_start("- **Decisión:** x") and len(dc._lee().answers) == 2
+    assert not dc._answer_start("- **Decisión:** x") and len(dc._rotulos().answers) == 2

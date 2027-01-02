@@ -15,7 +15,7 @@
   "render_unit_block.resumen_de_la_unidad": "_Resumo da unidade `{unit}`: {confirmed} {confirmed2} · {inferred} {inferred2} · {gap} {gap2}_",
   "render_units.requisitos": "Requisitos",
   "render_units.diseno": "Design",
-  "render_units.prosa_del_writer_arriba_de": "# {unit} — {title}\n\n_Prosa do Writer acima deste bloco; afirmações verificadas abaixo._",
+  "render_units.prosa_del_writer_arriba_de": "# {unit} — {title}\n\n_O texto do Escrivão fica acima deste bloco; as afirmações verificadas ficam abaixo._",
   "render_confidence_report.informe_de_confianza": "# Relatório de confiança — {dato}",
   "render_confidence_report.proyecto": "projeto",
   "render_confidence_report.generado_por_encorelab_metrics_el": "> Gerado por `encorelab metrics`. O índice resume a classificação interna, **não** a precisão factual.",

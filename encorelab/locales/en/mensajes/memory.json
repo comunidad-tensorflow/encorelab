@@ -54,6 +54,7 @@
   "render_resume.cachos_pendiente_s_bloqueante_s": "Gaps: {n_pending} open, {blocking} blocking · {n_answered} filled",
   "render_resume.resuelto_por_supuesto": "resolved by assumption",
   "render_resume.respondido": "filled",
+  "render_resume.respuesta_a": "the person's answer to {id}: {answer}",
   "render_resume.la_persona_respondio_algo_distinto": "The person gave a different answer in each file (",
   "render_resume.y": "{d} and {c}",
   "render_resume.no_apliques_ninguna_ni_elijas": "): do not apply either one or choose for them. When you finish, ask them to leave a single answer.",

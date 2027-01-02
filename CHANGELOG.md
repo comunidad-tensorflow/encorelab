@@ -10,7 +10,11 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
     «Language / Idioma / Idioma». Un Enter toma la opción marcada. Solo se pregunta si hay una persona en la terminal y
     nadie eligió antes. El idioma queda guardado en `~/.encorelab/lang` para los proyectos nuevos.
   - **Sin preguntas:** `encorelab setup --lang pt`, `encorelab init --lang pt`, o la variable `ENCORELAB_LANG`. `setup`
-    gana también `--yes`, que no pregunta nada.
+    gana también `--yes`, que no pregunta nada. Con la variable `CI` encendida, como en GitHub Actions, `setup` e
+    `init` tampoco preguntan el idioma.
+  - **Solo valen los idiomas publicados.** La variable `ENCORELAB_LANG`, el idioma guardado en el computador y el que
+    anota un proyecto cuentan solo si ese idioma ya está publicado. Uno sin publicar se ignora, igual que uno que no
+    existe, y lo guardado no se borra: vuelve a valer el día que se publique.
   - **Cada proyecto tiene su idioma.** Queda en `.encorelab/state.json` y manda siempre en ese proyecto. Las reglas de tu
     asistente y `encorelab resume` dicen en qué idioma te responde. Un proyecto o un computador que viene de la 1.7.0
     sigue en español.
@@ -18,8 +22,8 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
     los dos: los mensajes, los agentes, las reglas de tu asistente y los comandos del computador. Con `--project-only`
     cambia solo el proyecto. Lo que editaste y los documentos ya escritos no se tocan. Si se corta a la mitad, repetir el
     comando lo termina.
-  - **Los instaladores** (`install.sh` e `install.ps1`) hablan los tres idiomas y aceptan `--lang` o `ENCORELAB_LANG`. Su
-    pregunta está apagada: se enciende cuando la 1.8.0 esté publicada.
+  - **Los instaladores** (`install.sh` e `install.ps1`) hablan los tres idiomas y aceptan `--lang` o `ENCORELAB_LANG`, pero
+    mientras su pregunta esté apagada hablan siempre español. Se enciende cuando la 1.8.0 esté publicada.
   - **Exportar en un idioma:** `encorelab export plugin --lang pt` y `encorelab export claude-ai --lang pt` llevan los
     agentes y los textos de ese idioma, y el EncoreLab que va adentro habla en él.
   - **Un paquete exportado no le cambia el idioma a un proyecto.** Si el proyecto está en otro idioma, `encorelab update`,
@@ -38,7 +42,8 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
   - `encorelab init --chat-language pt --doc-language pt` ahora guarda los dos idiomas. Antes los ignoraba, salvo con
     `--bare`. Lo mismo pasaba con `--user` y `--doc-level`.
   - Una respuesta «sí» a una pregunta como «Cuando se cancela un pedido, ¿se reembolsa?», con la decisión «no», ya no
-    queda como confirmada. Queda como un cambio.
+    queda como confirmada. Queda como un cambio. Si lo decidido no empieza con un sí o un no («a los 30 días»), se vuelve
+    a preguntar.
   - Una meta escrita «1.000» o «1,000» ya no se lee como 1. EncoreLab la rechaza y pide escribirla sin separador
     (1000) o con otra cantidad de decimales (1.0). «1.234,5» ahora vale 1234.5. Una hipótesis ya guardada con una meta
     así queda inconclusa, con una nota que dice cómo corregirla.
@@ -52,8 +57,10 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
     además la base de datos» ni ofrece sacar lo que ya sacaste.
   - Los conteos de uno se escriben en singular: «1 hallazgo», «1 archivo», «1 manifiesto». Antes salía «1 hallazgos».
     También en `setup`, `init` y `update`: «1 agente instalado», «1 archivo nuevo».
-  - La ayuda de `init` decía que `--chat-language` y `--doc-language` parten en español. Parten iguales al idioma del
-    proyecto, y ahora lo dice.
+  - La ayuda de `init` ahora explica `--chat-language`, `--doc-language` y `--doc-level`. Antes solo mostraba sus nombres.
+  - `encorelab init` con la entrada cerrada (`<&-`) ya no termina en un error de Python. Tampoco una respuesta «²» en un
+    menú: se vuelve a preguntar.
+  - `encorelab init --l ligero` sigue funcionando como atajo de `--level`, aunque ahora también exista `--lang`.
   - En Python 3.9 a 3.12, la lista de comandos de `encorelab --help` ya no empieza cada línea con dos espacios. Se ve igual
     que en Python 3.13.
   - En las instrucciones de los agentes: la plantilla de pruebas de paridad usa «Característica», que es la palabra
@@ -68,6 +75,8 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
   - `recap --stage` acepta la etapa por su clave o por el nombre con que se muestra.
   - `resume --json` entrega `setup_changes` con la clave de cada campo (`route`, `objective`, `sample`) y no con su
     rótulo. Lo mismo vale para `pending_changes` en `.encorelab/setup.json`. Lo que guardó la 1.7.0 se sigue leyendo.
+    Al revés no: una 1.7.0 no lee los cambios pendientes que anota esta versión. Los muestra con su clave y, con otro
+    `init --force` hecho con la 1.7.0, los pierde.
   - Los archivos de la ruta a la medida guardan, junto a cada frase, un código (`notice_codes`, `stopped.cause`,
     `edits_allowed`). La frase sigue ahí: una 1.7.0 los lee igual.
   - Si `decisiones-piloto.md` o `questions.md` trae títulos que EncoreLab no reconoce, no lo reescribe y avisa. Así no
@@ -75,6 +84,9 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
   - Una respuesta que es la otra alternativa de la pregunta ya no confirma la decisión: con «¿Seguimos adelante o
     esperamos?» y «esperamos» decidido, «adelante» se vuelve a preguntar. Lo mismo con una opción que no se eligió, y
     también cuando lo decidido la nombra después. Antes quedaba confirmado lo contrario de lo que dijo la persona.
+  - Una pregunta que pide un dato y trae un texto antes («El legado no reembolsa. ¿Qué hacemos?») se trata igual que una
+    que parte preguntando («¿Qué motor conviene?»): un «sí» a secas confirma lo decidido y un «no» a secas se vuelve a
+    preguntar. Antes el «sí» se volvía a preguntar o, si lo decidido empezaba con «No,», quedaba como un cambio.
   - Una pregunta que viene después de un texto y está escrita sin «¿» («El legado no reembolsa. Qué hacemos?») se
     reconoce como pregunta que pide un dato. Ahí un «sí» o un «no» a secas se vuelve a preguntar.
   - En la ruta a la medida, «Nada.» y «No.» con punto cuentan como «nada más», y «Sí.» o «No.» con punto valen como

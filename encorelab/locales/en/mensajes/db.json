@@ -15,7 +15,7 @@
   "lint.monto_guardado_como_errores_de": "Amount \"{name}\" stored as {type}: rounding errors.",
   "lint.usar_numeric_decimal_con_precision": "Use NUMERIC/DECIMAL with fixed precision, or integers in the smallest unit (such as cents).",
   "lint.columna_con_dato_personal_o": "Column \"{name}\" with personal or sensitive data.",
-  "lint.clasificarla_minimizarla_cifrarla_o": "Classify it, minimize it, and encrypt or mask it as the data protection law requires (in Chile, Law 21.719); tell The Night Watchman.",
+  "lint.clasificarla_minimizarla_cifrarla_o": "Classify it, minimize it, and encrypt or mask it as your local data protection law requires; tell The Night Watchman.",
   "lint.todas_las_columnas_aceptan_null": "Every column accepts NULL: the database does not protect any rule.",
   "lint.declarar_not_null_en_lo": "Declare NOT NULL on what the business rules make mandatory.",
   "lint.tabla_con_columnas_probablemente_mezcla": "Table with {n_columns} columns: it probably mixes several concepts.",

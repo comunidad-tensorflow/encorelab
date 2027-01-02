@@ -54,6 +54,7 @@
   "render_resume.cachos_pendiente_s_bloqueante_s": "Cachos: {n_pending} pendiente(s), {blocking} bloqueante(s) · {n_answered} respondido(s)",
   "render_resume.resuelto_por_supuesto": "resuelto por supuesto",
   "render_resume.respondido": "respondido",
+  "render_resume.respuesta_a": "respuesta de la persona a {id}: {answer}",
   "render_resume.la_persona_respondio_algo_distinto": "La persona respondió algo distinto en cada archivo (",
   "render_resume.y": "{d} y {c}",
   "render_resume.no_apliques_ninguna_ni_elijas": "): no apliques ninguna ni elijas por ella. Al cerrar, dile que deje una sola respuesta.",

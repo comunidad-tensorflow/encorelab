@@ -60,6 +60,12 @@
   "Nombre propio del autor en los datos del plugin."
  ],
  [
+  "memory.py",
+  "_BY_DECISION",
+  "respuesta de la persona a (D-\\d+): (.*)",
+  "La misma huella de decisions.py, buscada al mostrar en `resume` quién respondió un cacho (R2)."
+ ],
+ [
   "render/markdown.py",
   "_answered_later",
   "respuesta de la persona a D-",
