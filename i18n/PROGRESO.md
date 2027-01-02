@@ -191,8 +191,8 @@ tenga la misma forma que la del español; que la letra del «S/n» de cada idiom
 
 ### Límites conocidos que no se tocaron
 
-- En inglés y portugués, una pregunta con texto antes («The legacy doesn't refund. What do we do?») no se reconoce
-  como abierta, porque el comienzo se busca con «¿». Queda del lado seguro: se vuelve a preguntar.
+- En inglés y portugués, una pregunta con texto antes («The legacy doesn't refund. What do we do?») se reconoce como
+  abierta, pero sin «¿» no se sabe qué contesta un «sí» a secas. Queda del lado seguro: se vuelve a preguntar.
 - Las etiquetas de las opciones de una pregunta se aceptan solo en el idioma activo; el número y el valor, siempre.
 - Nombres de columna con tilde, ñ o ç (`endereço`) no se reconocen; sin ellas sí (`endereco`).
 - `encorelab quality`, `metrics`, `review reconcile` y `hypothesis` imprimen números sin la tabla de cada idioma. En
@@ -210,8 +210,9 @@ mensajes y tablas de lectura de cada idioma). Cada una se programó y después l
 escrito. El paso 1.7 las unió, tradujo los textos del 1.5 y recorrió todo junto, desde el instalador hasta el bloqueo de
 lo exportado. Ese recorrido es una prueba: `tests/test_cierre18_programa.py`.
 
-El inglés y el portugués ya están en `encorelab/locales/`, pero no se ofrecen: `PUBLICADOS = ("es",)` en
-`encorelab/idioma.py`. Publicarlos es cambiar esa línea, cuando los agentes estén traducidos.
+El inglés y el portugués ya están en `encorelab/locales/`, pero no se ofrecen. Publicarlos, cuando los agentes estén
+traducidos (paso 2.8), es cambiar dos listas que tienen que ser iguales: `PUBLICADOS` en `encorelab/idioma.py` y la que
+lleva adentro el bloqueo, en `encorelab/hooks/check_policy.py`, porque corre suelto.
 
 ### Qué se construyó
 
@@ -220,8 +221,7 @@ El inglés y el portugués ya están en `encorelab/locales/`, pero no se ofrecen
 - **`setup` e `init`** preguntan el idioma una sola vez y solo a una persona en la terminal.
 - **`encorelab lang`** muestra el idioma del proyecto y el del computador, y los cambia.
 - **`install.sh` e `install.ps1`** hablan los tres idiomas cuando su pregunta está encendida. Apagada, como queda ahora,
-  hablan siempre español. El idioma viaja a `encorelab setup` en
-  `ENCORELAB_LANG`, y `setup` lo guarda.
+  hablan siempre español. Encendida, el idioma viaja a `encorelab setup` en `ENCORELAB_LANG`, y `setup` lo guarda.
 - **`export --lang`** arma el plugin y el paquete para claude.ai en un idioma. Viajan los mensajes de todos y los agentes de
   uno solo. El idioma queda anotado en `run.py` y en `policy-hook.sh`.
 - **El bloqueo** (`hooks/check_policy.py`) lleva sus textos adentro en los tres idiomas y decide el idioma por su cuenta.
@@ -295,7 +295,7 @@ otras tres repitieron cada hallazgo. Fueron 22 y ninguno se refutó. Lo decidido
 ### Lo que se arregló
 
 - **Un idioma sin publicar no vale por ningún camino:** ni por la variable, ni por lo guardado en el computador o en el
-  proyecto, ni en el bloqueo, ni al exportar.
+  proyecto, ni en el bloqueo, ni al exportar. `resume --json` también dice `es` ahí.
 - **Los instaladores hablan siempre español** mientras su pregunta esté apagada.
 - **Elegir el idioma:** se entiende «inglés» y «portugués» con tilde, «²» ya no termina en un error de Python y con `CI`
   encendida no se pregunta. `encorelab lang` ya no nombra el español en un paquete exportado en otro idioma.

@@ -10,8 +10,8 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
     «Language / Idioma / Idioma». Un Enter toma la opción marcada. Solo se pregunta si hay una persona en la terminal y
     nadie eligió antes. El idioma queda guardado en `~/.encorelab/lang` para los proyectos nuevos.
   - **Sin preguntas:** `encorelab setup --lang pt`, `encorelab init --lang pt`, o la variable `ENCORELAB_LANG`. `setup`
-    gana también `--yes`, que no pregunta nada. Con la variable `CI` encendida, como en GitHub Actions, `setup` tampoco
-    pregunta el idioma.
+    gana también `--yes`, que no pregunta nada. Con la variable `CI` encendida, como en GitHub Actions, `setup` e
+    `init` tampoco preguntan el idioma.
   - **Solo valen los idiomas publicados.** La variable `ENCORELAB_LANG`, el idioma guardado en el computador y el que
     anota un proyecto cuentan solo si ese idioma ya está publicado. Uno sin publicar se ignora, igual que uno que no
     existe, y lo guardado no se borra: vuelve a valer el día que se publique.

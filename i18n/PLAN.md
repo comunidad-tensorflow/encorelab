@@ -393,7 +393,7 @@ Decididas en la revisión final (paso 1.7):
 | Un idioma sin publicar | No existe para ningún origen: comando, variable, computador, proyecto, registro de agentes, bloqueo y `export`. Es lo que la primera entrega promete. Se trata como uno que no existe |
 | Lo guardado con un idioma sin publicar | No se reescribe. El día que se publique, ese proyecto o ese computador vuelve a su idioma |
 | El interruptor de los instaladores | Apaga el idioma y no solo la pregunta: apagado, hablan siempre español. Si no, un instalador en inglés dejaría instalada la 1.7.0, que contesta en español. Un `--lang` con un idioma de verdad se acepta sin aviso, para no romper un guion escrito para después |
-| La variable `CI` encendida | `setup` no pregunta el idioma, igual que los instaladores: ahí no hay una persona. Vacía, `0`, `false` y `no` cuentan como apagada |
+| La variable `CI` encendida | `setup` e `init` no preguntan el idioma, igual que los instaladores: ahí no hay una persona. Vacía, `0`, `false` y `no` cuentan como apagada |
 | `pending_changes` y la 1.7.0 | Se guarda con claves y la 1.7.0 no las lee. Límite aceptado: solo afecta a quien vuelve a la 1.7.0 con cambios pendientes |
 | `init --l` | Se conserva como atajo de `--level` con una opción escondida. En la 1.7.0 funcionaba, y `--lang` lo volvió ambiguo |
 | Una pregunta que pide un dato con un texto antes («El legado no reembolsa. ¿Qué hacemos?») | Un «sí» a secas confirma lo decidido, igual que cuando la pregunta va sola. Cambia la lectura frente a la 1.7.0, que volvía a preguntar: a una pregunta así no se responde que sí, así que el «sí» habla de la decisión |

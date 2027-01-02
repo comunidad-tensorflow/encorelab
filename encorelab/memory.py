@@ -292,9 +292,10 @@ def resume_view(sm) -> dict:
     progress = {a: p for a, p in (last.get("progress") or {}).items() if p.get("phase") == sm.phase}
     from . import idioma
     return {"project": st.get("project"), "route": route, "route_label": label,
-            # el idioma del proyecto y el idioma en que el asistente le responde a la persona (la regla que se muestra)
-            "lang": idioma.normalizar(st.get("lang")) or idioma.BASE,
-            "chat_language": st.get("chat_language") or idioma.normalizar(st.get("lang")) or idioma.BASE,
+            # el idioma del proyecto y el idioma en que el asistente le responde a la persona (la regla que se muestra).
+            # Uno anotado y sin publicar no vale: el programa habla español en ese proyecto, y aquí se dice lo mismo
+            "lang": idioma.publicado(st.get("lang")) or idioma.BASE,
+            "chat_language": st.get("chat_language") or idioma.publicado(st.get("lang")) or idioma.BASE,
             "cycle": st.get("cycle", 1), "phase": sm.phase, "next_folder": st.get("next_folder"),
             "idea_lap": sm.idea_lap(), "lap_file": f"{st.get('output_folder') or DEFAULT_OUTPUT}/{sm.lap_file()}",
             "agent": spec.get("agent"), "alias": spec.get("alias"),

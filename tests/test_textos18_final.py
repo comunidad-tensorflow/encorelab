@@ -51,6 +51,22 @@ def test_otro_motivo_se_muestra_tal_cual(motivo):
     assert memory._shown_answer("respuesta de la persona a D-1001: a: {b}\nc") == "the person's answer to D-1001: a: {b}\nc"
 
 
+# ------------------------------------------------------------------ un idioma anotado y sin publicar
+def test_resume_no_dice_un_idioma_que_no_esta_publicado(tmp_path, monkeypatch):
+    """Con `"lang": "en"` en un proyecto y el inglés sin publicar, el programa habla español: `resume` dice lo mismo. Lo
+    anotado no se toca, y el día que se publique vuelve a valer. Lo que se eligió en `chat_language` se respeta siempre."""
+    sm = project(tmp_path)
+    sm.state["lang"] = "en"
+    sm.state.pop("chat_language", None)
+    idiomas = lambda: [memory.resume_view(sm)[x] for x in ("lang", "chat_language")]
+    monkeypatch.setattr(idioma, "PUBLICADOS", ("es",))
+    assert idiomas() == ["es", "es"] and sm.state["lang"] == "en"
+    monkeypatch.setattr(idioma, "PUBLICADOS", ("es", "en"))
+    assert idiomas() == ["en", "en"]
+    sm.state["chat_language"] = "pt"
+    assert idiomas() == ["en", "pt"]
+
+
 # ------------------------------------------------------------------ las respuestas se interpretan solo si las hay
 @pytest.mark.parametrize("decision", [False, True])
 def test_sin_respuestas_escritas_no_se_arma_el_vocabulario(tmp_path, monkeypatch, decision):
