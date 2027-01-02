@@ -1205,12 +1205,13 @@ def test_the_witness_sees_a_python_that_ignores_the_environment(tmp_path):
     (tmp_path / "dist").mkdir()
     copy = smoke.con_testigo(_little_wheel(tmp_path / "dist" / "encorelab-9.9.9-py3-none-any.whl"), tmp_path / "rueda")
     venv = tmp_path / "venv"
-    made = subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(venv)], capture_output=True, text=True, timeout=300)
+    made = subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(venv)], capture_output=True, text=True,
+                          encoding="utf-8", errors="replace", timeout=300)
     if made.returncode != 0:
         pytest.skip("este Python no puede crear un ambiente: " + made.stderr[-300:])
     python = venv / ("Scripts" if sys.platform == "win32" else "bin") / ("python.exe" if sys.platform == "win32" else "python")
     site = subprocess.run([str(python), "-c", "import sysconfig; print(sysconfig.get_paths()['purelib'])"], capture_output=True,
-                          text=True, check=True, timeout=120).stdout.strip()
+                          text=True, encoding="utf-8", errors="replace", check=True, timeout=120).stdout.strip()
     with zipfile.ZipFile(copy) as z:                                               # instalar un wheel así es descomprimirlo ahí
         z.extractall(site)
     fake = tmp_path / "bin" / "encorelab"

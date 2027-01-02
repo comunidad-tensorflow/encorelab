@@ -20,16 +20,22 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
     sigue en español.
   - **Ver o cambiar el idioma:** `encorelab lang` muestra el del proyecto y el del computador. `encorelab lang pt` cambia
     los dos: los mensajes, los agentes, las reglas de tu asistente y los comandos del computador. Con `--project-only`
-    cambia solo el proyecto. Lo que editaste y los documentos ya escritos no se tocan. Si se corta a la mitad, repetir el
-    comando lo termina.
-  - **Los instaladores** (`install.sh` e `install.ps1`) hablan los tres idiomas y aceptan `--lang` o `ENCORELAB_LANG`, pero
-    mientras su pregunta esté apagada hablan siempre español. Se enciende cuando la 1.8.0 esté publicada.
+    cambia solo el proyecto. Lo que editaste y los documentos ya escritos no se tocan. La única excepción es
+    `inputs/contexto.md`, que pasa al idioma nuevo si nadie lo ha editado. Si se corta a la mitad, repetir el comando lo
+    termina.
+  - **Los instaladores** (`install.sh` e `install.ps1`) hablan los tres idiomas. Los dos aceptan `ENCORELAB_LANG`, e
+    `install.sh` también `--lang`, pero mientras su pregunta esté apagada hablan siempre español. Se enciende cuando la
+    1.8.0 esté publicada. Si piden un idioma que no es `en`, `es` ni `pt`, se detienen y lo dicen en los tres idiomas.
+    Antes esa variable no se miraba.
   - **Exportar en un idioma:** `encorelab export plugin --lang pt` y `encorelab export claude-ai --lang pt` llevan los
     agentes y los textos de ese idioma, y el EncoreLab que va adentro habla en él.
-  - **Un paquete exportado no le cambia el idioma a un proyecto.** Si el proyecto está en otro idioma, `encorelab update`,
-    `init --force` y `agents install` corridos desde ese paquete se detienen, no tocan nada y dicen las dos salidas.
+  - **Un plugin exportado no le cambia el idioma a un proyecto que ya tiene agentes.** Si el proyecto está en otro
+    idioma, `encorelab update`, `init --force` y `agents install` corridos desde ese plugin se detienen, no tocan nada y
+    dicen las dos salidas. El paquete para claude.ai no trae agentes para instalar: ahí también se detienen y mandan a
+    un computador con EncoreLab.
   - Si a la carpeta de agentes de un idioma le faltan agentes que sí existen en español, `update`, `init`, `lang` y
-    `export` se detienen y dicen cuáles faltan. Así no se dan por retirados.
+    `export` se detienen y dicen cuántos faltan y cuáles (si son más de cinco, los primeros). Así no se dan por
+    retirados.
   - **El bloqueo** de Claude Code explica en el idioma del proyecto por qué no deja escribir.
   - `encorelab doctor` dice si los comandos del computador y los del proyecto están en otro idioma o son de otra versión,
     con el comando para arreglarlo. También avisa si un cambio de idioma quedó a medias.
@@ -40,7 +46,7 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
     entrada ya no borra los agentes del proyecto. Ahora se detiene, dice por qué y no cambia nada. Lo mismo vale para
     `init` y `agents install`.
   - `encorelab init --chat-language pt --doc-language pt` ahora guarda los dos idiomas. Antes los ignoraba, salvo con
-    `--bare`. Lo mismo pasaba con `--user` y `--doc-level`.
+    `--bare`. Lo mismo pasaba con `--doc-level` y con `--user`, que se guarda solo al preparar un proyecto nuevo.
   - Una respuesta «sí» a una pregunta como «Cuando se cancela un pedido, ¿se reembolsa?», con la decisión «no», ya no
     queda como confirmada. Queda como un cambio. Si lo decidido no empieza con un sí o un no («a los 30 días»), se vuelve
     a preguntar.
@@ -55,8 +61,9 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
   - El inventario dice «ninguno detectado» cuando no encuentra puntos de entrada. Antes dejaba el título sin nada debajo.
   - En la ruta a la medida, si en la segunda vuelta quitas la etapa de la base de datos, «Esto entendí» ya no dice «y
     además la base de datos» ni ofrece sacar lo que ya sacaste.
-  - Los conteos de uno se escriben en singular: «1 hallazgo», «1 archivo», «1 manifiesto». Antes salía «1 hallazgos».
-    También en `setup`, `init` y `update`: «1 agente instalado», «1 archivo nuevo».
+  - Muchos conteos de uno se escriben ahora en singular: «1 hallazgo», «1 archivo», «1 manifiesto». Antes salía
+    «1 hallazgos». También en `setup`, `init` y `update`: «1 agente instalado», «1 archivo nuevo». Algunos avisos siguen
+    con las dos formas: «1 violación(es)».
   - La ayuda de `init` ahora explica `--chat-language`, `--doc-language` y `--doc-level`. Antes solo mostraba sus nombres.
   - `encorelab init` con la entrada cerrada (`<&-`) ya no termina en un error de Python. Tampoco una respuesta «²» en un
     menú: se vuelve a preguntar.
@@ -68,8 +75,8 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
     niveles se escriben `esencial` y `detallado`. Se tradujeron restos de portugués. Los actos se numeran igual en
     todas partes: 0, I, II, III y IV. La plantilla de preguntas enseña el formato que el programa lee.
 - **Lo que EncoreLab lee, listo para otros idiomas.** Lo que se ve en español no cambia. Cambia esto:
-  - Una respuesta escrita entre comillas tipográficas (“así” o «así») igual a lo decidido cuenta como confirmación.
-    Antes quedaba como un cambio.
+  - Una respuesta escrita entre comillas “así” e igual a lo decidido cuenta como confirmación, como ya pasaba con
+    «así». Antes quedaba como un cambio.
   - `encorelab db` reconoce también nombres de columna en inglés y portugués: datos personales (`cpf`, `senha`,
     `telefone`), dinero (`preco`, `custo`) y fechas de auditoría (`dt_criacao`, `data_alteracao`, `creation_date`).
   - `recap --stage` acepta la etapa por su clave o por el nombre con que se muestra.
@@ -82,13 +89,17 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
   - Si `decisiones-piloto.md` o `questions.md` trae títulos que EncoreLab no reconoce, no lo reescribe y avisa. Así no
     se borra lo que la persona respondió ahí.
   - Una respuesta que es la otra alternativa de la pregunta ya no confirma la decisión: con «¿Seguimos adelante o
-    esperamos?» y «esperamos» decidido, «adelante» se vuelve a preguntar. Lo mismo con una opción que no se eligió, y
-    también cuando lo decidido la nombra después. Antes quedaba confirmado lo contrario de lo que dijo la persona.
+    esperamos?» y «esperamos» decidido, «adelante» se vuelve a preguntar, también cuando lo decidido la nombra después
+    («esperar antes de seguir adelante»). Antes quedaba confirmado lo contrario de lo que dijo la persona. Lo mismo si
+    la respuesta nombra solo una parte de una opción que no se eligió, salvo que lo decidido también la nombre: ese
+    caso sigue como en la 1.7.0. La opción escrita completa queda como un cambio, igual que antes.
   - Una pregunta que pide un dato y trae un texto antes («El legado no reembolsa. ¿Qué hacemos?») se trata igual que una
-    que parte preguntando («¿Qué motor conviene?»): un «sí» a secas confirma lo decidido y un «no» a secas se vuelve a
-    preguntar. Antes el «sí» se volvía a preguntar o, si lo decidido empezaba con «No,», quedaba como un cambio.
+    que parte preguntando («¿Qué motor conviene?»), si la palabra que pregunta lleva su tilde: un «sí» a secas confirma
+    lo decidido y un «no» a secas se vuelve a preguntar. Antes el «sí» se volvía a preguntar o, si lo decidido empezaba
+    con «No,», quedaba como un cambio.
   - Una pregunta que viene después de un texto y está escrita sin «¿» («El legado no reembolsa. Qué hacemos?») se
-    reconoce como pregunta que pide un dato. Ahí un «sí» o un «no» a secas se vuelve a preguntar.
+    reconoce como pregunta que pide un dato. Ahí un «sí» o un «no» a secas se vuelve a preguntar, salvo un «sí» cuando
+    lo decidido empieza con «Sí».
   - En la ruta a la medida, «Nada.» y «No.» con punto cuentan como «nada más», y «Sí.» o «No.» con punto valen como
     respuesta. El sí y el no se aceptan en español, inglés y portugués («yes», «sim», «não»).
   - Los nombres internos que EncoreLab cambia por palabras simples se leen bien también en inglés y en portugués.
