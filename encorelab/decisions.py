@@ -549,7 +549,7 @@ def _asks_for_data(question) -> bool:
     condición, una explicación, una pregunta citada), el «sí» puede responder cualquiera de las que vengan: tienen
     que pedir un dato todas, y con tilde («El legado no reembolsa. ¿Qué hacemos? ¿Lo mantenemos?» es de sí o no).
     Donde no hay «¿» que diga dónde empieza («The old system does not refund. What do we do?»), la pregunta es lo que
-    viene después del último punto, y vale la misma regla.
+    viene después del último punto, y vale la misma regla (y ahí un «sí» a secas no confirma: `_after_plain_text`).
     Ante la duda es de sí o no: ahí un «sí» se compara con lo decidido en vez de confirmarlo.
     """
     question = unicodedata.normalize("NFC", str(question or ""))
@@ -606,8 +606,8 @@ def _offered(plain: str, d: dict) -> bool:
     Cuentan la respuesta entera, sus palabras de visto bueno y, de cada frase hecha («let's go ahead»), su última palabra
     propia y las dos del final, si están en la pregunta que ofrece alternativas o en una opción que no se eligió. Si lo
     decidido también las dice, confirman, salvo que las niegue («no seguir adelante») o que antes nombre la otra
-    («esperar antes de seguir adelante»). Un «sí» o un «no» a secas se
-    comparan después con lo decidido: aquí cuentan solo si eso no es ni un sí ni un no (la talla «S», la opción «Y»).
+    («esperar antes de seguir adelante»). Un «sí» o un «no» a secas se comparan después con lo decidido: aquí cuentan
+    solo si eso no es ni un sí ni un no (la talla «S», la opción «Y»).
     """
     reading = _lee()
     raw = lambda text: re.findall(r"[^\W_]+", _plain(text))
