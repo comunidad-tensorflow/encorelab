@@ -50,7 +50,7 @@ from pathlib import Path
 
 from . import __version__
 from . import idioma
-from .agents.installer import (USER_LEVEL, _files, _matches, _put_skill, _same_as_package, _same_path, _sha, _sweep,
+from .agents.installer import (USER_LEVEL, _files, _load_manifest, _matches, _put_skill, _same_as_package, _same_path, _sha, _sweep,
                                _write_json, compare_versions, other_languages)
 from .agents.registry import DOORS, RENAMED, current_name
 from .idioma import constantes, texto
@@ -331,7 +331,7 @@ def _install_place(place: dict, src: dict[str, Path], force: bool, stamp: str, p
 
 
 def install(agents_root: str | Path, targets: list[str] | None = None, force: bool = False, refresh: bool = False,
-            lang: str | None = None, save_lang: bool = False) -> dict:
+            lang: str | None = None, save_lang: bool = False, wait: float | None = None) -> dict:
     """Copia los comandos de entrada a las carpetas de skills del usuario. Idempotente.
 
     ``agents_root`` es la carpeta de agentes del idioma ``lang`` (sin ``lang``, el del proceso), y queda anotado en
@@ -343,6 +343,7 @@ def install(agents_root: str | Path, targets: list[str] | None = None, force: bo
     mantiene al día, porque la versión anotada vale para todo, y va en ``others``. Con ``refresh`` (la renovación
     automática) solo se renuevan las carpetas ya anotadas, no se crea ninguna nueva, y todas van en ``targets``.
     ``force`` reemplaza lo que no es de EncoreLab o fue modificado, guardando antes una copia fechada.
+    ``wait``: segundos que se espera a otro comando que esté instalando (sin pedirlo, 0 con ``refresh`` y 15 sin él).
     Un error de permisos en una carpeta no impide instalar en las demás: queda en ``error`` de su fila.
     """
     bad = [t for t in (targets or []) if t not in TARGETS]
@@ -352,7 +353,7 @@ def install(agents_root: str | Path, targets: list[str] | None = None, force: bo
     src = _sources(agents_root)
     lang = idioma.normalizar(lang) or idioma.activo()
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    with _Lock(0.0 if refresh else 15.0):
+    with _Lock((0.0 if refresh else 15.0) if wait is None else wait):
         if save_lang:
             idioma.guardar_computador(lang)
         old = load() or {}
@@ -585,13 +586,36 @@ def kept_hint(row: dict) -> str:
     return texto("global_setup.kept_hint.para_reemplazarlas_por_las_de")
 
 
+def _how_to_level(mine, theirs) -> str:
+    """Qué correr cuando los comandos de usuario (``mine``) y los del proyecto (``theirs``) son de otra versión."""
+    if 1 in (compare_versions(mine, __version__), compare_versions(theirs, __version__)):
+        return texto("global_setup.how_to_level.actualiza_el_programa")
+    if theirs == __version__:
+        return texto("global_setup.how_to_level.pon_al_dia_el_computador")
+    if mine == __version__:
+        return texto("global_setup.how_to_level.pon_al_dia_el_proyecto")
+    return texto("global_setup.how_to_level.pon_al_dia_los_dos")
+
+
 def differs_from_project(project_root: str | Path) -> list[str]:
-    """Avisos de precedencia: puertas del proyecto que no son iguales a las de usuario (``doctor``)."""
+    """Avisos de precedencia: puertas del proyecto que no son iguales a las de usuario (``doctor``).
+
+    Dice por qué no son iguales y qué hacer: están en otro idioma, son de otra versión, o las dos cosas (dos avisos).
+    Si no es ninguna (alguien cambió una copia), solo dice cuál manda.
+    """
     root = Path(project_root)
     rules = {"claude": texto("global_setup.differs_from_project.en_claude_code_manda_la"),
              "agents": texto("global_setup.differs_from_project.codex_muestra_las_dos_y")}
     out: list[str] = []
-    for p in _places(load()):
+    data = load()
+    mine_lang, mine_v = _copied_in(data), (data or {}).get("version")
+    manifest = _load_manifest(root) or {}
+    their_lang = idioma.normalizar(manifest.get("lang")) or idioma.del_proyecto(root) or idioma.BASE
+    their_v = manifest.get("version")
+    # un idioma sin agentes propios usa los del español: ahí el idioma no es lo que las hace distintas
+    other_lang = mine_lang != their_lang and not _same_path(idioma.carpeta_agentes(mine_lang), idioma.carpeta_agentes(their_lang))
+    other_version = compare_versions(mine_v, their_v) in (-1, 1)
+    for p in _places(data):
         rel = "/".join(TARGETS[p["target"]]["rel"])
         diff = []
         for name in DOORS:
@@ -601,7 +625,15 @@ def differs_from_project(project_root: str | Path) -> list[str]:
                 b = {f.relative_to(theirs).as_posix(): _sha(f) for f in _files(theirs)}
                 if a != b:
                     diff.append(name)
-        if diff:
+        if diff and other_lang:
+            out.append(texto("global_setup.differs_from_project.estan_en_otro_idioma", diff=', '.join(diff), rel=rel,
+                             dir=p['dir'], rules=rules[p['target']], mio=idioma.nombre(mine_lang),
+                             suyo=idioma.nombre(their_lang), codigo_mio=mine_lang, codigo_suyo=their_lang))
+        if diff and other_version:
+            out.append(texto("global_setup.differs_from_project.son_de_otra_version", diff=', '.join(diff), rel=rel,
+                             dir=p['dir'], rules=rules[p['target']], version_mia=mine_v, version_suya=their_v)
+                       + " " + _how_to_level(mine_v, their_v))
+        if diff and not other_lang and not other_version:
             out.append(texto("global_setup.differs_from_project.la_copia_de_este_proyecto",
                   diff=', '.join(diff), rel=rel, dir=p['dir'], rules=rules[p['target']]))
     return out

@@ -21,8 +21,9 @@ Reglas que valen para instalar, poner al día y desinstalar:
 - El manifiesto anota cada instalación pedida (``selections``), no solo la última, y el estado real del bloqueo de
   Claude Code (``hook_status``). La versión se anota solo cuando todo lo de EncoreLab quedó en ella, y un proyecto
   de un kernel más nuevo no se baja de versión sin pedirlo.
-- Una carpeta de agentes que no existe, está vacía o no trae las tres puertas de entrada es un error
-  (``CatalogueError``): no se instala, no se pone al día y no se retira nada desde ahí (``catalogue_problem``).
+- Una carpeta de agentes que no existe, está vacía, no trae las tres puertas de entrada o es la de un idioma al que le
+  faltan agentes del español es un error (``CatalogueError``): no se instala, no se pone al día y no se retira nada
+  desde ahí (``catalogue_problem``). Un agente cuenta como retirado solo si tampoco está en el catálogo en español.
 - El proyecto tiene un idioma (``lang`` en ``state.json``; sin el campo, español). Quien llama pasa la carpeta de
   agentes de ese idioma (``idioma.carpeta_agentes``). Las reglas del asistente se escriben en él, empiezan con la
   regla del idioma en que se le responde a la persona (``language_rule``, que sale de ``chat_language``) y se rehacen
@@ -840,6 +841,22 @@ def catalogue_problem(project_root: str | Path, agents_root: str | Path) -> str 
     return _catalogue_problem(Registry(agents_root), _load_manifest(Path(project_root).resolve()))
 
 
+def update_problem(project_root: str | Path, agents_root: str | Path) -> str | None:
+    """Por qué este programa no puede poner al día el proyecto desde esa carpeta de agentes. None: puede.
+
+    El proyecto es de una versión más nueva, o la carpeta no sirve (``catalogue_problem``). No toca nada: lo pregunta
+    ``encorelab lang`` antes de guardar el idioma nuevo.
+    """
+    root = Path(project_root).resolve()
+    old = _load_manifest(root)
+    before = (old or {}).get("version")
+    if not before:                                  # sin agentes instalados (`init --bare`) lo dice el estado
+        before = _state_json(root).get("version")
+    if compare_versions(before, __version__) == 1:
+        return newer_message(before)
+    return _catalogue_problem(Registry(agents_root), old)
+
+
 def install(project_root: str | Path, agents_root: str | Path, engines: list[str], buckets: tuple[str, ...] = ("core", "extended", "vendored"),
             project: str = "", user: str = "", chat_language: str | None = None, doc_language: str | None = None,
             output_folder: str = DEFAULT_OUTPUT, forward_folder: str = DEFAULT_FORWARD, merge_entry: bool = True,
@@ -911,7 +928,8 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
 
     retired: list[dict] = []
     if refresh and selections is not None:          # `update`: se recorrió todo lo anotado, así que se sabe qué sobra
-        retired, stuck = _retire(root, old_files, {a.name for a in reg.installable()})
+        # un agente está retirado si tampoco lo trae el catálogo en español, que es el que dice cuáles existen
+        retired, stuck = _retire(root, old_files, {a.name for r in (reg, reg.original()) for a in r.installable()})
         kept += [r["dir"] for r in stuck]
         notes += _retired_notes(retired, stuck)
 

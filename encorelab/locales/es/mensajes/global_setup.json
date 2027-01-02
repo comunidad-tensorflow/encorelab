@@ -26,5 +26,11 @@
   "differs_from_project.en_claude_code_manda_la": "en Claude Code manda la de usuario, así que la del proyecto no se usa",
   "differs_from_project.codex_muestra_las_dos_y": "Codex muestra las dos y Gemini CLI usa la del proyecto",
   "differs_from_project.la_copia_de_este_proyecto": "{diff}: la copia de este proyecto ({rel}/) no es igual a la de usuario ({dir}); {rules}",
-  "language_hint.este_computador_sigue_en_espanol": "este computador sigue en español. Para cambiar de idioma: encorelab lang {otros}"
+  "language_hint.este_computador_sigue_en_espanol": "este computador sigue en español. Para cambiar de idioma: encorelab lang {otros}",
+  "differs_from_project.estan_en_otro_idioma": "{diff}: están en otro idioma. La copia de usuario ({dir}) está en {mio} y la de este proyecto ({rel}/) en {suyo}; {rules}. Para dejar los dos en {suyo}: `encorelab lang {codigo_suyo}`. Para pasar este proyecto a {mio}: `encorelab lang {codigo_mio} --project-only`",
+  "differs_from_project.son_de_otra_version": "{diff}: son de otra versión. La copia de usuario ({dir}) es de la {version_mia} y la de este proyecto ({rel}/) de la {version_suya}; {rules}.",
+  "how_to_level.actualiza_el_programa": "Una es más nueva que este programa: actualízalo con `encorelab upgrade`",
+  "how_to_level.pon_al_dia_el_computador": "Pon al día la de usuario: `encorelab setup`",
+  "how_to_level.pon_al_dia_el_proyecto": "Pon al día la del proyecto: `encorelab update`",
+  "how_to_level.pon_al_dia_los_dos": "Pon al día las dos: `encorelab setup` y, en este proyecto, `encorelab update`"
 }

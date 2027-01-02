@@ -15,5 +15,8 @@
   "registry.doctor.un_debe_ser_user_invoked": "{name}: un {role} debe ser user-invoked (lo alcanza el orquestador leyendo su SKILL.md)",
   "registry.doctor.description_de_user_invoked_con": "{name}: description de user-invoked con gatillos de modelo",
   "registry.doctor.referencia_a_agente_inexistente": "{name}: referencia a agente inexistente {ref}",
-  "registry.doctor.declara_escritura_fuera_de_las": "{name}: declara escritura fuera de las carpetas permitidas: {w}"
+  "registry.doctor.declara_escritura_fuera_de_las": "{name}: declara escritura fuera de las carpetas permitidas: {w}",
+  "registry.incomplete.falta_un_agente": "A la carpeta de agentes de este idioma le falta uno que en español sí está ({missing}): {root}.",
+  "registry.incomplete.faltan_agentes": "A la carpeta de agentes de este idioma le faltan {n} que en español sí están ({missing}): {root}.",
+  "registry.incomplete.faltan_muchos_agentes": "A la carpeta de agentes de este idioma le faltan {n} que en español sí están ({missing} y otros): {root}."
 }

@@ -394,6 +394,38 @@ def carpeta_agentes(idioma: str | None = None) -> Path:
     return suya
 
 
+def _exportado() -> bool:
+    """¿Este programa viaja dentro de un plugin o del paquete de claude.ai? Ahí va junto a su lanzador, ``run.py``."""
+    return (Path(__file__).resolve().parent.parent / "run.py").is_file()
+
+
+def del_paquete() -> str | None:
+    """El idioma de las skills que trae un paquete exportado. None en una instalación normal, que las trae todas.
+
+    En un plugin es el idioma de la única carpeta de skills que viaja. El paquete de claude.ai no lleva ninguna: ahí
+    lo dice la variable ``ENCORELAB_LANG``, que su lanzador siempre deja puesta.
+    """
+    traen = [x for x in existentes() if (RAIZ / x / "skills").is_dir()]
+    if _exportado():
+        return traen[0] if traen else normalizar(os.environ.get(VARIABLE)) or BASE
+    return traen[0] if traen and not carpeta_skills(BASE).is_dir() else None
+
+
+def no_viaja(idioma: str) -> bool:
+    """¿Se pide un idioma cuyas skills no vienen en este paquete exportado?
+
+    En una instalación normal nunca: un idioma que todavía no tiene skills propias usa las del español.
+    """
+    suyo = del_paquete()
+    return suyo is not None and idioma != suyo
+
+
+def variable_distinta(idioma: str) -> str | None:
+    """El idioma que dice ``ENCORELAB_LANG`` si no es ``idioma``. None si no está puesta, dice lo mismo o no existe."""
+    puesta = normalizar(os.environ.get(VARIABLE))
+    return puesta if puesta != idioma else None
+
+
 # ------------------------------------------------------------------ de dónde sale el idioma
 def carpeta_usuario() -> Path:
     """La carpeta del usuario: la misma de ``global_setup.home()``. ``ENCORELAB_HOME`` la reemplaza."""
@@ -469,13 +501,25 @@ def del_proyecto(raiz) -> str | None:
     el proyecto es español: así sigue uno de la 1.7.0, sin que nadie haga nada. Si ``state.json`` está dañado, el
     idioma se recupera del registro de lo instalado (``.encorelab/manifest.json``), que también lo anota.
     """
+    return anotado_en(raiz)[0]
+
+
+def anotado_en(raiz) -> tuple[str | None, str | None]:
+    """El idioma del proyecto y qué archivo lo dice: ``(código, origen)``. Es ``del_proyecto`` con su explicación.
+
+    Origen: ``estado`` (``state.json``), ``registro`` (``state.json`` está dañado y lo dice ``manifest.json``),
+    ``danado`` (está dañado y nadie más lo dice: español), ``sin_anotar`` (no dice un idioma conocido: español) o
+    None, con código None, si la carpeta no está preparada.
+    """
     base = Path(raiz) / CARPETA_PROYECTO
     if not os.path.exists(base / "state.json"):    # `Path.exists` lanza si la carpeta no se puede abrir
-        return None
+        return None, None
     estado = _json_de(base / "state.json")
     if estado is None:
-        estado = _json_de(base / "manifest.json") or {}
-    return normalizar(estado.get("lang")) or BASE
+        code = normalizar((_json_de(base / "manifest.json") or {}).get("lang"))
+        return (code, "registro") if code else (BASE, "danado")
+    code = normalizar(estado.get("lang"))
+    return (code, "estado") if code else (BASE, "sin_anotar")
 
 
 def decidir(ambito: str = "proyecto", raiz=None, pedido=None) -> tuple[str, str]:

@@ -520,6 +520,35 @@ def write_context(path: Path, setup: dict, prev: dict, quoted: bool = False) -> 
     return "editado"
 
 
+def translate_context(root: Path, output: Path, phase: str) -> str | None:
+    """``encorelab lang``: vuelve a escribir ``inputs/contexto.md`` en el idioma activo, solo si la persona no lo editó.
+
+    No lo editó si el archivo entero es el que escribe EncoreLab, en cualquier idioma, con o sin el bloque de la ruta a
+    la medida al final (ese bloque no se toca). Devuelve ``guardado``, ``igual``, ``citado`` (ver ``_context_quoted``),
+    ``editado``, o None si el proyecto no tiene ese archivo o no se sabe con qué se escribió.
+    """
+    from .assisted import CONTEXT_BEGIN, CONTEXT_END
+    path = output / "inputs" / "contexto.md"
+    setup = _read_json(root / ENCORE_DIR / "setup.json")
+    if not path.is_file() or not setup:
+        return None
+    data = path.read_bytes()
+    whole = lambda sep=", ", routes=None: _context_head(setup, sep, routes) + texto("setup_wizard.context_tail")  # noqa: E731
+    known = [old for sep in (", ", ",") for routes in (_route_text, _routes) for old in en_cada_idioma(lambda: whole(sep, routes()))]
+    for eol in (b"\n", b"\r\n"):
+        new = whole().encode("utf-8").replace(b"\n", eol)
+        for old in [new, *(x.encode("utf-8").replace(b"\n", eol) for x in known)]:
+            rest = data[len(old):].strip()
+            if data.startswith(old) and (not rest or (rest.startswith(CONTEXT_BEGIN.encode()) and rest.endswith(CONTEXT_END.encode()))):
+                if old == new:
+                    return "igual"
+                if _context_quoted(output, phase):
+                    return "citado"
+                path.write_bytes(new + data[len(old):])
+                return "guardado"
+    return "editado"
+
+
 def summary_box(ui: "UI", rows) -> list[str]:
     """El recuadro del resumen, antes de instalar: ``rows`` son pares (rótulo, valor).
 
