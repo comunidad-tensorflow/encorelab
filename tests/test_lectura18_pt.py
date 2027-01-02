@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import time
 
 import pytest
 
@@ -53,7 +54,7 @@ DECISIONES = [
 # qué es cada respuesta para cada decisión: o = confirma, c = cambio, u = no se sabe; con «?» además es una duda
 RESPUESTAS = {
     "ooooo": [
-        "ok", "Ok.", "beleza", "blz", "combinado", "perfeito", "perfeito!", "bora", "bora lá", "fechou",
+        "ok", "Ok.", "beleza", "blz", "tá combinado", "combinado, pode seguir", "perfeito", "perfeito!", "bora", "bora lá", "fechou",
         "concordo", "concordo com a decisão", "concordo com tudo", "aprovo", "aprovo tudo",
         "aprovado, pode seguir", "aprovada", "confirmo", "confirmo a decisão", "está certo isso aí mesmo",
         "tudo certo", "tudo bem", "tudo ok", "tá bom", "ta bom", "tá ótimo", "está ótimo", "está bom assim",
@@ -136,6 +137,134 @@ def test_lo_que_responde_una_persona_en_brasil_se_entiende(activo):
     assert not mal
 
 
+# Segunda vuelta (revisión): lo que se dice igual de seguido y lo que se le parece sin serlo. Van con la misma notación.
+TAMBIEN_OK = [
+    "blza", "belê", "joinha", "beleza pura", "opa, beleza", "ah, tá bom", "ah beleza", "pode crer", "boa ideia",
+    "ótima escolha", "gostei da ideia", "gostei da decisão", "concordo 100%", "de acordo com a decisão",
+    "aprovamos a decisão", "vamos com essa", "nada a mudar", "nada a acrescentar", "não mudaria nada",
+    "nada contra", "não tenho nada contra", "não vejo problema nenhum", "problema nenhum", "sem problema nenhum",
+    "sem problema algum", "desse jeito mesmo", "desse jeito está bom", "me parece uma boa", "faz sentido",
+    "faz todo sentido", "faz sentido, pode seguir", "ok de minha parte", "tranquilo, pode seguir",
+    "por mim tranquilo", "excelente, obrigado", "tá excelente", "comfirmo", "ficou tranquilo",
+]
+TAMBIEN_SI = [
+    "simm", "siim", "claro, sim", "sem dúvida alguma", "sem sombra de dúvida", "tem sim", "usamos sim",
+    "quero sim", "opa, pode sim",
+]
+TAMBIEN_DUDA = [
+    "ñ sei", "nsei", "sei não", "acho que não sei", "também não sei", "não faço nem ideia", "não faço idéia",
+    "zero ideia", "faço ideia não", "não saberia dizer", "desconheço", "não tenho essa informação",
+    "não tenho como saber", "sem opinião", "boa pergunta", "tenho dúvidas", "tô em dúvida", "na dúvida",
+    "difícil dizer", "ainda estou pensando", "estou vendo com o time", "a gente vê depois", "depois a gente decide",
+    "depois falamos", "me pergunte depois", "me pergunte no final", "deixa pra depois", "fica para depois",
+    "decidir depois", "vou decidir depois", "vou responder depois", "preciso pensar melhor",
+    "preciso de mais tempo", "mais pra frente", "agora não sei", "agora não posso", "ainda não vi",
+    "nunca pensei nisso", "não está claro pra mim", "não compreendi", "me explica melhor", "como assim",
+    "pra mim é indiferente", "vê com o João", "vou dar uma olhada", "espera aí", "peraí", "talvez sim",
+    "pode ser que sim", "pode ser, não sei", "mano, não sei", "nossa, não sei", "então... não sei",
+    "bom... não sei", "pra ser honesto, não sei", "a verdade é que não sei", "infelizmente não sei",
+    "sobre isso não sei", "isso aí eu não sei", "não me convenceu", "a ser definido", "está pendente",
+    "deixa em aberto", "vc q sabe", "a seu critério", "como achar melhor", "o que for melhor",
+    "o que você recomenda", "me recomende", "pode escolher você", "prefiro não responder",
+    "prefiro que você decida", "hum", "pq", "por quê",
+]
+REPREGUNTA = [                                     # no confirma ni cambia nada: se vuelve a preguntar
+    "combinado", "mantém", "mantenha assim", "segue assim", "demorou", "partiu", "na boa", "sem mudanças",
+    "confio em vocês", "acho que está certo", "acho que tá bom", "acho bom", "parece que sim", "parece que não",
+    "deve ser", "mais ou menos", "quase", "quase isso", "sim e não", "ah tá", "qualquer um", "tá tudo errado",
+    "não acho bom", "não curti", "assim não", "não muito", "no mesmo", "no pessoal", "só no pessoal",
+    "não faz sentido", "não é uma boa", "não é boa ideia", "não está combinado", "com certeza não", "isso não",
+]
+ES_EL_DATO = [                                     # empieza como una duda o un visto bueno, pero dice qué corresponde
+    "ver depois do teste", "responder depois de 30 dias", "aviso depois do pagamento", "aviso amanhã às 18h",
+    "confirmar depois do pagamento", "depois pergunta o CPF", "depois define o preço", "pergunta ao usuário",
+    "pergunte ao cliente antes de excluir", "na dúvida, bloquear", "esqueci minha senha", "fica pendente até pagar",
+    "mais adiante no fluxo", "qualquer um do financeiro", "explicar ao cliente", "sem informação de preço",
+    "não definir limite", "recomende um produto parecido", "o gerente decide", "boa qualidade", "bom desempenho",
+    "aceito só pix", "aprovado pelo gerente", "se aprovado", "combinado de dois campos", "show de prêmios",
+    "uma boa margem", "faz sentido só para pedidos", "sem problema se atrasar", "gostei da segunda opção",
+    "pode, mas só o gerente", "não sei, vamos de MySQL", "não sei, acho que 30 dias", "no mesmo servidor",
+    "ok, sem fila", "sim, com backup", "tudo certo, menos os pedidos", "vamos de Kafka", "concordo em parte",
+    "confirmo que não usamos", "está certo que não usamos", "quase tudo",
+]
+TAMBIEN_OK += ["estou de acordo com a proposta", "estou de acordo com tudo", "tal qual", "não tenho objeção", "perfeito demais"]
+TAMBIEN_SI += ["com ctz"]
+TAMBIEN_DUDA += [
+    "sei lá, cara", "sem a menor ideia", "em aberto, ainda", "sem resposta ainda", "talvez, depende do João", "pergunto pro João",
+    "você decide, por favor", "escolha por mim", "explica melhor", "esqueci", "estou indeciso", "pendente ainda", "pula essa",
+    "aviso depois", "confirmo com o João", "vocês escolhem", "vc resolve", "escolha", "por enquanto não sei", "não sei por enquanto", "por enquanto não temos ideia",
+]
+ANTES_DE_LA_DUDA = [
+    "puxa", "pô", "eita", "para mim", "por mim", "por enquanto", "cara", "desculpa", "pra ser sincero", "sendo sincera", "vixe", "ixi",
+    "confesso que", "pra falar a verdade", "ainda", "na verdade", "olha", "poxa", "nossa", "infelizmente", "também",
+]
+# dicen que no saben, pero dejan un dato: es lo que corresponde mientras tanto
+DUDA_CON_DATO = [
+    "não sei, mas coloca o MySQL", "não tenho certeza mas coloca o MySQL", "não sei, porém o MySQL serve", "não sei, creio na segunda",
+    "não sei, prefiro MySQL", "não sei, melhor MySQL", "não sei, deixa o PostgreSQL enquanto isso", "não sei, por enquanto MySQL", "não sei, por ora PostgreSQL",
+    "não sei, usem MySQL", "não sei, hoje usamos MySQL", "não sei, vamos usar MySQL", "não sei, vamos com a segunda", "não sei use MySQL", "não tenho certeza, use MySQL",
+    "não tenho certeza use MySQL", "não sei, então use MySQL",
+]
+
+
+def test_lo_que_va_antes_de_la_duda_no_la_tapa_y_un_dato_despues_manda():
+    assert [a for a in ANTES_DE_LA_DUDA if leida(f"{a} não sei") != "uuuuu?"] == []
+    assert [a for a in ANTES_DE_LA_DUDA if leida(f"{a}, não faço ideia") != "uuuuu?"] == []
+    assert [s for s in DUDA_CON_DATO if leida(s) != "ccccc"] == []
+    assert leida("tá bom que seja MySQL") == "ccccc" and leida("parece bom que não migre") == "ccccc"
+
+
+@pytest.mark.parametrize("activo", ["es", "pt"])
+@pytest.mark.parametrize("dichas, espera", [(TAMBIEN_OK, "ooooo"), (TAMBIEN_SI, "oocuu"), (TAMBIEN_DUDA, "uuuuu?"), (REPREGUNTA, "uuuuu"),
+                                            (ES_EL_DATO, "ccccc")], ids=["ok", "si", "duda", "repregunta", "dato"])
+def test_la_segunda_vuelta_de_respuestas_se_entiende(activo, dichas, espera):
+    idioma.usar(activo)
+    for final in ("", ".", "!"):
+        assert [(s, leida(s + final)) for s in dichas if leida(s + final) != espera] == []
+    assert [(s, leida(s.upper())) for s in dichas if leida(s.upper()) != espera] == []
+
+
+def test_una_respuesta_con_signo_de_pregunta_nunca_confirma():
+    for s in [*TAMBIEN_OK, *TAMBIEN_SI, *RESPUESTAS["ooooo"], *RESPUESTAS["oocuu"]]:
+        if s[-1].isalpha():
+            assert leida(s + "?") == "uuuuu?", s
+
+
+def test_la_palabra_que_la_pregunta_ofrece_es_un_dato_y_no_un_visto_bueno():
+    for pregunta, dicho in (("O nível é bom ou ótimo?", "ótimo"), ("A qualidade é boa ou ruim?", "boa"), ("Pagamento aceito ou recusado?", "aceito"),
+                            ("O caixa já fechou ou está aberto?", "fechou"), ("O texto precisa ser perfeito ou só legível?", "perfeito")):
+        assert dc._kind(dicho, {"question": pregunta, "chosen": "outro"}) == "unclear", dicho
+        assert dc._kind(dicho, {"question": "Qual banco usamos?", "chosen": "outro"}) == "ok", dicho
+
+
+def test_las_expresiones_entran_todas_y_ninguna_se_demora():
+    """Una expresión con un grupo o una marca global se descarta en silencio (``_expr``): aquí se exige que entren todas.
+    Y una respuesta que repite el mismo arranque muchas veces no puede colgar el programa."""
+    t = tabla("pt", "decisions")
+    for nombre, lista in t["expresiones"].items():
+        for item in lista:
+            rx = re.compile(item.replace("{fin}", dc._END))
+            assert not rx.groups and rx.flags == re.compile("").flags, (nombre, item)
+    for nombre in ("ok", "dato", "si", "no", "rechazo", "relleno"):
+        assert [w for w in t[nombre] if len(re.findall(r"[^\W_]+", w)) != 1] == [], nombre
+    assert set(t["dato"]) <= set(t["ok"]) and not set(t["ok"]) & {*t["no"], *t["rechazo"], *t["relleno"]}
+    idioma.usar("pt")
+    antes = time.perf_counter()
+    for trozo in ("isso eu ", "isso aí ", "eu ", "a gente ", "por mim ", "ainda ", "bom... ", "na verdade ", "não tenho ", "sem ", "melhor "):
+        for largo in (trozo * 300, trozo * 300 + "z", (trozo.strip() + ", ") * 300 + "z"):
+            dc.is_doubt(largo)
+            dc._kind(largo, DECISIONES[1])
+    assert time.perf_counter() - antes < 10
+
+
+@pytest.mark.parametrize("dicho", ["combinado", "combinada", "está combinado", "está legal", "está tranquilo", "tranquilo", "excelente", "acato",
+                                   "recuso", "firmeza", "preciso consultar", "a confirmar", "a definir", "bom", "em", "com"])
+def test_lo_que_existe_en_los_dos_idiomas_nunca_confirma_por_culpa_del_portugues(dicho):
+    """En español estas palabras son el dato («despliegue combinado», «está legal»): si el portugués las leyera como un
+    visto bueno, firmaría una decisión que la persona no aprobó. A lo más, se vuelve a preguntar."""
+    assert "o" not in leida(dicho, DECISIONES_ES)
+
+
 ABIERTAS = [
     "Qual banco usamos?", "Que banco usamos?", "O que fazemos com o histórico?", "Como são feitos os reembolsos?",
     "Quando vence?", "Onde ficam os logs?", "Quem aprova?", "Quantos dias de backup?", "Quanto pesa a tabela?",
@@ -143,7 +272,7 @@ ABIERTAS = [
     "Para quem vai o aviso?", "Pra onde vai?", "Por que mudou?", "Quais relatórios ficam?",
     "Com quantas casas decimais?", "Até quando guardamos?", "Por quanto tempo?", "Com que frequência?",
     "A quem avisamos?", "Do que precisa?", "o que acontece com os pedidos antigos?", "Qual o limite diário?",
-    "Aonde vai?",
+    "Aonde vai?", "Da onde vem o preço?", "Da qual tabela?",
 ]
 DE_SI_O_NO = [
     "Tem banco de dados?", "Usamos fila?", "Quando um pedido é cancelado, tem reembolso?",
@@ -204,6 +333,7 @@ CON_SISTEMA = {
         "saber se o meu sistema de vendas é seguro", "quero saber se meu site esta seguro",
         "ver se tem alguma vulnerabilidade", "tenho medo de ser hackeado", "melhorar a segurança do sistema",
         "saber se alguém pode invadir o sistema", "cuidar da segurança dos dados", "deixar o sistema mais seguro",
+        "ver se meu app é seguro", "saber se o sistema de pedidos é seguro", "ver se está seguro",
     ],
     "base-de-datos": [
         "revisar o banco de dados", "ver se as tabelas do banco estão bem feitas",
@@ -244,7 +374,8 @@ CON_SISTEMA = {
         "melhorar o meu sistema", "avaliação de desempenho dos funcionários", "revisar as cobranças",
         "deixar mais rápido e mais seguro", "entender por que dá erro", "controlar o estoque do banco",
         "uma trava para pedidos grandes", "documento fiscal dos clientes", "achar falhas de segurança",
-        "módulo de seguros", "reajustar o aluguel",
+        "módulo de seguros", "reajustar o aluguel", "cotação de frete e seguro", "saúde e seguro de vida",
+        "minhas vendas estão caindo", "sistema de conserto de celulares",
     ],
 }
 
@@ -283,9 +414,11 @@ def test_nada_mas_en_portugues():
     for activo in ("es", "pt"):
         idioma.usar(activo)
         for dicho in ("não", "Nao", "nada", "Nada mais", "Não, nada mais", "Não, mais nada", "só isso", "é só isso",
-                      "não, obrigado", "por enquanto não"):
+                      "não, obrigado", "por enquanto não",
+                      "não, valeu", "não preciso de mais nada", "não, tá bom", "por enquanto é só", "é isso aí", "Só isso!"):
             assert assisted._clean_text("algo-mas", dicho) == "nada", dicho
-        for dicho in ("não mexer no módulo de cobrança", "nada de mexer nos pedidos", "só isso que falei do pix"):
+        for dicho in ("não mexer no módulo de cobrança", "nada de mexer nos pedidos", "só isso que falei do pix",
+                      "não precisa de app", "nenhum relatório novo"):
             assert assisted._clean_text("algo-mas", dicho) == dicho
 
 
@@ -374,6 +507,22 @@ FILTRO = {
         "Use um comando do EncoreLab para ver, ou um comando do EncoreLab se preferir.",
     "Copie _encore_sdd/claims/*.jsonl para outra pasta.":
         "Copie alguns arquivos internos do EncoreLab para outra pasta.",
+    "Peça pro encore-sereno.":
+        "Peça para O Vigia.",
+    "Copiei pro arquivo .encorelab/state.json.":
+        "Copiei para um arquivo interno do EncoreLab.",
+    "Vários arquivos .encorelab/a.json e .encorelab/b.json mudaram.":
+        "2 arquivos internos do EncoreLab mudaram.",
+    "Rode encorelab resume e --depois avise.":
+        "Rode um comando do EncoreLab e --depois avise.",
+    "Veja os seguintes arquivos: .encorelab/a.json e .encorelab/b.json.":
+        "Veja 2 arquivos internos do EncoreLab.",
+    "Rode o comando do terminal encorelab facts.":
+        "Rode um comando do EncoreLab.",
+    "Depende de allowLegacyEdits.":
+        "Depende da permissão para aplicar mudanças.",
+    "Veja a decisão número D-001.":
+        "Veja uma decisão registrada.",
     "Esse arquivo interno .encorelab/state.json não se edita.":
         "Esse arquivo interno do EncoreLab não se edita.",
 }
@@ -395,7 +544,7 @@ def test_lo_que_deja_una_contraccion_no_repite_el_articulo():
     f = tabla("pt", "assisted")["filtro"]
     dets = {*f["determinantes"]["de_uno"], *f["determinantes"]["de_varios"]}
     assert set(f["contracciones"]) <= set(f["articulos"]) and set(f["contracciones"]) <= dets
-    assert set(f["contracciones"].values()) == {"de", "em", "a", "por"}
+    assert set(f["contracciones"].values()) == {"de", "em", "a", "por", "para"}
 
 
 # ------------------------------------------------------------------ R5: las citas calzan
@@ -528,7 +677,8 @@ BASE_ES = [
     "todo bien", "está mal", "eso no", "eso sí", "así no", "así está bien", "a la segunda no", "la primera",
     "la segunda", "ninguna", "ambas", "las dos", "depende", "no aplica", "no corresponde", "confirmado",
     "rechazado", "aprobado", "no aprobado", "legal", "finanzas", "ventas", "producción", "no sé mas",
-    "no se mas nada", "no sé, mas o menos", "no sé, mas tarde lo veo", "no migrar", "sí migrar", "si se puede",
+    "no se mas nada", "está legal", "está tranquilo", "tranquilo", "excelente", "acato", "firmeza", "gente, no sé", "espera",
+    "no sé, vamos de a poco", "no sé, vamos de una", "depende", "indiferente", "explícame", "explica", "ah, está ok", "no sé, mas o menos", "no sé, mas tarde lo veo", "no migrar", "sí migrar", "si se puede",
     "no se puede", "no se toca", "con respaldo", "con tolerancia", "de 30 días", "30 días", "en el servidor",
     "no en el servidor", "hacerlo por partes", "seguimos", "sigamos", "adelante", "o la otra", "e incluso",
     "a mano", "solo lectura", "solo", "mismo", "lo mismo", "lo mismo de antes", "el mismo servidor", "no el mismo",
@@ -548,7 +698,8 @@ DECISIONES_ES = [
 ]
 PREGUNTAS_ES = ["¿Qué motor conviene?", "¿Hay base de datos?", "Cuando se cancela un pedido, ¿se reembolsa?", "¿Como máximo 30 días?",
                 "¿Cuando vence, se renueva?", "¿En qué zona horaria?", "¿Con cuántos decimales?", "¿Se usa caché?", "¿No se migra?",
-                "El legado no reembolsa. ¿Qué hacemos? ¿Lo mantenemos?", "¿O se borra?", "¿A quién se avisa?", "¿Por qué cambió?"]
+                "El legado no reembolsa. ¿Qué hacemos? ¿Lo mantenemos?", "¿O se borra?", "¿A quién se avisa?", "¿Por qué cambió?",
+                "¿Da como resultado un error?", "¿Da que pensar?", "Da cuando vence, ¿se avisa?"]
 
 
 def _todo_lo_leido():
@@ -576,3 +727,13 @@ def test_las_frases_de_agentes_en_portugues_salieron_de_la_tabla_del_espanol():
     es, pt = tabla("es", "agents_registry")["gatillos"], tabla("pt", "agents_registry")["gatillos"]
     assert set(es) == {"pedir \"", "Use cuando el usuario escriba", "Use cuando el usuario digite"}
     assert {"digitar \"", "Use com \"", "Ative com "} <= set(pt)
+
+
+def test_las_palabras_sueltas_de_las_tablas_chicas():
+    (t,) = odd.parse_tasks("- [ ] T-003 x · afirmações: C-a-001 · riscos: alto · evidências: pytest")
+    assert t["claims"] == ["C-a-001"] and t["risk"] == "alto" and t["evidence"] == "pytest"
+    assert {"LEIAME.md", "LEIA-ME.md", "README.md"} <= set(idioma.lectura_todos("cards.guias"))
+    assert "já permite" in idioma.lectura_todos("assisted.aviso_antiguo_ya_permite")
+    assert tabla("pt", "claims_model")["confianza"]["confirmed"] and tabla("pt", "review")["severidad"]["alta"]
+    depois = tabla("pt", "decisions")["despues"]
+    assert {"depois", "amanhã", "mais tarde"} <= set(depois)
