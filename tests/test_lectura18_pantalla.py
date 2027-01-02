@@ -21,7 +21,7 @@ from encorelab.idioma import texto
 from encorelab.memory import render_resume, resume_view
 from encorelab.state import machine
 from encorelab.state.machine import StateMachine
-from tests.conftest import run_cli
+from tests.conftest import proyecto_en, run_cli
 
 GOAL = "bajar los costos de soporte"
 
@@ -163,12 +163,12 @@ def test_los_cambios_para_el_brief_siguiente_se_guardan_con_la_clave_del_campo(t
     root = _init(tmp_path / "p", "--objective", GOAL, "--route", "evoluciona")
     _adopt(root)
     noted = {"objective": [GOAL, "vender mas"]}
-    monkeypatch.setenv("ENCORELAB_LANG", "zz")      # se anota con el instalador en otro idioma
+    proyecto_en(root, "zz")      # se anota con el instalador en otro idioma
     capsys.readouterr()
     assert run_cli(root, "init", "--force", "--yes", "--objective", "vender mas") == 0
     assert f"⟦objetivo⟧: {GOAL} → vender mas" in capsys.readouterr().out                 # el rótulo es de quien lo mira
     assert _setup(root)["pending_changes"] == noted                                      # la clave, no «⟦objetivo⟧»
-    monkeypatch.delenv("ENCORELAB_LANG")
+    proyecto_en(root, "es")
     assert run_cli(root, "init", "--force", "--yes") == 0                                # y se lee en español
     assert f"objetivo: {GOAL} → vender mas" in capsys.readouterr().out
     assert _setup(root)["pending_changes"] == noted
@@ -194,7 +194,7 @@ def test_lo_que_la_1_7_guardo_con_rotulos_en_espanol_se_sigue_leyendo(tmp_path, 
         idioma.usar(lang)
         assert sw.noted_changes(_setup(root)) == by_key
         assert resume_view(StateMachine(root))["setup_changes"] == by_key
-    monkeypatch.setenv("ENCORELAB_LANG", "zz")
+    proyecto_en(root, "zz")
     capsys.readouterr()
     assert run_cli(root, "init", "--force", "--yes") == 0                  # nadie pide nada: lo anotado sigue en pie
     out = capsys.readouterr().out
@@ -234,7 +234,7 @@ def test_el_instalador_avisa_de_la_ruta_danada_en_cualquier_idioma(tmp_path, mon
     root = _init(tmp_path / "p")
     (root / cp.ASSISTED_REL).write_text("{esto no es json", encoding="utf-8")
     for lang, mark in (("es", ""), ("zz", "⟦")):
-        monkeypatch.setenv("ENCORELAB_LANG", lang)
+        proyecto_en(root, lang)
         capsys.readouterr()
         assert run_cli(root, "init", "--force", "--yes") == 0
         out = capsys.readouterr().out
@@ -247,7 +247,7 @@ def test_el_instalador_avisa_de_la_ruta_danada_en_cualquier_idioma(tmp_path, mon
 def test_la_etapa_se_guarda_con_su_clave_y_se_muestra_con_su_nombre(tmp_path, monkeypatch, capsys, idioma_falso):
     _zz_textos("routes", {"stage_name.forja": "Schmiede", "stage_name.giro": "Wende"})
     _project(tmp_path, "etapa", "ronda", ["reconocimiento", "excavacion"])
-    monkeypatch.setenv("ENCORELAB_LANG", "zz")
+    proyecto_en(tmp_path, "zz")
     out = _advance(tmp_path, monkeypatch, capsys)                          # cierra la Forja y sigue el Giro
     assert "Schmiede" in out and "Wende" in out and "Forja" not in out.replace("/encoreforge", "")
     # lo guardado no cambia con el idioma: lo leen el hook y las versiones anteriores
@@ -262,7 +262,7 @@ def test_la_etapa_se_guarda_con_su_clave_y_se_muestra_con_su_nombre(tmp_path, mo
     assert run_cli(tmp_path, "recap", "--json") == 0
     assert [c["stage"] for c in json.loads(capsys.readouterr().out)["cards"]] == ["Forja"]
     # en español se ve como siempre
-    monkeypatch.delenv("ENCORELAB_LANG")
+    proyecto_en(tmp_path, "es")
     assert run_cli(tmp_path, "recap", "--stage", "Forja") == 0
     assert "Etapa cerrada · Forja (/encoreforge)" in capsys.readouterr().out
     assert routes.STAGE_NAME == {k: k for k in (*cp.STAGES, "Encore")}
@@ -273,7 +273,7 @@ def test_recap_acepta_la_etapa_por_su_clave_o_por_su_nombre_en_cualquier_idioma(
     _project(tmp_path, "etapa", "ronda", ["reconocimiento", "excavacion"])
     _advance(tmp_path, monkeypatch, capsys)
     for lang in ("es", "zz"):
-        monkeypatch.setenv("ENCORELAB_LANG", lang)
+        proyecto_en(tmp_path, lang)
         for said in ("Forja", "forja", "Schmiede", "SCHMIEDE"):
             capsys.readouterr()
             assert run_cli(tmp_path, "recap", "--stage", said) == 0, (lang, said)
@@ -288,10 +288,10 @@ def test_recap_acepta_la_etapa_por_su_clave_o_por_su_nombre_en_cualquier_idioma(
 def test_el_cierre_de_etapa_le_dice_al_agente_el_nombre_de_la_etapa_en_su_idioma(tmp_path, monkeypatch, capsys, idioma_falso):
     _zz_textos("routes", {"stage_name.forja": "Schmiede", "stage_name.giro": "Wende"})
     _project(tmp_path, "paso", "ronda", ["reconocimiento", "excavacion"])
-    monkeypatch.setenv("ENCORELAB_LANG", "zz")
+    proyecto_en(tmp_path, "zz")
     out = " ".join(_advance(tmp_path, monkeypatch, capsys).split())
     assert "⟦Etapa Schmiede cerrada." in out and "Wende (/encoreshift)" in out
-    monkeypatch.delenv("ENCORELAB_LANG")
+    idioma.usar("es")                                                      # un proyecto nuevo nace en el idioma del proceso
     other = tmp_path / "otro"
     other.mkdir()
     _project(other, "paso", "ronda", ["reconocimiento", "excavacion"])
@@ -307,7 +307,7 @@ def test_la_fila_de_la_base_de_datos_se_descarta_por_su_codigo_y_no_por_su_rotul
         _project(root, "etapa", "ronda", ["revision"], route="forge")
         (root / ENCORE_DIR / "db-legacy.json").write_text(json.dumps({"tables": [{"name": "ventas"}], "findings": []}),
                                                           encoding="utf-8")
-        monkeypatch.setenv("ENCORELAB_LANG", lang)
+        proyecto_en(root, lang)
         out = _advance(root, monkeypatch, capsys)                           # la ruta forge termina ahí: etapa y ciclo
         stage, cycle = out[:out.index("Ciclo 1")], out[out.index("Ciclo 1"):]
         assert re.search(r"^%s\s" % re.escape(label), stage, re.M), lang    # la tarjeta de la etapa la trae
@@ -322,7 +322,7 @@ def test_el_alias_se_saca_de_la_fase_al_mostrar_y_no_de_lo_que_quedo_escrito(tmp
     saved = cards.load(tmp_path)[-1]
     assert (saved["alias"], saved["next"]["alias"]) == ("El Viejo", "El Sabueso")
     assert "next_alias" in _json(tmp_path / ENCORE_DIR / "resume.json")
-    monkeypatch.setenv("ENCORELAB_LANG", "zz")
+    proyecto_en(tmp_path, "zz")
     capsys.readouterr()
     assert run_cli(tmp_path, "recap") == 0
     card = capsys.readouterr().out
@@ -345,7 +345,7 @@ def test_el_nombre_corto_del_modo_es_un_texto_y_no_un_corte_en_los_dos_puntos(tm
     assert {m: cli.MODE_LABEL[m].partition(":")[0] for m in cli.MODE_LABEL} == cli.MODE_SHORT     # en español, lo mismo
     _zz_textos("cli", {"mode_label.etapa": "jede Etappe läuft allein und ohne Fragen", "mode_short.etapa": "Etappe allein"})
     _init(tmp_path / "p")
-    monkeypatch.setenv("ENCORELAB_LANG", "zz")
+    proyecto_en(tmp_path / "p", "zz")
     capsys.readouterr()
     assert run_cli(tmp_path / "p", "mode", "etapa", "--by", "human") == 0
     assert "jede Etappe läuft allein und ohne Fragen" in capsys.readouterr().out
@@ -369,7 +369,7 @@ def test_los_signos_de_pregunta_de_una_decision_los_pone_el_texto_de_cada_idioma
     capsys.readouterr()
     assert run_cli(root, "decide", "list") == 0
     assert "      ¿Qué motor de base conviene? → PostgreSQL" in capsys.readouterr().out
-    monkeypatch.setenv("ENCORELAB_LANG", "zz")
+    proyecto_en(root, "zz")
     assert run_cli(root, "decide", "list") == 0
     out = capsys.readouterr().out
     assert "      Q: Qué motor de base conviene? => PostgreSQL" in out and "¿" not in out
@@ -396,7 +396,7 @@ def test_el_ancho_de_una_columna_es_el_de_siempre_o_el_del_texto_mas_largo():
 
 def test_las_tarjetas_no_pegan_la_etiqueta_con_el_texto_en_otro_idioma(tmp_path, monkeypatch, capsys, idioma_falso):
     _project(tmp_path, "etapa", "revision", ["reconocimiento", "excavacion"])
-    monkeypatch.setenv("ENCORELAB_LANG", "zz")
+    proyecto_en(tmp_path, "zz")
     phase = _advance(tmp_path, monkeypatch, capsys)                         # fase cerrada, a mitad de etapa
     stage = _advance(tmp_path, monkeypatch, capsys)                         # etapa cerrada
     capsys.readouterr()

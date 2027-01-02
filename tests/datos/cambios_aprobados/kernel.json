@@ -1,0 +1,3 @@
+{
+  "plantillas/reglas.md": "paso 1.5, decisión 6: las reglas del asistente empiezan con una línea nueva, que sale de `chat_language`: «EncoreLab siempre le responde a la persona en español, sin importar en qué idioma estén el código o los documentos». La arma `agents/installer.py` (`language_rule`) y entra en la plantilla por el hueco `{regla_idioma}`, justo después de la marca de inicio del bloque. El resto de la plantilla no cambia."
+}

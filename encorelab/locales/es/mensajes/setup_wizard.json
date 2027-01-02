@@ -156,5 +156,8 @@
   "run_wizard.contexto_guardado_en_agrega_ahi": "   Contexto guardado en {where}: agrega ahí capturas, dumps o documentos.",
   "run_wizard.en_puedes_agregar_capturas_dumps": "   En {where} puedes agregar capturas, dumps o documentos.",
   "run_wizard.otros_proyectos_con_encorelab_setup": "   ¿Otros proyectos? Con `encorelab setup` (una sola vez) /encorelab queda disponible en todos",
-  "run_wizard.y_cada_proyecto_se_prepara": "   y cada proyecto se prepara solo la primera vez que lo usas."
+  "run_wizard.y_cada_proyecto_se_prepara": "   y cada proyecto se prepara solo la primera vez que lo usas.",
+  "ask_language.idioma": "Idioma",
+  "language_kept.este_proyecto_ya_esta_en": "Este proyecto ya está en {actual} y --lang no lo cambia. Para cambiarlo: encorelab lang {pedido}",
+  "run_wizard.no_pude_guardar_el_idioma": "Este proyecto quedó en el idioma que elegiste, pero no pude guardarlo para tu computador ({error}). Para intentarlo de nuevo: encorelab lang {codigo}"
 }

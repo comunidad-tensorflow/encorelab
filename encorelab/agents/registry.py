@@ -25,6 +25,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from .. import idioma
 from ..idioma import lectura_todos, texto
 
 BUCKETS = ("core", "extended", "vendored", "incubating", "deprecated")
@@ -263,13 +264,42 @@ class Registry:
     def problem(self) -> str | None:
         """Por qué este catálogo no sirve para instalar, poner al día ni retirar agentes. None: sirve.
 
-        No sirve si la carpeta no existe, si no trae ningún agente o si le falta alguna puerta de entrada (``DOORS``).
+        No sirve si la carpeta no existe, si no trae ningún agente, si le falta alguna puerta de entrada (``DOORS``) o
+        si es la de un idioma del paquete y no trae todos los agentes del español (``missing``).
         El registro no lo exige al cargar: ``agents list``, ``agents doctor`` y la ruta a la medida también leen
         catálogos vacíos o parciales. Lo exige quien copia o retira agentes de un proyecto (``installer``), y siempre
         antes de tocar nada: por eso el mensaje puede decir que no cambió nada.
         """
-        flaw = self.flaw()
+        flaw = self.flaw() or self._incomplete()
         return flaw and flaw + texto("agents_registry.registry.problem.no_cambie_nada_si_usaste")
+
+    def original(self) -> "Registry":
+        """El catálogo que dice qué agentes existen: el del español, si este es el de otro idioma del paquete.
+
+        Si no, este mismo: es el del español, es una carpeta que pasó la persona con ``--agents-root`` (vale lo que
+        trae), o el español no viaja (un paquete exportado en otro idioma).
+        """
+        spanish = idioma.carpeta_skills(idioma.BASE)
+        try:
+            others = {(idioma.RAIZ / x / "skills").resolve() for x in idioma.existentes()} - {spanish.resolve()}
+            return Registry(spanish) if spanish.is_dir() and self.root.resolve() in others else self
+        except OSError:
+            return self
+
+    def missing(self) -> list[str]:
+        """Los agentes que están en el catálogo en español y no en este. Vacío si no hay con qué comparar (``original``)."""
+        return sorted(set(self.original().agents) - set(self.agents))
+
+    def _incomplete(self) -> str | None:
+        gone = self.missing()
+        if not gone:
+            return None
+        if len(gone) == 1:
+            return texto("agents_registry.registry.incomplete.falta_un_agente", missing=gone[0], root=self.root)
+        if len(gone) <= 5:
+            return texto("agents_registry.registry.incomplete.faltan_agentes", n=len(gone), missing=", ".join(gone), root=self.root)
+        return texto("agents_registry.registry.incomplete.faltan_muchos_agentes", n=len(gone), missing=", ".join(gone[:5]),
+                     root=self.root)
 
     def flaw(self) -> str | None:
         """Qué le falta a esta carpeta para ser un catálogo desde el que instalar, en una frase. None: nada."""

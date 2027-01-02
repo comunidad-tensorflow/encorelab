@@ -26,7 +26,7 @@ from pathlib import Path
 
 from . import __version__
 from .agents.installer import compare_versions
-from .global_setup import NOTICE
+from .global_setup import NOTICE, language_hint
 from .idioma import texto
 
 PACKAGE = "encorelab"
@@ -181,12 +181,17 @@ def run(check: bool = False, say=print) -> dict:
     ``status``: ``al-dia`` | ``hay-nueva`` (con ``check``) | ``actualizado`` | ``manual`` (la persona corre el comando) |
     ``fallo`` (pipx o uv no pudieron, o la versión no cambió). ``notes``: lo que la persona necesita saber además, en
     cualquiera de esos casos. Lanza ``UpgradeError`` si no se pudo consultar.
+
+    El idioma no cambia con una actualización: un computador sin idioma guardado sigue en español. Si hay más de un
+    idioma publicado, una nota lo dice, con el comando para cambiarlo (``global_setup.language_hint``): cuando ya se
+    tiene la última versión y cuando se acaba de instalar una. En ese segundo caso la da la versión nueva al renovar
+    los comandos de usuario (``_refresh_doors``); si no la dio, la da esta.
     """
     new, how = latest(), installer()
     out = {"installed": __version__, "latest": new["version"], "requires_python": new["requires_python"],
            "installer": how["name"], "command": shown(how["command"]), "notes": []}
     if compare_versions(new["version"], __version__) != 1:
-        return {**out, "status": "al-dia", "update_available": False}
+        return {**out, "status": "al-dia", "update_available": False, "notes": _language_note([])}
     out["update_available"] = True
     if check:
         return {**out, "status": "hay-nueva", "notes": _python_note(new)}
@@ -204,6 +209,12 @@ def run(check: bool = False, say=print) -> dict:
         raise
 
 
+def _language_note(said: list[str]) -> list[str]:
+    """La nota del idioma (``global_setup.language_hint``), si corresponde y no está ya entre lo dicho."""
+    hint = language_hint()
+    return [hint] if hint and not any(hint in line for line in said) else []
+
+
 def _install(new: dict, how: dict, out: dict) -> dict:
     code = _run(how["command"])
     if code == 127:
@@ -217,7 +228,8 @@ def _install(new: dict, how: dict, out: dict) -> dict:
             out["notes"] += old_python or [
                 texto("upgrade.install.la_ultima_es_la_y",
                       version=new['version'], name=how['name'], now=now, shown=shown(how['again']))]
-        out["notes"] += _refresh_doors()
+        doors = _refresh_doors()
+        out["notes"] += doors + _language_note(doors)
         return {**out, "status": "actualizado"}
     if code:
         out["notes"].append(texto("upgrade.install.termino_con_un_error_codigo", name=how['name'], code=code))

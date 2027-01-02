@@ -21,8 +21,13 @@ Reglas que valen para instalar, poner al día y desinstalar:
 - El manifiesto anota cada instalación pedida (``selections``), no solo la última, y el estado real del bloqueo de
   Claude Code (``hook_status``). La versión se anota solo cuando todo lo de EncoreLab quedó en ella, y un proyecto
   de un kernel más nuevo no se baja de versión sin pedirlo.
-- Una carpeta de agentes que no existe, está vacía o no trae las tres puertas de entrada es un error
-  (``CatalogueError``): no se instala, no se pone al día y no se retira nada desde ahí (``catalogue_problem``).
+- Una carpeta de agentes que no existe, está vacía, no trae las tres puertas de entrada o es la de un idioma al que le
+  faltan agentes del español es un error (``CatalogueError``): no se instala, no se pone al día y no se retira nada
+  desde ahí (``catalogue_problem``). Un agente cuenta como retirado solo si tampoco está en el catálogo en español.
+- El proyecto tiene un idioma (``lang`` en ``state.json``; sin el campo, español). Quien llama pasa la carpeta de
+  agentes de ese idioma (``idioma.carpeta_agentes``). Las reglas del asistente se escriben en él, empiezan con la
+  regla del idioma en que se le responde a la persona (``language_rule``, que sale de ``chat_language``) y se rehacen
+  si ese campo cambia (``refresh_rules``). El manifiesto anota el idioma: si ``state.json`` se daña, sale de ahí.
 """
 from __future__ import annotations
 
@@ -38,10 +43,11 @@ from pathlib import Path
 from .. import DEFAULT_FORWARD, DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR, WRITABLE_FOLDERS, __version__
 from ..state.machine import StateMachine
 from .registry import BUCKETS, ENGINES, RENAMED, CatalogueError, Registry, current_name
-from ..idioma import BASE, carpeta_skills, plantilla, texto
+from .. import idioma
+from ..idioma import BASE, carpeta_agentes, plantilla, texto
 
 MANIFEST = f"{ENCORE_DIR}/manifest.json"
-PACKAGE_SKILLS = carpeta_skills(BASE)       # el catálogo que trae este paquete: locales/es/skills
+PACKAGE_SKILLS = carpeta_agentes(BASE)      # el catálogo que trae este paquete: locales/es/skills
 HOOK_SRC = Path(__file__).resolve().parent.parent / "hooks" / "check_policy.py"
 HOOK_REL = f"{ENCORE_DIR}/hooks/check_policy.py"
 CLAUDE_SETTINGS = ".claude/settings.json"
@@ -84,8 +90,8 @@ def _matches(p: Path, recorded: str | None) -> bool:
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store")
 AGENTS_IMPORT = "@AGENTS.md"       # primera línea de un CLAUDE.md nuevo cuando el proyecto ya tenía AGENTS.md
 # Lo que `encorelab setup` guarda en `~/.encorelab/`: si alguien preparó su carpeta de usuario como proyecto,
-# desinstalar ese proyecto no se lo lleva.
-USER_LEVEL = ("global.json", ".lock", "respaldos")
+# desinstalar ese proyecto no se lo lleva. `lang` es el idioma del computador (`idioma.ARCHIVO`).
+USER_LEVEL = ("global.json", ".lock", "respaldos", idioma.ARCHIVO)
 
 
 def _write_json(path: Path, data) -> None:
@@ -269,11 +275,36 @@ def _files(d: Path) -> list[Path]:
     return sorted(f for f in d.rglob("*") if f.is_file() and f.name != ".DS_Store" and "__pycache__" not in f.parts)
 
 
-def _dir_state(root: Path, dest: Path, src: Path, old_files: dict[str, str]) -> str:
+def other_languages(agents_root: str | Path, src: Path) -> list[Path]:
+    """La misma carpeta de agente en los demás idiomas del paquete: misma ruta dentro de ``skills/``.
+
+    ``agents_root`` es la carpeta de agentes de la que sale ``src``. Vacío si ``src`` no está dentro de ella o si
+    ningún otro idioma trae ese agente.
+    """
+    try:
+        rel = Path(src).resolve().relative_to(Path(agents_root).resolve())
+    except (OSError, ValueError):
+        return []
+    out: list[Path] = []
+    for code in idioma.existentes():
+        base = idioma.carpeta_skills(code)          # un idioma sin agentes propios usa los del español
+        if (base / rel).is_dir() and not _same_path(base, Path(agents_root)) and base / rel not in out:
+            out.append(base / rel)
+    return out
+
+
+def _same_as_package(have: dict[str, str], copies) -> bool:
+    """¿Lo que hay en una carpeta es, archivo por archivo, una de esas copias del paquete?"""
+    return any(have == {f.relative_to(c).as_posix(): _sha(f) for f in _files(c)} for c in copies)
+
+
+def _dir_state(root: Path, dest: Path, src: Path, old_files: dict[str, str], agents_root: str | Path | None = None) -> str:
     """``current``: idéntico al del paquete · ``owned``: es de EncoreLab y nadie lo tocó · ``foreign``: no se toca.
 
     Es de EncoreLab una carpeta vacía (una copia que se cortó) o una en la que cada archivo coincide con la huella
     anotada o con la del paquete. Un solo archivo distinto, o uno que EncoreLab no puso, la hace de la persona.
+    Con ``agents_root`` (la carpeta de agentes de la que sale ``src``) también es de EncoreLab la que es igual a la
+    del paquete en otro idioma: un cambio de idioma que se cortó a la mitad se puede terminar o deshacer.
     """
     if dest.is_symlink() or not dest.is_dir():
         return "foreign"
@@ -283,6 +314,8 @@ def _dir_state(root: Path, dest: Path, src: Path, old_files: dict[str, str]) -> 
         return "current"
     base = dest.relative_to(root).as_posix()
     if all(have[rel] == want.get(rel) or _matches(dest / rel, old_files.get(f"{base}/{rel}")) for rel in have):
+        return "owned"
+    if agents_root is not None and _same_as_package(have, other_languages(agents_root, src)):
         return "owned"
     return "foreign"
 
@@ -579,13 +612,37 @@ def _strip_hooks(sp: Path) -> tuple[str, list[str]]:
     return "limpio", commands
 
 
-def policy_block(output_folder: str, forward_folder: str, slash: bool) -> str:
+def chat_language_name(chat_language) -> str:
+    """Cómo se nombra, dentro de una frase del idioma activo, el idioma en que el asistente le responde a la persona.
+
+    ``chat_language`` es el campo del estado: un código (`es`, `en`, `pt`) o lo que la persona haya escrito. Español,
+    inglés y portugués tienen su nombre en cada idioma; cualquier otro se muestra tal cual. Vacío cuenta como español.
+    """
+    code = idioma.conocido(chat_language) or (BASE if not str(chat_language or "").strip() else None)
+    if code == "es":
+        return texto("agents_installer.chat_language_name.es")
+    if code == "en":
+        return texto("agents_installer.chat_language_name.en")
+    if code == "pt":
+        return texto("agents_installer.chat_language_name.pt")
+    return " ".join(str(chat_language).split())
+
+
+def language_rule(chat_language) -> str:
+    """La regla del idioma en que se le responde a la persona, en una línea. Sale de ``chat_language``.
+
+    Con ella empiezan las reglas del asistente (``policy_block``) y es la misma que muestra ``encorelab resume``.
+    """
+    return texto("agents_installer.language_rule.regla", idioma=chat_language_name(chat_language))
+
+
+def policy_block(output_folder: str, forward_folder: str, slash: bool, chat_language=None) -> str:
     cmd = "/encorelab" if slash else "encorelab"
     folders = ", ".join(f"`{f}/`" for f in (ENCORE_DIR, output_folder, forward_folder, DEFAULT_NEXT, "_encore_docs", "_encore_bugs", "_encore_refactor"))
     p = "/" if slash else ""
     return plantilla("reglas.md",
-          block_begin=BLOCK_BEGIN, cmd=cmd, encore_dir=ENCORE_DIR, output_folder=output_folder, p=p, folders=folders,
-          block_end=BLOCK_END)
+          block_begin=BLOCK_BEGIN, regla_idioma=language_rule(chat_language), cmd=cmd, encore_dir=ENCORE_DIR,
+          output_folder=output_folder, p=p, folders=folders, block_end=BLOCK_END)
 
 
 
@@ -784,17 +841,38 @@ def catalogue_problem(project_root: str | Path, agents_root: str | Path) -> str 
     return _catalogue_problem(Registry(agents_root), _load_manifest(Path(project_root).resolve()))
 
 
+def update_problem(project_root: str | Path, agents_root: str | Path) -> str | None:
+    """Por qué este programa no puede poner al día el proyecto desde esa carpeta de agentes. None: puede.
+
+    El proyecto es de una versión más nueva, o la carpeta no sirve (``catalogue_problem``). No toca nada: lo pregunta
+    ``encorelab lang`` antes de guardar el idioma nuevo.
+    """
+    root = Path(project_root).resolve()
+    old = _load_manifest(root)
+    before = (old or {}).get("version")
+    if not before:                                  # sin agentes instalados (`init --bare`) lo dice el estado
+        before = _state_json(root).get("version")
+    if compare_versions(before, __version__) == 1:
+        return newer_message(before)
+    return _catalogue_problem(Registry(agents_root), old)
+
+
 def install(project_root: str | Path, agents_root: str | Path, engines: list[str], buckets: tuple[str, ...] = ("core", "extended", "vendored"),
-            project: str = "", user: str = "", chat_language: str = "es", doc_language: str = "es",
+            project: str = "", user: str = "", chat_language: str | None = None, doc_language: str | None = None,
             output_folder: str = DEFAULT_OUTPUT, forward_folder: str = DEFAULT_FORWARD, merge_entry: bool = True,
             only: list[str] | None = None, claude_hook: bool | None = None, refresh: bool = False,
-            selections: list[dict] | None = None, also: dict | None = None) -> dict:
+            selections: list[dict] | None = None, also: dict | None = None, lang: str | None = None) -> dict:
     """Instala los agentes en el proyecto y deja anotado qué instaló.
 
     ``refresh``: además de instalar lo que falta, reemplaza lo que EncoreLab instaló antes y sigue intacto.
     ``claude_hook``: True pide el bloqueo de Claude Code, False lo descarta y None deja lo que estaba anotado.
     ``selections`` y ``also`` los pasa ``update``: todo lo instalado en llamadas anteriores, no solo en la última.
     Con una carpeta de agentes vacía o sin las puertas de entrada lanza ``CatalogueError`` antes de tocar nada.
+
+    El idioma: un proyecto ya preparado conserva el suyo y aquí no se cambia. ``lang``, ``chat_language`` y
+    ``doc_language`` valen solo para el proyecto que todavía no tiene ``state.json``: sin ``lang``, el idioma del
+    proceso; los otros dos parten iguales a él. ``agents_root`` es la carpeta de agentes de ese idioma: la elige
+    quien llama. Las reglas del asistente se escriben en el idioma del proyecto y el manifiesto lo anota.
     """
     root = Path(project_root).resolve()
     reg = Registry(agents_root)
@@ -802,6 +880,9 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
     problem = _catalogue_problem(reg, old)
     if problem:
         raise CatalogueError(problem)
+    lang = idioma.del_proyecto(root) or idioma.normalizar(lang) or idioma.activo()
+    # el idioma en que se le responde a la persona: el que ya dice el estado; en un proyecto nuevo, el pedido
+    chat = (_state_json(root).get("chat_language") if (root / ENCORE_DIR / "state.json").exists() else chat_language) or lang
     old_files: dict[str, str] = dict(old.get("files", {})) if old else {}
     this = _selection(engines, buckets, only)
     if selections is None:
@@ -833,7 +914,7 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
             if not refresh:
                 skipped.append(rel_dir)
                 continue
-            state = _dir_state(root, dest, a.dir, old_files)
+            state = _dir_state(root, dest, a.dir, old_files, reg.root)
             if state == "foreign":                  # la persona lo cambió o no es de EncoreLab: no se toca
                 kept.append(rel_dir)
                 continue
@@ -847,7 +928,8 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
 
     retired: list[dict] = []
     if refresh and selections is not None:          # `update`: se recorrió todo lo anotado, así que se sabe qué sobra
-        retired, stuck = _retire(root, old_files, {a.name for a in reg.installable()})
+        # un agente está retirado si tampoco lo trae el catálogo en español, que es el que dice cuáles existen
+        retired, stuck = _retire(root, old_files, {a.name for r in (reg, reg.original()) for a in r.installable()})
         kept += [r["dir"] for r in stuck]
         notes += _retired_notes(retired, stuck)
 
@@ -864,7 +946,7 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
         if same & done_entries:
             continue
         done_entries |= same
-        block = policy_block(output_folder, forward_folder, cfg["slash"])
+        block = idioma.en_idioma(lang, lambda: policy_block(output_folder, forward_folder, cfg["slash"], chat))
         if not (ep.exists() or ep.is_symlink()):
             ep.parent.mkdir(parents=True, exist_ok=True)
             imports = entry == "CLAUDE.md" and _persons_agents_md(root, old_files, manifest)
@@ -932,7 +1014,7 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
         sm = StateMachine(root)
         sm.state = StateMachine.fresh(project=project or root.name, user=user, chat_language=chat_language,
                                       doc_language=doc_language, output_folder=output_folder,
-                                      forward_folder=forward_folder, engines=engines)
+                                      forward_folder=forward_folder, engines=engines, lang=lang)
         sm.save()
         created.append(f"{ENCORE_DIR}/state.json")
     else:
@@ -1008,6 +1090,7 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
     inst = {
         "schema": "encorelab.install/1",
         "version": version,
+        "lang": lang,                               # el idioma en que se copiaron los agentes y las reglas
         "installed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "engines": all_engines,
         "agents": names,
@@ -1101,6 +1184,52 @@ def update(project_root: str | Path, agents_root: str | Path, downgrade: bool = 
     return {"installed": True, "from": before, "to": __version__, **res}
 
 
+def refresh_rules(project_root: str | Path) -> list[str]:
+    """Rehace el bloque de EncoreLab en los archivos de reglas del proyecto (``CLAUDE.md``, ``AGENTS.md``…).
+
+    Para cuando cambia ``chat_language``: las reglas empiezan con la regla de ese idioma y no pueden decir otra cosa
+    que el estado. Solo toca el bloque de EncoreLab de los archivos que ya lo tienen, byte a byte como ``install``;
+    no crea archivos, no copia agentes y no cambia la versión anotada. Devuelve los archivos que cambió. Sin agentes
+    instalados no hay reglas que rehacer.
+    """
+    root = Path(project_root).resolve()
+    old = _load_manifest(root)
+    if not old:
+        return []
+    state = _state_json(root)
+    lang = idioma.del_proyecto(root) or BASE
+    files = dict(old.get("files") or {})
+    engines = [e for e in dict.fromkeys([*(old.get("engines") or []), *(state.get("engines") or [])]) if e in ENGINES]
+    changed: list[str] = []
+    done: set = set()
+    for eng in engines:
+        cfg = ENGINES[eng]
+        entry = cfg["entry"]
+        if not entry:
+            continue
+        ep = root / entry
+        same = {entry, _real(ep), _identity(ep)} - {None}       # el mismo archivo por otro nombre: manda el primero
+        if same & done:
+            continue
+        done |= same
+        try:
+            raw, nl = _entry_bytes(ep) if ep.is_file() else (None, None)
+        except OSError:
+            continue
+        if raw is None:                                         # no está o no es UTF-8
+            continue
+        block = idioma.en_idioma(lang, lambda: policy_block(state.get("output_folder") or DEFAULT_OUTPUT,
+            state.get("forward_folder") or DEFAULT_FORWARD, cfg["slash"], state.get("chat_language") or lang))
+        was_mine = _matches(ep, files.get(entry))               # el archivo entero es de EncoreLab y nadie lo tocó
+        if _replace_block(ep, raw, nl, block):                  # sin el bloque completo no cambia nada
+            changed.append(entry)
+            if was_mine:
+                files[entry] = _sha(ep)
+    if changed and files != old.get("files"):
+        _write_json(root / MANIFEST, {**old, "files": files})
+    return changed
+
+
 def _load_manifest(root: Path) -> dict | None:
     p = root / MANIFEST
     if not p.exists():
@@ -1126,8 +1255,8 @@ def manifest_status(project_root: str | Path) -> dict:
             status["intact"].append(rel)
         else:
             status["modified"].append(rel)
-    return {"installed": True, "version": m.get("version"), "engines": m.get("engines"), "agents": m.get("agents"),
-            "kept": m.get("kept") or [], **status}
+    return {"installed": True, "version": m.get("version"), "lang": m.get("lang"), "engines": m.get("engines"),
+            "agents": m.get("agents"), "kept": m.get("kept") or [], **status}
 
 
 def project_checkup(project_root: str | Path, on_path: bool = True) -> dict:
@@ -1150,6 +1279,11 @@ def project_checkup(project_root: str | Path, on_path: bool = True) -> dict:
             bad.append(texto("agents_installer.project_checkup.los_agentes_de_este_proyecto", v=v, version=__version__))
         elif v != __version__:
             bad.append(texto("agents_installer.project_checkup.los_agentes_de_este_proyecto_2", v=v, version=__version__))
+        lang, says = idioma.anotado_en(root)
+        copied = idioma.normalizar(m.get("lang")) or BASE
+        if says == "estado" and copied != lang:     # `encorelab lang` guarda el idioma antes de copiar, y se cortó ahí
+            bad.append(texto("agents_installer.project_checkup.cambio_de_idioma_a_medias",
+                             nombre=idioma.nombre(lang), antes=idioma.nombre(copied), codigo=lang))
         if m["missing"]:
             bad.append(texto("agents_installer.project_checkup.faltan_archivo_s_que_encorelab",
                   n_missing=len(m['missing']), missing=m['missing'][0]))

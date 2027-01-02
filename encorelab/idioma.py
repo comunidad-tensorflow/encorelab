@@ -19,11 +19,21 @@ Reglas (sección 3 de ``i18n/PLAN.md``):
   ``en_todos()`` y ``lectura_todos()``; un texto armado con varios, ``en_cada_idioma()``. Lo que depende de la
   gramática de un idioma, solo en ese: ``lectura()``.
 
+De dónde sale el idioma (sección 4 de ``i18n/PLAN.md``). Se guarda en dos lugares y hay dos órdenes para decidir:
+
+- El **proyecto** lo guarda en ``.encorelab/state.json``, campo ``lang``. Sin el campo, el proyecto es español.
+- El **computador** lo guarda en ``~/.encorelab/lang``: una línea con el código. Lo leen también los instaladores.
+- ``decidir("computador")`` es el orden de ``encorelab setup``: ``--lang``, la variable ``ENCORELAB_LANG``, el
+  guardado en el computador y, si nada lo dice, español. ``decidir("proyecto", carpeta)`` es el de todo lo demás: el
+  del proyecto si ya está preparado, ``--lang``, la variable, el del computador y español. La pregunta va entre el
+  último guardado y el español, y la hace quien llama: aquí no se le pregunta nada a nadie.
+
 Este módulo no importa nada del resto del paquete: cualquiera lo puede importar sin dar vueltas.
 """
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 from typing import Callable
@@ -40,6 +50,12 @@ ALIAS = {
     "pt": "pt", "por": "pt", "ptbr": "pt", "portugues": "pt", "português": "pt", "portuguese": "pt",
     "brasileiro": "pt", "brazilian": "pt",
 }
+
+VARIABLE = "ENCORELAB_LANG"       # el idioma por una variable del entorno: vale cualquiera que exista
+CARPETA_PROYECTO = ".encorelab"   # la carpeta del proyecto y la del usuario se llaman igual (`encorelab.ENCORE_DIR`)
+ARCHIVO = "lang"                  # ~/.encorelab/lang: el idioma del computador
+# De dónde puede salir el idioma, en palabras que no dependen del idioma. `pregunta` lo pone quien pregunta.
+ORIGENES = ("proyecto", "opcion", "variable", "computador", "pregunta", "defecto")
 
 _PAQUETE = RAIZ                   # donde vienen los textos con el programa; `RAIZ` se puede cambiar en una prueba
 _activo = BASE
@@ -82,6 +98,36 @@ def normalizar(valor) -> str | None:
     head = re.split(r"[-_.@ ]", raw, maxsplit=1)[0]
     code = ALIAS.get(raw) or ALIAS.get(raw.replace("-", "").replace("_", "")) or (head if head in here else ALIAS.get(head))
     return code if code in here else None
+
+
+def conocido(valor) -> str | None:
+    """`es`, `en` o `pt` si lo escrito nombra uno de los tres, tenga o no su carpeta en este paquete. None si no.
+
+    Para nombrar un idioma que el programa no habla todavía: el `chat_language` de un proyecto puede ser `pt` aunque
+    los mensajes en portugués no estén.
+    """
+    raw = str(valor or "").strip().lower()
+    head = re.split(r"[-_.@ ]", raw, maxsplit=1)[0]
+    return ALIAS.get(raw) or ALIAS.get(raw.replace("-", "").replace("_", "")) or ALIAS.get(head)
+
+
+def publicado(valor) -> str | None:
+    """El código de lo escrito si es un idioma de los que se ofrecen (`disponibles()`). None si no lo es.
+
+    Es lo que vale en `--lang`, en `encorelab lang <idioma>` y en la respuesta a la pregunta.
+    """
+    code = normalizar(valor)
+    return code if code in disponibles() else None
+
+
+def opciones() -> tuple[str, ...]:
+    """Los idiomas que se ofrecen, en el orden de la pregunta: por código (English, Español, Português)."""
+    return tuple(sorted(disponibles()))
+
+
+def nombre(idioma: str) -> str:
+    """Cómo se llama un idioma en ese mismo idioma (`Português`). De uno sin nombre anotado, su código."""
+    return NOMBRES.get(idioma, idioma)
 
 
 def activo() -> str:
@@ -201,6 +247,22 @@ def en_cada_idioma(armar: Callable) -> tuple:
     return tuple(out)
 
 
+def en_idioma(idioma: str, armar: Callable):
+    """Lo que devuelve ``armar()`` con los textos de ese idioma, sin cambiar el idioma del proceso.
+
+    Para escribir algo en un idioma que no es el activo: una palabra de la pregunta del idioma en cada uno de los
+    que se ofrecen, o las reglas de un proyecto que está en otro idioma. Dentro de ``armar`` los textos se piden con
+    ``texto()`` y ``plantilla()``. Las constantes registradas no se tocan: siguen en el idioma activo.
+    """
+    global _activo
+    antes = _activo
+    try:
+        _activo = normalizar(idioma) or BASE
+        return armar()
+    finally:
+        _activo = antes
+
+
 def plantilla(nombre: str, /, **datos) -> str:
     """Un texto largo de ``plantillas/`` (con su extensión: ``reglas.md``) en el idioma activo; si falta, en español."""
     _al_dia()
@@ -311,9 +373,208 @@ def armado(armar: Callable) -> Callable:
 
 # ------------------------------------------------------------------ los agentes de cada idioma
 def carpeta_skills(idioma: str | None = None) -> Path:
-    """La carpeta de skills del idioma pedido (o del activo). Si ese idioma no trae skills, la del español."""
+    """La carpeta de skills del idioma pedido (o del activo). Si ese idioma no trae skills, la del español.
+
+    La del español puede no estar: un paquete exportado en otro idioma lleva solo las suyas. Para instalar, poner al
+    día o saber qué agentes existen se usa ``carpeta_agentes``, que ahí da la que sí viaja.
+    """
     pedido = (normalizar(idioma) or BASE) if idioma else _activo
     for path in (RAIZ / pedido / "skills", RAIZ / BASE / "skills"):
         if path.is_dir():
             return path
     return _PAQUETE / BASE / "skills"
+
+
+def carpeta_agentes(idioma: str | None = None) -> Path:
+    """De dónde se copian los agentes para ese idioma (o el activo): ``carpeta_skills`` o, si no está, la que viaja.
+
+    Un paquete exportado lleva las skills de un solo idioma (``encorelab export --lang``). Ahí no hay otras: valen para
+    cualquier proyecto, esté en el idioma que esté. Si no viaja ninguna (el paquete para claude.ai), devuelve la ruta
+    donde irían las del español, que no existe. ``export`` no usa esta función: pedirle un idioma cuyos agentes no
+    están es un error, no un paquete con los de otro.
+    """
+    suya = carpeta_skills(idioma)
+    if not suya.is_dir():
+        for code in existentes():
+            if (RAIZ / code / "skills").is_dir():
+                return RAIZ / code / "skills"
+    return suya
+
+
+def _exportado() -> bool:
+    """¿Este programa viaja dentro de un plugin o del paquete de claude.ai? Ahí va junto a su lanzador, ``run.py``."""
+    return (Path(__file__).resolve().parent.parent / "run.py").is_file()
+
+
+def del_paquete() -> str | None:
+    """El idioma de las skills que trae un paquete exportado. None en una instalación normal, que las trae todas.
+
+    En un plugin es el idioma de la única carpeta de skills que viaja. El paquete de claude.ai no lleva ninguna: ahí
+    lo dice la variable ``ENCORELAB_LANG``, que su lanzador siempre deja puesta.
+    """
+    traen = [x for x in existentes() if (RAIZ / x / "skills").is_dir()]
+    if _exportado():
+        return traen[0] if traen else normalizar(os.environ.get(VARIABLE)) or BASE
+    return traen[0] if traen and not carpeta_skills(BASE).is_dir() else None
+
+
+def no_viaja(idioma: str) -> bool:
+    """¿Se pide un idioma cuyas skills no vienen en este paquete exportado?
+
+    En una instalación normal nunca: un idioma que todavía no tiene skills propias usa las del español.
+    """
+    suyo = del_paquete()
+    return suyo is not None and idioma != suyo
+
+
+def variable_distinta(idioma: str) -> str | None:
+    """El idioma que dice ``ENCORELAB_LANG`` si no es ``idioma``. None si no está puesta, dice lo mismo o no existe."""
+    puesta = normalizar(os.environ.get(VARIABLE))
+    return puesta if puesta != idioma else None
+
+
+# ------------------------------------------------------------------ de dónde sale el idioma
+def carpeta_usuario() -> Path:
+    """La carpeta del usuario: la misma de ``global_setup.home()``. ``ENCORELAB_HOME`` la reemplaza."""
+    return Path(os.environ.get("ENCORELAB_HOME") or Path.home()).expanduser()
+
+
+def archivo_computador() -> Path:
+    """``~/.encorelab/lang``: donde queda el idioma del computador."""
+    return carpeta_usuario() / CARPETA_PROYECTO / ARCHIVO
+
+
+def _texto_de(datos: bytes) -> str:
+    """El texto de un archivo corto, lo haya guardado quien lo haya guardado (PowerShell 5.1 escribe UTF-16)."""
+    if datos[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return datos.decode("utf-16", errors="replace")
+    return datos.decode("utf-8-sig", errors="replace")
+
+
+def del_computador() -> str | None:
+    """El idioma guardado en el computador. None si no hay archivo o si lo que dice no es un idioma que exista."""
+    try:
+        lineas = _texto_de(archivo_computador().read_bytes()).split()
+    except (OSError, RuntimeError):                # RuntimeError: este usuario no tiene carpeta (un contenedor)
+        return None
+    return normalizar(lineas[0]) if lineas else None
+
+
+def guardar_computador(idioma: str) -> Path:
+    """Deja ``idioma`` como el del computador: una línea con el código y un salto de línea. Devuelve el archivo.
+
+    Se escribe de una vez (archivo temporal y cambio de nombre): un comando cortado no lo deja a medias. Con un
+    idioma que no existe lanza ``ValueError`` y no escribe nada.
+    """
+    code = normalizar(idioma)
+    if not code:
+        raise ValueError(str(idioma))
+    path = archivo_computador()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.tmp-{os.getpid()}")
+    try:
+        tmp.write_bytes(f"{code}\n".encode("ascii"))
+        os.replace(tmp, path)
+    finally:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+    return path
+
+
+def borrar_computador() -> bool:
+    """Quita el idioma guardado en el computador. True si había un archivo y se borró."""
+    try:
+        archivo_computador().unlink()
+    except OSError:
+        return False
+    return True
+
+
+def _json_de(path: Path):
+    """El objeto JSON de un archivo. None si no se puede leer o no es un objeto."""
+    try:
+        data = json.loads(path.read_bytes())       # desde bytes: vale con BOM y en UTF-16
+    except (OSError, ValueError, RecursionError):  # ValueError: no es JSON o no es texto
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def del_proyecto(raiz) -> str | None:
+    """El idioma del proyecto de esa carpeta. None si la carpeta no está preparada (no tiene ``state.json``).
+
+    Lo dice el campo ``lang`` de ``.encorelab/state.json``. Sin el campo, o con un idioma que este paquete no trae,
+    el proyecto es español: así sigue uno de la 1.7.0, sin que nadie haga nada. Si ``state.json`` está dañado, el
+    idioma se recupera del registro de lo instalado (``.encorelab/manifest.json``), que también lo anota.
+    """
+    return anotado_en(raiz)[0]
+
+
+def anotado_en(raiz) -> tuple[str | None, str | None]:
+    """El idioma del proyecto y qué archivo lo dice: ``(código, origen)``. Es ``del_proyecto`` con su explicación.
+
+    Origen: ``estado`` (``state.json``), ``registro`` (``state.json`` está dañado y lo dice ``manifest.json``),
+    ``danado`` (está dañado y nadie más lo dice: español), ``sin_anotar`` (no dice un idioma conocido: español) o
+    None, con código None, si la carpeta no está preparada.
+    """
+    base = Path(raiz) / CARPETA_PROYECTO
+    if not os.path.exists(base / "state.json"):    # `Path.exists` lanza si la carpeta no se puede abrir
+        return None, None
+    estado = _json_de(base / "state.json")
+    if estado is None:
+        code = normalizar((_json_de(base / "manifest.json") or {}).get("lang"))
+        return (code, "registro") if code else (BASE, "danado")
+    code = normalizar(estado.get("lang"))
+    return (code, "estado") if code else (BASE, "sin_anotar")
+
+
+def decidir(ambito: str = "proyecto", raiz=None, pedido=None) -> tuple[str, str]:
+    """En qué idioma habla este comando y de dónde salió: ``(código, origen)``. No pregunta ni escribe nada.
+
+    ``ambito``: ``"computador"`` para ``encorelab setup`` y ``"proyecto"`` para todo lo demás, con ``raiz`` = la
+    carpeta del proyecto. ``pedido`` es lo que vino en ``--lang``: vale solo si es un idioma publicado; si no lo
+    es, aquí se ignora, y quien llama da el error (``publicado(pedido)`` es None).
+
+    El origen es uno de ``ORIGENES``: ``proyecto`` (el proyecto ya está preparado), ``opcion`` (``--lang``),
+    ``variable`` (``ENCORELAB_LANG``, que acepta cualquier idioma que exista), ``computador`` (el guardado) o
+    ``defecto`` (nadie eligió: español). Con ``defecto``, quien puede preguntar pregunta y pone ``pregunta``.
+    El computador nunca mira el proyecto.
+    """
+    if ambito != "computador" and raiz is not None:
+        suyo = del_proyecto(raiz)
+        if suyo:
+            return suyo, "proyecto"
+    for valor, origen in ((publicado(pedido), "opcion"), (normalizar(os.environ.get(VARIABLE)), "variable"),
+                          (del_computador(), "computador")):
+        if valor:
+            return valor, origen
+    return BASE, "defecto"
+
+
+# Idioma principal de Windows (los diez bits bajos de su número de idioma) → código.
+_WINDOWS = {0x09: "en", 0x0A: "es", 0x16: "pt"}
+
+
+def _del_sistema() -> str:
+    """Lo que el sistema operativo dice de su idioma: la primera de ``LC_ALL``, ``LC_MESSAGES`` y ``LANG`` que tenga
+    algo (el mismo orden que miran los instaladores) y, en Windows sin ninguna, el idioma de sus pantallas."""
+    for variable in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        if os.environ.get(variable):
+            return os.environ[variable]
+    if os.name == "nt":
+        try:
+            import ctypes
+            return _WINDOWS.get(ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF, "")
+        except Exception:
+            pass
+    return ""
+
+
+def sugerido() -> str:
+    """La opción que la pregunta del idioma muestra marcada: el idioma del sistema si es uno de los que se ofrecen.
+
+    Solo sugiere, nunca decide: donde no se pregunta, el idioma es español. Si el del sistema no se reconoce o no
+    se ofrece, la marcada es Español.
+    """
+    return publicado(_del_sistema()) or BASE

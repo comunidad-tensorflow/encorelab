@@ -14,6 +14,7 @@ import pytest
 
 from encorelab import assisted, idioma
 from encorelab.cli import AGENTS_ROOT
+from tests.conftest import proyecto_en
 from tests.test_medida17 import (INVENTARIO, NEUTRAL, SEGURIDAD, accepted, allow_edits, answer_pending, close, deliver,
                                  engine, events_of, fulfil, interview, opportunities, pasted, project, read_inventory,
                                  redo, stage_of, start, sub, write_route)
@@ -28,10 +29,13 @@ def vocabulario_zz(tabla):
     idioma.recargar()
 
 
-def hablar(monkeypatch, codigo):
-    """Cambia el idioma como le pasa a quien usa EncoreLab: con `ENCORELAB_LANG`, que es lo que lee cada comando.
+def hablar(monkeypatch, codigo, root=None):
+    """Cambia el idioma del proceso y el de `ENCORELAB_LANG`. Desde el paso 1.5 un proyecto ya preparado habla el
+    idioma que tiene guardado, no el de la variable: con `root`, ese proyecto también queda en `codigo`.
     (Varios ayudantes de las pruebas corren un comando de verdad, y cada comando fija el idioma del proceso.)"""
     monkeypatch.setenv("ENCORELAB_LANG", codigo)
+    if root is not None:
+        proyecto_en(root, codigo)
     assert idioma.usar(codigo) == codigo
 
 
@@ -59,7 +63,7 @@ def test_el_bloque_para_la_persona_lleva_sus_cercas_en_cualquier_idioma(tmp_path
     """`_step` reconocía la parte que se pega por su rótulo en español. Tres pasos lo pedían con el texto del idioma
     activo, y en otro idioma el bloque salía sin `<<<` ni `>>>`: el agente no sabía qué mostrar tal cual."""
     root = sub(tmp_path, "proyecto")
-    hablar(monkeypatch, idioma_falso)
+    hablar(monkeypatch, idioma_falso, root)
     interview(root, "saber si mi sistema de ventas es seguro")
     pasos = [assisted.do_propose(root, AGENTS_ROOT)["next"]]                         # la propuesta
     assisted.do_accept(root, AGENTS_ROOT, by="human", via="asistente")

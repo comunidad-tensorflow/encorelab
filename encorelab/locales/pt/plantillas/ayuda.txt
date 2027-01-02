@@ -28,5 +28,6 @@ encorelab hook        policy | stop                   (uso interno: quem chama s
 encorelab setup       Uma vez por computador: deixa /encorelab disponível em todos os seus projetos (Claude Code, Codex, Gemini)
 encorelab upgrade     Verifica se há uma versão nova do programa e a instala (--check: só verifica)
 encorelab update      Atualiza os agentes, o hook e as regras deste projeto com a versão instalada do kernel
+encorelab lang        Mostra o idioma do projeto e do computador, ou muda o idioma: encorelab lang <idioma> (--project-only)
 encorelab export      plugin | claude-ai              (plugin do Claude Code · skill para claude.ai/API)
 encorelab doctor      Diagnóstico: o seu computador (sistema, Python, PATH, modelos), os agentes e o projeto

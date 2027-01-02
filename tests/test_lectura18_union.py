@@ -13,7 +13,7 @@ import pytest
 
 from encorelab import db, decisions as dc, idioma
 from encorelab.state import machine
-from tests.conftest import run_cli
+from tests.conftest import proyecto_en, run_cli
 
 PROYECTO_1_5 = Path(__file__).parent / "datos" / "proyecto_1_5"
 
@@ -76,11 +76,11 @@ def test_update_no_ofrece_responder_un_informe_que_ya_lo_permite_en_otro_idioma(
     root.mkdir()
     assert run_cli(root, "init", "--yes", "--project", "demo", "--user", "ana", "--no-hook") == 0
     for escrito, corrido in (("zz", "es"), ("es", "zz")):
-        monkeypatch.setenv("ENCORELAB_LANG", escrito)
+        proyecto_en(root, escrito)
         assert run_cli(root, "decide", "add", "--question", f"¿Sirve en {escrito}?", "--chosen", "sí",
                        "--why", "es lo que pide el objetivo del proyecto") == 0
         informe = dc.report_path(root).read_text(encoding="utf-8")
-        monkeypatch.setenv("ENCORELAB_LANG", corrido)
+        proyecto_en(root, corrido)
         capsys.readouterr()
         assert run_cli(root, "update") == 0
         out = capsys.readouterr().out

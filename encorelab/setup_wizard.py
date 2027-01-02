@@ -33,11 +33,13 @@ from pathlib import Path
 
 from . import DEFAULT_FORWARD, DEFAULT_OUTPUT, ENCORE_DIR, __version__
 from . import routes as route_plan
-from .idioma import BASE, carpeta_skills, constantes, en_cada_idioma, en_todos, lectura, lectura_todos, texto
+from .idioma import (BASE, carpeta_agentes, constantes, decidir, en_cada_idioma, en_idioma, en_todos, guardar_computador,
+                     lectura, lectura_todos, nombre, opciones, publicado, sugerido, texto)
 
 _K = constantes(globals(), "setup_wizard")
 
-AGENTS_ROOT = carpeta_skills(BASE)       # el catálogo de agentes que trae el paquete: locales/es/skills
+AGENTS_ROOT = carpeta_agentes(BASE)      # el catálogo de agentes en español que trae el paquete: locales/es/skills
+_PACKAGE_AGENTS = AGENTS_ROOT            # para saber si alguien puso otro catálogo en `AGENTS_ROOT` (una prueba)
 AMBER, DIM, BOLD, GREEN, RED, RESET = "\033[38;5;42m", "\033[2m", "\033[1m", "\033[32m", "\033[31m", "\033[0m"
 
 BANNER = r"""
@@ -199,6 +201,65 @@ class UI:
         return res
 
 
+def ask_language(ui: "UI | None" = None) -> str:
+    """La primera pregunta de una instalación: en qué idioma. Devuelve el código elegido.
+
+    Sale en todos los idiomas que se ofrecen a la vez, porque todavía no se sabe cuál lee la persona::
+
+        Language / Idioma / Idioma:
+          [1] English   [2] Español   [3] Português
+          > [2]
+
+    La opción marcada es la que va entre corchetes después de «>»: la del sistema operativo si se ofrece y, si no,
+    Español. Enter la acepta. Vale el número, el código o el nombre del idioma. Con otra cosa se pregunta de nuevo,
+    hasta tres veces; después, o si nadie puede responder (la entrada está cerrada), queda la marcada. Es la misma
+    pregunta de `install.sh` e `install.ps1`. Si corresponde preguntar lo decide quien llama
+    (``cli._may_ask_language``).
+    """
+    ui = ui or UI(use_color())
+    codes = list(opciones())
+    default = sugerido()
+    words = " / ".join(en_idioma(code, lambda: texto("setup_wizard.ask_language.idioma")) for code in codes)
+    shown = "   ".join(f"[{i}] {nombre(code)}" for i, code in enumerate(codes, 1))
+    for _ in range(3):
+        ui.out(f"{words}:")
+        ui.out(f"  {shown}")
+        try:
+            v = input(f"  > [{codes.index(default) + 1}] ").strip()
+        except EOFError:
+            break
+        if not v:
+            break
+        if v.isdigit() and 1 <= int(v) <= len(codes):
+            return codes[int(v) - 1]
+        if not v.isdigit() and publicado(v):
+            return publicado(v)
+    return default
+
+
+def project_language(root: Path, args) -> tuple[str, str]:
+    """El idioma con que ``init`` prepara este proyecto y de dónde salió (``idioma.decidir``, orden del proyecto).
+
+    ``cli.main`` ya lo decidió, y preguntó si correspondía: viene en ``args.language``. Quien llame sin pasar por
+    ahí lo recibe decidido aquí, sin pregunta.
+    """
+    decided = getattr(args, "language", None)
+    return tuple(decided) if decided else decidir("proyecto", root, getattr(args, "lang", None))
+
+
+def language_kept(args, lang: str, origin: str) -> str | None:
+    """``init --lang`` sobre un proyecto que ya está en otro idioma no lo cambia. La frase que lo dice, o None."""
+    asked = publicado(getattr(args, "lang", None))
+    if origin != "proyecto" or not asked or asked == lang:
+        return None
+    return texto("setup_wizard.language_kept.este_proyecto_ya_esta_en", actual=nombre(lang), pedido=asked)
+
+
+def catalogue(lang: str) -> Path:
+    """La carpeta de agentes de ese idioma. Si alguien cambió ``AGENTS_ROOT`` (una prueba), vale la que puso."""
+    return carpeta_agentes(lang) if AGENTS_ROOT is _PACKAGE_AGENTS else AGENTS_ROOT
+
+
 def detect_models() -> dict[str, bool]:
     return {k: shutil.which(v["bin"]) is not None for k, v in MODELS.items()}
 
@@ -279,8 +340,8 @@ def asked_level(args) -> str | None:
 def asked_languages(args) -> dict:
     """Los idiomas que se pidieron en un argumento de ``init`` (``--chat-language``, ``--doc-language``).
 
-    Solo los que traen valor. Sin pedirlo, un proyecto nuevo parte en «es» y uno ya preparado sigue con el que tenía,
-    también si se cambió con ``encorelab state set``.
+    Solo los que traen valor. Sin pedirlo, en un proyecto nuevo parten iguales al idioma del proyecto y uno ya
+    preparado sigue con el que tenía, también si se cambió con ``encorelab state set``.
     """
     return {k: v for k in ("chat_language", "doc_language") for v in [str(getattr(args, k, None) or "").strip()] if v}
 
@@ -459,6 +520,35 @@ def write_context(path: Path, setup: dict, prev: dict, quoted: bool = False) -> 
     return "editado"
 
 
+def translate_context(root: Path, output: Path, phase: str) -> str | None:
+    """``encorelab lang``: vuelve a escribir ``inputs/contexto.md`` en el idioma activo, solo si la persona no lo editó.
+
+    No lo editó si el archivo entero es el que escribe EncoreLab, en cualquier idioma, con o sin el bloque de la ruta a
+    la medida al final (ese bloque no se toca). Devuelve ``guardado``, ``igual``, ``citado`` (ver ``_context_quoted``),
+    ``editado``, o None si el proyecto no tiene ese archivo o no se sabe con qué se escribió.
+    """
+    from .assisted import CONTEXT_BEGIN, CONTEXT_END
+    path = output / "inputs" / "contexto.md"
+    setup = _read_json(root / ENCORE_DIR / "setup.json")
+    if not path.is_file() or not setup:
+        return None
+    data = path.read_bytes()
+    whole = lambda sep=", ", routes=None: _context_head(setup, sep, routes) + texto("setup_wizard.context_tail")  # noqa: E731
+    known = [old for sep in (", ", ",") for routes in (_route_text, _routes) for old in en_cada_idioma(lambda: whole(sep, routes()))]
+    for eol in (b"\n", b"\r\n"):
+        new = whole().encode("utf-8").replace(b"\n", eol)
+        for old in [new, *(x.encode("utf-8").replace(b"\n", eol) for x in known)]:
+            rest = data[len(old):].strip()
+            if data.startswith(old) and (not rest or (rest.startswith(CONTEXT_BEGIN.encode()) and rest.endswith(CONTEXT_END.encode()))):
+                if old == new:
+                    return "igual"
+                if _context_quoted(output, phase):
+                    return "citado"
+                path.write_bytes(new + data[len(old):])
+                return "guardado"
+    return "editado"
+
+
 def summary_box(ui: "UI", rows) -> list[str]:
     """El recuadro del resumen, antes de instalar: ``rows`` son pares (rótulo, valor).
 
@@ -538,16 +628,21 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         print(f"✗ {problem}", file=sys.stderr)
         return 2
     prepared = (root / ENCORE_DIR / "state.json").exists()
+    # el idioma: el del proyecto si ya está preparado; si no, el que se decidió (y se preguntó, si correspondía)
+    lang, lang_from = project_language(root, args)
+    lang_kept = language_kept(args, lang, lang_from)       # se pidió otro con --lang: no cambia, y se dice
     if prepared and not args.force:
         ui.out(texto("setup_wizard.run_wizard.este_proyecto_ya_esta_preparado", encore_dir=ENCORE_DIR, root=root))
         ui.out(texto("setup_wizard.run_wizard.para_volver_a_instalar_los"))
+        if lang_kept:
+            ui.out(lang_kept)
         return 1
     if prepared:
         before = manifest_status(root).get("version")
         if compare_versions(before, __version__) == 1:         # un proyecto más nuevo no se reinstala con un kernel viejo
             print(f"✗ {newer_message(before)}", file=sys.stderr)
             return 1
-    agents_root = AGENTS_ROOT
+    agents_root = catalogue(lang)      # los agentes se copian de la carpeta del idioma del proyecto
     problem = catalogue_problem(root, agents_root)
     if problem:                        # carpeta de agentes vacía o sin las puertas: se dice antes de preguntar o escribir
         print(f"✗ {problem}", file=sys.stderr)
@@ -770,12 +865,21 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         if prepared:                   # un state.json ilegible no se borra: se aparta con fecha en el nombre
             keep_or_backup_state(root, lambda t: ui.out("\n" + ui.c(RED, f"   ! {t}")))
         sm = StateMachine(root)
+        # el idioma del chat y el de los documentos parten iguales al del proyecto, salvo que se pidan otros
         sm.state = StateMachine.fresh(project=a["project"], user=str(getattr(args, "user", "") or "").strip(),
                                       doc_level=lvl["doc_level"], engines=engines, output_folder=out_folder,
-                                      chat_language=langs.get("chat_language", "es"),
-                                      doc_language=langs.get("doc_language", "es"))
+                                      chat_language=langs.get("chat_language"),
+                                      doc_language=langs.get("doc_language"), lang=lang)
         sm.set_mode(a["mode"])
         sm.save()
+        if lang_from == "pregunta":    # la respuesta a la pregunta vale para este proyecto y para los que vengan
+            try:
+                guardar_computador(lang)
+            except (OSError, RuntimeError) as e:       # RuntimeError: este usuario no tiene carpeta
+                # el proyecto no depende de esto: se termina de instalar y se dice al final
+                unsaved.append(str(getattr(e, "strerror", None) or e))
+
+    unsaved: list[str] = []            # por qué no se pudo guardar el idioma en el computador, si pasó
 
     def do_agents():
         # --force sobre un proyecto preparado: primero todo lo que ya estaba queda en esta versión (lo mismo que hace
@@ -783,7 +887,7 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         # (si no se quiere el bloqueo, `update` lo anota y avisa cuando sus entradas siguen en settings.json)
         first = update(root, agents_root, claude_hook=False if hook is False else None) if prepared else {}
         res = install(root, agents_root, engines, buckets=buckets, project=a["project"], output_folder=out_folder,
-                      forward_folder=fwd_folder, claude_hook=hook, refresh=prepared)
+                      forward_folder=fwd_folder, claude_hook=hook, refresh=prepared, lang=lang)
         if first.get("manifest") is not False:      # sin instalación anterior no hay nada que sumar
             for key in ("updated", "kept", "notes"):
                 res[key] = list(dict.fromkeys((first.get(key) or []) + res[key]))
@@ -837,6 +941,10 @@ def _run_wizard(root: Path, args, writing: list) -> int:
         ui.out(texto("setup_wizard.run_wizard.carpeta_s_de_agente_no",
               n_kept=len(res['kept']), kept=', '.join(res['kept'][:5]))
                + (texto("setup_wizard.run_wizard.y_otras") if len(res["kept"]) > 5 else ""))
+    if lang_kept:
+        ui.out(f"   {lang_kept}")
+    if unsaved:
+        ui.out(ui.c(RED, "   ! ") + texto("setup_wizard.run_wizard.no_pude_guardar_el_idioma", error=unsaved[0], codigo=lang))
     if kept and level0 and level0 != a["level"]:
         ui.out(texto("setup_wizard.run_wizard.nivel_vale_desde_ahora_lo", level0=level0, level=a['level']))
     elif said_other and not interactive:

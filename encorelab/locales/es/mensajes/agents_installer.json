@@ -64,5 +64,10 @@
   "uninstall.no_se_puede_leer_asi": "{entry} no se puede leer ({dato}), así que no lo toqué: si tiene el bloque de EncoreLab, borra a mano lo que hay entre `{block_begin}` y `{block_end}`",
   "uninstall.no_esta_guardado_en_utf": "{entry} no está guardado en UTF-8, así que no lo toqué: borra a mano lo que hay entre `{block_begin}` y `{block_end}`",
   "uninstall.solo_el_bloque_encorelab": "{entry} (solo el bloque EncoreLab)",
-  "uninstall.las_carpetas_de_salida_encore": "Las carpetas de salida (_encore_*) se conservan"
+  "uninstall.las_carpetas_de_salida_encore": "Las carpetas de salida (_encore_*) se conservan",
+  "chat_language_name.es": "español",
+  "chat_language_name.en": "inglés",
+  "chat_language_name.pt": "portugués",
+  "language_rule.regla": "EncoreLab siempre le responde a la persona en {idioma}, sin importar en qué idioma estén el código o los documentos.",
+  "project_checkup.cambio_de_idioma_a_medias": "este proyecto está en {nombre}, pero sus agentes y reglas siguen en {antes}: un cambio de idioma no terminó. Para terminarlo: `encorelab lang {codigo} --project-only`"
 }
