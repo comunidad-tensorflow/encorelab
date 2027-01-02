@@ -40,7 +40,8 @@ comparar nombres se le pregunta al disco si la ruta es otra forma de llegar al p
 Idioma. Este archivo lleva adentro sus textos en español, inglés y portugués (``TEXTS``), porque corre sin el
 paquete. El idioma lo decide solo (``hook_lang``), con el mismo orden del programa: el del proyecto (campo ``lang`` de
 ``.encorelab/state.json``; un proyecto preparado que no lo trae es español), después la variable ``ENCORELAB_LANG``,
-después el del computador (``~/.encorelab/lang``) y, si no hay ninguno, español. Lo que lee del proyecto son claves
+después el del computador (``~/.encorelab/lang``) y, si no hay ninguno, español. Solo valen los idiomas publicados
+(``PUBLISHED``, una copia de ``idioma.PUBLICADOS``): otro cuenta como que no está. Lo que lee del proyecto son claves
 (fases, estados, modos), iguales en los tres idiomas.
 
 Limitación conocida: no inspecciona comandos de shell (``sed -i``, ``>``). Para eso,
@@ -130,7 +131,8 @@ MODES = ("paso", "etapa", "piloto")
 # El bloqueo se copia suelto al proyecto y corre sin el paquete: no puede pedirle los textos a `encorelab/locales/`.
 # Cada idioma trae las mismas claves y los mismos datos entre llaves; una prueba lo revisa. Los comandos, las opciones
 # y los nombres de archivo van iguales en los tres. Los nombres en inglés y portugués salen de `i18n/GLOSARIO.md`.
-LANGS = ("es", "en", "pt")
+LANGS = ("es", "en", "pt")                       # los que trae `TEXTS`
+PUBLISHED = ("es",)                              # los que valen: los mismos de `encorelab/idioma.py`, `PUBLICADOS`
 LANG_DEFAULT = "es"
 LANG_ENV = "ENCORELAB_LANG"
 LANG_REL = ".encorelab/lang"                    # dentro de la carpeta del usuario: el idioma del computador, en una línea
@@ -353,11 +355,11 @@ _DATA = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
 def _lang_code(value) -> str | None:
-    """El código (``es``, ``en``, ``pt``) de un idioma guardado, con o sin región (``pt-BR``). Otro valor: None."""
+    """El código de un idioma guardado, con o sin región (``pt-BR``), si está publicado (``PUBLISHED``). Otro valor: None."""
     if not isinstance(value, str):
         return None
     head = re.split(r"[-_.@ ]", value.strip().lower(), maxsplit=1)[0]
-    return head if head in LANGS else None
+    return head if head in PUBLISHED else None
 
 
 def _saved_lang() -> str | None:
@@ -375,7 +377,7 @@ def _saved_lang() -> str | None:
 def _project_lang(root: Path) -> str | None:
     """El idioma de un proyecto ya preparado. None si no lo está: no tiene ``state.json``.
 
-    Lo dice el campo ``lang``. Sin el campo, o con un valor que no es ``es``, ``en`` ni ``pt``, el proyecto es español:
+    Lo dice el campo ``lang``. Sin el campo, o con un idioma que no está publicado, el proyecto es español:
     así sigue uno de la 1.7.0. Con el estado dañado vale el que anotó el registro de lo instalado (``manifest.json``).
     """
     enc = root / ".encorelab"
@@ -396,8 +398,8 @@ def hook_lang(root) -> str:
 
     El mismo orden del programa. Manda el idioma del proyecto, si ya está preparado (``_project_lang``). Si no lo
     está, la variable ``ENCORELAB_LANG``; después el idioma del computador (``~/.encorelab/lang``); y si no hay
-    ninguno, español. En la variable y en el computador, un valor que no es ``es``, ``en`` ni ``pt`` cuenta como que
-    no está, y se mira el siguiente.
+    ninguno, español. En la variable y en el computador, un idioma que no está publicado cuenta como
+    que no está, y se mira el siguiente.
     """
     try:
         return (_project_lang(Path(root)) or _lang_code(os.environ.get(LANG_ENV)) or _saved_lang() or LANG_DEFAULT)

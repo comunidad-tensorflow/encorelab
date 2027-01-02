@@ -31,7 +31,7 @@ from encorelab.agents.registry import DOORS, CatalogueError, Registry
 from encorelab.cli import AGENTS_ROOT
 from encorelab.hooks import check_policy as cp
 from encorelab.state.machine import StateMachine
-from tests.conftest import run_cli
+from tests.conftest import publicar, publicar_en, run_cli
 from tests.test_medida17 import accepted, project as proyecto_preparado, start
 from tests.test_plataformas_hook15 import _fake_bin, _sh, posix_sh
 from tests.test_state_handoff_render import _pass_preflight
@@ -120,7 +120,7 @@ def _sin_preparar(root: Path) -> Path:
 @pytest.fixture
 def publicado(idioma_falso, monkeypatch):
     """«zz» publicado junto al español, como estarán el inglés y el portugués en la 1.8.0."""
-    monkeypatch.setattr(idioma, "PUBLICADOS", ("es", idioma_falso))
+    publicar(monkeypatch, idioma_falso)
     return idioma_falso
 
 
@@ -195,10 +195,9 @@ def test_el_paquete_para_claude_ai_lleva_un_solo_idioma(tmp_path, publicado):
     assert "encorelab/scripts/encorelab/locales/zz/mensajes/cli.json" in nombres
 
 
-def test_sin_lang_se_exporta_el_idioma_del_proceso(tmp_path, idioma_falso, monkeypatch):
-    # por la línea de comandos: el idioma del proceso viene de ENCORELAB_LANG, que acepta uno sin publicar
+def test_sin_lang_se_exporta_el_idioma_del_proceso(tmp_path, publicado, monkeypatch):
+    # por la línea de comandos: el idioma del proceso viene de ENCORELAB_LANG
     monkeypatch.setenv("ENCORELAB_LANG", "zz")
-    assert idioma.disponibles() == ("es",)
     assert run_cli(tmp_path, "export", "claude-ai", "--dest", str(tmp_path / "a")) == 0
     skill = tmp_path / "a" / "claude-ai" / "encorelab"
     assert (skill / "SKILL.md").read_text(encoding="utf-8").endswith("⟦zz⟧\n")
@@ -331,7 +330,7 @@ def test_desde_algo_ya_exportado_vale_el_catalogo_que_viajo_y_no_se_inventa_el_q
     """Dentro de un plugin en otro idioma no viaja el catálogo en español: no hay con qué comparar y vale el que
     viajó. Pedir desde ahí el español, que no trae sus agentes, es un error y no un plugin vacío."""
     _con_skills("zz")
-    run = export.export_plugin(tmp_path / "dist", lang="zz") / "lib" / "run.py"
+    run = publicar_en(export.export_plugin(tmp_path / "dist", lang="zz") / "lib", "zz") / "run.py"
     assert not (run.parent / "encorelab" / "locales" / "es" / "skills").exists()
     otra = _lanzar(run, "export", "plugin", "--dest", str(tmp_path / "de nuevo"))       # sin --lang: el de lo exportado
     assert otra.returncode == 0, otra.stderr
@@ -370,8 +369,7 @@ def test_en_espanol_lo_exportado_solo_gana_la_linea_que_anota_el_idioma(tmp_path
 
 def test_el_programa_exportado_habla_en_el_idioma_de_sus_skills(tmp_path, publicado):
     _con_skills("zz")
-    plugin = export.export_plugin(tmp_path / "dist", lang="zz")
-    run = plugin / "lib" / "run.py"
+    run = publicar_en(export.export_plugin(tmp_path / "dist", lang="zz") / "lib", "zz") / "run.py"
     vacio = tmp_path / "vacio"
     vacio.mkdir()
     habla = _lanzar(run, "--root", str(vacio), "rutas")
@@ -382,13 +380,14 @@ def test_el_programa_exportado_habla_en_el_idioma_de_sus_skills(tmp_path, public
     assert elegido.returncode == 0 and "⟦" not in elegido.stdout and "Rutas de EncoreLab" in elegido.stdout
     # el paquete para claude.ai lleva la misma anotación
     export.export_claude_ai(tmp_path / "dist", lang="zz")
-    habla = _lanzar(tmp_path / "dist" / "claude-ai" / "encorelab" / "scripts" / "run.py", "--root", str(vacio), "rutas")
+    scripts = publicar_en(tmp_path / "dist" / "claude-ai" / "encorelab" / "scripts", "zz")
+    habla = _lanzar(scripts / "run.py", "--root", str(vacio), "rutas")
     assert habla.returncode == 0 and "⟦Rutas de EncoreLab" in habla.stdout, habla.stderr
     # exportado en español, habla español aunque el idioma de prueba viaje adentro
-    plano = export.export_plugin(tmp_path / "es", lang="es")
-    habla = _lanzar(plano / "lib" / "run.py", "--root", str(vacio), "rutas")
+    plano = publicar_en(export.export_plugin(tmp_path / "es", lang="es") / "lib", "zz")
+    habla = _lanzar(plano / "run.py", "--root", str(vacio), "rutas")
     assert habla.returncode == 0 and "⟦" not in habla.stdout and "Rutas de EncoreLab" in habla.stdout
-    assert "⟦" in _lanzar(plano / "lib" / "run.py", "--root", str(vacio), "rutas", ENCORELAB_LANG="zz").stdout
+    assert "⟦" in _lanzar(plano / "run.py", "--root", str(vacio), "rutas", ENCORELAB_LANG="zz").stdout
 
 
 @posix_sh
@@ -396,8 +395,9 @@ def test_el_bloqueo_del_plugin_habla_el_idioma_exportado_y_el_proyecto_manda(tmp
     """El lanzador del hook no pasa por run.py: anota el idioma él mismo. Se oye con un «en» de prueba, porque el
     bloqueo solo habla español, inglés y portugués."""
     _otro_idioma("en")
-    monkeypatch.setattr(idioma, "PUBLICADOS", ("es", "en"))
+    publicar(monkeypatch, "en", "pt")
     plugin = export.export_plugin(tmp_path / "dist", lang="en")
+    publicar_en(plugin / "lib", "en", "pt")
     hook = plugin / "scripts" / "policy-hook.sh"
     assert 'export ENCORELAB_LANG="${ENCORELAB_LANG:-en}"' in hook.read_text(encoding="utf-8").splitlines()
     python = _fake_bin(tmp_path / "bin", python3="real")
@@ -419,9 +419,10 @@ def test_el_bloqueo_del_plugin_habla_el_idioma_exportado_y_el_proyecto_manda(tmp
 def test_lo_exportado_corre_desde_una_ruta_con_espacios(tmp_path, publicado, monkeypatch):
     """La carpeta de destino, la del proyecto y la del usuario con espacios: los lanzadores citan cada ruta."""
     _otro_idioma("en")
-    monkeypatch.setattr(idioma, "PUBLICADOS", ("es", "en"))
+    publicar(monkeypatch, "en", "pt")
     assert run_cli(tmp_path, "export", "plugin", "--dest", str(tmp_path / "mi carpeta de salida"), "--lang", "en") == 0
     plugin = tmp_path / "mi carpeta de salida" / "encorelab-plugin"
+    publicar_en(plugin / "lib", "en", "pt")
     python = _fake_bin(tmp_path / "bin", python3="real")
     casa = tmp_path / "mi casa"
     casa.mkdir()
@@ -443,7 +444,7 @@ def _textos_de_export():
     return (export.DESCRIPTION, export.SHIM_SH, export.HOOK_SH, export.SHIM_CMD, export.PLUGIN_README, export.SKILL_AI)
 
 
-def test_mientras_exporta_los_textos_van_en_el_idioma_pedido_y_al_terminar_vuelve(tmp_path, idioma_falso, monkeypatch):
+def test_mientras_exporta_los_textos_van_en_el_idioma_pedido_y_al_terminar_vuelve(tmp_path, publicado, monkeypatch):
     antes = _textos_de_export()
     visto = {}
     copiar = export._copy_kernel
@@ -473,14 +474,16 @@ def test_mientras_exporta_los_textos_van_en_el_idioma_pedido_y_al_terminar_vuelv
     assert "⟦" not in (zip_es.parent / "encorelab" / "SKILL.md").read_text(encoding="utf-8")
 
 
-def test_un_idioma_que_no_existe_no_exporta_nada_ni_cambia_el_idioma(tmp_path, idioma_falso):
+def test_un_idioma_que_no_existe_no_exporta_nada_ni_cambia_el_idioma(tmp_path, publicado):
+    _otro_idioma("yy")                                                # existe en la carpeta, pero no está publicado
     for exportar in (export.export_plugin, export.export_claude_ai):
-        with pytest.raises(export.IdiomaNoDisponible):
-            exportar(tmp_path / "dist", lang="klingon")
+        for codigo in ("klingon", "yy"):
+            with pytest.raises(export.IdiomaNoDisponible):
+                exportar(tmp_path / "dist", lang=codigo)
     assert not (tmp_path / "dist").exists() and idioma.activo() == "es"
     with export.exportando_en() as mismo:                                 # sin idioma pedido, no cambia nada
         assert mismo == idioma.activo() == "es"
-    with export.exportando_en("ZZ-zz") as otro:                           # vale uno sin publicar, escrito de cualquier forma
+    with export.exportando_en("ZZ-zz") as otro:                           # escrito de cualquier forma
         assert otro == idioma.activo() == "zz"
     assert idioma.activo() == "es"
 
@@ -656,7 +659,8 @@ def _sale_de(plantilla: str, texto: str) -> bool:
 
 
 @pytest.mark.parametrize("codigo", ["en", "pt"])
-def test_en_ingles_y_portugues_el_bloqueo_decide_lo_mismo_y_lo_dice_en_ese_idioma(tmp_path, codigo):
+def test_en_ingles_y_portugues_el_bloqueo_decide_lo_mismo_y_lo_dice_en_ese_idioma(tmp_path, monkeypatch, codigo):
+    publicar(monkeypatch, *cp.LANGS)
     en_espanol = motivos_del_bloqueo(tmp_path / "es")
     hoy = motivos_del_bloqueo(tmp_path / codigo, lang=codigo)
     assert set(hoy) == set(en_espanol) and all(hoy.values())          # bloquea en los mismos casos
@@ -725,6 +729,7 @@ SIN_CAMPO = object()                             # un proyecto preparado que no 
 ])
 def test_el_bloqueo_decide_su_idioma_proyecto_variable_computador_espanol(tmp_path, monkeypatch, _user_home, del_proyecto,
                                                                           variable, del_computador, esperado):
+    publicar(monkeypatch, *cp.LANGS)
     if del_proyecto is SIN_PREPARAR:
         root = _sin_preparar(tmp_path / "p")
     else:
@@ -738,6 +743,7 @@ def test_el_bloqueo_decide_su_idioma_proyecto_variable_computador_espanol(tmp_pa
 
 
 def test_el_idioma_del_computador_se_busca_en_encorelab_home_si_esta_puesta(tmp_path, monkeypatch, _user_home):
+    publicar(monkeypatch, *cp.LANGS)
     root = _sin_preparar(tmp_path / "p")
     _computador(_user_home, "en\n")
     otra = tmp_path / "portatil"
@@ -754,6 +760,7 @@ def test_el_idioma_del_computador_se_busca_en_encorelab_home_si_esta_puesta(tmp_
 
 def test_con_el_estado_danado_el_idioma_sale_del_registro_de_lo_instalado(tmp_path, monkeypatch):
     """Lo mismo que hace el programa: si `state.json` no se puede leer, vale el idioma que anotó `manifest.json`."""
+    publicar(monkeypatch, *cp.LANGS)
     roto = _proyecto(tmp_path / "roto", lang="en")
     (roto / ".encorelab" / "state.json").write_text("{ no es json", encoding="utf-8")
     monkeypatch.setenv("ENCORELAB_LANG", "en")
@@ -785,6 +792,7 @@ def test_el_bloqueo_corre_suelto_sin_el_paquete_y_habla_los_tres_idiomas(tmp_pat
     suelto = tmp_path / "suelto" / "check_policy.py"
     suelto.parent.mkdir()
     shutil.copyfile(HOOK, suelto)
+    publicar_en(suelto, *cp.LANGS)
     sin_idioma = _sin_preparar(tmp_path / "p")
     for codigo in cp.LANGS:
         esperado = cp.say(codigo, "no_config", shown="src/a.js", config=cp.CONFIG_REL)
@@ -803,10 +811,12 @@ def test_el_bloqueo_corre_suelto_sin_el_paquete_y_habla_los_tres_idiomas(tmp_pat
 
 def test_encorelab_hook_habla_el_idioma_del_proyecto_aunque_el_programa_este_en_otro(tmp_path):
     """`encorelab hook policy` corre este mismo módulo dentro del programa: el idioma lo sigue decidiendo el bloqueo."""
+    shutil.copytree(PAQUETE, tmp_path / "lib" / "encorelab", ignore=SIN_BASURA)
+    publicar_en(tmp_path / "lib", *cp.LANGS)
     root = _proyecto(tmp_path / "p", lang="pt")
     quitar = {"PYTHONPATH", "ENCORELAB_LANG", "CLAUDE_PROJECT_DIR", "ENCORELAB_PLUGIN"}
     env = {k: v for k, v in os.environ.items() if k.upper() not in quitar}
-    env.update(PYTHONPATH=str(PAQUETE.parent), PYTHONIOENCODING="utf-8", CLAUDE_PROJECT_DIR=str(root), ENCORELAB_LANG="es")
+    env.update(PYTHONPATH=str(tmp_path / "lib"), PYTHONIOENCODING="utf-8", CLAUDE_PROJECT_DIR=str(root), ENCORELAB_LANG="es")
     salida = subprocess.run([sys.executable, "-m", "encorelab", "hook", "policy"], input=json.dumps(_escribe()),
                             capture_output=True, text=True, encoding="utf-8", env=env, cwd=str(root))
     assert _motivo(salida) == cp.say("pt", "no_config", shown="src/a.js", config=cp.CONFIG_REL)
@@ -851,6 +861,7 @@ def _ciclo_con_el_programa(root: Path, monkeypatch, codigo: str) -> dict:
 
 
 def test_del_ciclo_el_bloqueo_lee_claves_escritas_igual_en_cualquier_idioma(tmp_path, monkeypatch, capsys, idioma_falso):
+    publicar(monkeypatch, idioma_falso, *cp.LANGS)
     en_zz = _ciclo_con_el_programa(tmp_path / "zz", monkeypatch, idioma_falso)
     assert "⟦" in capsys.readouterr().out                             # el programa habló de verdad en el otro idioma
     en_es = _ciclo_con_el_programa(tmp_path / "es", monkeypatch, "es")
@@ -892,6 +903,7 @@ def _ruta_con_el_programa(root: Path, monkeypatch, codigo: str) -> dict:
 
 
 def test_de_la_ruta_a_la_medida_el_bloqueo_lee_claves_escritas_igual_en_cualquier_idioma(tmp_path, monkeypatch, idioma_falso):
+    publicar(monkeypatch, idioma_falso, *cp.LANGS)
     en_zz = _ruta_con_el_programa(tmp_path / "zz", monkeypatch, idioma_falso)
     en_es = _ruta_con_el_programa(tmp_path / "es", monkeypatch, "es")
     assert en_zz == en_es

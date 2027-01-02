@@ -21,7 +21,7 @@ from encorelab.agents import installer
 from encorelab.agents.installer import BLOCK_BEGIN, BLOCK_END, MANIFEST, USER_LEVEL
 from encorelab.state import machine
 from encorelab.state.machine import StateMachine
-from tests.conftest import idioma_de_prueba, proyecto_en, run_cli
+from tests.conftest import idioma_de_prueba, proyecto_en, publicar, publicar_en, run_cli
 
 REGLA = "EncoreLab siempre le responde a la persona en {}, sin importar en qué idioma estén el código o los documentos."
 MARCA = "⟦agente en zz⟧"
@@ -31,7 +31,7 @@ MARCA = "⟦agente en zz⟧"
 @pytest.fixture
 def dos(idioma_falso, monkeypatch):
     """Dos idiomas publicados mientras dura la prueba: el español y el inventado «zz»."""
-    monkeypatch.setattr(idioma, "PUBLICADOS", ("es", "zz"))
+    publicar(monkeypatch, "zz")
     return idioma_falso
 
 
@@ -59,7 +59,7 @@ def tres(tmp_path_factory, monkeypatch):
     antes = idioma.RAIZ
     idioma.RAIZ = dest
     idioma.recargar()
-    monkeypatch.setattr(idioma, "PUBLICADOS", ("es", "en", "pt"))
+    publicar(monkeypatch, "en", "pt")
     yield ("en", "es", "pt")
     idioma.usar(idioma.BASE)
     idioma.RAIZ = antes
@@ -145,7 +145,7 @@ def preparar(root: Path, *args: str) -> Path:
 
 
 # ------------------------------------------------------------------ dónde se guarda (decisión 1)
-def test_el_idioma_del_computador_es_un_archivo_de_una_linea(idioma_falso, monkeypatch, tmp_path):
+def test_el_idioma_del_computador_es_un_archivo_de_una_linea(dos, monkeypatch, tmp_path):
     assert idioma.del_computador() is None                                   # un computador de la 1.7.0: sin archivo
     archivo = idioma.guardar_computador("zz")
     assert archivo == casa() / ".encorelab" / "lang" and archivo.read_bytes() == b"zz\n"
@@ -169,7 +169,7 @@ def test_el_idioma_del_computador_es_un_archivo_de_una_linea(idioma_falso, monke
     assert idioma.archivo_computador().parent == gs.home() / ENCORE_DIR
 
 
-def test_el_idioma_del_proyecto_es_el_campo_lang_del_estado(idioma_falso, tmp_path):
+def test_el_idioma_del_proyecto_es_el_campo_lang_del_estado(dos, tmp_path):
     assert idioma.del_proyecto(tmp_path) is None                             # una carpeta sin preparar no decide nada
     base = tmp_path / ".encorelab"
     base.mkdir()
@@ -222,15 +222,19 @@ def test_el_computador_nunca_mira_el_proyecto(dos, tmp_path):
     assert idioma.decidir("computador", tmp_path) == ("es", "defecto")
 
 
-def test_la_variable_acepta_cualquier_idioma_que_exista_y_lang_solo_los_publicados(idioma_falso, monkeypatch, tmp_path):
+def test_ni_la_variable_ni_lang_aceptan_un_idioma_que_existe_y_no_esta_publicado(idioma_falso, monkeypatch, tmp_path):
     assert idioma.disponibles() == ("es",) and "zz" in idioma.existentes()   # «zz» existe, pero no está publicado
     assert idioma.decidir("computador", None, "zz") == ("es", "defecto")     # en --lang no vale: el error lo da `main`
     assert idioma.publicado("zz") is None and idioma.publicado("es") == "es" and idioma.publicado("Español") == "es"
     monkeypatch.setenv("ENCORELAB_LANG", "zz")
-    assert idioma.decidir("computador") == ("zz", "variable") and idioma.decidir("proyecto", tmp_path) == ("zz", "variable")
-    monkeypatch.setenv("ENCORELAB_LANG", "klingon")                          # algo que no existe se ignora
+    assert idioma.decidir("computador") == idioma.decidir("proyecto", tmp_path) == ("es", "defecto")
+    assert idioma.variable_distinta("es") is None
+    monkeypatch.setenv("ENCORELAB_LANG", "klingon")                          # lo mismo que con uno que no existe
     assert idioma.decidir("computador") == ("es", "defecto")
-    monkeypatch.setattr(idioma, "PUBLICADOS", ("es", "zz"))
+    publicar(monkeypatch, "zz")
+    monkeypatch.setenv("ENCORELAB_LANG", "zz")
+    assert idioma.decidir("computador") == ("zz", "variable") and idioma.decidir("proyecto", tmp_path) == ("zz", "variable")
+    assert idioma.variable_distinta("es") == "zz"
     assert idioma.publicado(" ZZ ") == "zz" and idioma.opciones() == ("es", "zz")
     assert idioma.decidir("computador", None, "zz") == ("zz", "opcion")
 
@@ -971,6 +975,7 @@ def exportado(tmp_path_factory):
     for skill in (paquete / "locales" / "zz" / "skills").rglob("SKILL.md"):
         with open(skill, "a", encoding="utf-8", newline="\n") as fh:
             fh.write(f"\n{MARCA}\n")
+    publicar_en(paquete, "zz")
 
     def correr(root: Path, *argv, lang="zz"):
         env = {**os.environ, "PYTHONPATH": str(lib), "PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1"}

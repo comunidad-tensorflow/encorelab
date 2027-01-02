@@ -26,8 +26,8 @@ from encorelab.agents import installer
 from encorelab.agents.installer import CatalogueError
 from encorelab.agents.registry import Registry
 from encorelab.hooks import check_policy as cp
-from tests.conftest import run_cli
-from tests.test_elegir18_cambiar import correr, foto, plugin  # noqa: F401
+from tests.conftest import publicar, publicar_en, run_cli
+from tests.test_elegir18_cambiar import correr, foto
 from tests.test_elegir18_instaladores import ASK, QUESTION, posix, smoke, tty
 from tests.test_elegir18_kernel import (MARCA, anotado, casa, dos, estado, exportado, guardado, persona,  # noqa: F401
                                         preparar, reglas, solo_zz, tres, zz_con_agentes)
@@ -50,7 +50,7 @@ def test_el_bloqueo_nombra_las_etapas_y_las_fases_como_el_programa(lang):
 
 
 def test_los_niveles_y_la_fase_se_muestran_con_su_nombre_y_se_guardan_con_su_clave(tmp_path, capsys, monkeypatch):
-    monkeypatch.setattr(idioma, "PUBLICADOS", TRES)
+    publicar(monkeypatch, *TRES)
     muestra = {"es": ("Nivel: ligero → detallado.", "(fase init)"), "en": ("Level: light → detailed.", '(phase "start")'),
                "pt": ("Nível: leve → detalhado.", "(fase “início”)")}
     for lang, (nivel, fase) in muestra.items():
@@ -86,7 +86,7 @@ def test_los_conteos_dicen_uno_o_varios():
 def test_el_asistente_de_init_nombra_los_niveles_y_cuenta_uno(persona, monkeypatch, tmp_path, capsys, lang, menu, resumen,
                                                               avisos):
     """El menú, el resumen y los avisos usan el nombre; el comando que se sugiere, la clave, que es lo que se escribe."""
-    monkeypatch.setattr(idioma, "PUBLICADOS", TRES)
+    publicar(monkeypatch, *TRES)
     root = preparar(tmp_path / "p", "--lang", lang)
     ajustes = root / ENCORE_DIR / "setup.json"
     guardado_ = json.loads(ajustes.read_text(encoding="utf-8"))
@@ -105,7 +105,7 @@ def test_el_asistente_de_init_nombra_los_niveles_y_cuenta_uno(persona, monkeypat
 @pytest.mark.parametrize("lang, dice", [("es", "ya está cerrado (fase diseno)"), ("en", 'is already closed (phase "design")'),
                                         ("pt", "já está fechado (fase “banco de destino”)")])
 def test_el_plan_cerrado_dice_la_fase_por_su_nombre(tmp_path, capsys, monkeypatch, lang, dice):
-    monkeypatch.setattr(idioma, "PUBLICADOS", TRES)
+    publicar(monkeypatch, *TRES)
     root = preparar(tmp_path / "p", "--lang", lang, "--route", "rebuild", "--objective", "uno")
     datos = {**estado(root), "phase": "datos-objetivo" if lang == "pt" else "diseno"}
     (root / ENCORE_DIR / "state.json").write_text(json.dumps(datos), encoding="utf-8")
@@ -116,7 +116,7 @@ def test_el_plan_cerrado_dice_la_fase_por_su_nombre(tmp_path, capsys, monkeypatc
 @pytest.mark.parametrize("lang, uno, dos", [("es", " · 1 retirado", " · 2 retirados"), ("en", " · 1 retired", " · 2 retired"),
                                             ("pt", " · 1 retirado", " · 2 retirados")])
 def test_update_cuenta_un_retirado_en_singular(tmp_path, capsys, monkeypatch, lang, uno, dos):
-    monkeypatch.setattr(idioma, "PUBLICADOS", TRES)
+    publicar(monkeypatch, *TRES)
     root = preparar(tmp_path / "p", "--lang", lang)
     de_verdad = cli.update_project
     for quedan, dice in ((["a"], uno), (["a", "b"], dos)):
@@ -127,7 +127,7 @@ def test_update_cuenta_un_retirado_en_singular(tmp_path, capsys, monkeypatch, la
 
 @pytest.mark.parametrize("lang, dice", [("es", "Quitado 1 archivo · "), ("en", "Removed 1 file · "), ("pt", "Removido 1 arquivo · ")])
 def test_quitar_un_solo_archivo_lo_dice_en_singular(tmp_path, capsys, monkeypatch, lang, dice):
-    monkeypatch.setattr(idioma, "PUBLICADOS", TRES)
+    publicar(monkeypatch, *TRES)
     idioma.guardar_computador(lang)
     gs.install(cli.AGENTS_ROOT, ["claude"])
     for sobra in ("encoreauto", "encoreidea"):
@@ -141,21 +141,21 @@ def test_quitar_un_solo_archivo_lo_dice_en_singular(tmp_path, capsys, monkeypatc
 
 
 # ------------------------------------------------------------------ 3 · un paquete exportado en otro idioma
-def test_un_paquete_en_otro_idioma_se_detiene_sin_tocar_nada_y_dice_las_dos_salidas(plugin, tmp_path):
+def test_un_paquete_en_otro_idioma_se_detiene_sin_tocar_nada_y_dice_las_dos_salidas(exportado, tmp_path):
     """``update`` volvía a copiar los agentes del paquete sobre un proyecto en español: le cambiaba el idioma callado."""
     root = preparar(tmp_path / "p")                                          # en español, con el EncoreLab instalado
     antes = foto(root, casa())
     for argv in (("update",), ("init", "--yes", "--force"), ("agents", "install", "--engine", "claude-code"),
                  ("agents", "install", "--engine", "codex")):
-        r = plugin(root, *argv)
+        r = exportado(root, *argv)
         assert r.returncode == 1 and "Traceback" not in r.stderr, (argv, r.stdout, r.stderr)
         assert "este proyecto está en Español" in r.stderr and "No cambié nada." in r.stderr
         assert "`encorelab lang zz --project-only`" in r.stderr and "usa el EncoreLab instalado en tu computador" in r.stderr
         assert foto(root, casa()) == antes, argv
     # la primera salida: el cambio se pide, y desde ahí el paquete lo pone al día
-    assert plugin(root, "lang", "zz", "--project-only").returncode == 0
+    assert exportado(root, "lang", "zz", "--project-only").returncode == 0
     assert estado(root)["lang"] == "zz" and MARCA in (root / ".claude/skills/encorelab/SKILL.md").read_text(encoding="utf-8")
-    assert plugin(root, "update").returncode == 0
+    assert exportado(root, "update").returncode == 0
 
 
 def test_la_otra_salida_es_el_encorelab_instalado(tmp_path, capsys):
@@ -274,10 +274,7 @@ def programa(tmp_path_factory):
     """El programa de verdad, copiado a una carpeta temporal y con los tres idiomas publicados. Devuelve su lanzador."""
     base = tmp_path_factory.mktemp("programa")
     shutil.copytree(PAQUETE, base / "encorelab", ignore=SIN_BASURA)
-    modulo = base / "encorelab" / "idioma.py"
-    codigo = modulo.read_text(encoding="utf-8")
-    assert 'PUBLICADOS = ("es",)' in codigo
-    modulo.write_text(codigo.replace('PUBLICADOS = ("es",)', 'PUBLICADOS = ("es", "en", "pt")'), encoding="utf-8")
+    publicar_en(base, *TRES)
     propias = base / "encorelab" / "locales" / "pt" / "skills"
     shutil.copytree(base / "encorelab" / "locales" / "es" / "skills", propias, dirs_exist_ok=True)
     for skill in propias.rglob("SKILL.md"):
