@@ -61,6 +61,16 @@ def first_entry(changelog):
     return heads[0].group(1), heads[0].group(2), changelog[heads[0].start():heads[1].start()]
 
 
+def entry_170(changelog):
+    """El texto de la entrada 1.7.0 de CHANGELOG.md, la versión que trajo la ruta a la medida.
+
+    Estas pruebas revisan lo que esa entrada cuenta: se pide por su número, para que una versión nueva no las rompa.
+    """
+    heads = list(re.finditer(r"^## (\d+\.\d+\.\d+) · \d{4}-\d{2}-\d{2}$", changelog, re.M))
+    at = next(i for i, head in enumerate(heads) if head.group(1) == "1.7.0")
+    return changelog[heads[at].start():heads[at + 1].start()]
+
+
 def can_table(text):
     """Las filas de la tabla «Necesitas | Lo arma con | Corrida real» de un texto."""
     block = text[text.index("| Necesitas | Lo arma con | Corrida real |"):]
@@ -374,7 +384,7 @@ def test_the_new_texts_have_no_long_dashes_and_people_never_read_kernel():
                   "manual": section(manual, "## 6a. Ruta a la medida", "## 7. Comandos de terminal"),
                   "4 pasos": section(four, "### Opción 3: algo puntual", "## Después: cambiar de modo y retomar"),
                   "readme": section(readme, "**¿Algo puntual, o no sabes por dónde empezar?**", "**¿Qué ruta y en qué"),
-                  "cambios": first_entry(read(REPO / "CHANGELOG.md"))[2],
+                  "cambios": entry_170(read(REPO / "CHANGELOG.md")),
                   "menu": sw.ASSISTED_NOTE}
     for name, text in {**for_agents, **for_people}.items():
         assert not any(dash in text for dash in LONG_DASHES), name
@@ -707,7 +717,7 @@ def test_the_guides_list_what_the_tailored_route_can_build():
     rutas = can_table(read(REPO / "docs/RUTAS.md"))
     assert [(need, who) for need, who, _ in rutas] == list(assisted._ABOUT_CAN)
     assert {real for _, _, real in rutas} <= {"sí", "sin corrida real"}
-    entry = first_entry(read(REPO / "CHANGELOG.md"))[2]
+    entry = entry_170(read(REPO / "CHANGELOG.md"))
     assert rutas == can_table(entry)                                  # la misma tabla en las dos partes
     # «sí» solo en las tres rutas que el plan compromete recorrer. La frase del CHANGELOG y la del manual no cuentan
     # las rutas recorridas: remiten a la columna, así valen igual con ninguna fila en «sí» y con las tres. Si alguna
@@ -794,7 +804,7 @@ def test_the_guides_say_it_as_the_program_does_it(tmp_path, capsys, monkeypatch)
     rutas = section(read(REPO / "docs/RUTAS.md"), "## La ruta a la medida", "## Lo que ves en pantalla")
     limits = section(rutas, "### Límites de esta versión")
     manual, four = read(REPO / "docs/MANUAL.md"), read(REPO / "docs/EN-4-PASOS.md")
-    entry = first_entry(read(REPO / "CHANGELOG.md"))[2]
+    entry = entry_170(read(REPO / "CHANGELOG.md"))
     noticed = section(entry, "- **Cambios que puedes notar si ya usabas EncoreLab:**", "- **Seis agentes a pedido")
     # el CHANGELOG nombra los dos cambios que faltaban: `facts` sin commits y la clave nueva de `state show`
     root = sub(tmp_path, "proyecto")
@@ -909,7 +919,7 @@ def test_the_guides_follow_the_program_since_the_real_runs(tmp_path, capsys, mon
     manual = read(REPO / "docs/MANUAL.md")
     sixth = flat(section(manual, "## 6a. Ruta a la medida", "## 7. Comandos de terminal"))
     problems = section(manual, "## 9. Problemas frecuentes")
-    entry = flat(first_entry(read(REPO / "CHANGELOG.md"))[2])
+    entry = flat(entry_170(read(REPO / "CHANGELOG.md")))
 
     def says(project, *args):
         capsys.readouterr()
@@ -1130,7 +1140,7 @@ def test_init_force_names_an_open_tailored_route(tmp_path, capsys):
     assert [shown.strip() for shown in out.splitlines() if "dañado" in shown] == [f"! {line}"]
     assert "Este proyecto lleva una ruta a la medida" not in out and "Tu ruta:" in out
     assert out.index(line) < out.index("Tu ruta:")                    # antes de la ruta del ciclo y del primer comando
-    entry = first_entry(read(REPO / "CHANGELOG.md"))[2]
+    entry = entry_170(read(REPO / "CHANGELOG.md"))
     assert "Si el archivo de la ruta está dañado, lo dice con la misma línea que `encorelab resume`." in flat(entry)
 
 

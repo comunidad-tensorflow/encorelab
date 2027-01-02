@@ -1,0 +1,29 @@
+{
+  "campos": {
+    "claims": [
+      "afirmações",
+      "afirmacoes"
+    ],
+    "acepta": [
+      "aceita",
+      "aceite",
+      "aceitação",
+      "aceitacao",
+      "critério de aceite",
+      "criterio de aceite"
+    ],
+    "evidencia": [
+      "evidência",
+      "evidências"
+    ],
+    "commit": [],
+    "riesgo": [
+      "risco",
+      "riscos"
+    ],
+    "hipotesis": [
+      "hipótese",
+      "hipotese"
+    ]
+  }
+}

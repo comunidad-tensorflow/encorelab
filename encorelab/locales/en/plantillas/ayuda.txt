@@ -1,0 +1,33 @@
+EncoreLab CLI.
+
+encorelab init        Setup wizard: project, company, models, level, and mode (--bare: only .encorelab/)
+encorelab facts       Extracts deterministic facts → .encorelab/facts.json + inventory.md
+encorelab slice       The slice of facts for one module (limited context for an agent)
+encorelab claims      add | list | answer | lint
+encorelab verify      Verifies the evidence of the claims (--stamp seals hashes, --apply reclassifies)
+encorelab metrics     Evaluation protocol metrics → metrics.json + confidence-report.md
+encorelab render      Markdown from claims (units/, questions.md, traceability/)
+encorelab parity      Legacy ↔ reimplementation parity scenarios (--side runs only one side: it does not open the gate)
+encorelab handoff     validate <file>
+encorelab state       show | advance [--handoff f] [--force] | checkpoint <agent> [k=v…] | specs
+                      set-next <folder> | set field=value
+encorelab agents      list | doctor | install | uninstall | status | show <agent>
+encorelab brief       template | validate | show      (Act 0 · preflight)
+encorelab review      pack | prompt | run | record | reconcile | decide   (The Examiners, Claude + Codex)
+encorelab odd         new | check                     (EncoreBuild with verified ODD)
+encorelab loop        status | new                    (Encore: new continuous improvement cycle)
+encorelab quality     Quality before vs. after (LOC, functions, complexity, tests)
+encorelab usage       Cost per phase: time, calls, and tokens (--claude adds Claude Code)
+encorelab security    The Night Watchman: security scan of the legacy system (or --target, of the new code) · accept <id>
+encorelab db          The Quartermaster: database engines, schema, and problems (or --target, the new one) · accept <id>
+encorelab resume      Where the work stands: route map, last agent, and the command to go on
+encorelab mode        paso | etapa | piloto           (see or change how you work; going back to paso: --by human)
+encorelab medida [action]   tailored route: interview, proposal, and stages with just the agents you need
+encorelab decide      add | list | review | applied   (decisions made without asking; --from-file applies your answers)
+encorelab hook        policy | stop                   (internal use: called by the Claude Code hooks)
+encorelab setup       Once per computer: makes /encorelab available in all your projects (Claude Code, Codex, Gemini)
+encorelab upgrade     Checks for a new version of the program and installs it (--check: only checks)
+encorelab update      Brings this project's agents, hook, and rules up to date with the installed version of the kernel
+encorelab lang        Shows the language of the project and of this computer, or changes it: encorelab lang <language> (--project-only)
+encorelab export      plugin | claude-ai              (Claude Code plugin · skill for claude.ai/API)
+encorelab doctor      Diagnostics: your computer (system, Python, PATH, models), the agents, and the project

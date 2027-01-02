@@ -3,28 +3,50 @@ from __future__ import annotations
 
 import hashlib
 import re
+import unicodedata
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
+from ..idioma import armado, constantes, lectura_todos, texto
+
+_K = constantes(globals(), "claims_model")
 
 CONFIDENCE = ("confirmed", "inferred", "gap")
 EMOJI = {"confirmed": "🟢", "inferred": "🟡", "gap": "🔴"}
 # Nombres chilenos que ve la persona; los valores internos (confirmed/inferred/gap) no cambian.
-LABEL_ES = {"confirmed": "FIRME", "inferred": "AL OJÍMETRO", "gap": "CACHO"}
-LABEL_HELP = {"confirmed": "firme: el kernel abrió el archivo y el código citado sigue ahí",
-              "inferred": "al ojímetro: deducido, sin evidencia directa",
-              "gap": "cacho: falta información; la responde una persona"}
-# Alias aceptados en la CLI (y por los agentes).
-CONFIDENCE_ALIASES = {"firme": "confirmed", "ok": "confirmed", "confirmado": "confirmed", "confirmed": "confirmed",
-                      "ojimetro": "inferred", "ojímetro": "inferred", "al-ojimetro": "inferred", "inferido": "inferred",
-                      "inferred": "inferred", "cacho": "gap", "laguna": "gap", "gap": "gap"}
+LABEL_ES = _K("LABEL_ES", lambda: {"confirmed": texto("claims_model.label_es.confirmed"),
+    "inferred": texto("claims_model.label_es.inferred"), "gap": texto("claims_model.label_es.gap")})
+LABEL_HELP = _K("LABEL_HELP", lambda: {"confirmed": texto("claims_model.label_help.confirmed"),
+              "inferred": texto("claims_model.label_help.inferred"),
+              "gap": texto("claims_model.label_help.gap")})
+# Lo que se escribe en ``--confidence`` (la CLI y los agentes). Estas son claves y valen igual en todos los idiomas.
+CONFIDENCE_ALIASES = {"firme": "confirmed", "confirmed": "confirmed", "ojimetro": "inferred", "inferred": "inferred",
+                      "cacho": "gap", "gap": "gap"}
+
+
+def _written(value) -> str:
+    return unicodedata.normalize("NFC", str(value)).strip().lower()
+
+
+@armado
+def confidence_aliases() -> dict:
+    """Las claves más las otras formas de decir lo mismo en cada idioma («ojímetro», «laguna»): están en
+    ``locales/<idioma>/lectura/claims_model.json`` y valen todas a la vez. Una clave nunca cambia de sentido."""
+    out = dict(CONFIDENCE_ALIASES)
+    for level, words in (("confirmed", lectura_todos("claims_model.confianza.confirmed")),
+                         ("inferred", lectura_todos("claims_model.confianza.inferred")),
+                         ("gap", lectura_todos("claims_model.confianza.gap"))):
+        for word in words:
+            if _written(word):
+                out.setdefault(_written(word), level)
+    return out
 
 
 def normalize_confidence(value):
     if value is None:
         return None
-    v = CONFIDENCE_ALIASES.get(str(value).strip().lower())
+    v = confidence_aliases().get(_written(value))
     if v is None:
-        raise ValueError(f"confianza desconocida: {value} (use firme, ojimetro o cacho)")
+        raise ValueError(texto("claims_model.normalize_confidence.confianza_desconocida_use_firme_ojimetro", value=value))
     return v
 
 KINDS = (
@@ -131,22 +153,22 @@ class Claim:
     def validate(self) -> list[str]:
         errs = []
         if not _ID_RE.match(self.id):
-            errs.append(f"{self.id}: id inválido (formato C-<unit>-NNN)")
+            errs.append(texto("claims_model.claim.validate.id_invalido_formato_c_unit", id=self.id))
         if self.kind not in KINDS:
-            errs.append(f"{self.id}: kind desconocido '{self.kind}'")
+            errs.append(texto("claims_model.claim.validate.kind_desconocido", id=self.id, kind=self.kind))
         if self.confidence not in CONFIDENCE:
-            errs.append(f"{self.id}: confidence desconocida '{self.confidence}'")
+            errs.append(texto("claims_model.claim.validate.confidence_desconocida", id=self.id, confidence=self.confidence))
         if self.status not in STATUS:
-            errs.append(f"{self.id}: status desconocido '{self.status}'")
+            errs.append(texto("claims_model.claim.validate.status_desconocido", id=self.id, status=self.status))
         if not self.statement or len(self.statement.strip()) < 8:
-            errs.append(f"{self.id}: statement vacío o demasiado corto")
+            errs.append(texto("claims_model.claim.validate.statement_vacio_o_demasiado_corto", id=self.id))
         if self.confidence == "gap" and not self.question:
-            errs.append(f"{self.id}: un cacho (gap) debe traer 'question' para validación humana")
+            errs.append(texto("claims_model.claim.validate.un_cacho_gap_debe_traer", id=self.id))
         if self.confidence == "confirmed" and not any(e.kind in ("code", "artifact", "user") for e in self.evidence):
-            errs.append(f"{self.id}: FIRME sin evidencia de código/artefacto/usuario")
+            errs.append(texto("claims_model.claim.validate.firme_sin_evidencia_de_codigo", id=self.id))
         for e in self.evidence:
             if e.line_start is not None and e.line_end is not None and e.line_end < e.line_start:
-                errs.append(f"{self.id}: rango de líneas inválido en {e.path}")
+                errs.append(texto("claims_model.claim.validate.rango_de_lineas_invalido_en", id=self.id, path=e.path))
         return errs
 
     def reclassify(self, new_conf: str, reason: str, by: str) -> None:

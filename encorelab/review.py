@@ -29,12 +29,17 @@ import os
 import random
 import re
 import subprocess
+import sys
 import time
+import unicodedata
 from collections import defaultdict
 from pathlib import Path
 
 from .claims.model import Claim, now_iso
 from .parity.runner import resolve_executable, run_captured
+from .idioma import armado, constantes, count, en_todos, lectura_todos, plantilla, texto
+
+_K = constantes(globals(), "review")
 
 REVIEW_DIR = "review"
 VERDICTS = ("supported", "partial", "unsupported", "unverifiable")
@@ -55,39 +60,9 @@ DEFAULT_ENGINES = {
     "gemini": ["gemini"],
 }
 
-CRITIC_PROMPT = """Eres un FISCAL de EncoreLab. Tu único trabajo: decidir si la EVIDENCIA citada sostiene cada AFIRMACIÓN
-sobre un sistema de software. No eres amable ni creativo: eres un auditor. No inventes contexto que no esté en el extracto.
-Las líneas que aparecen antes de "(contexto que encierra el extracto)" son las condiciones, bucles y funciones
-que contienen la evidencia: úsalas para saber bajo qué condición corre el código citado.
+CRITIC_PROMPT = _K("CRITIC_PROMPT", lambda: plantilla("fiscal.md"))
 
-Para cada ítem responde un veredicto:
-- "supported": el extracto dice exactamente eso.
-- "partial": el extracto sostiene parte; la afirmación exagera, generaliza u omite una condición.
-- "unsupported": el extracto no dice eso o dice lo contrario (posible alucinación).
-- "unverifiable": el extracto no basta para juzgar (depende de otro archivo, de configuración o de un servicio externo).
-
-Responde SOLO con un arreglo JSON, sin texto antes ni después, con un objeto por ítem:
-[{{"claim_id": "...", "verdict": "supported|partial|unsupported|unverifiable", "reason": "una oración", "suggested_confidence": "confirmed|inferred|gap"}}]
-
-ÍTEMS:
-{items}
-"""
-
-OPTIMIZER_PROMPT = """Eres el FISCAL OPTIMIZADOR de EncoreLab. Recibes afirmaciones verificadas sobre un sistema existente y el
-objetivo del nuevo ciclo. Propón como máximo {max_props} mejoras funcionales o de flujo que valga la pena considerar ANTES de
-diseñar la nueva versión. Prioriza: reglas de negocio frágiles, pasos manuales que podrían ser automáticos (IA, humano o híbrido),
-riesgos de seguridad y deuda que encarece el cambio. Clasifica cada propuesta por ola (1 eficiencia, 2 calidad, 3 sistema nuevo).
-No propongas cosas que contradigan las restricciones.
-
-OBJETIVO DEL CICLO: {objective}
-RESTRICCIONES: {constraints}
-
-Responde SOLO con un arreglo JSON:
-[{{"title": "...", "problem": "...", "proposal": "...", "wave": 1, "effort": "S|M|L", "benefit": "...", "risk": "...", "claims": ["C-..."], "ownership": "ai|human|hybrid"}}]
-
-AFIRMACIONES:
-{items}
-"""
+OPTIMIZER_PROMPT = _K("OPTIMIZER_PROMPT", lambda: plantilla("fiscal_optimizador.md"))
 
 
 # ------------------------------------------------------------------ packet
@@ -151,8 +126,24 @@ def _excerpt(root: Path, path: str, a: int | None, b: int | None, ctx: int = 2, 
     scope = [n for n in scope_chain(lines, a) if n < s]
     head = []
     if scope:
-        head = [f"{n:>5} | {lines[n - 1]}" for n in scope] + ["  ... | (contexto que encierra el extracto)"]
+        head = [f"{n:>5} | {lines[n - 1]}" for n in scope] + [_SCOPE_LINE.format(texto("review.excerpt.contexto_que_encierra_el_extracto"))]
     return "\n".join(head + [f"{n:>5} | {lines[n - 1]}" for n in range(s, e + 1)])
+
+
+# La línea que separa, dentro de un extracto, el contexto que lo encierra del extracto mismo. El encargo del fiscal
+# cita ese mismo texto para explicarla, así que los dos salen de un solo mensaje y siempre calzan.
+_SCOPE_LINE = "  ... | {}"
+
+
+def _scope_mark_today(excerpt: str) -> str:
+    """El extracto con la marca del contexto en el idioma activo. El paquete guarda el extracto como texto: si se armó
+    en otro idioma, la marca que trae no es la que el encargo de hoy le explica al fiscal."""
+    now = _SCOPE_LINE.format(texto("review.excerpt.contexto_que_encierra_el_extracto"))
+    for before in en_todos("review.excerpt.contexto_que_encierra_el_extracto"):
+        old = _SCOPE_LINE.format(before)
+        if old != now and old in excerpt:
+            excerpt = "\n".join(now if line == old else line for line in excerpt.split("\n"))
+    return excerpt
 
 
 def build_packet(root: Path, claims: list[Claim], sample: int = 20, unit: str | None = None, seed: int = 7) -> dict:
@@ -183,11 +174,12 @@ def build_packet(root: Path, claims: list[Claim], sample: int = 20, unit: str | 
 def render_items(packet: dict, with_excerpts: bool = True) -> str:
     out = []
     for it in packet["items"]:
-        out.append(f"### {it['claim_id']} ({it['kind']}, unidad {it['unit']}, confianza declarada {it['confidence']})")
-        out.append(f"AFIRMACIÓN: {it['statement']}")
+        out.append(texto("review.render_items.unidad_confianza_declarada",
+              claim_id=it['claim_id'], kind=it['kind'], unit=it['unit'], confidence=it['confidence']))
+        out.append(texto("review.render_items.afirmacion", statement=it['statement']))
         if with_excerpts:
             for ev in it["evidence"]:
-                out.append(f"EVIDENCIA {ev['ref']}:\n```\n{ev['excerpt']}\n```")
+                out.append(texto("review.render_items.evidencia", ref=ev['ref'], excerpt=_scope_mark_today(ev['excerpt'])))
         out.append("")
     return "\n".join(out)
 
@@ -195,10 +187,12 @@ def render_items(packet: dict, with_excerpts: bool = True) -> str:
 def build_prompt(role: str, packet: dict, brief: dict | None = None, max_props: int = 7) -> str:
     if role == "optimizer":
         b = brief or {}
-        return OPTIMIZER_PROMPT.format(max_props=max_props, objective=b.get("objective", "(sin brief)"),
-                                       constraints="; ".join(b.get("constraints", [])) or "(ninguna declarada)",
+        return OPTIMIZER_PROMPT.format(max_props=max_props, objective=b.get("objective",
+            texto("review.build_prompt.sin_brief")),
+                                       constraints="; ".join(b.get("constraints",
+                                           [])) or texto("review.build_prompt.ninguna_declarada"),
                                        items=render_items(packet, with_excerpts=False))
-    return CRITIC_PROMPT.format(items=render_items(packet))
+    return CRITIC_PROMPT.format(items=render_items(packet), scope_mark=texto("review.excerpt.contexto_que_encierra_el_extracto"))
 
 
 # ------------------------------------------------------------------ engines
@@ -222,7 +216,7 @@ def extract_json_array(text: str) -> list:
                     except json.JSONDecodeError:
                         break
                     break
-    raise ValueError("la salida del fiscal no contiene un arreglo JSON reconocible")
+    raise ValueError(texto("review.extract_json_array.la_salida_del_fiscal_no"))
 
 
 class EngineError(FileNotFoundError, ValueError):
@@ -242,7 +236,7 @@ def _engine_error(kind: str, message: str) -> EngineError:
     return err
 
 
-_USE_STDIN = "Quita \"{prompt}\" de review_engines en .encorelab/config.json y el prompt se envía por la entrada estándar."
+_USE_STDIN = _K("_USE_STDIN")
 
 
 def _prompt_arg_problem(argv: list[str], windows: bool | None = None) -> str | None:
@@ -255,10 +249,11 @@ def _prompt_arg_problem(argv: list[str], windows: bool | None = None) -> str | N
     if not (os.name == "nt" if windows is None else windows):
         return None
     if argv[0].lower().endswith((".cmd", ".bat")):
-        return f"en Windows el prompt no puede ir como argumento de {os.path.basename(argv[0])}. {_USE_STDIN}"
+        return texto("review.prompt_arg_problem.en_windows_el_prompt_no",
+              basename=os.path.basename(argv[0]), use_stdin=_USE_STDIN)
     size = len(subprocess.list2cmdline(argv))
     if size > 32000:
-        return f"el comando mide {size} caracteres y Windows admite 32.767. {_USE_STDIN}"
+        return texto("review.prompt_arg_problem.el_comando_mide_caracteres_y", size=size, use_stdin=_USE_STDIN)
     return None
 
 
@@ -270,15 +265,14 @@ def run_engine(engine: str, prompt: str, cwd: Path, engines: dict | None = None,
     """
     cmd_t = (engines or {}).get(engine) or DEFAULT_ENGINES.get(engine)
     if not cmd_t:
-        raise _engine_error("config", f"engine desconocido '{engine}'. Defínelo en review_engines de .encorelab/config.json")
+        raise _engine_error("config", texto("review.run_engine.engine_desconocido_definelo_en_review", engine=engine))
     if not isinstance(cmd_t, (list, tuple)):
-        raise _engine_error("config", f"review_engines.{engine} debe ser una lista, por ejemplo [\"{engine}\", \"--opcion\"]. "
-                                      "Revisa .encorelab/config.json")
+        raise _engine_error("config", texto("review.run_engine.review_engines_debe_ser_una", engine=engine))
     cmd_t = [str(part) for part in cmd_t]
     exe = resolve_executable(cmd_t[0])
     if not exe:
-        raise _engine_error("missing", f"no se encontró el ejecutable '{cmd_t[0]}' para el fiscal {engine}. "
-                                       "Instálalo o revisa review_engines en .encorelab/config.json")
+        raise _engine_error("missing", texto("review.run_engine.no_se_encontro_el_ejecutable", cmd_t=cmd_t[0],
+            engine=engine))
     # Solo se reemplaza un elemento que sea exactamente "{prompt}" (como en 1.4): el texto nunca se mezcla dentro
     # de otro argumento, así que no puede acabar interpretado por un `sh -c "…"` de la plantilla.
     as_argument = "{prompt}" in cmd_t[1:]
@@ -286,37 +280,24 @@ def run_engine(engine: str, prompt: str, cwd: Path, engines: dict | None = None,
     if as_argument:
         problem = _prompt_arg_problem(argv)
         if problem:
-            raise _engine_error("launch", f"fiscal {engine}: {problem}")
+            raise _engine_error("launch", texto("review.run_engine.fiscal", engine=engine, problem=problem))
     t0 = time.time()
     try:
         code, stdout, stderr = run_captured(argv, cwd=cwd, stdin_text=None if as_argument else prompt, timeout=timeout)
     except subprocess.TimeoutExpired as e:
         last = (e.stderr or "").strip().rsplit("\n", 1)[-1][:200]
-        raise _engine_error("timeout", f"el fiscal {engine} no terminó en {timeout} s y se detuvo. Corre de nuevo con "
-                                       "--timeout más alto." + (f" Lo último que dijo: {last}" if last else "")) from e
+        raise _engine_error("timeout", texto("review.run_engine.el_fiscal_no_termino_en", engine=engine,
+            timeout=timeout) + (texto("review.run_engine.lo_ultimo_que_dijo", last=last) if last else "")) from e
     except (OSError, ValueError) as e:                    # existe pero no arranca: sin permiso, formato inválido, línea demasiado larga…
         hint = f" {_USE_STDIN}" if as_argument else ""
-        raise _engine_error("launch", f"no se pudo iniciar el fiscal {engine} ({cmd_t[0]}): {e}.{hint}") from e
+        raise _engine_error("launch", texto("review.run_engine.no_se_pudo_iniciar_el",
+              engine=engine, cmd_t=cmd_t[0], e=e, hint=hint)) from e
     return {"engine": engine, "returncode": code, "stdout": stdout, "stderr": stderr[-4000:],
             "seconds": round(time.time() - t0, 1), "prompt_chars": len(prompt)}
 
 
 # ------------------------------------------------------------------ entrega
-DELIVERY_PROMPT = """Eres un FISCAL de entrega de EncoreLab. Revisas la NUEVA versión de un sistema contra las reglas
-que el legado cumplía (claims verificadas). No reescribas el código ni propongas estilo: busca lo que puede estar MAL.
-
-Objetivo del ciclo: {objective}
-
-REGLAS QUE LA NUEVA VERSIÓN DEBE CUMPLIR (claims del legado):
-{rules}
-
-CÓDIGO NUEVO:
-{code}
-
-Responde SOLO con un arreglo JSON (vacío si no hay hallazgos), un objeto por hallazgo:
-[{{"claim_id": "C-… o null", "severity": "alta|media|baja", "file": "ruta", "line": 0,
-   "finding": "qué está mal o en riesgo, en una oración", "test": "entrada concreta que lo demostraría"}}]
-"""
+DELIVERY_PROMPT = _K("DELIVERY_PROMPT", lambda: plantilla("fiscal_entrega.md"))
 
 
 def build_delivery_prompt(root: Path, claims: list[Claim], code_dir: Path, brief: dict | None = None,
@@ -334,22 +315,70 @@ def build_delivery_prompt(root: Path, claims: list[Claim], code_dir: Path, brief
         numbered = "\n".join(f"{i:>4} | {ln}" for i, ln in enumerate(source_lines(body), 1))
         block = f"### {f.relative_to(root).as_posix()}\n```\n{numbered}\n```"
         if used + len(block) > max_chars:
-            parts.append(f"### (omitido por tamaño: {f.relative_to(root).as_posix()})")
+            parts.append(texto("review.build_delivery_prompt.omitido_por_tamano",
+                relative_to=f.relative_to(root).as_posix()))
             continue
         parts.append(block); used += len(block)
-    return DELIVERY_PROMPT.format(objective=(brief or {}).get("objective", "(sin brief)"), rules=rules or "(sin claims)",
-                                  code="\n\n".join(parts) or "(sin código)")
+    return DELIVERY_PROMPT.format(objective=(brief or {}).get("objective", texto("review.build_delivery_prompt.sin_brief")),
+        rules=rules or texto("review.build_delivery_prompt.sin_claims"),
+                                  code="\n\n".join(parts) or texto("review.build_delivery_prompt.sin_codigo"))
+
+
+# Lo que el fiscal puede escribir en ``severity`` y cuánto pesa. Las tres claves valen siempre y no se traducen; las
+# otras formas de decirlo en cada idioma («crítica», «high») están en ``locales/<idioma>/lectura/review.json`` y
+# valen todas a la vez. Otra palabra queda en media y se avisa
+SEVERITIES = ("alta", "media", "baja")
+
+
+def _severity_word(raw) -> str:
+    return " ".join(unicodedata.normalize("NFC", str(raw)).lower().split())
+
+
+@armado
+def severity_words() -> dict:
+    out = {s: s for s in SEVERITIES}
+    for severity, words in (("alta", lectura_todos("review.severidad.alta")), ("media", lectura_todos("review.severidad.media")),
+                            ("baja", lectura_todos("review.severidad.baja"))):
+        for word in words:
+            if _severity_word(word):
+                out.setdefault(_severity_word(word), severity)       # una clave nunca cambia de peso
+    return out
 
 
 def normalize_findings(rows: list) -> list[dict]:
+    """Los hallazgos del fiscal con los campos del kernel y la severidad en ``alta``, ``media`` o ``baja``.
+
+    Sin severidad, un hallazgo queda en media. Con una palabra que el kernel no conoce también, pero lleva
+    ``severity_unknown`` con esa palabra y se avisa en una línea (``unknown_severity_note``): bajar un hallazgo
+    grave sin decirlo sería peor que el aviso.
+    """
     out = []
+    known = severity_words()
     for r in rows:
         if isinstance(r, dict) and r.get("finding"):
-            sev = str(r.get("severity", "media")).lower()
-            out.append({"claim_id": r.get("claim_id"), "severity": sev if sev in ("alta", "media", "baja") else "media",
-                        "file": r.get("file"), "line": r.get("line"), "finding": str(r["finding"])[:500],
-                        "test": str(r.get("test", ""))[:300]})
+            raw = r.get("severity")
+            word = _severity_word("media" if raw is None else raw)
+            row = {"claim_id": r.get("claim_id"), "severity": known.get(word or "media", "media"),
+                   "file": r.get("file"), "line": r.get("line"), "finding": str(r["finding"])[:500],
+                   "test": str(r.get("test", ""))[:300]}
+            if word and word not in known:
+                row["severity_unknown"] = " ".join(str(raw).split())[:40]
+            out.append(row)
+    note = unknown_severity_note(out)
+    if note:
+        print(f"! {note}", file=sys.stderr)
     return out
+
+
+def unknown_severity_note(findings: list[dict]) -> str:
+    """La línea que avisa de los hallazgos con una severidad que el kernel no conoce; vacía si no hay ninguno."""
+    words = [str(f["severity_unknown"]) for f in findings if isinstance(f, dict) and f.get("severity_unknown")]
+    if not words:
+        return ""
+    seen = ", ".join(texto("review.unknown_severity_note.palabra", word=w) for w in dict.fromkeys(words))
+    if len(words) == 1:
+        return (texto("review.unknown_severity_note.1_hallazgo_traia_una_severidad", seen=seen))
+    return (texto("review.unknown_severity_note.hallazgos_traian_una_severidad_que", n_words=len(words), seen=seen))
 
 
 # ------------------------------------------------------------------ records
@@ -436,10 +465,12 @@ def reconcile(packet: dict, records: dict[str, dict]) -> dict:
         counts[outcome] += 1
         action = None
         if outcome in ("hallucination",) and it["confidence"] != "gap":
-            action = {"to": "gap", "question": f"Los fiscales ({', '.join(reviewers)}) no encuentran sustento para: «{it['statement']}». ¿Es correcto?"}
+            action = {"to": "gap", "question": texto("review.reconcile.los_fiscales_no_encuentran_sustento",
+                  reviewers=', '.join(reviewers), statement=it['statement'])}
         elif outcome in ("disputed", "overstated", "unverifiable") and it["confidence"] == "confirmed":
             reasons = " | ".join(f"{rv}: {vs[rv]['verdict']} — {vs[rv].get('reason', '')}" for rv in vs)
-            action = {"to": "inferred", "question": f"Fiscales en desacuerdo o con reparos sobre {cid}: {reasons}"}
+            action = {"to": "inferred", "question": texto("review.reconcile.fiscales_en_desacuerdo_o_con",
+                  cid=cid, reasons=reasons)}
         decisions.append({"claim_id": cid, "declared": it["confidence"], "verdicts": verdicts, "outcome": outcome,
                           "reasons": {rv: vs[rv].get("reason", "") for rv in vs}, "action": action})
     judged = len([d for d in decisions if d["outcome"] != "incomplete"])
@@ -467,7 +498,8 @@ def apply_reconcile(claims_by_agent: dict[str, list[Claim]], rec: dict) -> int:
                 c.tags.append(f"fiscales:{tags[c.id]}")
             d = acts.get(c.id)
             if d and c.confidence != d["action"]["to"]:
-                c.reclassify(d["action"]["to"], f"Fiscales: {d['outcome']}", by="fiscales")
+                c.reclassify(d["action"]["to"], texto("review.apply_reconcile.fiscales", outcome=d['outcome']),
+                    by="fiscales")
                 if d["action"]["to"] == "gap" or not c.question:
                     c.question = c.question or d["action"]["question"]
                 n += 1
@@ -487,24 +519,28 @@ def normalize_proposals(rows: list, reviewer: str, start: int = 1) -> list[dict]
 
 def render_reconcile_md(rec: dict, proposals: list[dict] | None = None) -> str:
     o = rec.get("outcomes", {})
-    pct = lambda x: "n/d" if x is None else f"{x * 100:.0f}%"
-    lines = ["# Informe de los Fiscales", "",
-             f"Fiscales: {', '.join(rec['names']) or '—'} · muestra {rec['sampled']} claims · juzgadas {rec['judged']}", "",
-             "| Indicador | Valor |", "|---|---|",
-             f"| Acuerdo entre fiscales | {pct(rec['agreement_rate'])} |",
-             f"| Tasa de alucinación (ambos: sin sustento) | {pct(rec['hallucination_rate'])} |",
-             f"| Claims con reparos (alucinación + disputa + exagerada) | {pct(rec['flagged_rate'])} |",
-             f"| Verificadas por ambos | {o.get('cross_checked', 0)} |",
-             f"| En disputa (decide el humano) | {o.get('disputed', 0)} |", "",
-             "## Decisiones", "", "| Claim | Declarada | Veredictos | Resultado | Acción |", "|---|---|---|---|---|"]
+    pct = lambda x: texto("review.render_reconcile_md.n_d") if x is None else f"{x * 100:.0f}%"
+    lines = [texto("review.render_reconcile_md.informe_de_los_fiscales"), "",
+             count(rec["sampled"], texto("review.render_reconcile_md.fiscales_muestra_de_una",
+                                         dato=", ".join(rec["names"]) or "—", judged=rec["judged"]),
+                   texto("review.render_reconcile_md.fiscales_muestra_claims_juzgadas",
+                         dato=", ".join(rec["names"]) or "—", sampled=rec["sampled"], judged=rec["judged"])), "",
+             texto("review.render_reconcile_md.indicador_valor"), "|---|---|",
+             texto("review.render_reconcile_md.acuerdo_entre_fiscales", pct=pct(rec['agreement_rate'])),
+             texto("review.render_reconcile_md.tasa_de_alucinacion_ambos_sin", pct=pct(rec['hallucination_rate'])),
+             texto("review.render_reconcile_md.claims_con_reparos_alucinacion_disputa", pct=pct(rec['flagged_rate'])),
+             texto("review.render_reconcile_md.verificadas_por_ambos", cross_checked=o.get('cross_checked', 0)),
+             texto("review.render_reconcile_md.en_disputa_decide_el_humano", disputed=o.get('disputed', 0)), "",
+             texto("review.render_reconcile_md.decisiones"), "",
+                 texto("review.render_reconcile_md.claim_declarada_veredictos_resultado"), "|---|---|---|---|---|"]
     for d in rec["decisions"]:
         v = ", ".join(f"{k}: {x}" for k, x in d["verdicts"].items()) or "—"
         act = f"→ {d['action']['to']}" if d.get("action") else ""
         lines.append(f"| {d['claim_id']} | {d['declared']} | {v} | {d['outcome']} | {act} |")
     if proposals:
-        lines += ["", "## Propuestas del Fiscal optimizador", "",
-                  "Decida cada una con `encorelab review decide P-00N accept|reject`. El Arquitecto solo usa las aceptadas.", "",
-                  "| ID | Ola | Esfuerzo | Propuesta | Estado |", "|---|---|---|---|---|"]
+        lines += ["", texto("review.render_reconcile_md.propuestas_del_fiscal_optimizador"), "",
+                  texto("review.render_reconcile_md.decida_cada_una_con_encorelab"), "",
+                  texto("review.render_reconcile_md.id_ola_esfuerzo_propuesta_estado"), "|---|---|---|---|---|"]
         for p in proposals:
             lines.append(f"| {p['id']} | {p.get('wave') or '—'} | {p.get('effort') or '—'} | **{p['title']}** — {p.get('proposal', '')} | {p['status']} |")
     return "\n".join(lines) + "\n"

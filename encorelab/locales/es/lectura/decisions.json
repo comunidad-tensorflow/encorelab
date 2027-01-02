@@ -1,0 +1,74 @@
+{
+  "ok": [
+    "ok", "okay", "okey", "oki", "confirmo", "confirmado", "confirmada", "correcto", "correcta", "acuerdo",
+    "conforme", "bien", "vale", "dale", "perfecto", "perfecta", "apruebo", "aprobado", "aprobada",
+    "adelante", "exacto", "sigamos"
+  ],
+  "dato": ["exacto", "conforme", "confirmado", "confirmada", "aprobado", "aprobada"],
+  "si": ["si", "sí", "s", "yes"],
+  "no": ["no", "n"],
+  "rechazo": ["mal", "incorrecto", "incorrecta", "rechazo", "rechazada", "rechazado"],
+  "relleno": [
+    "gracias", "muchas", "está", "esta", "así", "asi", "estoy", "de", "lo", "la", "es", "eso", "esto",
+    "con", "muy", "decisión", "decision", "po", "nomás", "nomas", "totalmente", "por", "mí", "mi"
+  ],
+  "vago": ["claro", "ya", "obvio", "por supuesto", "déjalo", "dejalo", "déjalo así", "dejalo asi", "sigue"],
+  "sin_respuesta": [
+    "no sé", "no se", "no lo sé", "no lo se", "no sé aún", "no sé todavía", "ni idea", "no tengo idea",
+    "no estoy seguro", "no estoy segura", "pendiente", "por definir", "por confirmar", "por ver",
+    "a revisar", "lo reviso", "lo reviso después", "después", "despues", "después lo veo",
+    "lo veo después", "luego", "luego lo veo", "más tarde", "mas tarde", "n a", "tbd", "lo consulto",
+    "lo pregunto", "tengo que preguntar", "tengo que consultar", "debo preguntar", "debo consultar",
+    "hay que preguntar", "hay que consultar", "gracias"
+  ],
+  "despues": ["después", "despues", "luego", "mañana", "más tarde", "mas tarde", "con"],
+  "cortesia": ["por favor"],
+  "no_es_visto_bueno_antes_de": ["que"],
+  "pregunta": {
+    "alternativa": ["o", "u", "ó"],
+    "antes": ["a", "en", "con", "de", "para", "por", "desde", "hasta", "sobre"],
+    "segura": [
+      "qué", "cuál", "cuáles", "cómo", "cuánto", "cuánta", "cuántos", "cuántas", "dónde", "cuándo",
+      "quién", "quiénes"
+    ],
+    "dudosa": [
+      "que", "cual", "cuales", "como", "cuanto", "cuanta", "cuantos", "cuantas", "donde", "cuando",
+      "quien", "quienes"
+    ]
+  },
+  "expresiones": {
+    "duda_antes": ["aún", "aun", "todavía", "todavia", "la verdad", "pucha", "uf", "mmm*"],
+    "duda": [
+      "no (?:lo |la )?sé\\b",
+      "no (?:lo |la )?se(?:{fin}|\\s+(?:aún|aun|todavía|todavia|bien|po)\\b)",
+      "ni idea\\b",
+      "no tengo (?:ni )?idea\\b",
+      "no (?:lo |la )?entiendo\\b",
+      "no estoy segur[oa]\\b",
+      "no (?:me )?(?:acuerdo|recuerdo)\\b",
+      "pendiente{fin}",
+      "por (?:definir|confirmar|ver)(?:{fin}|\\s+con\\b)",
+      "(?:lo|la|te|les?) (?:confirmo|aviso|digo|veo|reviso|consulto|pregunto) {despues}",
+      "(?:hay que|tengo que|tenemos que|debo|voy a|vamos a|déjame|dejame) (?:preguntar|consultar)(?:l[aeo]s?)?(?:{fin}|\\s+(?:a|al|con)\\b)",
+      "(?:decide|decidan|decídelo|elige|elijan|resuelve|resuelvan)(?: (?:tú|tu|ustedes))?$",
+      "(?:me )?da (?:igual|lo mismo)$"
+    ],
+    "trae_dato": [
+      "pero", "creo", "usa", "usen", "usar", "usemos", "mejor", "mientras", "antes de", "por ahora",
+      "de momento"
+    ],
+    "visto_bueno": [
+      "todo (?:ok|bien|correcto|perfecto)",
+      "(?:ok|confirmo|apruebo) todo",
+      "me parece(?: (?:bien|perfecto|correcto))?",
+      "tal cual",
+      "sin problemas?",
+      "no hay problemas?"
+    ],
+    "si_con_enfasis": [
+      "claro que s[ií]",
+      "por supuesto que s[ií]",
+      "s[ií],? (?:claro|por supuesto|obvio)"
+    ]
+  }
+}

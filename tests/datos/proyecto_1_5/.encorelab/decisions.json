@@ -1,0 +1,42 @@
+{
+  "schema": "encorelab.decisions/1",
+  "decisions": [
+    {
+      "id": "D-001",
+      "at": "2026-12-31T03:58:39+00:00",
+      "cycle": 1,
+      "phase": "init",
+      "agent": "encore-forge-architect",
+      "mode": "paso",
+      "question": "¿Qué motor de base conviene?",
+      "options": [
+        "PostgreSQL",
+        "MySQL"
+      ],
+      "chosen": "PostgreSQL",
+      "why": "Es el que ya usa el equipo y sirve al objetivo de bajar costos",
+      "impact": "alto",
+      "claim": null,
+      "status": "pendiente",
+      "review": null
+    },
+    {
+      "id": "D-002",
+      "at": "2026-12-31T03:58:39+00:00",
+      "cycle": 1,
+      "phase": "init",
+      "agent": "encorelab",
+      "mode": "paso",
+      "question": "¿Se migra el historial completo?",
+      "options": [
+        "Solo los últimos 2 años"
+      ],
+      "chosen": "Solo los últimos 2 años",
+      "why": "El resto no se consulta y encarece la migración",
+      "impact": "medio",
+      "claim": null,
+      "status": "pendiente",
+      "review": null
+    }
+  ]
+}

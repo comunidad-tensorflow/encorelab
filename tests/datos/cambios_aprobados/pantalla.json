@@ -1,0 +1,7 @@
+{
+  "setup_wizard.run_wizard.chile": "el país que propone el instalador pasa a lectura/setup_wizard.json (pais_propuesto), uno por idioma y que puede quedar vacío; en español se sigue proponiendo Chile",
+  "cli.cmd_mode.este_proyecto_aun_no_tiene": "la opción del comando (--autopilot, --mode etapa) va dentro de la frase con {opcion} en vez de pegarse al final; lo que se ve en español es idéntico",
+  "global_setup.refresh_notice.encorelab_comandos_de_usuario": "el comienzo «encorelab: » de los avisos de la renovación automática lo escribe el código (global_setup.NOTICE), porque `upgrade` reconoce los avisos por ese comienzo y no se puede traducir; lo que se ve en español es idéntico",
+  "global_setup.refresh_notice.encorelab_no_pude_renovar_los": "el comienzo «encorelab: » de los avisos de la renovación automática lo escribe el código (global_setup.NOTICE), porque `upgrade` reconoce los avisos por ese comienzo y no se puede traducir; lo que se ve en español es idéntico",
+  "global_setup.refresh_notice.encorelab_no_renove_en_porque": "el comienzo «encorelab: » de los avisos de la renovación automática lo escribe el código (global_setup.NOTICE), porque `upgrade` reconoce los avisos por ese comienzo y no se puede traducir; lo que se ve en español es idéntico"
+}

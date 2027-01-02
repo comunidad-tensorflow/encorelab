@@ -45,6 +45,7 @@ import time
 from pathlib import Path
 
 from ..claims.model import now_iso
+from ..idioma import count, texto
 
 PARITY_FILE = "migration/parity.json"
 TIMEOUT_S = 30
@@ -66,15 +67,14 @@ def _side_errors(name: str, side) -> list[str]:
     errs = []
     enc = side.get("encoding")
     if enc is not None and not (isinstance(enc, str) and _text_encoding(enc)):
-        errs.append(f"lado {name}: 'encoding' no es una codificación de texto que Python conozca: {enc!r} "
-                    "(por ejemplo \"cp1252\", \"cp850\" o \"utf-16\")")
+        errs.append(texto("parity_runner.side_errors.lado_encoding_no_es_una", name=name, enc=repr(enc)))
     limit = side.get("timeout")
     if limit is not None and not isinstance(limit, (int, float)):
-        errs.append(f"lado {name}: 'timeout' debe ser un número de segundos")
+        errs.append(texto("parity_runner.side_errors.lado_timeout_debe_ser_un", name=name))
     if "cwd" in side and not isinstance(side["cwd"], str):
-        errs.append(f"lado {name}: 'cwd' debe ser un texto con la carpeta del lado")
+        errs.append(texto("parity_runner.side_errors.lado_cwd_debe_ser_un", name=name))
     if side.get("env") and not isinstance(side["env"], dict):
-        errs.append(f"lado {name}: 'env' debe ser un objeto con las variables de entorno")
+        errs.append(texto("parity_runner.side_errors.lado_env_debe_ser_un", name=name))
     return errs
 
 
@@ -86,37 +86,38 @@ def load_parity(path: str | os.PathLike) -> dict:
     try:
         data = json.loads(Path(path).read_bytes())      # desde bytes: acepta UTF-8 con BOM y UTF-16 (PowerShell 5.1)
     except json.JSONDecodeError as e:
-        raise ValueError(f"no es JSON válido (línea {e.lineno}, columna {e.colno}): {e.msg}") from e
+        raise ValueError(texto("parity_runner.load_parity.no_es_json_valido_linea",
+              lineno=e.lineno, colno=e.colno, msg=e.msg)) from e
     except (UnicodeDecodeError, ValueError) as e:
-        raise ValueError(f"no es JSON válido: no se pudo leer como UTF-8 ni como UTF-16 ({e})") from e
+        raise ValueError(texto("parity_runner.load_parity.no_es_json_valido_no", e=e)) from e
     if not isinstance(data, dict):
-        raise ValueError("debe ser un objeto JSON con 'sides' y 'scenarios'")
+        raise ValueError(texto("parity_runner.load_parity.debe_ser_un_objeto_json"))
     errs = []
     if data.get("schema") not in (None, "encorelab.parity/1"):
-        errs.append(f"schema no soportado: {data.get('schema')}")
+        errs.append(texto("parity_runner.load_parity.schema_no_soportado", schema=data.get('schema')))
     sides = data.get("sides")
     if not isinstance(sides, dict) or not sides:
-        errs.append("'sides' debe definir al menos un lado con 'cmd'")
+        errs.append(texto("parity_runner.load_parity.sides_debe_definir_al_menos"))
         sides = {}
     for side_name, side in sides.items():
         errs += _side_errors(side_name, side)
     scenarios = data.get("scenarios", [])
     if not isinstance(scenarios, list):
-        errs.append("'scenarios' debe ser una lista de escenarios")
+        errs.append(texto("parity_runner.load_parity.scenarios_debe_ser_una_lista"))
         scenarios = []
     ids = set()
     for n, s in enumerate(scenarios, 1):
         if not isinstance(s, dict):
-            errs.append(f"el escenario n.º {n} debe ser un objeto con id, input y expect")
+            errs.append(texto("parity_runner.load_parity.el_escenario_n_o_debe", n=n))
             continue
         sid = s.get("id")
         if isinstance(sid, (dict, list)):
-            errs.append(f"el escenario n.º {n} tiene un 'id' que no es un texto")
+            errs.append(texto("parity_runner.load_parity.el_escenario_n_o_tiene", n=n))
             continue
         if "id" not in s or "input" not in s or "expect" not in s:
-            errs.append(f"escenario incompleto: {s.get('id', '?')} (requiere id, input, expect)")
+            errs.append(texto("parity_runner.load_parity.escenario_incompleto_requiere_id_input", id=s.get('id', '?')))
         if sid in ids:
-            errs.append(f"id de escenario duplicado: {sid}")
+            errs.append(texto("parity_runner.load_parity.id_de_escenario_duplicado", sid=sid))
         ids.add(sid)
         for key in ("claims", "sides"):
             value = s.get(key)
@@ -125,12 +126,12 @@ def load_parity(path: str | os.PathLike) -> dict:
             elif value is None and key in s:
                 s[key] = []                               # «null» es lo mismo que no ponerlo
             elif value is not None and not (isinstance(value, list) and all(isinstance(x, str) for x in value)):
-                errs.append(f"escenario {sid}: '{key}' debe ser una lista de textos")
+                errs.append(texto("parity_runner.load_parity.escenario_debe_ser_una_lista", sid=sid, key=key))
         only = s.get("sides")
         if isinstance(only, list) and only and sides and not any(x in sides for x in only if isinstance(x, str)):
             # nunca correría: antes de avisarlo aquí, en una corrida completa contaba como fallo sin explicación
-            errs.append(f"escenario {sid}: 'sides' nombra {', '.join(map(str, only))}, y los lados definidos son "
-                        f"{', '.join(sides)}")
+            errs.append(texto("parity_runner.load_parity.escenario_sides_nombra_y_los",
+                  sid=sid, map=', '.join(map(str, only)), sides=', '.join(sides)))
     if errs:
         raise ValueError("; ".join(errs))
     return data
@@ -152,16 +153,18 @@ def subset_diff(expect, actual, path: str = "") -> list[str]:
     """Diferencias de ``expect`` contra ``actual`` (expect ⊆ actual)."""
     if isinstance(expect, dict):
         if not isinstance(actual, dict):
-            return [f"{path or '.'}: se esperaba objeto, llegó {type(actual).__name__}"]
+            return [texto("parity_runner.subset_diff.se_esperaba_objeto_llego", dato=path or '.',
+                name=type(actual).__name__)]
         out = []
         for k, v in expect.items():
             if k not in actual:
-                out.append(f"{path}.{k}: ausente")
+                out.append(texto("parity_runner.subset_diff.ausente", path=path, k=k))
             else:
                 out += subset_diff(v, actual[k], f"{path}.{k}")
         return out
     if not _same(expect, actual):
-        return [f"{path or '.'}: esperado {json.dumps(expect, ensure_ascii=False)}, obtenido {json.dumps(actual, ensure_ascii=False)}"]
+        return [texto("parity_runner.subset_diff.esperado_obtenido",
+              dato=path or '.', dumps=json.dumps(expect, ensure_ascii=False), dumps2=json.dumps(actual, ensure_ascii=False))]
     return []
 
 
@@ -450,9 +453,9 @@ def _resolve_side(side: dict, base: Path) -> tuple[str | None, str | None]:
     other = _PYTHONS[1 - _PYTHONS.index(key)]
     alt = resolve_executable(other, path)
     if _python_ok(alt):
-        return alt, f"'{name}' no está disponible; se usó '{other}'"
+        return alt, texto("parity_runner.resolve_side.no_esta_disponible_se_uso", name=name, other=other)
     if sys.executable:
-        return sys.executable, f"'{name}' no está disponible; se usó el Python que corre encorelab"
+        return sys.executable, texto("parity_runner.resolve_side.no_esta_disponible_se_uso_2", name=name)
     return None, None
 
 
@@ -463,9 +466,9 @@ def _run_side(side: dict, base: Path, payload: dict, exe: str | None = None) -> 
     if exe is None:
         exe = _resolve_side(side, base)[0]
     if exe is None:
-        return None, f"comando no encontrado: {cmd[0]}", 0.0
+        return None, texto("parity_runner.run_side.comando_no_encontrado", cmd=cmd[0]), 0.0
     if not cwd.is_dir():
-        return None, f"carpeta no encontrada: {side.get('cwd', '.')}", 0.0
+        return None, texto("parity_runner.run_side.carpeta_no_encontrada", cwd=side.get('cwd', '.')), 0.0
     t0 = time.perf_counter()
     try:
         # La entrada va en ASCII (los demás caracteres como \\uXXXX, que todo lector de JSON entiende): así da igual
@@ -475,16 +478,16 @@ def _run_side(side: dict, base: Path, payload: dict, exe: str | None = None) -> 
                                             stdin_text=json.dumps(payload, ensure_ascii=True), timeout=limit,
                                             encoding=enc)
     except subprocess.TimeoutExpired:
-        return None, f"timeout ({limit} s)", 0.0
+        return None, texto("parity_runner.run_side.timeout_s", limit=limit), 0.0
     except (OSError, ValueError) as e:                    # existe pero no arranca: sin permiso, formato inválido…
-        return None, f"no se pudo iniciar {cmd[0]}: {e}", 0.0
+        return None, texto("parity_runner.run_side.no_se_pudo_iniciar", cmd=cmd[0], e=e), 0.0
     ms = (time.perf_counter() - t0) * 1000
     if code != 0:
-        return None, f"exit {code}: {stderr.strip()[:300]}", ms
+        return None, texto("parity_runner.run_side.exit", code=code, stderr=stderr.strip()[:300]), ms
     try:
         out = json.loads(stdout)
     except json.JSONDecodeError:
-        return None, f"salida no es JSON: {stdout.strip()[:200]}", ms
+        return None, texto("parity_runner.run_side.salida_no_es_json", stdout=stdout.strip()[:200]), ms
     return out, None, ms
 
 
@@ -499,15 +502,15 @@ def run_parity(spec: dict, base: str | os.PathLike, sides: list[str] | None = No
     for name in wanted:
         side = spec["sides"].get(name)
         if side is None:
-            skipped[name] = "lado no definido en parity.json"
+            skipped[name] = texto("parity_runner.run_parity.lado_no_definido_en_parity")
             continue
         cmd = side.get("cmd") if isinstance(side, dict) else None
         if not isinstance(cmd, list) or not cmd:
-            skipped[name] = "lado sin 'cmd' (una lista con el comando) en parity.json"
+            skipped[name] = texto("parity_runner.run_parity.lado_sin_cmd_una_lista")
             continue
         exe, note = _resolve_side(side, base)
         if exe is None:
-            skipped[name] = f"ejecutable '{cmd[0]}' no disponible"
+            skipped[name] = texto("parity_runner.run_parity.ejecutable_no_disponible", cmd=cmd[0])
             continue
         available.append(name)
         exes[name] = exe
@@ -545,7 +548,7 @@ def run_parity(spec: dict, base: str | os.PathLike, sides: list[str] | None = No
             # si la respuesta o lo esperado no son objetos (una lista, un número), se compara la respuesta entera
             row["divergent"] = [n for n in names[1:] if subset_diff(ref, outputs[n])]
         if not row["sides"]:
-            row["error"] = "no corrió en ningún lado"       # su lado se omitió, o sus 'sides' no nombran ninguno
+            row["error"] = texto("parity_runner.run_parity.no_corrio_en_ningun_lado")       # su lado se omitió, o sus 'sides' no nombran ninguno
         row["passed"] = bool(row["sides"]) and all(v["passed"] for v in row["sides"].values())
         results.append(row)
 
@@ -567,11 +570,12 @@ def run_parity(spec: dict, base: str | os.PathLike, sides: list[str] | None = No
     failed = len(results) - passed
     # Por qué la paridad no está en verde. Un lado que no corrió es un fallo aunque el otro pase todo:
     # sin él no se comparó nada (es lo que pasa en un Windows sin `python3` o en un equipo sin `node`).
-    reasons = [f"lado {n} omitido: {why}" for n, why in skipped.items()]
+    reasons = [texto("parity_runner.run_parity.lado_omitido", n=n, why=why) for n, why in skipped.items()]
     if not wanted:
-        reasons.append("parity.json no define ningún lado")
+        reasons.append(texto("parity_runner.run_parity.parity_json_no_define_ningun"))
     if failed:
-        reasons.append(f"{failed} de {len(results)} escenarios fallan")
+        reasons.append(count(len(results), texto("parity_runner.run_parity.de_un_escenario_falla", failed=failed),
+                             texto("parity_runner.run_parity.de_escenarios_fallan", failed=failed, n_results=len(results))))
     return {
         "schema": "encorelab.parity-report/1",
         "ran_at": now_iso(),
@@ -595,32 +599,41 @@ def render_parity_report(report: dict, path: str | os.PathLike) -> Path:
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     sides = report["sides_run"]
-    partial = "comprobación parcial, " if report.get("partial") else ""       # que nadie la lea como la paridad completa
-    lines = ["# Informe de paridad", "", f"> Generado por `encorelab parity` el {report['ran_at']}.", "",
-             f"**Resultado:** {'✅' if report['ok'] else '❌'} {partial}{report['passed']}/{report['scenarios']} escenarios pasan "
-             f"en {', '.join(sides) or 'ningún lado'}."]
+    partial = texto("parity_runner.render_parity_report.comprobacion_parcial") if report.get("partial") else ""       # que nadie la lea como la paridad completa
+    mark = "✅" if report["ok"] else "❌"
+    where = ", ".join(sides) or texto("parity_runner.render_parity_report.ningun_lado")
+    lines = [texto("parity_runner.render_parity_report.informe_de_paridad"), "",
+        texto("parity_runner.render_parity_report.generado_por_encorelab_parity_el",
+          ran_at=report['ran_at']), "",
+             count(report["scenarios"],
+                   texto("parity_runner.render_parity_report.resultado_un_escenario",
+                         dato=mark, partial=partial, passed=report["passed"], dato2=where),
+                   texto("parity_runner.render_parity_report.resultado_escenarios_pasan_en",
+                         dato=mark, partial=partial, passed=report["passed"], scenarios=report["scenarios"], dato2=where))]
     for n, why in report["sides_skipped"].items():
-        lines.append(f"- Lado `{n}` omitido: {why}")
+        lines.append(texto("parity_runner.render_parity_report.lado_omitido", n=n, why=why))
     if report["sides_skipped"]:
-        lines.append("- La paridad no pasa mientras falte un lado. Instala lo que falta y corre `encorelab parity` otra vez.")
+        lines.append(texto("parity_runner.render_parity_report.la_paridad_no_pasa_mientras"))
     for n, note in (report.get("sides_fallback") or {}).items():
-        lines.append(f"- Lado `{n}`: {note}")
+        lines.append(texto("parity_runner.render_parity_report.lado", n=n, note=note))
     if report.get("partial"):
-        lines.append(f"- Corrida parcial (solo {', '.join(report.get('sides_requested') or sides)}). "
-                     "Para la entrega corre `encorelab parity` sin `--side`.")
+        lines.append(texto("parity_runner.render_parity_report.corrida_parcial_solo_para_la",
+              dato=', '.join(report.get('sides_requested') or sides)))
     if report.get("not_applicable"):
-        lines.append("- Escenarios del otro lado, que no aplican a esta corrida: "
+        lines.append(texto("parity_runner.render_parity_report.escenarios_del_otro_lado_que")
                      + ", ".join(f"`{i}`" for i in report["not_applicable"]))
     cov = report.get("coverage")
     if cov:
-        r = f"{cov['ratio'] * 100:.0f}%" if cov["ratio"] is not None else "n/d"
-        lines += ["", "## Cobertura de claims de comportamiento", "",
-                  f"- Cubiertas por algún escenario: {len(cov['covered'])}/{cov['behavioral_claims']} ({r})"]
+        r = f"{cov['ratio'] * 100:.0f}%" if cov["ratio"] is not None else texto("parity_runner.render_parity_report.n_d")
+        lines += ["", texto("parity_runner.render_parity_report.cobertura_de_claims_de_comportamiento"), "",
+                  texto("parity_runner.render_parity_report.cubiertas_por_algun_escenario",
+                        n_covered=len(cov['covered']), behavioral_claims=cov['behavioral_claims'], r=r)]
         if cov["uncovered"]:
-            lines.append("- Sin escenario: " + ", ".join(f"`{c}`" for c in cov["uncovered"]))
+            lines.append(texto("parity_runner.render_parity_report.sin_escenario") + ", ".join(f"`{c}`" for c in cov["uncovered"]))
         if cov["unknown_refs"]:
-            lines.append("- ⚠ Escenarios que citan claims inexistentes: " + ", ".join(f"`{c}`" for c in cov["unknown_refs"]))
-    lines += ["", "## Escenarios", "", "| ID | Escenario | Claims | " + " | ".join(sides) + " |",
+            lines.append(texto("parity_runner.render_parity_report.escenarios_que_citan_claims_inexistentes") + ", ".join(f"`{c}`" for c in cov["unknown_refs"]))
+    lines += ["", texto("parity_runner.render_parity_report.escenarios"), "",
+        texto("parity_runner.render_parity_report.id_escenario_claims") + " | ".join(sides) + " |",
               "|---|---|---|" + "---|" * len(sides)]
     for r in report["results"]:
         cells = []
@@ -631,7 +644,7 @@ def render_parity_report(report: dict, path: str | os.PathLike) -> Path:
         lines.append(f"| {r['id']} | {r['title']} | {', '.join(r['claims'])} | " + " | ".join(cells) + " |")
     fails = [r for r in report["results"] if not r["passed"]]
     if fails:
-        lines += ["", "## Fallos", ""]
+        lines += ["", texto("parity_runner.render_parity_report.fallos"), ""]
         for r in fails:
             lines.append(f"### {r['id']} — {r['title']}")
             if r.get("error"):
@@ -640,7 +653,8 @@ def render_parity_report(report: dict, path: str | os.PathLike) -> Path:
                 if not s.get("passed"):
                     lines.append(f"- **{n}**: {s.get('error') or '; '.join(s.get('diffs', []))}")
             if r.get("divergent"):
-                lines.append(f"- Divergen del primer lado: {', '.join(r['divergent'])}")
+                lines.append(texto("parity_runner.render_parity_report.divergen_del_primer_lado",
+                      divergent=', '.join(r['divergent'])))
             lines.append("")
     p.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return p

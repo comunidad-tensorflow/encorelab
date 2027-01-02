@@ -1,0 +1,426 @@
+{
+  "nada_mas": [
+    "no",
+    "nada"
+  ],
+  "si": [
+    "sí",
+    "si"
+  ],
+  "no": [
+    "no"
+  ],
+  "palabras_del_objetivo": {
+    "con_sistema": {
+      "seguridad": [
+        "la seguridad",
+        "es seguro",
+        "es segura",
+        "sea seguro",
+        "sea segura",
+        "vulnerab*",
+        "hacke*",
+        "ataque informatic*",
+        "ataques informatic*"
+      ],
+      "base-de-datos": [
+        "base de datos",
+        "bases de datos",
+        "tablas de la base",
+        "esquema de la base"
+      ],
+      "entender": [
+        "entender*",
+        "comprender*",
+        "como funciona*"
+      ],
+      "documentar": [
+        "documentar*",
+        "documentad*",
+        "documentacion"
+      ],
+      "arreglar": [
+        "arregl*",
+        "falla",
+        "fallando",
+        "error*",
+        "bug*",
+        "no funciona*",
+        "se cae*"
+      ],
+      "ordenar": [
+        "ordenar el codigo",
+        "ordenar el sistema",
+        "desorden*",
+        "refactor*",
+        "limpiar el codigo"
+      ],
+      "rapido": [
+        "mas rapid*",
+        "rapidez",
+        "lento*",
+        "lenta*",
+        "lentitud",
+        "se demora*",
+        "rendimiento del sistema"
+      ],
+      "probado": [
+        "probado",
+        "probada",
+        "pruebas automaticas",
+        "pruebas unitarias",
+        "tests automaticos",
+        "tests unitarios",
+        "cobertura de pruebas",
+        "cobertura de tests"
+      ],
+      "agregar": [
+        "agregar*",
+        "anadir*",
+        "nueva funcion*",
+        "nuevo modulo*"
+      ],
+      "renovar": [
+        "renovar*",
+        "modernizar*",
+        "migrar*",
+        "otra tecnologia*",
+        "reescribir*"
+      ]
+    },
+    "sin_sistema": {
+      "ordenar-idea": [
+        "ordenar la idea",
+        "aclarar*",
+        "idea",
+        "ideas"
+      ],
+      "especificar": [
+        "dejar escrito",
+        "especific*",
+        "requisit*"
+      ],
+      "construir": [
+        "construir*",
+        "crear*",
+        "desarrollar*",
+        "programar*"
+      ]
+    }
+  },
+  "y_cambia": {
+    "ante": [
+      "i",
+      "í",
+      "hi",
+      "hí"
+    ],
+    "salvo": [
+      "hie"
+    ]
+  },
+  "aviso_antiguo_ya_permite": [
+    "ya permite"
+  ],
+  "filtro": {
+    "determinantes": {
+      "de_uno": [
+        "el",
+        "la",
+        "un",
+        "una",
+        "del",
+        "al",
+        "este",
+        "esta",
+        "ese",
+        "esa",
+        "aquel",
+        "aquella",
+        "su",
+        "mi",
+        "tu",
+        "cada",
+        "otro",
+        "otra"
+      ],
+      "de_varios": [
+        "los",
+        "las",
+        "unos",
+        "unas",
+        "estos",
+        "estas",
+        "esos",
+        "esas",
+        "sus",
+        "mis",
+        "tus",
+        "otros",
+        "otras"
+      ]
+    },
+    "articulos": [
+      "el",
+      "la",
+      "los",
+      "las",
+      "un",
+      "una",
+      "unos",
+      "unas",
+      "del",
+      "al"
+    ],
+    "contracciones": {
+      "del": "de",
+      "al": "a"
+    },
+    "numeros": [
+      "dos",
+      "tres",
+      "cuatro",
+      "cinco",
+      "seis",
+      "siete",
+      "ocho",
+      "nueve",
+      "diez"
+    ],
+    "entre_dos": [
+      "y",
+      "e",
+      "o",
+      "u"
+    ],
+    "una_u_otra": [
+      "o",
+      "u"
+    ],
+    "sigue_la_frase": [
+      "y",
+      "e",
+      "o",
+      "u",
+      "ni",
+      "que",
+      "pero",
+      "para",
+      "cuando",
+      "luego",
+      "después",
+      "despues"
+    ],
+    "abreviaturas": [
+      "ej",
+      "vs",
+      "aprox",
+      "pág",
+      "págs",
+      "pag",
+      "pags",
+      "art",
+      "núm",
+      "num",
+      "nro",
+      "cap",
+      "fig",
+      "tel",
+      "máx",
+      "mín",
+      "ref",
+      "vol",
+      "cf",
+      "sr",
+      "sra",
+      "srta",
+      "dr",
+      "dra",
+      "ud",
+      "uds"
+    ],
+    "no_es_un_agente": [
+      "carpeta",
+      "directorio",
+      "repositorio",
+      "repo",
+      "proyecto",
+      "paquete",
+      "rama",
+      "módulo",
+      "modulo",
+      "librería",
+      "libreria",
+      "biblioteca",
+      "tabla"
+    ],
+    "archivo": {
+      "nombres": {
+        "archivo": "archivos",
+        "fichero": "ficheros",
+        "ruta": "rutas"
+      },
+      "mismo_nombre": [
+        "archivo"
+      ],
+      "antes": [
+        "siguiente",
+        "siguientes",
+        "mismo",
+        "misma",
+        "mismos",
+        "mismas"
+      ],
+      "despues": [
+        "de configuración",
+        "de estado",
+        "de datos",
+        "de EncoreLab",
+        "interno",
+        "interna",
+        "internos",
+        "internas",
+        "JSON",
+        "JSONL",
+        "llamado",
+        "llamada",
+        "llamados",
+        "llamadas"
+      ]
+    },
+    "comando": {
+      "nombres": {
+        "comando": "comandos"
+      },
+      "antes": [
+        "siguiente",
+        "siguientes",
+        "mismo",
+        "mismos",
+        "primer",
+        "último",
+        "nuevo",
+        "nuevos"
+      ],
+      "despues": [
+        "de terminal",
+        "de la terminal",
+        "de consola",
+        "de EncoreLab",
+        "siguiente",
+        "siguientes",
+        "interno",
+        "internos"
+      ]
+    },
+    "carpeta": {
+      "nombres": [
+        "carpeta",
+        "subcarpeta",
+        "directorio"
+      ]
+    },
+    "permiso": {
+      "se_quedan": [
+        "opción",
+        "opcion",
+        "bandera",
+        "clave",
+        "variable",
+        "propiedad"
+      ],
+      "preposiciones": [
+        "de",
+        "a"
+      ],
+      "determinantes": [
+        "el",
+        "del",
+        "al",
+        "un",
+        "este",
+        "ese"
+      ],
+      "nombres": [
+        "permiso",
+        "ajuste",
+        "campo",
+        "parámetro",
+        "parametro",
+        "flag"
+      ],
+      "con_de": [
+        "de",
+        "del"
+      ],
+      "con_a": [
+        "a",
+        "al"
+      ]
+    },
+    "agente": {
+      "determinantes": [
+        "el",
+        "la",
+        "del",
+        "al",
+        "un",
+        "una",
+        "este",
+        "ese",
+        "otro"
+      ],
+      "nombres": [
+        "agente",
+        "subagente"
+      ]
+    },
+    "decision": {
+      "nombres": [
+        "decisión",
+        "decision",
+        "decisiones"
+      ],
+      "despues": [
+        "anotada",
+        "anotadas",
+        "registrada",
+        "registradas",
+        "tomada",
+        "tomadas"
+      ],
+      "numero": [
+        "número",
+        "numero",
+        "n.º",
+        "nº",
+        "n.°",
+        "n°"
+      ],
+      "articulos": [
+        "la",
+        "el",
+        "las",
+        "los"
+      ],
+      "ya_dicho": [
+        "anotad"
+      ]
+    },
+    "detras": {
+      "determinantes": [],
+      "de_la_carpeta": [],
+      "tras_la_coma": [],
+      "archivo": [],
+      "archivos": [],
+      "comando": [],
+      "comandos": [],
+      "carpeta": [],
+      "permiso": [],
+      "agente": [],
+      "decision": [],
+      "no_es_un_agente": []
+    },
+    "se_juntan": {}
+  }
+}

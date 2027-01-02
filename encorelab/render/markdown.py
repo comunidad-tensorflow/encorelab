@@ -17,28 +17,32 @@ from datetime import datetime
 from pathlib import Path
 
 from ..brief import name_digest, safe_path
-from ..claims.model import EMOJI, LABEL_ES, Claim
+from ..claims import model as claims_model
+from ..claims.model import EMOJI, Claim
+from ..idioma import armado, constantes, count, en_todos, texto
+
+_K = constantes(globals(), "render_markdown")
 
 BEGIN = "<!-- encorelab:claims:begin -->"
 END = "<!-- encorelab:claims:end -->"
-GENERATED_NOTE = "> Bloque generado por `encorelab render` a partir de `claims/`. No editar a mano: edite las claims."
+GENERATED_NOTE = _K("GENERATED_NOTE")
 
-KIND_SECTIONS = {
+KIND_SECTIONS = _K("KIND_SECTIONS", lambda: {
     "requirements.md": [
-        ("Reglas de negocio", ["business_rule"]),
-        ("Requisitos funcionales", ["requirement"]),
-        ("Requisitos no funcionales", ["nfr"]),
-        ("Permisos y roles", ["permission"]),
-        ("Cachos (validación humana)", ["__gap__"]),
+        (texto("render_markdown.kind_sections.requirements_md.0.0"), ["business_rule"]),
+        (texto("render_markdown.kind_sections.requirements_md.1.0"), ["requirement"]),
+        (texto("render_markdown.kind_sections.requirements_md.2.0"), ["nfr"]),
+        (texto("render_markdown.kind_sections.requirements_md.3.0"), ["permission"]),
+        (texto("render_markdown.kind_sections.requirements_md.4.0"), ["__gap__"]),
     ],
     "design.md": [
-        ("Entidades y datos", ["entity", "data"]),
-        ("Funciones y algoritmos", ["function"]),
-        ("Flujos", ["flow", "state_machine"]),
-        ("Contratos e integraciones", ["contract", "integration", "ui"]),
-        ("Decisiones y deuda", ["decision", "debt", "other"]),
+        (texto("render_markdown.kind_sections.design_md.0.0"), ["entity", "data"]),
+        (texto("render_markdown.kind_sections.design_md.1.0"), ["function"]),
+        (texto("render_markdown.kind_sections.design_md.2.0"), ["flow", "state_machine"]),
+        (texto("render_markdown.kind_sections.design_md.3.0"), ["contract", "integration", "ui"]),
+        (texto("render_markdown.kind_sections.design_md.4.0"), ["decision", "debt", "other"]),
     ],
-}
+})
 
 
 def _evref(c: Claim) -> str:
@@ -49,15 +53,15 @@ def _evref(c: Claim) -> str:
 
 
 def _table(claims: list[Claim]) -> str:
-    rows = ["| ID | Afirmación | Confianza | Evidencia |", "|----|------------|-----------|-----------|"]
+    rows = [texto("render_markdown.table.id_afirmacion_confianza_evidencia"), "|----|------------|-----------|-----------|"]
     for c in claims:
         st = c.statement.replace("|", "\\|").replace("\n", " ")
         if c.confidence == "gap" and c.question:
             q = c.question.replace("|", "\\|")
-            st += f" — **Pregunta:** {q}"
+            st += texto("render_markdown.table.pregunta", q=q)
         if c.blocking:
             st += " ⛔"
-        rows.append(f"| {c.id} | {st} | {c.emoji()} {LABEL_ES[c.confidence]} | {_evref(c)} |")
+        rows.append(f"| {c.id} | {st} | {c.emoji()} {claims_model.LABEL_ES[c.confidence]} | {_evref(c)} |")
     return "\n".join(rows)
 
 
@@ -74,7 +78,9 @@ def render_unit_block(unit: str, claims: list[Claim], file_name: str) -> str:
         parts.append(_table(sel))
         parts.append("")
     cc = Counter(c.confidence for c in claims)
-    parts.append(f"_Resumen de la unidad `{unit}`: {EMOJI['confirmed']} {cc['confirmed']} · {EMOJI['inferred']} {cc['inferred']} · {EMOJI['gap']} {cc['gap']}_")
+    parts.append(texto("render_markdown.render_unit_block.resumen_de_la_unidad",
+          unit=unit, confirmed=EMOJI['confirmed'], confirmed2=cc['confirmed'], inferred=EMOJI['inferred'],
+          inferred2=cc['inferred'], gap=EMOJI['gap'], gap2=cc['gap']))
     parts.append(END)
     return "\n".join(parts)
 
@@ -162,10 +168,11 @@ def render_units(output_dir: Path, claims: list[Claim]) -> list[Path]:
     for unit, cs in sorted(by_unit.items()):
         udir = output_dir / "units" / dirs[unit]
         udir.mkdir(parents=True, exist_ok=True)
-        for fname, title in (("requirements.md", "Requisitos"), ("design.md", "Diseño")):
+        for fname, title in (("requirements.md", texto("render_markdown.render_units.requisitos")), ("design.md",
+                texto("render_markdown.render_units.diseno"))):
             p = udir / fname
             existing = p.read_text(encoding="utf-8") if p.exists() else None
-            header = f"# {unit} — {title}\n\n_Prosa del Writer arriba de este bloque; afirmaciones verificadas abajo._"
+            header = texto("render_markdown.render_units.prosa_del_writer_arriba_de", unit=unit, title=title)
             p.write_text(splice_block(existing, render_unit_block(unit, cs, fname), header), encoding="utf-8")
             written.append(p)
     return written
@@ -175,30 +182,51 @@ def render_confidence_report(output_dir: Path, metrics: dict, verification: dict
     m = metrics
     d = m["confidence_distribution"]
     total = m["claims_total"] or 1
-    lines = [f"# Informe de confianza — {project or 'proyecto'}", "",
-             "> Generado por `encorelab metrics`. El índice resume la clasificación interna, **no** la precisión factual.", "",
-             "## Resumen", "", "| Nivel | Cantidad | % |", "|---|---:|---:|"]
+    lines = [texto("render_markdown.render_confidence_report.informe_de_confianza",
+          dato=project or texto("render_markdown.render_confidence_report.proyecto")), "",
+             texto("render_markdown.render_confidence_report.generado_por_encorelab_metrics_el"), "",
+             texto("render_markdown.render_confidence_report.resumen"), "",
+                 texto("render_markdown.render_confidence_report.nivel_cantidad"), "|---|---:|---:|"]
     for k in ("confirmed", "inferred", "gap"):
-        lines.append(f"| {EMOJI[k]} {LABEL_ES[k]} | {d[k]} | {d[k] / total * 100:.1f}% |")
-    lines += [f"| **Total** | {m['claims_total']} | 100% |", "",
-              f"**Índice de confianza interno:** {m['confidence_index']}% (🟢 = 1.0, 🟡 = 0.5)  ",
-              f"**Densidad de trazabilidad:** {m['traceability_density']} evidencias/claim  ",
-              f"**Cachos bloqueantes:** {m['blocking_gaps']} · **Preguntas abiertas:** {m['open_questions']}  "]
+        lines.append(f"| {EMOJI[k]} {claims_model.LABEL_ES[k]} | {d[k]} | {d[k] / total * 100:.1f}% |")
+    lines += [texto("render_markdown.render_confidence_report.total_100", claims_total=m['claims_total']), "",
+              texto("render_markdown.render_confidence_report.indice_de_confianza_interno_1",
+                    confidence_index=m['confidence_index']),
+              texto("render_markdown.render_confidence_report.densidad_de_trazabilidad_evidencias",
+                    traceability_density=m['traceability_density']),
+              texto("render_markdown.render_confidence_report.cachos_bloqueantes_preguntas_abiertas",
+                    blocking_gaps=m['blocking_gaps'], open_questions=m['open_questions'])]
     if m.get("expert_precision") is not None:
-        lines.append(f"**Precisión validada por humano:** {m['expert_precision']}% ({m['validated']} aceptadas / {m['rejected']} rechazadas)  ")
+        lines.append(texto("render_markdown.render_confidence_report.precision_validada_por_humano",
+              expert_precision=m['expert_precision'],
+              validated=count(m["validated"], texto("render_markdown.render_confidence_report.una_aceptada"),
+                              texto("render_markdown.render_confidence_report.aceptadas", n=m["validated"])),
+              rejected=count(m["rejected"], texto("render_markdown.render_confidence_report.una_rechazada"),
+                             texto("render_markdown.render_confidence_report.rechazadas", n=m["rejected"]))))
     fc, uc = m["file_coverage"], m["unit_coverage"]
-    lines += ["", "## Cobertura", "",
-              f"- Archivos de código con evidencia: {fc['covered']}/{fc['total']}" + (f" ({fc['ratio'] * 100:.1f}%)" if fc['ratio'] is not None else ""),
-              f"- Módulos con al menos una claim: {uc['covered']}/{uc['total']}" + (f" ({uc['ratio'] * 100:.1f}%)" if uc['ratio'] is not None else "")]
+    lines += ["", texto("render_markdown.render_confidence_report.cobertura"), "",
+              texto("render_markdown.render_confidence_report.archivos_de_codigo_con_evidencia",
+                    covered=fc['covered'],
+                        total=fc['total']) + (f" ({fc['ratio'] * 100:.1f}%)" if fc['ratio'] is not None else ""),
+              texto("render_markdown.render_confidence_report.modulos_con_al_menos_una",
+                    covered=uc['covered'],
+                        total=uc['total']) + (f" ({uc['ratio'] * 100:.1f}%)" if uc['ratio'] is not None else "")]
     if uc.get("uncovered"):
-        lines.append("- Módulos sin claims: " + ", ".join(f"`{u}`" for u in uc["uncovered"][:20]))
+        lines.append(texto("render_markdown.render_confidence_report.modulos_sin_claims") + ", ".join(f"`{u}`" for u in uc["uncovered"][:20]))
     if verification:
         ev = verification.get("evidence", {})
-        lines += ["", "## Verificación de evidencia", "",
-                  f"- Resultado: {'✅ aprobada' if verification.get('passed') else '❌ con violaciones'}",
-                  f"- Evidencias: ok {ev.get('ok', 0)} · sin sello {ev.get('unstamped', 0)} · desplazadas {ev.get('drifted', 0)} · faltantes {ev.get('missing', 0)}",
-                  f"- Violaciones: {len(verification.get('violations', []))} · Sugerencias de reclasificación: {len(verification.get('suggestions', []))}"]
-    lines += ["", "## Por unidad", "", "| Unidad | Claims | 🟢 | 🟡 | 🔴 | Índice | Bloqueantes |", "|---|---:|---:|---:|---:|---:|---:|"]
+        lines += ["", texto("render_markdown.render_confidence_report.verificacion_de_evidencia"), "",
+                  texto("render_markdown.render_confidence_report.resultado",
+                        dato=texto("render_markdown.render_confidence_report.aprobada") if verification.get('passed') else texto("render_markdown.render_confidence_report.con_violaciones")),
+                  texto("render_markdown.render_confidence_report.evidencias_ok_sin_sello_desplazadas",
+                        ok=ev.get('ok', 0), unstamped=ev.get('unstamped', 0), drifted=ev.get('drifted', 0),
+                        missing=ev.get('missing', 0)),
+                  texto("render_markdown.render_confidence_report.violaciones_sugerencias_de",
+                        n_violations=len(verification.get('violations', [])),
+                        n_suggestions=len(verification.get('suggestions', [])))]
+    lines += ["", texto("render_markdown.render_confidence_report.por_unidad"), "",
+        texto("render_markdown.render_confidence_report.unidad_claims_indice_bloqueantes"),
+        "|---|---:|---:|---:|---:|---:|---:|"]
     for u, r in m["by_unit"].items():
         lines.append(f"| `{u}` | {r['claims']} | {r['confirmed']} | {r['inferred']} | {r['gap']} | {r['index']}% | {r['blocking_gaps']} |")
     p = output_dir / "confidence-report.md"
@@ -206,15 +234,32 @@ def render_confidence_report(output_dir: Path, metrics: dict, verification: dict
     return p
 
 
-_ANSWER = "- **Respuesta:**"
-
-
-# solo abren sección los encabezados que escribe el kernel: otro título dentro de una respuesta es texto de la persona
-_QUESTION_HEAD = re.compile(r"^## (C-\S+)(?: ⛔ bloqueante)?\s*$")
-# el mismo encabezado con una marca de la persona («## ✅ C-pagos-001», «… (respondida)»): ver ``decisions.find_head``
+# Los rótulos de ``questions.md`` se escriben en el idioma activo (estas dos constantes) y se leen en todos: ver ``_lee``
+_ANSWER = _K("_ANSWER")
+_LOOSE = _K("_LOOSE")
+# el encabezado de una pregunta con una marca de la persona («## ✅ C-pagos-001», «… (respondida)»): ver ``decisions.find_head``
 _MARKED_QUESTION = re.compile(r"^#{1,6}\s.*?\b(C-[\w.\-]+-\d{3,})\b")
-_QUESTION_FIELDS = re.compile(r"^- \*\*(?:Unidad|Respuesta):\*\*")
-_LOOSE = "# Respuestas sin aplicar"
+# cualquier título que nombre una claim, esté en el idioma que esté: ver ``_foreign``
+_ANY_QUESTION = re.compile(r"^\W*#{1,6}\s.*?\bC-[\w.\-]+-\d{3,}\b")
+
+
+class _Reading:
+    """Con qué se reconoce lo que el kernel escribió en ``questions.md``, en cualquiera de los idiomas que existen."""
+
+    def __init__(self):
+        from ..decisions import before_data
+        alt = lambda words: "|".join(re.escape(w) for w in sorted(set(words), key=lambda w: (-len(w), w))) or r"(?!)"
+        self.answers = tuple(dict.fromkeys(t.rstrip() for t in en_todos("render_markdown.answer") if t.strip()))
+        # un rótulo que en algún idioma quedó vacío no reconoce nada: si entrara, cada línea en blanco cerraría la pregunta
+        self.loose = frozenset(t.strip() for t in en_todos("render_markdown.loose") if t.strip())
+        # solo abren sección los encabezados que escribe el kernel: otro título dentro de una respuesta es texto de la persona
+        blocking = alt(t.strip() for t in en_todos("render_markdown.render_questions.bloqueante") if t.strip())
+        self.head = re.compile(r"^## (C-\S+)(?: (?:" + blocking + r"))?\s*$")
+        unit = [before_data(t).rstrip(" `") for t in en_todos("render_markdown.render_questions.unidad_tipo_estado")]
+        self.fields = re.compile("^(?:" + alt(x for x in (*unit, *self.answers) if x) + ")")
+
+
+_lee = armado(_Reading)
 
 
 def written_answers(path: Path) -> dict[str, str]:
@@ -223,16 +268,25 @@ def written_answers(path: Path) -> dict[str, str]:
     out: dict[str, list[str]] = {}
     cid, open_ = None, False
     lines = (read_text(path) or "").splitlines()
+    reading = _lee()
     for i, line in enumerate(lines):
-        head = find_head(lines, i, _QUESTION_HEAD, _MARKED_QUESTION, _QUESTION_FIELDS)
-        if head or line.strip() == _LOOSE:
+        head = find_head(lines, i, reading.head, _MARKED_QUESTION, reading.fields)
+        if head or line.strip() in reading.loose:
             cid, open_ = head, False
-        elif cid and not open_ and line.startswith(_ANSWER):
-            out[cid], open_ = [line[len(_ANSWER):].strip()], True
+        elif cid and not open_ and (label := max((a for a in reading.answers if line.startswith(a)), key=len, default=None)):
+            out[cid], open_ = [line[len(label):].strip()], True
         elif open_:
             out[cid].append(line.rstrip())
     joined = {k: "\n".join(v).rstrip() for k, v in out.items()}
     return {k: v for k, v in joined.items() if v.strip()}
+
+
+def _foreign(path: Path) -> bool:
+    """¿El archivo trae preguntas y ningún rótulo que este programa reconozca? Lo escribió un idioma que aquí no está:
+    reescribirlo borraría lo que la persona respondió ahí, porque no se puede leer."""
+    from ..decisions import read_text
+    lines = (read_text(path) or "").splitlines()
+    return any(_ANY_QUESTION.match(x) for x in lines) and not any(_lee().fields.match(x) for x in lines)
 
 
 def _is_applied(c: Claim, text: str) -> bool:
@@ -285,21 +339,23 @@ def render_questions(output_dir: Path, claims: list[Claim]) -> Path:
     gaps = [c for c in claims if c.confidence == "gap"]
     p = output_dir / "questions.md"
     if unreadable(p):
-        print(f"! no pude leer {p}: no lo reescribí, para no borrar lo que hayas respondido ahí", file=sys.stderr)
+        print(texto("render_markdown.render_questions.no_pude_leer_no_lo", p=p), file=sys.stderr)
+        return p
+    if _foreign(p):                                      # está en un idioma que no se puede leer: no se pisa
+        print(texto("render_markdown.render_questions.no_reconozco_los_rotulos", p=p), file=sys.stderr)
         return p
     written = written_answers(p)
-    lines = ["# Preguntas para validación humana", "",
-             "> Una por cacho 🔴. Responda en el campo **Respuesta**; luego `encorelab claims answer <id> --confidence firme|ojimetro --note \"...\"`.",
-             "> En piloto automático y en etapa autónoma nadie espera estas respuestas: cada cacho se resuelve por supuesto "
-             "y queda anotado en `memoria/decisiones-piloto.md`, donde se puede responder. Si escribes aquí, tu respuesta manda.", ""]
+    lines = [texto("render_markdown.render_questions.preguntas_para_validacion_humana"), "",
+             texto("render_markdown.render_questions.una_por_cacho_responda_en"),
+             texto("render_markdown.render_questions.en_piloto_automatico_y_en"), ""]
     if not gaps:
-        lines.append("_Sin cachos registrados._")
+        lines.append(texto("render_markdown.render_questions.sin_cachos_registrados"))
     for c in sorted(gaps, key=lambda x: (not x.blocking, x.unit, x.id)):
-        lines += [f"## {c.id} {'⛔ bloqueante' if c.blocking else ''}".rstrip(), "",
-                  f"- **Unidad:** `{c.unit}` · **Tipo:** {c.kind} · **Estado:** {c.status}",
-                  f"- **Afirmación:** {c.statement}",
-                  f"- **Pregunta:** {c.question or '—'}",
-                  f"- **Evidencia parcial:** {_evref(c)}",
+        lines += [f"## {c.id} {texto('render_markdown.render_questions.bloqueante') if c.blocking else ''}".rstrip(), "",
+                  texto("render_markdown.render_questions.unidad_tipo_estado", unit=c.unit, kind=c.kind, status=c.status),
+                  texto("render_markdown.render_questions.afirmacion", statement=c.statement),
+                  texto("render_markdown.render_questions.pregunta", dato=c.question or '—'),
+                  texto("render_markdown.render_questions.evidencia_parcial", evref=_evref(c)),
                   f"{_ANSWER} {written.get(c.id, '')}",
                   ""]
     # un cacho que se resolvió por supuesto ya no es pregunta, pero lo que la persona escribió sigue valiendo
@@ -307,9 +363,7 @@ def render_questions(output_dir: Path, claims: list[Claim]) -> Path:
     waiting = {**unapplied_answers(output_dir, claims), **unapplied_answers(output_dir, claims, doubts=True)}
     loose = {k: v for k, v in written.items() if k not in asked and (k in waiting or k not in known)}
     if loose:
-        lines += [_LOOSE, "", "Las escribió la persona y no se han aplicado. Se aplican con `encorelab claims answer <id> "
-                  "--confidence firme|ojimetro --note \"…\" --by human`. Un «no sé», un «pendiente» o una pregunta de vuelta no "
-                  "se aplican: valen como sin responder.", ""]
+        lines += [_LOOSE, "", texto("render_markdown.render_questions.las_escribio_la_persona_y"), ""]
         for cid in sorted(loose):
             lines += [f"## {cid}", "", f"{_ANSWER} {loose[cid]}", ""]
     p.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -329,8 +383,9 @@ def render_traceability(output_dir: Path, claims: list[Claim], facts: dict | Non
             file_units.setdefault(e.path, set()).add(c.unit)
             file_conf.setdefault(e.path, Counter())[c.confidence] += 1
     code_files = [f["path"] for f in (facts or {}).get("files", []) if f.get("loc") is not None and not f.get("test")] if facts else sorted(file_units)
-    lines = ["# Matriz código → spec", "", "> Generada por `encorelab render` desde las evidencias de las claims.", "",
-             "| Archivo | Unidades | 🟢 | 🟡 | 🔴 | Cobertura |", "|---|---|---:|---:|---:|---|"]
+    lines = [texto("render_markdown.render_traceability.matriz_codigo_spec"), "",
+        texto("render_markdown.render_traceability.generada_por_encorelab_render_desde"), "",
+             texto("render_markdown.render_traceability.archivo_unidades_cobertura"), "|---|---|---:|---:|---:|---|"]
     for f in sorted(set(code_files) | set(file_units)):
         units = ", ".join(f"`{u}`" for u in sorted(file_units.get(f, ())))
         cc = file_conf.get(f, Counter())
@@ -341,8 +396,9 @@ def render_traceability(output_dir: Path, claims: list[Claim], facts: dict | Non
     # impacto entre unidades (desde module_edges de facts + units)
     p2 = tdir / "spec-impact-matrix.md"
     edges = (facts or {}).get("module_edges", [])
-    lines = ["# Matriz de impacto entre unidades", "", "> Aristas observadas en el grafo de imports (hechos, no inferencias).", "",
-             "| Desde | Hacia | Peso (imports) |", "|---|---|---:|"]
+    lines = [texto("render_markdown.render_traceability.matriz_de_impacto_entre_unidades"), "",
+        texto("render_markdown.render_traceability.aristas_observadas_en_el_grafo"), "",
+             texto("render_markdown.render_traceability.desde_hacia_peso_imports"), "|---|---|---:|"]
     for e in edges:
         lines.append(f"| `{e['from']}` | `{e['to']}` | {e['weight']} |")
     if not edges:
@@ -353,38 +409,59 @@ def render_traceability(output_dir: Path, claims: list[Claim], facts: dict | Non
 
 def render_inventory(output_dir: Path, facts: dict) -> Path:
     t = facts["totals"]
-    lines = [f"# Inventario — {Path(facts['project_root']).name}", "",
-             f"> Generado por `encorelab facts` el {facts['generated_at']}. Hechos observados, no inferencias.", "",
-             "## Totales", "",
-             f"- Archivos: {t['files']} · Código (sin tests): {t['code_files']} · Tests: {t['test_files']} · LOC: {t['loc']}",
-             f"- Lenguaje principal: **{facts.get('primary_language') or 'n/d'}**"]
+    lines = [texto("render_markdown.render_inventory.inventario", name=Path(facts['project_root']).name), "",
+             texto("render_markdown.render_inventory.generado_por_encorelab_facts_el", generated_at=facts['generated_at']),
+                 "",
+             texto("render_markdown.render_inventory.totales"), "",
+             texto("render_markdown.render_inventory.archivos_codigo_sin_tests_tests",
+                   files=t['files'], code_files=t['code_files'], test_files=t['test_files'], loc=t['loc']),
+             texto("render_markdown.render_inventory.lenguaje_principal",
+                   dato=facts.get('primary_language') or texto("render_markdown.render_inventory.n_d"))]
     g = facts.get("git")
     if g and not g.get("commits") and not g.get("first_commit"):
         # `git init` sin ningún commit, o git no respondió: el escáner guarda None en cada dato, no un texto vacío
-        lines.append("- Git: repositorio sin commits todavía, o con un historial que no se pudo leer")
+        lines.append(texto("render_markdown.render_inventory.git_repositorio_sin_commits_todavia"))
     elif g:
-        lines.append(f"- Git: {g.get('commits')} commits · {g.get('authors')} autores · {(g.get('first_commit') or '')[:10]} → {(g.get('last_commit') or '')[:10]}")
-    lines += ["", "## Lenguajes", "", "| Lenguaje | Archivos | LOC | Tipo |", "|---|---:|---:|---|"]
+        lines.append(texto("render_markdown.render_inventory.git",
+              commits=count(g.get("commits"), texto("render_markdown.render_inventory.un_commit"),
+                            texto("render_markdown.render_inventory.commits", n=g.get("commits"))),
+              authors=count(g.get("authors"), texto("render_markdown.render_inventory.un_autor"),
+                            texto("render_markdown.render_inventory.autores", n=g.get("authors"))), dato=(g.get('first_commit') or '')[:10],
+              dato2=(g.get('last_commit') or '')[:10]))
+    lines += ["", texto("render_markdown.render_inventory.lenguajes"), "",
+        texto("render_markdown.render_inventory.lenguaje_archivos_loc_tipo"), "|---|---:|---:|---|"]
     for l in facts["languages"][:25]:
         lines.append(f"| {l['name']} | {l['files']} | {l['loc']} | {l['kind']} |")
-    lines += ["", "## Dependencias", ""]
+    lines += ["", texto("render_markdown.render_inventory.dependencias"), ""]
     for m in facts["manifests"]:
-        lines.append(f"### `{m['path']}` ({m['manager']}, {len(m['dependencies'])} deps)")
+        lines.append(count(len(m["dependencies"]),
+                           texto("render_markdown.render_inventory.una_dep", path=m["path"], manager=m["manager"]),
+                           texto("render_markdown.render_inventory.deps", path=m["path"], manager=m["manager"],
+                                 n_dependencies=len(m["dependencies"]))))
         lines.append("")
         for d in m["dependencies"][:60]:
             lines.append(f"- {d['name']} `{d['version']}` _{d['scope']}_")
         lines.append("")
-    lines += ["## Puntos de entrada", ""] + [f"- `{e['path']}` ({e['type']})" for e in facts["entry_points"][:60]] or ["- ninguno detectado"]
-    lines += ["", "## Pistas de base de datos", ""] + ([f"- `{d['path']}` ({d['type']})" for d in facts["database_hints"][:60]] or ["- ninguna"])
+    lines += [texto("render_markdown.render_inventory.puntos_de_entrada"),
+        ""] + ([f"- `{e['path']}` ({e['type']})" for e in facts["entry_points"][:60]] or [texto("render_markdown.render_inventory.ninguno_detectado")])
+    lines += ["", texto("render_markdown.render_inventory.pistas_de_base_de_datos"),
+        ""] + ([f"- `{d['path']}` ({d['type']})" for d in facts["database_hints"][:60]] or [texto("render_markdown.render_inventory.ninguna")])
     ts = facts["test_summary"]
-    lines += ["", "## Tests", "", f"- Archivos de test: {ts['files']} (ratio {ts['ratio']}) · Frameworks: {', '.join(ts['frameworks']) or 'ninguno detectado'}"]
-    lines += ["", "## Módulos (por carpeta)", "", "| Módulo | Archivos | LOC | Depende de | Usado por |", "|---|---:|---:|---|---|"]
+    lines += ["", texto("render_markdown.render_inventory.tests"), "",
+        texto("render_markdown.render_inventory.archivos_de_test_ratio_frameworks",
+          files=ts['files'], ratio=ts['ratio'],
+          dato=', '.join(ts['frameworks']) or texto("render_markdown.render_inventory.ninguno_detectado_2"))]
+    lines += ["", texto("render_markdown.render_inventory.modulos_por_carpeta"), "",
+        texto("render_markdown.render_inventory.modulo_archivos_loc_depende_de"), "|---|---:|---:|---|---|"]
     for m in facts["modules"]:
         lines.append(f"| `{m['path']}` | {m['file_count']} | {m['loc']} | {', '.join(f'`{d}`' for d in m['depends_on']) or '—'} | {', '.join(f'`{d}`' for d in m['depended_by']) or '—'} |")
     o = facts["organization_suggestion"]
-    lines += ["", "## Sugerencia de organización de specs", "", f"- Granularidad sugerida: **{o['granularity']}** — {o['rationale']}"]
+    lines += ["", texto("render_markdown.render_inventory.sugerencia_de_organizacion_de_specs"), "",
+        texto("render_markdown.render_inventory.granularidad_sugerida",
+          granularity=o['granularity'], rationale=o['rationale'])]
     for s in o["signals"]:
-        lines.append(f"- Señal `{s['type']}`: " + ", ".join(f"`{e}`" for e in s["evidence"][:6]))
+        lines.append(texto("render_markdown.render_inventory.senal",
+            type=s['type']) + ", ".join(f"`{e}`" for e in s["evidence"][:6]))
     p = output_dir / "inventory.md"
     output_dir.mkdir(parents=True, exist_ok=True)
     p.write_text("\n".join(lines) + "\n", encoding="utf-8")

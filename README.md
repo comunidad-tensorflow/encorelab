@@ -453,7 +453,9 @@ encorelab/            kernel (CLI `encorelab`, solo biblioteca estándar)
   routes.py           rutas recomendadas · `encorelab rutas`
   assisted.py         ruta a la medida · `encorelab medida`
   parity/ render/     paridad legado ↔ nuevo · specs Markdown desde claims
-  skills/             96 agentes (core 30 · extended 64 · vendored 2)
+  idioma.py           el idioma de los textos · `locales/`
+  locales/es/         los textos en español: mensajes/, plantillas/ y skills/, con los 96 agentes
+                      (core 30 · extended 64 · vendored 2)
 docs/                 manual en 4 pasos, manual de uso, rutas recomendadas, guía de los agentes, instalación y presentación
 install.sh install.ps1  instaladores de una línea (macOS y Linux · Windows)
 examples/             demo sin LLM y prueba real Gilded Rose
@@ -472,8 +474,8 @@ Si EncoreLab te sirve, **dale una ⭐**: ayuda a que más equipos lo encuentren.
 
 - EncoreLab: MIT, André Santiago. Cítalo con [`CITATION.cff`](https://github.com/comunidad-tensorflow/encorelab/blob/main/CITATION.cff).
 - Origen: [Reversa](https://github.com/sandeco/reversa) (sandeco, MIT, arXiv:2605.18684); 64 agentes extendidos portados con contrato.
-- `skills/vendored/frontend/frontend-design`: skill de Anthropic, Apache-2.0, traducida al español.
-- `skills/vendored/frontend/impeccable`: de Paul Bakaus, Apache-2.0, con los textos traducidos al español.
+- `locales/es/skills/vendored/frontend/frontend-design`: skill de Anthropic, Apache-2.0, traducida al español.
+- `locales/es/skills/vendored/frontend/impeccable`: de Paul Bakaus, Apache-2.0, con los textos traducidos al español.
 - ODD: Organic Driven Development de Gentleman Programming (gentle-shell).
 - Marco estratégico: Board of Innovation (Three Waves, AI Strategy Framework, Playbook AI-first).
 - Kata Gilded Rose: Emily Bache, MIT.

@@ -140,7 +140,7 @@ def test_closing_a_stage_shows_its_card_instead_of_the_last_phase(tmp_path, monk
     assert "Etapa cerrada · Forja (/encoreforge) · ciclo 1 · ruta rebuild" in card
     assert "2: revision, ronda" in card and "Cerré ronda" in card and "2 entregados en la etapa" in card
     assert "2 fiscales · muestra de 40 claims · acuerdo 90 % · alucinación 2 %" in card
-    assert "sistema original: 7 hallazgos (1 críticos, 2 altos)" in card and "requisitos" in card
+    assert "sistema original: 7 hallazgos (1 crítico, 2 altos)" in card and "requisitos" in card
     assert "1 riesgo · «Hay una llave de AWS en config.py»" in card
     assert "1 sin preguntar en la etapa · 1 por revisar → _encore_sdd/memoria/decisiones-piloto.md" in " ".join(card.split())
     assert "D-001 · ¿Se revisa el módulo de reportes aunque no tenga pruebas? → sí, con una muestra mayor" in " ".join(card.split())

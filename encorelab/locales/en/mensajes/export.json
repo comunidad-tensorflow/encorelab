@@ -1,0 +1,16 @@
+{
+  "description": "EncoreLab: redevelop software (legacy or AI-made) again and again, with governance. The agent claims, the kernel verifies: deterministic facts, claims with path:line evidence, dual Examiners, UI/UX design, and ODD construction.",
+  "export_plugin.marketplace_local_de_encorelab": "Local EncoreLab marketplace",
+  "shim_sh.comentario": "EncoreLab kernel (Claude Code plugin) for macOS, Linux, and Git Bash on Windows.\nIn cmd and PowerShell, run encorelab.cmd, which does the same.",
+  "hook_sh.comentario": "EncoreLab: hooks for the Claude Code plugin. Passes the event to check_policy.py.\nWith no argument it checks a write or a question (PreToolUse); with \"stop\" it handles the end of the turn (Stop).",
+  "shim_cmd.comentario": "EncoreLab kernel (Claude Code plugin) for cmd and PowerShell on Windows.\nIn Git Bash, run the \"encorelab\" file in this same folder, which does the same.",
+  "shim_sh.sin_python": "EncoreLab: could not find Python 3.9 or later. Install Python, open a new terminal, and run the command again.",
+  "hook_sh.sin_python": "EncoreLab: could not find Python 3.9 or later, and without Python this write cannot be checked, so it was stopped. Install Python, open a new terminal, and check that python --version responds.",
+  "shim_cmd.sin_python": "EncoreLab: could not find Python 3.9 or later. Install Python, open a new terminal, and run the command again.",
+  "idioma_no_disponible": "Cannot export in \"{pedido}\": it is not a language EncoreLab has published. Available: {hay}.",
+  "opcion_lang": "language of the export ({hay}): it carries the agents and texts in that language, and the EncoreLab inside speaks it. Without this option, the export uses the language EncoreLab is speaking to you in now",
+  "catalogo.no_exporte_nada": "Nothing was exported.",
+  "catalogo.falta_un_agente": "Cannot export in \"{idioma}\": its agents folder is missing {falta}, which exists in Spanish. Check {carpeta}. Nothing was exported.",
+  "catalogo.faltan_agentes": "Cannot export in \"{idioma}\": its agents folder is missing {n} agents that exist in Spanish ({faltan}). Check {carpeta}. Nothing was exported.",
+  "catalogo.faltan_muchos": "Cannot export in \"{idioma}\": its agents folder is missing {n} agents that exist in Spanish, including {faltan}. Check {carpeta}. Nothing was exported."
+}

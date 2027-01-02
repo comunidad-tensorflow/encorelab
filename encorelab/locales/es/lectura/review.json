@@ -1,0 +1,7 @@
+{
+  "severidad": {
+    "alta": ["critica", "crítica", "critical", "high"],
+    "media": ["medium"],
+    "baja": ["low"]
+  }
+}

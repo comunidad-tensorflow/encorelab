@@ -14,7 +14,7 @@ from encorelab.claims import Claim, ClaimStore, Evidence
 from encorelab.memory import render_resume, resume_view
 from encorelab.state import machine
 from encorelab.state.machine import StateMachine
-from tests.conftest import run_cli
+from tests.conftest import fingir_sistema, run_cli
 
 FORCE = ("init", "--force", "--yes")
 GOAL = "bajar los costos de soporte"
@@ -142,7 +142,7 @@ def test_what_was_noted_survives_the_next_force_and_the_new_cycle(project, capsy
     root = project("--route", "rebuild", "--objective", "bajar costos")
     _state(root, phase="arquitectura")
     assert run_cli(root, *FORCE, "--objective", "vender mas") == 0
-    noted = {"objetivo": ["bajar costos", "vender mas"]}
+    noted = {"objective": ["bajar costos", "vender mas"]}
     assert _pending(root) == noted and "ya está cerrado (fase arquitectura)" in capsys.readouterr().out
     _state(root, phase="concluido")
     assert run_cli(root, *FORCE) == 0
@@ -153,7 +153,7 @@ def test_what_was_noted_survives_the_next_force_and_the_new_cycle(project, capsy
     capsys.readouterr()
     assert run_cli(root, *FORCE, "--level", "detallado") == 0
     out = capsys.readouterr().out
-    assert _pending(root) == {**noted, "muestra de Los Fiscales": [20, 40]}
+    assert _pending(root) == {**noted, "sample": [20, 40]}
     assert "el brief que se está preparando" in out and "ya está cerrado" not in out
     assert "objetivo: bajar costos → vender mas" in _resume(root)
     assert run_cli(root, *FORCE, "--objective", "bajar costos", "--level", "completo") == 0          # como estaba: ya no cuenta
@@ -177,7 +177,7 @@ def test_a_half_written_brief_of_the_new_cycle_is_not_what_was_in_force(project)
     p = root / ENCORE_DIR / "brief.json"
     p.write_text(json.dumps({**_json(p), "objective": "un borrador de La Brújula para este ciclo"}), encoding="utf-8")
     assert run_cli(root, *FORCE, "--objective", "vender mas") == 0
-    assert _pending(root) == {"objetivo": [GOAL, "vender mas"]}
+    assert _pending(root) == {"objective": [GOAL, "vender mas"]}
 
 
 # ------------------------------------------------------------------ el nivel (instalacion3)
@@ -225,8 +225,8 @@ def test_the_interview_proposes_the_brief_and_repeating_it_changes_nothing(proje
     assert (_setup(root)["route"], _setup(root)["objective_hint"]) == ("evoluciona", GOAL)
     assert interview(root, "--force", say={"lograr": GOAL})[0] == 0 and _pending(root) is None       # y escribirlo, tampoco
     assert interview(root, "--force", pick={"segundo modelo": "none"})[0] == 0
-    assert _pending(root) == {"modelos": ["claude + codex", "claude"]}
-    assert run_cli(root, *FORCE) == 0 and _pending(root) == {"modelos": ["claude + codex", "claude"]}
+    assert _pending(root) == {"models": ["claude + codex", "claude"]}
+    assert run_cli(root, *FORCE) == 0 and _pending(root) == {"models": ["claude + codex", "claude"]}
     assert run_cli(root, *FORCE, "--secondary", "codex") == 0 and _pending(root) is None
 
 
@@ -238,7 +238,7 @@ def test_a_real_change_is_noted_even_if_setup_already_said_so(project, capsys):
     _edit_setup(root, route="rebuild")
     capsys.readouterr()
     assert run_cli(root, *FORCE, "--route", "rebuild") == 0
-    assert _pending(root) == {"camino": ["evoluciona", "rebuild"]} and "camino: evoluciona → rebuild" in capsys.readouterr().out
+    assert _pending(root) == {"route": ["evoluciona", "rebuild"]} and "camino: evoluciona → rebuild" in capsys.readouterr().out
 
 
 def test_two_forces_in_a_row_keep_the_first_change(project, interview):
@@ -246,7 +246,7 @@ def test_two_forces_in_a_row_keep_the_first_change(project, interview):
     _adopt(root)
     assert run_cli(root, *FORCE, "--objective", "vender mas") == 0
     assert run_cli(root, *FORCE, "--route", "rebuild") == 0
-    noted = {"camino": ["evoluciona", "rebuild"], "objetivo": [GOAL, "vender mas"]}
+    noted = {"route": ["evoluciona", "rebuild"], "objective": [GOAL, "vender mas"]}
     assert _pending(root) == noted
     rc, seen, _ = interview(root, "--force")                                   # y la entrevista propone lo último que se dijo
     assert rc == 0 and seen["Elige el camino"] == "rebuild" and _pending(root) == noted
@@ -270,7 +270,7 @@ def test_the_level_brings_its_sample_and_the_brief_keeps_its_own(project):
     for level in ((), ("--level", "completo")):                                # la muestra que se ajustó en el brief no es un cambio
         assert run_cli(root, *FORCE, *level) == 0 and _pending(root) is None
     assert run_cli(root, *FORCE, "--level", "detallado") == 0
-    assert _pending(root) == {"muestra de Los Fiscales": [30, 40]}
+    assert _pending(root) == {"sample": [30, 40]}
 
 
 def test_the_brief_does_not_bring_an_assistant_nobody_installed(tmp_path):
@@ -435,7 +435,7 @@ def pypi(monkeypatch):
     monkeypatch.setattr(up, "_refresh_doors", lambda: [])
     monkeypatch.setattr(up, "installer", lambda: {"name": box["name"], "auto": box["name"] == "pipx", "again": ["pipx", "install", "--force", "encorelab"],
                                                   "command": [box["name"], "upgrade", "encorelab"]})
-    monkeypatch.setattr(up.os, "name", "posix")
+    fingir_sistema(monkeypatch, "posix")
     return box
 
 
@@ -510,22 +510,22 @@ def test_with_pip_the_command_names_this_python(tmp_path, monkeypatch):
 
 def test_the_command_can_be_pasted_in_each_system(monkeypatch):
     tail = ["-m", "pip", "install", "--upgrade", "encorelab"]
-    monkeypatch.setattr(up.os, "name", "posix")
+    fingir_sistema(monkeypatch, "posix")
     for path in ("/opt/venv/bin/python", "/Users/ana/Mis proyectos/v (1)/bin/python"):
         assert shlex.split(up.shown([path, *tail])) == [path, *tail]
     assert up.shown(["/opt/venv/bin/python", *tail]) == "/opt/venv/bin/python -m pip install --upgrade encorelab"
-    monkeypatch.setattr(up.os, "name", "nt")
+    fingir_sistema(monkeypatch, "nt")
     assert up.shown([r"C:\venv\Scripts\python.exe", *tail]) == r"C:\venv\Scripts\python.exe -m pip install --upgrade encorelab"
     assert up.shown([r"C:\Mis cosas\python.exe", *tail]) == r'& "C:\Mis cosas\python.exe" -m pip install --upgrade encorelab'
     assert up.shown(["git", "-C", r"C:\Mis cosas\repo", "pull"]) == r'git -C "C:\Mis cosas\repo" pull'
 
 
 def test_powershell_is_named_when_the_command_is_only_for_it(pypi, monkeypatch):
-    monkeypatch.setattr(up.os, "name", "nt")
+    fingir_sistema(monkeypatch, "nt")
     monkeypatch.setattr(up, "installer", lambda: {"name": "pip", "auto": False, "again": None,
                                                   "command": [r"C:\Mis cosas\python.exe", "-m", "pip", "install", "--upgrade", "encorelab"]})
     res = up.run()
-    monkeypatch.setattr(up.os, "name", "posix")
+    fingir_sistema(monkeypatch, "posix")
     assert res["status"] == "manual" and res["command"].startswith("& ") and any("PowerShell" in n for n in res["notes"])
 
 

@@ -1,5 +1,111 @@
 # Cambios
 
+## Sin publicar
+
+Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa a ser su entrada.
+
+- **Elegir el idioma.** EncoreLab queda listo para hablar español, inglés o portugués. Por ahora solo se ofrece español:
+  los mensajes en inglés y portugués ya están, pero se publican junto con los agentes en esos idiomas.
+  - **La pregunta.** Con más de un idioma publicado, `encorelab setup` y `encorelab init` empiezan con una sola pregunta:
+    «Language / Idioma / Idioma». Un Enter toma la opción marcada. Solo se pregunta si hay una persona en la terminal y
+    nadie eligió antes. El idioma queda guardado en `~/.encorelab/lang` para los proyectos nuevos.
+  - **Sin preguntas:** `encorelab setup --lang pt`, `encorelab init --lang pt`, o la variable `ENCORELAB_LANG`. `setup`
+    gana también `--yes`, que no pregunta nada. Con la variable `CI` encendida, como en GitHub Actions, `setup` e
+    `init` tampoco preguntan el idioma.
+  - **Solo valen los idiomas publicados.** La variable `ENCORELAB_LANG`, el idioma guardado en el computador y el que
+    anota un proyecto cuentan solo si ese idioma ya está publicado. Uno sin publicar se ignora, igual que uno que no
+    existe, y lo guardado no se borra: vuelve a valer el día que se publique.
+  - **Cada proyecto tiene su idioma.** Queda en `.encorelab/state.json` y manda siempre en ese proyecto. Las reglas de tu
+    asistente y `encorelab resume` dicen en qué idioma te responde. Un proyecto o un computador que viene de la 1.7.0
+    sigue en español.
+  - **Ver o cambiar el idioma:** `encorelab lang` muestra el del proyecto y el del computador. `encorelab lang pt` cambia
+    los dos: los mensajes, los agentes, las reglas de tu asistente y los comandos del computador. Con `--project-only`
+    cambia solo el proyecto. Lo que editaste y los documentos ya escritos no se tocan. La única excepción es
+    `inputs/contexto.md`, que pasa al idioma nuevo si nadie lo ha editado. Si se corta a la mitad, repetir el comando lo
+    termina.
+  - **Los instaladores** (`install.sh` e `install.ps1`) hablan los tres idiomas. Los dos aceptan `ENCORELAB_LANG`, e
+    `install.sh` también `--lang`, pero mientras su pregunta esté apagada hablan siempre español. Se enciende cuando la
+    1.8.0 esté publicada. Si piden un idioma que no es `en`, `es` ni `pt`, se detienen y lo dicen en los tres idiomas.
+    Antes esa variable no se miraba.
+  - **Exportar en un idioma:** `encorelab export plugin --lang pt` y `encorelab export claude-ai --lang pt` llevan los
+    agentes y los textos de ese idioma, y el EncoreLab que va adentro habla en él.
+  - **Un plugin exportado no le cambia el idioma a un proyecto que ya tiene agentes.** Si el proyecto está en otro
+    idioma, `encorelab update`, `init --force` y `agents install` corridos desde ese plugin se detienen, no tocan nada y
+    dicen las dos salidas. El paquete para claude.ai no trae agentes para instalar: ahí también se detienen y mandan a
+    un computador con EncoreLab.
+  - Si a la carpeta de agentes de un idioma le faltan agentes que sí existen en español, `update`, `init`, `lang` y
+    `export` se detienen y dicen cuántos faltan y cuáles (si son más de cinco, los primeros). Así no se dan por
+    retirados.
+  - **El bloqueo** de Claude Code explica en el idioma del proyecto por qué no deja escribir.
+  - `encorelab doctor` dice si los comandos del computador y los del proyecto están en otro idioma o son de otra versión,
+    con el comando para arreglarlo. También avisa si un cambio de idioma quedó a medias.
+  - Las fases, las etapas, los niveles, los estados, el impacto y las severidades se muestran con su nombre en cada
+    idioma. En español se ven igual. Lo que se guarda y lo que se escribe en los comandos no cambia.
+- **Fallas corregidas.** Aparecieron al preparar EncoreLab para tres idiomas.
+  - `encorelab update` con una carpeta de agentes que no existe, que está vacía o que no trae los tres comandos de
+    entrada ya no borra los agentes del proyecto. Ahora se detiene, dice por qué y no cambia nada. Lo mismo vale para
+    `init` y `agents install`.
+  - `encorelab init --chat-language pt --doc-language pt` ahora guarda los dos idiomas. Antes los ignoraba, salvo con
+    `--bare`. Lo mismo pasaba con `--doc-level` y con `--user`, que se guarda solo al preparar un proyecto nuevo.
+  - Una respuesta «sí» a una pregunta como «Cuando se cancela un pedido, ¿se reembolsa?», con la decisión «no», ya no
+    queda como confirmada. Queda como un cambio. Si lo decidido no empieza con un sí o un no («a los 30 días»), se vuelve
+    a preguntar.
+  - Una meta escrita «1.000» o «1,000» ya no se lee como 1. EncoreLab la rechaza y pide escribirla sin separador
+    (1000) o con otra cantidad de decimales (1.0). «1.234,5» ahora vale 1234.5. Una hipótesis ya guardada con una meta
+    así queda inconclusa, con una nota que dice cómo corregirla.
+  - Una severidad «critica», «crítica», «critical» o «high» del segundo modelo cuenta como alta. Antes bajaba a media
+    sin aviso. Una palabra desconocida queda en media y EncoreLab lo avisa.
+  - Una columna como `valor_bruto` ya no se marca como dato personal por contener «rut». `rut_cliente`, `clienteRut` y
+    `rutcliente` se siguen marcando.
+  - `encorelab agents doctor` con una carpeta sin agentes ya no responde que todo está íntegro.
+  - El inventario dice «ninguno detectado» cuando no encuentra puntos de entrada. Antes dejaba el título sin nada debajo.
+  - En la ruta a la medida, si en la segunda vuelta quitas la etapa de la base de datos, «Esto entendí» ya no dice «y
+    además la base de datos» ni ofrece sacar lo que ya sacaste.
+  - Muchos conteos de uno se escriben ahora en singular: «1 hallazgo», «1 archivo», «1 manifiesto». Antes salía
+    «1 hallazgos». También en `setup`, `init` y `update`: «1 agente instalado», «1 archivo nuevo». Algunos avisos siguen
+    con las dos formas: «1 violación(es)».
+  - La ayuda de `init` ahora explica `--chat-language`, `--doc-language` y `--doc-level`. Antes solo mostraba sus nombres.
+  - `encorelab init` con la entrada cerrada (`<&-`) ya no termina en un error de Python. Tampoco una respuesta «²» en un
+    menú: se vuelve a preguntar.
+  - `encorelab init --l ligero` sigue funcionando como atajo de `--level`, aunque ahora también exista `--lang`.
+  - En Python 3.9 a 3.12, la lista de comandos de `encorelab --help` ya no empieza cada línea con dos espacios. Se ve igual
+    que en Python 3.13.
+  - En las instrucciones de los agentes: la plantilla de pruebas de paridad usa «Característica», que es la palabra
+    que acepta Gherkin en español. Ya no se citan `/encore-documentation` ni `/encore-chronicler`, que no existen. Los
+    niveles se escriben `esencial` y `detallado`. Se tradujeron restos de portugués. Los actos se numeran igual en
+    todas partes: 0, I, II, III y IV. La plantilla de preguntas enseña el formato que el programa lee.
+- **Lo que EncoreLab lee, listo para otros idiomas.** Lo que se ve en español no cambia. Cambia esto:
+  - Una respuesta escrita entre comillas “así” e igual a lo decidido cuenta como confirmación, como ya pasaba con
+    «así». Antes quedaba como un cambio.
+  - `encorelab db` reconoce también nombres de columna en inglés y portugués: datos personales (`cpf`, `senha`,
+    `telefone`), dinero (`preco`, `custo`) y fechas de auditoría (`dt_criacao`, `data_alteracao`, `creation_date`).
+  - `recap --stage` acepta la etapa por su clave o por el nombre con que se muestra.
+  - `resume --json` entrega `setup_changes` con la clave de cada campo (`route`, `objective`, `sample`) y no con su
+    rótulo. Lo mismo vale para `pending_changes` en `.encorelab/setup.json`. Lo que guardó la 1.7.0 se sigue leyendo.
+    Al revés no: una 1.7.0 no lee los cambios pendientes que anota esta versión. Los muestra con su clave y, con otro
+    `init --force` hecho con la 1.7.0, los pierde.
+  - Los archivos de la ruta a la medida guardan, junto a cada frase, un código (`notice_codes`, `stopped.cause`,
+    `edits_allowed`). La frase sigue ahí: una 1.7.0 los lee igual.
+  - Si `decisiones-piloto.md` o `questions.md` trae títulos que EncoreLab no reconoce, no lo reescribe y avisa. Así no
+    se borra lo que la persona respondió ahí.
+  - Un visto bueno que además nombra la otra alternativa ya no confirma la decisión. Con «¿Seguimos adelante o
+    esperamos?» y «esperamos» decidido, «adelante» se vuelve a preguntar: antes quedaba confirmado lo contrario de lo
+    que dijo la persona. Lo mismo si «adelante» está dentro de una opción que no se eligió («seguir adelante», con
+    «esperar» decidido). No cubre todas las maneras de escribirlo: las que siguen como en la 1.7.0 están en
+    `i18n/PROGRESO.md`. La opción escrita completa queda como un cambio, igual que antes.
+  - Una pregunta que pide un dato y trae un texto antes («El legado no reembolsa. ¿Qué hacemos?») se trata igual que una
+    que parte preguntando («¿Qué motor conviene?»): un «sí» a secas confirma lo decidido y un «no» a secas se vuelve a
+    preguntar. Antes el «sí» se volvía a preguntar o, si lo decidido empezaba con «No,», quedaba como un cambio. Vale
+    si la pregunta empieza con la palabra que pregunta, con su tilde, sola o después de «a», «en», «con», «de», «para»,
+    «por», «desde», «hasta» o «sobre» («¿Qué…?», «¿En qué…?»). Con otra palabra delante («¿Y qué hacemos?») o sin la
+    tilde sigue como en la 1.7.0.
+  - Una pregunta que viene después de un texto y está escrita sin «¿» («El legado no reembolsa. Qué hacemos?») se
+    reconoce como pregunta que pide un dato, si cumple la misma condición del comienzo y de la tilde. Ahí un «sí» o un
+    «no» a secas se vuelve a preguntar, salvo un «sí» cuando lo decidido empieza con «Sí».
+  - En la ruta a la medida, «Nada.» y «No.» con punto cuentan como «nada más», y «Sí.» o «No.» con punto valen como
+    respuesta. El sí y el no se aceptan en español, inglés y portugués («yes», «sim», «não»).
+  - Los nombres internos que EncoreLab cambia por palabras simples se leen bien también en inglés y en portugués.
+
 ## 1.7.0 · 2026-12-30
 
 - **Ruta a la medida, la séptima ruta.** Para algo puntual, o cuando no sabes qué ruta tomar ni qué agentes usar.

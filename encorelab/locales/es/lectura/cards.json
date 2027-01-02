@@ -1,0 +1,4 @@
+{
+  "numeros": {"decimal": ",", "decimal_medidas": ".", "por_ciento": "{n} %"},
+  "guias": ["README.md", "LEEME.md", "readme.md"]
+}

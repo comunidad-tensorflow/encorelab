@@ -37,6 +37,13 @@ de cada nombre y los flujos de NTFS (``config.json::$DATA``). Cuando una ruta ad
 cualquiera de ellas está bloqueada. Los globs de ``allowedPaths`` valen escritos con ``/`` o con ``\\``. Además de
 comparar nombres se le pregunta al disco si la ruta es otra forma de llegar al proyecto o a un archivo protegido.
 
+Idioma. Este archivo lleva adentro sus textos en español, inglés y portugués (``TEXTS``), porque corre sin el
+paquete. El idioma lo decide solo (``hook_lang``), con el mismo orden del programa: el del proyecto (campo ``lang`` de
+``.encorelab/state.json``; un proyecto preparado que no lo trae es español), después la variable ``ENCORELAB_LANG``,
+después el del computador (``~/.encorelab/lang``) y, si no hay ninguno, español. Solo valen los idiomas publicados
+(``PUBLISHED``, una copia de ``idioma.PUBLICADOS``): otro cuenta como que no está. Lo que lee del proyecto son claves
+(fases, estados, modos), iguales en los tres idiomas.
+
 Limitación conocida: no inspecciona comandos de shell (``sed -i``, ``>``). Para eso,
 revise ``git status`` después de cada fase o use el modo de permisos de Claude Code
 que pide confirmación antes de ejecutar comandos.
@@ -119,6 +126,302 @@ STAGES = {
     "Obra": ("/encorebuild", ("construccion", "control", "entrega")),
 }
 MODES = ("paso", "etapa", "piloto")
+
+# ------------------------------------------------------------------ los textos, en los tres idiomas
+# El bloqueo se copia suelto al proyecto y corre sin el paquete: no puede pedirle los textos a `encorelab/locales/`.
+# Cada idioma trae las mismas claves y los mismos datos entre llaves; una prueba lo revisa. Los comandos, las opciones
+# y los nombres de archivo van iguales en los tres. Los nombres en inglés y portugués salen de `i18n/GLOSARIO.md`.
+LANGS = ("es", "en", "pt")                       # los que trae `TEXTS`
+PUBLISHED = ("es",)                              # los que valen: los mismos de `encorelab/idioma.py`, `PUBLICADOS`
+LANG_DEFAULT = "es"
+LANG_ENV = "ENCORELAB_LANG"
+LANG_REL = ".encorelab/lang"                    # dentro de la carpeta del usuario: el idioma del computador, en una línea
+TEXTS = {
+    "es": {
+        "ask_denied": ASK_DENIED,
+        "ask_denied_stage": ASK_DENIED_STAGE,
+        "ask_denied_border": ASK_DENIED_BORDER,
+        "ask_denied_route": ASK_DENIED_ROUTE,
+        "stop_reason": STOP_REASON,
+        "stop_stage": STOP_STAGE,
+        "stop_route": STOP_ROUTE,
+        "protected_config": ("La política de EncoreLab prohíbe al agente crear o editar `{file}`: solo el usuario lo "
+                             "modifica."),
+        "protected_hypotheses": ("`{file}` solo se escribe con `encorelab hypothesis add|check|close`: el agente "
+                                 "declara la hipótesis, el kernel mide el resultado."),
+        "protected_state": ("`{file}` solo lo escribe el kernel. La fase avanza con `encorelab state advance "
+                            "--handoff <archivo>`, el avance se anota con `encorelab state checkpoint <agente> "
+                            "clave=valor`, la organización de las specs con `encorelab state specs --granularity "
+                            "<valor>`, la carpeta de la nueva versión con `encorelab state set-next <carpeta>` y los "
+                            "datos del proyecto con `encorelab state set campo=valor`. El modo de trabajo "
+                            "(`encorelab mode`) lo cambia la persona."),
+        "protected_accepted": ("`{file}` solo se escribe con `{command} <id> --note \"…\"`, y aceptar un riesgo es "
+                               "solo de la persona: el agente corrige el hallazgo y vuelve a correr el escaneo."),
+        "protected_answers": ("`{file}` lo escribe el kernel con `encorelab decide add`, y las respuestas las "
+                              "escribe la persona: el agente no contesta por ella. Lo que ya respondió se aplica con "
+                              "`encorelab decide review --from-file --by human`."),
+        "protected_route": ("`{file}` solo lo escribe el kernel con `encorelab medida`: las respuestas se guardan "
+                            "con `encorelab medida answer`, la etapa se cierra con `encorelab medida close --handoff "
+                            "<archivo>`, y aceptar, rehacer o dejar la ruta (`accept`, `redo`, `leave`) es solo de "
+                            "la persona."),
+        "protected_decisions": ("`{file}` solo se escribe con `encorelab decide add`: el agente declara la decisión, "
+                                "el kernel la deja escrita y la persona la revisa con `encorelab decide review`."),
+        "no_config": ("EncoreLab bloquea escribir `{shown}`: `{config}` no existe (equivale a "
+                      "allowLegacyEdits=false). Para permitirlo, el usuario edita `{config}`: {\"version\": 1, "
+                      "\"allowLegacyEdits\": true, \"allowedPaths\": [\"<globs>\"]}."),
+        "bad_config": "EncoreLab bloquea escribir `{shown}`: `{config}` es inválido ({error}); falla cerrada.",
+        "not_allowed": ("EncoreLab bloquea escribir `{shown}`: allowLegacyEdits no es true. Para permitirlo, el "
+                        "usuario edita `{config}`: {\"version\": 1, \"allowLegacyEdits\": true, \"allowedPaths\": "
+                        "[\"<globs>\"]}."),
+        "bad_patterns": ("EncoreLab bloquea escribir `{shown}`: todos los patrones de allowedPaths son inválidos "
+                         "(absolutos o con ..)."),
+        "no_match": ("EncoreLab bloquea escribir `{shown}`: no coincide con allowedPaths={patterns}. Añada el glob "
+                     "en `{config}` si corresponde."),
+        "unresolved": "EncoreLab bloquea escribir `{target}`: no se pudo resolver la ruta ({error}); falla cerrada.",
+        "hook_failed": ("EncoreLab bloquea esta escritura: el bloqueo falló al revisarla ({error}); falla cerrada. "
+                        "Corre `encorelab doctor` y avisa del error."),
+    },
+    "en": {
+        "ask_denied": ("EncoreLab is on autopilot: the person is not asked, neither with this menu nor by writing the "
+                       "question in your reply. Choose the option that best serves the goal in the brief (for "
+                       "security, money, and data, the conservative one), record it with `encorelab decide add "
+                       "--question \"…\" --option \"…\" --chosen \"…\" --why \"…\"` (add `--claim <id>` if it fills a "
+                       "gap) and go on with the phase. The person reviews the decisions at the end. Only the person "
+                       "changes the mode: do not change it yourself."),
+        "ask_denied_stage": ("EncoreLab is in autonomous stage mode: during the stage the person is not asked, "
+                             "neither with this menu nor by writing the question in your reply. Choose the option "
+                             "that best serves the goal in the brief (for security, money, and data, the conservative "
+                             "one), record it with `encorelab decide add --question \"…\" --option \"…\" --chosen "
+                             "\"…\" --why \"…\"` (add `--claim <id>` if it fills a gap) and keep going until the "
+                             "stage closes. You stop there, and the person answers the questions in the decisions "
+                             "file. Only the person changes the mode: do not change it yourself."),
+        "ask_denied_border": ("EncoreLab is in autonomous stage mode and the {closed} stage has just closed: there is "
+                              "no need to ask whether to go on. If the person wrote {command}, or if the stage was "
+                              "already closed when this turn started and they asked to go on (/encorelab, "
+                              "\"continue\"), run the {stage} stage in full without asking: whenever you are in "
+                              "doubt, decide and record it with `encorelab decide add`. Otherwise, finish here: show "
+                              "the card of the stage that closed (`encorelab recap`) and say that the next one is "
+                              "{stage}, with {command}. Only the person changes the mode: do not change it yourself."),
+        "ask_denied_route": ("The tailored route runs with all stages in a row: the person is not asked, neither with "
+                             "this menu nor by writing the question in your reply. Choose the option that best serves "
+                             "the goal of the route (for security, money, and data, the conservative one), record it "
+                             "with `encorelab decide add --question \"…\" --chosen \"…\" --why \"…\"` and go on with "
+                             "the stage. The person reviews the decisions at the end. Only the person changes how the "
+                             "route is run: do not change it yourself."),
+        "stop_reason": ("Autopilot: the cycle is still in the \"{phase}\" phase. If you were going to ask or wait for "
+                        "the person, decide yourself, record it with encorelab decide add and continue. If the person "
+                        "asked you for something else in this turn, or you have already recorded the landing, finish."),
+        "stop_stage": ("Autonomous stage: the {stage} stage is still open, in the \"{phase}\" phase. If you were "
+                       "going to ask or wait for the person, decide yourself, record it with encorelab decide add and "
+                       "continue until it closes. If the person asked you for something else in this turn, or you "
+                       "have already recorded the landing, finish."),
+        "stop_route": ("Tailored route with all stages in a row: stage {n} of {total} is still to be done. If you "
+                       "were going to ask or wait for the person, decide yourself, record it with encorelab decide "
+                       "add and go on: encorelab medida next tells you the step. If the person asked you for "
+                       "something else in this turn, the stage was stopped with a blocked or partial handoff, or "
+                       "encorelab medida next says the route is stopped, finish."),
+        "protected_config": ("EncoreLab's policy does not let the agent create or edit `{file}`: only the person "
+                             "changes it."),
+        "protected_hypotheses": ("`{file}` is only written with `encorelab hypothesis add|check|close`: the agent "
+                                 "states the hypothesis, the kernel measures the result."),
+        "protected_state": ("Only the kernel writes `{file}`. The phase advances with `encorelab state advance "
+                            "--handoff <file>`, progress is recorded with `encorelab state checkpoint <agent> "
+                            "key=value`, how the specs are organized with `encorelab state specs --granularity "
+                            "<value>`, the folder of the new version with `encorelab state set-next <folder>`, and "
+                            "the project data with `encorelab state set field=value`. The work mode (`encorelab "
+                            "mode`) is changed by the person."),
+        "protected_accepted": ("`{file}` is only written with `{command} <id> --note \"…\"`, and only the person can "
+                               "accept a risk: the agent fixes the finding and runs the scan again."),
+        "protected_answers": ("The kernel writes `{file}` with `encorelab decide add`, and the person writes the "
+                              "answers: the agent does not answer for them. What they have already answered is "
+                              "applied with `encorelab decide review --from-file --by human`."),
+        "protected_route": ("Only the kernel writes `{file}`, with `encorelab medida`: the answers are saved with "
+                            "`encorelab medida answer`, the stage is closed with `encorelab medida close --handoff "
+                            "<file>`, and only the person can accept, redo, or leave the route (`accept`, `redo`, "
+                            "`leave`)."),
+        "protected_decisions": ("`{file}` is only written with `encorelab decide add`: the agent states the decision, "
+                                "the kernel records it, and the person reviews it with `encorelab decide review`."),
+        "no_config": ("EncoreLab blocks writing `{shown}`: `{config}` does not exist (the same as "
+                      "allowLegacyEdits=false). To allow it, the person edits `{config}`: {\"version\": 1, "
+                      "\"allowLegacyEdits\": true, \"allowedPaths\": [\"<globs>\"]}."),
+        "bad_config": "EncoreLab blocks writing `{shown}`: `{config}` is invalid ({error}); it fails closed.",
+        "not_allowed": ("EncoreLab blocks writing `{shown}`: allowLegacyEdits is not true. To allow it, the person "
+                        "edits `{config}`: {\"version\": 1, \"allowLegacyEdits\": true, \"allowedPaths\": "
+                        "[\"<globs>\"]}."),
+        "bad_patterns": ("EncoreLab blocks writing `{shown}`: every pattern in allowedPaths is invalid (absolute or "
+                         "with ..)."),
+        "no_match": ("EncoreLab blocks writing `{shown}`: it does not match allowedPaths={patterns}. Add the glob in "
+                     "`{config}` if it belongs there."),
+        "unresolved": "EncoreLab blocks writing `{target}`: the path could not be resolved ({error}); it fails closed.",
+        "hook_failed": ("EncoreLab blocks this write: the write guard failed while checking it ({error}); it fails "
+                        "closed. Run `encorelab doctor` and report the error."),
+    },
+    "pt": {
+        "ask_denied": ("O EncoreLab está no piloto automático: não se pergunta à pessoa, nem com este menu nem "
+                       "escrevendo a pergunta na sua resposta. Escolha a opção que melhor serve ao objetivo do "
+                       "briefing (em segurança, dinheiro e dados, a conservadora), registre-a com `encorelab decide "
+                       "add --question \"…\" --option \"…\" --chosen \"…\" --why \"…\"` (acrescente `--claim <id>` se "
+                       "preencher uma lacuna) e siga com a fase. A pessoa revisa as decisões no final. Só a pessoa "
+                       "muda o modo: não mude você."),
+        "ask_denied_stage": ("O EncoreLab está em etapa autônoma: durante a etapa não se pergunta à pessoa, nem com "
+                             "este menu nem escrevendo a pergunta na sua resposta. Escolha a opção que melhor serve "
+                             "ao objetivo do briefing (em segurança, dinheiro e dados, a conservadora), registre-a "
+                             "com `encorelab decide add --question \"…\" --option \"…\" --chosen \"…\" --why \"…\"` "
+                             "(acrescente `--claim <id>` se preencher uma lacuna) e siga até encerrar a etapa. Aí "
+                             "você para, e a pessoa responde às dúvidas no arquivo de decisões. Só a pessoa muda o "
+                             "modo: não mude você."),
+        "ask_denied_border": ("O EncoreLab está em etapa autônoma e a etapa {closed} acabou de ser encerrada: não é "
+                              "preciso perguntar se continua. Se a pessoa escreveu {command}, ou se a etapa já estava "
+                              "encerrada quando este turno começou e ela pediu para seguir (/encorelab, “continuar”), "
+                              "rode a etapa {stage} inteira sem perguntar: a cada dúvida, decida e registre com "
+                              "`encorelab decide add`. Se não, termine aqui: mostre o cartão da etapa encerrada "
+                              "(`encorelab recap`) e diga que a próxima é {stage}, com {command}. Só a pessoa muda o "
+                              "modo: não mude você."),
+        "ask_denied_route": ("A rota sob medida vai com todas as etapas seguidas: não se pergunta à pessoa, nem com "
+                             "este menu nem escrevendo a pergunta na sua resposta. Escolha a opção que melhor serve "
+                             "ao objetivo da rota (em segurança, dinheiro e dados, a conservadora), registre-a com "
+                             "`encorelab decide add --question \"…\" --chosen \"…\" --why \"…\"` e siga com a etapa. "
+                             "A pessoa revisa as decisões no final. Só a pessoa muda o jeito de percorrer a rota: não "
+                             "mude você."),
+        "stop_reason": ("Piloto automático: o ciclo continua na fase “{phase}”. Se você ia perguntar ou esperar a "
+                        "pessoa, decida você, registre com encorelab decide add e continue. Se a pessoa pediu outra "
+                        "coisa neste turno ou você já registrou o pouso, termine."),
+        "stop_stage": ("Etapa autônoma: a etapa {stage} continua aberta, na fase “{phase}”. Se você ia perguntar ou "
+                       "esperar a pessoa, decida você, registre com encorelab decide add e continue até encerrá-la. "
+                       "Se a pessoa pediu outra coisa neste turno ou você já registrou o pouso, termine."),
+        "stop_route": ("Rota sob medida com todas as etapas seguidas: falta a etapa {n} de {total}. Se você ia "
+                       "perguntar ou esperar a pessoa, decida você, registre com encorelab decide add e siga: "
+                       "encorelab medida next diz o passo. Se a pessoa pediu outra coisa neste turno, a etapa ficou "
+                       "parada com um handoff blocked ou partial, ou encorelab medida next diz que a rota está "
+                       "parada, termine."),
+        "protected_config": ("A política do EncoreLab proíbe o agente de criar ou editar `{file}`: só a pessoa o "
+                             "modifica."),
+        "protected_hypotheses": ("`{file}` só é escrito com `encorelab hypothesis add|check|close`: o agente declara "
+                                 "a hipótese, o kernel mede o resultado."),
+        "protected_state": ("Só o kernel escreve `{file}`. A fase avança com `encorelab state advance --handoff "
+                            "<arquivo>`, o avanço é registrado com `encorelab state checkpoint <agente> chave=valor`, "
+                            "a organização das specs com `encorelab state specs --granularity <valor>`, a pasta da "
+                            "nova versão com `encorelab state set-next <pasta>` e os dados do projeto com `encorelab "
+                            "state set campo=valor`. O modo de trabalho (`encorelab mode`) quem muda é a pessoa."),
+        "protected_accepted": ("`{file}` só é escrito com `{command} <id> --note \"…\"`, e aceitar um risco cabe só à "
+                               "pessoa: o agente corrige o achado e roda a varredura de novo."),
+        "protected_answers": ("`{file}` é escrito pelo kernel com `encorelab decide add`, e as respostas quem escreve "
+                              "é a pessoa: o agente não responde por ela. O que ela já respondeu é aplicado com "
+                              "`encorelab decide review --from-file --by human`."),
+        "protected_route": ("Só o kernel escreve `{file}`, com `encorelab medida`: as respostas são salvas com "
+                            "`encorelab medida answer`, a etapa é encerrada com `encorelab medida close --handoff "
+                            "<arquivo>`, e aceitar, refazer ou sair da rota (`accept`, `redo`, `leave`) cabe só à "
+                            "pessoa."),
+        "protected_decisions": ("`{file}` só é escrito com `encorelab decide add`: o agente declara a decisão, o "
+                                "kernel a registra e a pessoa a revisa com `encorelab decide review`."),
+        "no_config": ("O EncoreLab bloqueia a escrita em `{shown}`: `{config}` não existe (equivale a "
+                      "allowLegacyEdits=false). Para permitir, a pessoa edita `{config}`: {\"version\": 1, "
+                      "\"allowLegacyEdits\": true, \"allowedPaths\": [\"<globs>\"]}."),
+        "bad_config": ("O EncoreLab bloqueia a escrita em `{shown}`: `{config}` é inválido ({error}); na dúvida, "
+                       "fica bloqueado."),
+        "not_allowed": ("O EncoreLab bloqueia a escrita em `{shown}`: allowLegacyEdits não é true. Para permitir, a "
+                        "pessoa edita `{config}`: {\"version\": 1, \"allowLegacyEdits\": true, \"allowedPaths\": "
+                        "[\"<globs>\"]}."),
+        "bad_patterns": ("O EncoreLab bloqueia a escrita em `{shown}`: todos os padrões de allowedPaths são "
+                         "inválidos (absolutos ou com ..)."),
+        "no_match": ("O EncoreLab bloqueia a escrita em `{shown}`: não bate com allowedPaths={patterns}. Acrescente o "
+                     "glob em `{config}` se for o caso."),
+        "unresolved": ("O EncoreLab bloqueia a escrita em `{target}`: não foi possível resolver o caminho ({error}); "
+                       "na dúvida, fica bloqueado."),
+        "hook_failed": ("O EncoreLab bloqueia esta escrita: a trava de escrita falhou ao conferi-la ({error}); na "
+                        "dúvida, fica bloqueado. Rode `encorelab doctor` e avise sobre o erro."),
+    },
+}
+# El nombre con que se muestra cada etapa. La clave (`Forja`, `Giro`) es la que se guarda y no cambia; en español se
+# muestra tal cual.
+STAGE_SHOWN = {
+    "en": {"Forja": "Forge", "Giro": "Shift", "Oficio": "Craft", "Obra": "Build"},
+    "pt": {"Idea": "Ideia", "Giro": "Guinada", "Oficio": "Ofício"},
+}
+# Lo mismo para cada fase: los nombres de `routes.phase_name()`. En español se muestra la clave.
+PHASE_SHOWN = {
+    "en": {"init": "start", "ideacion": "ideation", "reconocimiento": "recon", "excavacion": "excavation",
+           "interpretacion": "interpretation", "datos": "current database", "generacion": "spec writing",
+           "revision": "review", "ronda": "security sweep", "arquitectura": "architecture",
+           "datos-objetivo": "target database", "diseno": "design", "construccion": "construction",
+           "control": "security check", "entrega": "delivery", "concluido": "completed"},
+    "pt": {"init": "início", "ideacion": "ideação", "reconocimiento": "reconhecimento", "excavacion": "escavação",
+           "interpretacion": "interpretação", "datos": "banco atual", "generacion": "geração das specs",
+           "revision": "revisão", "ronda": "ronda de segurança", "arquitectura": "arquitetura",
+           "datos-objetivo": "banco de destino", "diseno": "design", "construccion": "construção",
+           "control": "controle de segurança", "concluido": "concluído"},
+}
+_DATA = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
+
+
+def _lang_code(value) -> str | None:
+    """El código de un idioma guardado, con o sin región (``pt-BR``), si está publicado (``PUBLISHED``). Otro valor: None."""
+    if not isinstance(value, str):
+        return None
+    head = re.split(r"[-_.@ ]", value.strip().lower(), maxsplit=1)[0]
+    return head if head in PUBLISHED else None
+
+
+def _saved_lang() -> str | None:
+    """El idioma del computador: lo que dice ``~/.encorelab/lang``. La carpeta del usuario es ``ENCORELAB_HOME`` si está."""
+    try:
+        home = Path(os.environ.get("ENCORELAB_HOME") or Path.home()).expanduser()
+        raw = (home / LANG_REL).read_bytes()[:200]
+    except (OSError, ValueError, RuntimeError):
+        return None
+    utf16 = raw[:2] in (b"\xff\xfe", b"\xfe\xff")       # así guarda un texto PowerShell 5.1
+    words = raw.decode("utf-16" if utf16 else "utf-8-sig", "replace").split()
+    return _lang_code(words[0]) if words else None
+
+
+def _project_lang(root: Path) -> str | None:
+    """El idioma de un proyecto ya preparado. None si no lo está: no tiene ``state.json``.
+
+    Lo dice el campo ``lang``. Sin el campo, o con un idioma que no está publicado, el proyecto es español:
+    así sigue uno de la 1.7.0. Con el estado dañado vale el que anotó el registro de lo instalado (``manifest.json``).
+    """
+    enc = root / ".encorelab"
+    if not (enc / "state.json").exists():
+        return None
+    for name in ("state.json", "manifest.json"):
+        try:
+            data = _load_json(enc / name)
+        except (OSError, ValueError, RecursionError):
+            continue
+        if isinstance(data, dict):
+            return _lang_code(data.get("lang")) or LANG_DEFAULT
+    return LANG_DEFAULT
+
+
+def hook_lang(root) -> str:
+    """En qué idioma habla el bloqueo en este proyecto. No importa nada del paquete y nunca lanza.
+
+    El mismo orden del programa. Manda el idioma del proyecto, si ya está preparado (``_project_lang``). Si no lo
+    está, la variable ``ENCORELAB_LANG``; después el idioma del computador (``~/.encorelab/lang``); y si no hay
+    ninguno, español. En la variable y en el computador, un idioma que no está publicado cuenta como
+    que no está, y se mira el siguiente.
+    """
+    try:
+        return (_project_lang(Path(root)) or _lang_code(os.environ.get(LANG_ENV)) or _saved_lang() or LANG_DEFAULT)
+    except Exception:
+        return LANG_DEFAULT
+
+
+def say(lang: str, key: str, **data) -> str:
+    """El texto de esa clave en ese idioma, con sus datos. Se reemplazan de una pasada y solo los que se entregan."""
+    table = TEXTS.get(lang) or TEXTS[LANG_DEFAULT]
+    text = table.get(key) or TEXTS[LANG_DEFAULT][key]
+    return _DATA.sub(lambda m: str(data[m.group(1)]) if m.group(1) in data else m.group(0), text) if data else text
+
+
+def stage_shown(lang: str, stage) -> str:
+    """El nombre de una etapa como se muestra en ese idioma. La clave guardada no cambia."""
+    return STAGE_SHOWN.get(lang, {}).get(stage, stage)
+
+
+def phase_shown(lang: str, phase) -> str:
+    """El nombre de una fase como se muestra en ese idioma. La clave guardada no cambia."""
+    return PHASE_SHOWN.get(lang, {}).get(phase, phase)
 
 
 def deny(reason: str) -> None:
@@ -533,19 +836,21 @@ def ask_denied(root: Path) -> str | None:
     if r is not None:
         # ruta aceptada o en curso con todas las etapas seguidas: no se pregunta, salvo que la etapa esté detenida
         if r["status"] in ROUTE_BLOCKING and r["mode"] == "seguidas" and not r["stopped"]:
-            return ASK_DENIED_ROUTE
+            return say(hook_lang(root), "ask_denied_route")
         return None                      # entrevista, propuesta, ruta por etapas o etapa detenida: se pregunta
     if not decides_alone(st) or st.get("phase") == "concluido":
         return None
     rr = route_state(root)
     if rr is not None and rr["confirm"] and not cycle_started(st):
         return None                      # falta la confirmación final del criterio: esa pregunta es de la persona
+    lang = hook_lang(root)
     if is_autopilot(st):
-        return ASK_DENIED
+        return say(lang, "ask_denied")
     closed, stage = stage_closed(st), stage_of(st.get("phase"))
     if closed and stage:
-        return ASK_DENIED_BORDER.format(closed=closed, stage=stage, command=STAGES[stage][0])
-    return ASK_DENIED_STAGE
+        return say(lang, "ask_denied_border", closed=stage_shown(lang, closed), stage=stage_shown(lang, stage),
+                   command=STAGES[stage][0])
+    return say(lang, "ask_denied_stage")
 
 
 def answers_rel(root: Path) -> str:
@@ -553,31 +858,21 @@ def answers_rel(root: Path) -> str:
     return f"{_folder((_state(root) or {}).get('output_folder'), '_encore_sdd')}/{ANSWERS_NAME}"
 
 
-def _protected_reason(prot: str) -> str:
+def _protected_reason(prot: str, lang: str = LANG_DEFAULT) -> str:
     if prot == CONFIG_REL:
-        return f"La política de EncoreLab prohíbe al agente crear o editar `{CONFIG_REL}`: solo el usuario lo modifica."
+        return say(lang, "protected_config", file=prot)
     if prot == HYPOTHESES_REL:
-        return (f"`{HYPOTHESES_REL}` solo se escribe con `encorelab hypothesis add|check|close`: "
-                "el agente declara la hipótesis, el kernel mide el resultado.")
+        return say(lang, "protected_hypotheses", file=prot)
     if prot == STATE_REL:
-        return (f"`{STATE_REL}` solo lo escribe el kernel. La fase avanza con `encorelab state advance --handoff "
-                "<archivo>`, el avance se anota con `encorelab state checkpoint <agente> clave=valor`, la organización "
-                "de las specs con `encorelab state specs --granularity <valor>`, la carpeta de la nueva versión con "
-                "`encorelab state set-next <carpeta>` y los datos del proyecto con `encorelab state set campo=valor`. "
-                "El modo de trabajo (`encorelab mode`) lo cambia la persona.")
+        return say(lang, "protected_state", file=prot)
     if prot in (SECURITY_ACCEPTED_REL, DB_ACCEPTED_REL):
         cmd = "encorelab security accept" if prot == SECURITY_ACCEPTED_REL else "encorelab db accept"
-        return (f"`{prot}` solo se escribe con `{cmd} <id> --note \"…\"`, y aceptar un riesgo es solo de la persona: "
-                "el agente corrige el hallazgo y vuelve a correr el escaneo.")
+        return say(lang, "protected_accepted", file=prot, command=cmd)
     if prot.endswith(ANSWERS_NAME):
-        return (f"`{prot}` lo escribe el kernel con `encorelab decide add`, y las respuestas las escribe la persona: el "
-                "agente no contesta por ella. Lo que ya respondió se aplica con `encorelab decide review --from-file --by human`.")
+        return say(lang, "protected_answers", file=prot)
     if prot == ASSISTED_REL:
-        return (f"`{ASSISTED_REL}` solo lo escribe el kernel con `encorelab medida`: las respuestas se guardan con "
-                "`encorelab medida answer`, la etapa se cierra con `encorelab medida close --handoff <archivo>`, y "
-                "aceptar, rehacer o dejar la ruta (`accept`, `redo`, `leave`) es solo de la persona.")
-    return (f"`{DECISIONS_REL}` solo se escribe con `encorelab decide add`: el agente declara la decisión, "
-            "el kernel la deja escrita y la persona la revisa con `encorelab decide review`.")
+        return say(lang, "protected_route", file=prot)
+    return say(lang, "protected_decisions", file=DECISIONS_REL)
 
 
 def decide_rel(rel: str, root: Path, platform: str, shown: str | None = None) -> str | None:
@@ -585,34 +880,37 @@ def decide_rel(rel: str, root: Path, platform: str, shown: str | None = None) ->
     shown = shown or rel
     prot = protected_hit(rel, platform)
     if prot:
-        return _protected_reason(prot)
+        return _protected_reason(prot, hook_lang(root))
     key = fold(rel, platform)
     answers = answers_rel(root)
     if key == fold(answers, platform):
-        return _protected_reason(answers)
+        return _protected_reason(answers, hook_lang(root))
     for f in encore_folders(root):
         fk = norm_pattern(f, platform)
         if fk and (key == fk or key.startswith(fk + "/")):
             return None
-    how = f'Para permitirlo, el usuario edita `{CONFIG_REL}`: {{"version": 1, "allowLegacyEdits": true, "allowedPaths": ["<globs>"]}}.'
+
+    def blocked(text: str, **data) -> str:       # el idioma se mira recién cuando hay algo que decir
+        return say(hook_lang(root), text, shown=shown, config=CONFIG_REL, **data)
+
     cfg_path = root / CONFIG_REL
     if not cfg_path.exists():
-        return f"EncoreLab bloquea escribir `{shown}`: `{CONFIG_REL}` no existe (equivale a allowLegacyEdits=false). {how}"
+        return blocked("no_config")
     try:
         cfg = _load_json(cfg_path)
     except (OSError, ValueError) as e:
-        return f"EncoreLab bloquea escribir `{shown}`: `{CONFIG_REL}` es inválido ({e}); falla cerrada."
+        return blocked("bad_config", error=e)
     if not isinstance(cfg, dict) or cfg.get("allowLegacyEdits") is not True:
-        return f"EncoreLab bloquea escribir `{shown}`: allowLegacyEdits no es true. {how}"
+        return blocked("not_allowed")
     raw = cfg.get("allowedPaths") or []
     if not isinstance(raw, list) or not raw:
         return None  # liberación total, decidida por el usuario
     pats = [p for p in raw if valid_pattern(p)]
     if not pats:
-        return f"EncoreLab bloquea escribir `{shown}`: todos los patrones de allowedPaths son inválidos (absolutos o con ..)."
+        return blocked("bad_patterns")
     if any(glob_to_regex(norm_pattern(p, platform)).match(key) for p in pats):
         return None
-    return f"EncoreLab bloquea escribir `{shown}`: no coincide con allowedPaths={pats}. Añada el glob en `{CONFIG_REL}` si corresponde."
+    return blocked("no_match", patterns=pats)
 
 
 def decide(payload: dict, root: Path, platform: str | None = None) -> str | None:
@@ -646,7 +944,7 @@ def _decide_target(target: str, root: Path, res_root: Path, platform: str) -> st
             abs_t = Path(spelling) if os.path.isabs(spelling) else root / spelling
             res_t = abs_t.resolve()
         except (OSError, RuntimeError, ValueError) as e:
-            return f"EncoreLab bloquea escribir `{target}`: no se pudo resolver la ruta ({e}); falla cerrada."
+            return say(hook_lang(root), "unresolved", target=target, error=e)
         rel = rel_inside(str(res_t), str(res_root), platform)
         if rel is None:
             rel = rel_on_disk(res_t, res_root)
@@ -655,7 +953,7 @@ def _decide_target(target: str, root: Path, res_root: Path, platform: str) -> st
             # del proyecto (un enlace duro a `.encorelab/config.json` puesto en otra carpeta)
             prot = protected_on_disk(res_t, res_root)
             if prot:
-                return _protected_reason(prot)
+                return _protected_reason(prot, hook_lang(root))
             continue
         for variant in rel_variants(rel, platform):
             reason = decide_rel(variant, root, platform, shown=rel)
@@ -663,10 +961,10 @@ def _decide_target(target: str, root: Path, res_root: Path, platform: str) -> st
                 return reason
         prot = protected_on_disk(res_t, res_root)
         if prot:
-            return _protected_reason(prot)
+            return _protected_reason(prot, hook_lang(root))
         answers = answers_rel(root)
         if _same(res_t, res_root / answers):
-            return _protected_reason(answers)
+            return _protected_reason(answers, hook_lang(root))
     return None
 
 
@@ -718,17 +1016,20 @@ def stop_reason(payload: dict, root: Path) -> str | None:
     if r is not None:                    # con una ruta abierta y el ciclo sin empezar, el Stop del ciclo no empuja
         if (r["status"] in ROUTE_BLOCKING and r["mode"] == "seguidas" and r["current"] is not None
                 and not route_landed(st, root, r)):
-            return STOP_ROUTE.format(n=r["current"], total=r["total"])
+            return say(hook_lang(root), "stop_route", n=r["current"], total=r["total"])
         return None
     if not decides_alone(st) or not cycle_running(st) or landed(st, root):
         return None
     rr = route_state(root)
     if rr is not None and rr["confirm"] and not cycle_started(st):
         return None                      # falta la confirmación final del criterio: se espera a la persona, como en ask_denied
+    lang = hook_lang(root)
     if is_autopilot(st):
-        return STOP_REASON.format(phase=st.get("phase"))
+        return say(lang, "stop_reason", phase=phase_shown(lang, st.get("phase")))
     stage = stage_open(st)
-    return STOP_STAGE.format(stage=stage, phase=st.get("phase")) if stage else None
+    if not stage:
+        return None
+    return say(lang, "stop_stage", stage=stage_shown(lang, stage), phase=phase_shown(lang, st.get("phase")))
 
 
 def project_root(raw: str, platform: str) -> Path:
@@ -796,8 +1097,7 @@ def main(argv=None) -> None:
         reason = None
         tool = payload.get("tool_name")
         if isinstance(tool, str) and tool in WRITE_TOOLS:
-            reason = (f"EncoreLab bloquea esta escritura: el bloqueo falló al revisarla ({type(e).__name__}: {e}); "
-                      "falla cerrada. Corre `encorelab doctor` y avisa del error.")
+            reason = say(hook_lang(root), "hook_failed", error=f"{type(e).__name__}: {e}")
     if reason:
         deny(reason)
     sys.exit(0)

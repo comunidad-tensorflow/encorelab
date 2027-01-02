@@ -25,7 +25,7 @@ from encorelab.hooks import check_policy as cp
 from encorelab.hooks.check_policy import decide
 from encorelab.state import machine
 from encorelab.state.machine import GateError, StateMachine
-from tests.conftest import run_cli
+from tests.conftest import codigo_y_textos, run_cli
 
 ROOT = Path(__file__).resolve().parent.parent
 HOOK = ROOT / "encorelab" / "hooks" / "check_policy.py"
@@ -898,7 +898,7 @@ DEDUCED = [(True, "seguridad", "saber si mi sistema es seguro"),
 
 @pytest.mark.parametrize("system,need,phrase", DEDUCED)
 def test_kernel_deduces_the_need_only_when_it_is_clear(tmp_path, system, need, phrase):
-    assert {n for _, n, _ in DEDUCED} == set(assisted.NEED_WORDS[True]) | set(assisted.NEED_WORDS[False])
+    assert {n for _, n, _ in DEDUCED} == set(assisted.need_words(True)) | set(assisted.need_words(False))
     assert assisted.deduce_need(phrase, system, True) == need
     assert assisted.deduce_need(phrase.upper(), system, True) == need              # ni mayúsculas ni tildes cambian nada
     assert assisted.deduce_need(assisted.normalize(phrase), system, True) == need
@@ -1653,7 +1653,7 @@ def test_writing_actions_take_turns(tmp_path, monkeypatch):
 
 
 def test_new_texts_have_no_long_dashes():
-    source = (ROOT / "encorelab" / "assisted.py").read_text(encoding="utf-8")
+    source = codigo_y_textos("assisted")          # los textos ya no van en el código: están en locales/es/mensajes
     shown = [source, cp.ASK_DENIED_ROUTE, cp.STOP_ROUTE, machine.ROUTE_BLOCK, routes.MEDIDA_LINE,
              assisted.render_about(), json.dumps(assisted.about_data(AGENTS_ROOT), ensure_ascii=False),
              *(text for _, text in assisted.T.values())]
@@ -1939,7 +1939,8 @@ def test_renamed_agent_corrects_itself_and_retired_agent_stops_the_route(tmp_pat
     route = assisted.load(root)
     stage = route["stages"][0]
     assert (stage["status"], stage["started_at"], route["status"]) == ("pendiente", None, "aceptada")
-    assert stage["stopped"] == {"at": stage["stopped"]["at"], "status": "no-empezo", "handoff": None, "why": gone}
+    assert stage["stopped"] == {"at": stage["stopped"]["at"], "status": "no-empezo", "handoff": None, "why": gone,
+                                "cause": {"code": "agente-retirado", "agent": "encore-sereno"}}     # 1.8: además, su código
     last = route["events"][-1]
     assert (last["type"], last["n"], last["status"], last["handoff"]) == ("stage-stopped", 1, "no-empezo", None)
     assert cp.route_state(root)["stopped"] is True
@@ -3596,6 +3597,11 @@ def test_next_dictates_each_step(tmp_path, capsys, monkeypatch):
     assert 'encorelab medida answer objetivo "<lo que quiere lograr>"' in after_line(step["text"])
 
 
+# 1.8: desde el paso 1.5, la tercera línea de `resume` es la regla del idioma en que se le responde a la persona
+LANGUAGE_RULE = ("EncoreLab siempre le responde a la persona en español, sin importar en qué idioma estén el código o los "
+                 "documentos.")
+
+
 def resume(capsys, root, *args):
     capsys.readouterr()
     assert run_cli(root, "resume", *args) == 0
@@ -3625,17 +3631,17 @@ def test_resume_shows_the_route_instead_of_the_cycle(tmp_path, capsys, status):
     assert assisted.load(root)["status"] == status
     text = resume(capsys, root)
     lines = text.splitlines()
-    assert lines[:3] == ["Proyecto: demo · ciclo 1", f"Ruta: a la medida · {label}", ""]
+    assert lines[:4] == ["Proyecto: demo · ciclo 1", f"Ruta: a la medida · {label}", LANGUAGE_RULE, ""]
     see = "Para verla" if status == "propuesta" else "Para seguir"
-    assert words in lines[3] and f"{see}: `encorelab medida next`." in lines[3]
-    assert "Para dejarla: `encorelab medida leave --by human`." in lines[3]
+    assert words in lines[4] and f"{see}: `encorelab medida next`." in lines[4]
+    assert "Para dejarla: `encorelab medida leave --by human`." in lines[4]
     for gone in ("Preflight", "preflight", "Falta saber cómo prefiere trabajar", "▶", "○", "/encorelab", "PASO A PASO",
                  "Objetivo del brief"):                              # ni el mapa del ciclo ni sus reglas
         assert gone not in text, gone
     if status in ("aceptada", "en-curso"):                           # con la ruta aceptada va su regla de conducta
-        assert lines[4] == assisted.MODE_RULE["por-etapas"]
+        assert lines[5] == assisted.MODE_RULE["por-etapas"]
     else:
-        assert len(lines) == 4
+        assert len(lines) == 5
     view = json.loads(resume(capsys, root, "--json"))
     assert (view["assisted"]["open"], view["assisted"]["status"], view["assisted"]["label"]) == (True, status, label)
     assert (view["ask_mode"], view["mode"], view["autopilot"]) == (False, "paso", False)
@@ -3657,7 +3663,7 @@ def test_resume_shows_the_route_instead_of_the_cycle(tmp_path, capsys, status):
             dict(agent="encore-detective", alias="El Detective", status="pendiente")])
         text = resume(capsys, three)
         assert "Vas en la etapa 2 de 3: El Arqueólogo (encore-archaeologist)." in text
-        assert text.splitlines()[4] == assisted.MODE_RULE["seguidas"] and "PILOTO AUTOMÁTICO" not in text
+        assert text.splitlines()[5] == assisted.MODE_RULE["seguidas"] and "PILOTO AUTOMÁTICO" not in text
         view = json.loads(resume(capsys, three, "--json"))
         assert (view["mode"], view["autopilot"], view["assisted"]["mode"]) == ("etapa", False, "seguidas")
     if status in ("entrevista", "propuesta"):
@@ -5378,9 +5384,10 @@ def test_speed_brief_without_a_cost_opportunity_reads_well(tmp_path):
 
 
 def test_counts_are_written_in_good_spanish():
-    assert [assisted.count(n, "una etapa", "etapas") for n in (0, 1, 2, 11)] == [
-        "0 etapas", "una etapa", "2 etapas", "11 etapas"]
-    source = (ROOT / "encorelab" / "assisted.py").read_text(encoding="utf-8")
+    from encorelab.idioma import texto            # el plural es un texto entero con su número (1.8, R6)
+    assert [assisted.count(n, texto("assisted.do_check.una_etapa"), texto("assisted.do_check.n_etapas", n=n))
+            for n in (0, 1, 2, 11)] == ["0 etapas", "una etapa", "2 etapas", "11 etapas"]
+    source = codigo_y_textos("assisted")          # los textos ya no van en el código: están en locales/es/mensajes
     assert not [word for word in ("etapa(s)", "agente(s)", "problema(s)", "el kernel prepara") if word in source]
 
 
@@ -7880,8 +7887,8 @@ def test_plugin_readme_says_how_to_open_the_tailored_route(tmp_path):
     # el paquete de claude.ai no la trae, y su nota sigue diciéndolo igual
     note = ("- La ruta a la medida (`encorelab medida`) no viene en este paquete, porque aquí no está el catálogo de "
             "agentes:\n  usa una de las seis rutas (`$K --root <proyecto> rutas`).\n")
-    source = Path(export.__file__).read_text(encoding="utf-8")
-    assert source.count(note) == 1 and "/encorelab:encorelab medida" not in source.split(note)[1]
+    skill = export.SKILL_AI                       # las instrucciones de ese paquete: locales/es/plantillas/skill_claude_ai.md
+    assert skill.count(note) == 1 and "/encorelab:encorelab medida" not in skill
 
 
 # ------------------------------------------------------------------ quinta corrección (contrato, 13.8)
@@ -8849,7 +8856,7 @@ def test_no_block_for_the_person_carries_a_terminal_command(tmp_path, monkeypatc
 
     def recording(title, *parts):
         for label, text in parts:
-            if label == "PEGA ESTO" and text:
+            if label is assisted._PASTE and text:                    # 1.8: la marca interna, no el rótulo que se muestra
                 seen.setdefault(re.sub(r"\d+", "N", title), []).append(text)
         return build(title, *parts)
 
@@ -9941,7 +9948,7 @@ def test_resume_tells_the_finished_route_before_the_cycle(tmp_path, capsys):
 
     # terminada y sin confirmar: lo mismo, y además la línea de siempre, una sola vez
     lines = resume(capsys, root).splitlines()
-    assert lines[2:8] == ["", first("Falta decir si quedó bien"), left, FINISHED_YOU, pending, ""]
+    assert lines[2:9] == [LANGUAGE_RULE, "", first("Falta decir si quedó bien"), left, FINISHED_YOU, pending, ""]
     assert lines.count(pending) == 1 and lines.index(pending) < lines.index(memory.ASK_MODE)
     assert lines.count(memory.CYCLE_LATER) == 1 and memory.CYCLE_LATER not in plain
     assert lines.index(memory.CYCLE_LATER) + 1 == next(i for i, line in enumerate(lines) if line.startswith("Ahora: "))
@@ -9951,12 +9958,12 @@ def test_resume_tells_the_finished_route_before_the_cycle(tmp_path, capsys):
     # confirmada: `resume` la sigue contando, antes del mapa y de las órdenes del ciclo
     final_answer(root, "en-parte")
     lines = resume(capsys, root).splitlines()
-    assert lines[:2] == plain.splitlines()[:2]
-    assert lines[2:7] == ["", first("Se cumplió en parte"), left, FINISHED_YOU, ""]
+    assert lines[:3] == plain.splitlines()[:3] and lines[2] == LANGUAGE_RULE
+    assert lines[3:8] == ["", first("Se cumplió en parte"), left, FINISHED_YOU, ""]
     log = "Bitácora completa: _encore_sdd/memoria/bitacora.md"       # la ruta dejó su bitácora: es lo único nuevo
-    usual = plain.splitlines()[3:]                                   # todo lo del ciclo sigue igual, después, con una
+    usual = plain.splitlines()[4:]                                   # todo lo del ciclo sigue igual, después, con una
     now = next(i for i, line in enumerate(usual) if line.startswith("Ahora: "))    # línea que dice que todavía no manda
-    assert lines[7:] == [*usual[:now], memory.CYCLE_LATER, *usual[now:], log]
+    assert lines[8:] == [*usual[:now], memory.CYCLE_LATER, *usual[now:], log]
     assert memory.CYCLE_LATER == "Lo que sigue es del ciclo completo: vale solo cuando la persona lo pida."
     order = [next(i for i, line in enumerate(lines) if line.startswith(head))
              for head in ("Ruta a la medida: terminó", "  ▶ init", memory.CYCLE_LATER, "Ahora: ", "PASO A PASO: ",
@@ -9987,7 +9994,7 @@ def test_resume_says_how_the_finished_route_ended(tmp_path, capsys, met, exito, 
     assert len(lines) == 2 and lines[1] == FINISHED_YOU              # sin cambios preparados no hay línea de cambios
     assert lines[0].endswith(f". Pediste: «saber si mi sistema de ventas es seguro». {said_}. El detalle: "
                              "_encore_sdd/ruta-a-la-medida.md.")
-    assert resume(capsys, root).splitlines()[3:5] == lines
+    assert resume(capsys, root).splitlines()[4:6] == lines
 
 
 def test_resume_stops_telling_the_route_when_the_file_no_longer_has_it(tmp_path, capsys):
@@ -10004,8 +10011,8 @@ def test_resume_stops_telling_the_route_when_the_file_no_longer_has_it(tmp_path,
     leave(root)
     assert assisted.resume_info(root, StateMachine(root).state) is None
     after = resume(capsys, root)
-    assert "Ruta a la medida" not in after and after.splitlines()[:4] == before.splitlines()[:4]
-    assert after.splitlines()[3].startswith("  ▶ init ")
+    assert "Ruta a la medida" not in after and after.splitlines()[:5] == before.splitlines()[:5]
+    assert after.splitlines()[2:4] == [LANGUAGE_RULE, ""] and after.splitlines()[4].startswith("  ▶ init ")
 
 
 # ---- A1: «la ruta sale igual» tiene una salida más: las mismas etapas, con el pedido de la persona
@@ -10261,7 +10268,8 @@ def test_route_file_written_before_these_keys_still_loads_and_gets_the_new_way_o
     root = sub(tmp_path, "proyecto")
     same_again(root, modo="seguidas")
     route = assisted.load(root)
-    assert set(route["versions"][0]) == VERSION_KEYS
+    # 1.8: una versión con avisos trae además `notice_codes` (los avisos por su código), que también es opcional
+    assert set(route["versions"][0]) - {"notice_codes"} == VERSION_KEYS
     assert all(set(answer) == ANSWER_KEYS for answer in route["interview"]["answers"])
     assert {f["topic"] for f in route["interview"]["followups"]} <= set(assisted.FOLLOWUPS)
     assert set(route["interview"]) == {"answers", "skipped", "followups", "base"}
@@ -10271,7 +10279,7 @@ def test_route_file_written_before_these_keys_still_loads_and_gets_the_new_way_o
     assisted.do_propose(root, AGENTS_ROOT)
     assert assisted.do_accept(root, AGENTS_ROOT, by="human", via="asistente")["mode"] == "seguidas"
     route = assisted.load(root)
-    assert set(route["versions"][1]) == VERSION_KEYS and assisted.shape_problems(route) == []
+    assert set(route["versions"][1]) - {"notice_codes"} == VERSION_KEYS and assisted.shape_problems(route) == []
     # con las claves nuevas puestas tampoco hay nada que objetar a su forma
     route["versions"][1]["applies"] = True
     assisted.answer_of(route, "modo")["kept"] = True

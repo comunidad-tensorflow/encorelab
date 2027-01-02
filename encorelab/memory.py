@@ -17,19 +17,23 @@ de que el agente se acuerde: si la fase cerró, su entrada existe.
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
 from . import DEFAULT_OUTPUT, ENCORE_DIR
+from .idioma import constantes, texto
 
-ROUTE_LABEL = {
-    "nuevo": "de una idea a algo nuevo",
-    "mejora": "de una idea a mejorar un sistema existente (en copia aparte)",
-    "forge": "entender y documentar un sistema",
-    "evoluciona": "evolucionar el sistema en su misma tecnología",
-    "rebuild": "reconstruir con mejor tecnología",
-    "shift": "migrar conservando el comportamiento",
-}
+_K = constantes(globals(), "memory")
+
+ROUTE_LABEL = _K("ROUTE_LABEL", lambda: {
+    "nuevo": texto("memory.route_label.nuevo"),
+    "mejora": texto("memory.route_label.mejora"),
+    "forge": texto("memory.route_label.forge"),
+    "evoluciona": texto("memory.route_label.evoluciona"),
+    "rebuild": texto("memory.route_label.rebuild"),
+    "shift": texto("memory.route_label.shift"),
+})
 
 
 def _now() -> str:
@@ -54,6 +58,7 @@ def _bullets(items) -> list[str]:
 def record_advance(sm, prev: str, nxt: str, handoff: dict | None, forced: bool = False) -> None:
     """Agrega la entrada de la fase cerrada a la bitácora y actualiza ``resume.json``."""
     from .hooks.check_policy import command_of
+    from .routes import phase_name
     from .state.machine import PHASES
     h = handoff or {}
     root, st = sm.root, sm.state
@@ -61,25 +66,30 @@ def record_advance(sm, prev: str, nxt: str, handoff: dict | None, forced: bool =
     spec, nspec = PHASES.get(prev, {}), PHASES.get(nxt, {})
     at = _now()
     bit = _ensure_bitacora(root, st)
-    entry = [f"\n## {at[:16].replace('T', ' ')} · ciclo {st.get('cycle', 1)} · {prev} → {nxt}",
-             f"- **Agente:** {h.get('agent') or spec.get('agent') or '—'} ({spec.get('alias', '')})" + (" · ⚠ compuerta forzada" if forced else ""),
-             f"- **Qué hizo:** {str(h.get('summary', '')).strip() or '—'}"]
+    entry = [texto("memory.record_advance.ciclo",
+          replace=at[:16].replace('T', ' '), cycle=st.get('cycle', 1), prev=phase_name(prev), nxt=phase_name(nxt)),
+             texto("memory.record_advance.agente",
+                   dato=h.get('agent') or spec.get('agent') or '—', alias=spec.get('alias',
+                       '')) + (texto("memory.record_advance.compuerta_forzada") if forced else ""),
+             texto("memory.record_advance.que_hizo", dato=str(h.get('summary', '')).strip() or '—')]
     if h.get("artifacts"):
-        entry.append("- **Archivos:** " + ", ".join(f"`{a}`" for a in h["artifacts"]))
-    for key, label in (("decisions", "Decisiones"), ("open_questions", "Preguntas abiertas"), ("risks", "Riesgos")):
+        entry.append(texto("memory.record_advance.archivos") + ", ".join(f"`{a}`" for a in h["artifacts"]))
+    for key, label in (("decisions", texto("memory.record_advance.decisiones")), ("open_questions",
+            texto("memory.record_advance.preguntas_abiertas")), ("risks", texto("memory.record_advance.riesgos"))):
         if h.get(key):
             entry += [f"- **{label}:**", *_bullets(h[key])]
     then = command_of(nxt) or nspec.get("command", "")       # el comando de la etapa: uno solo por etapa
-    entry.append(f"- **Sigue:** {nspec.get('alias', nxt)} (`{nspec.get('agent') or '—'}`) con `{then}`")
+    entry.append(texto("memory.record_advance.sigue_con",
+          alias=nspec.get('alias', nxt), dato=nspec.get('agent') or '—', then=then))
     with bit.open("a", encoding="utf-8") as fh:
         fh.write("\n".join(entry) + "\n")
     if h.get("decisions"):
         dec = mem / "decisiones.md"
         if not dec.exists():
-            dec.write_text("# Decisiones del ciclo\n\n| Fecha | Fase | Quién | Decisión |\n|---|---|---|---|\n", encoding="utf-8")
+            dec.write_text(texto("memory.record_advance.decisiones_del_ciclo_fecha_fase"), encoding="utf-8")
         with dec.open("a", encoding="utf-8") as fh:
             for d in h["decisions"]:
-                fh.write(f"| {at[:10]} | {prev} | {h.get('agent', '—')} | {str(d).replace('|', '¦')} |\n")
+                fh.write(f"| {at[:10]} | {phase_name(prev)} | {h.get('agent', '—')} | {str(d).replace('|', '¦')} |\n")
     old_progress = (_read_json(Path(root) / ENCORE_DIR / "resume.json") or {}).get("progress") or {}
     resume = {"schema": "encorelab.resume/1", "updated_at": at, "project": st.get("project"),
               "progress": {a: p for a, p in old_progress.items() if p.get("phase") not in (prev,)},
@@ -96,8 +106,8 @@ def _ensure_bitacora(root: Path, st: dict) -> Path:
     mem.mkdir(parents=True, exist_ok=True)
     bit = mem / "bitacora.md"
     if not bit.exists():
-        bit.write_text(f"# Bitácora · {st.get('project') or 'EncoreLab'}\n\n"
-                       "_La escribe el kernel al cerrar cada fase. Todo agente la lee al entrar._\n", encoding="utf-8")
+        bit.write_text(texto("memory.ensure_bitacora.bitacora_la_escribe_el_kernel", dato=st.get('project') or 'EncoreLab'),
+            encoding="utf-8")
     return bit
 
 
@@ -114,11 +124,13 @@ def _update_resume(root: Path, **fields) -> None:
 
 def record_checkpoint(sm, agent: str, data: dict) -> None:
     """Avance a mitad de fase: queda en la bitácora y en ``resume.json`` → ``progress``."""
+    from .routes import phase_name
     st = sm.state
     bit = _ensure_bitacora(sm.root, st)
-    kv = " · ".join(f"{k}={v}" for k, v in data.items() if k != "updated_at") or "sin datos"
+    kv = " · ".join(f"{k}={v}" for k, v in data.items() if k != "updated_at") or texto("memory.record_checkpoint.sin_datos")
     with bit.open("a", encoding="utf-8") as fh:
-        fh.write(f"\n- _{_now()[:16].replace('T', ' ')} · avance en «{sm.phase}» · {agent}: {kv}_\n")
+        fh.write(texto("memory.record_checkpoint.avance_en",
+              replace=_now()[:16].replace('T', ' '), phase=phase_name(sm.phase), agent=agent, kv=kv))
     progress = saved_progress(sm.root)              # un `progress` que no es un objeto vale como si no hubiera avance
     progress[agent] = {"phase": sm.phase, **{k: v for k, v in data.items()}, "at": _now()}
     _update_resume(sm.root, progress=progress)
@@ -159,13 +171,24 @@ def record_answer(root: Path, st: dict, claim_id: str, question: str | None, not
     _ensure_bitacora(root, st)
     resp = mem / "respuestas.md"
     if not resp.exists():
-        resp.write_text("# Respuestas a los cachos\n\n| Fecha | Claim | Pregunta | Respuesta | Nueva confianza | Quién |\n|---|---|---|---|---|---|\n",
+        resp.write_text(texto("memory.record_answer.respuestas_a_los_cachos_fecha"),
                         encoding="utf-8")
     clean = lambda s: str(s or "—").replace("|", "¦").replace("\n", " ")
     with resp.open("a", encoding="utf-8") as fh:
         fh.write(f"| {_now()[:10]} | {claim_id} | {clean(question)} | {clean(note)} | {confidence} | {by} |\n")
     with (mem / "bitacora.md").open("a", encoding="utf-8") as fh:
-        fh.write(f"\n- _{_now()[:16].replace('T', ' ')} · respuesta a {claim_id} ({by}): {clean(note)[:160]}_\n")
+        fh.write(texto("memory.record_answer.respuesta_a",
+              replace=_now()[:16].replace('T', ' '), claim_id=claim_id, by=by, clean=clean(note)[:160]))
+
+
+# El motivo que ``decisions._answer_claim`` guarda en la claim es fijo, en español: se busca al releerla. Aquí solo se muestra.
+_BY_DECISION = re.compile(r"respuesta de la persona a (D-\d+): (.*)", re.DOTALL)
+
+
+def _shown_answer(reason):
+    """El motivo con que se resolvió un cacho, como se muestra: si respondió una decisión, en el idioma activo."""
+    m = _BY_DECISION.fullmatch(reason) if isinstance(reason, str) else None
+    return texto("memory.render_resume.respuesta_a", id=m.group(1), answer=m.group(2)) if m else reason
 
 
 def questions_view(root: Path, st: dict) -> dict:
@@ -183,7 +206,7 @@ def questions_view(root: Path, st: dict) -> dict:
             pending.append({"id": c.id, "question": c.question or c.statement, "blocking": c.blocking})
         elif human or any(h.get("from") == "gap" for h in c.history):
             h = (human or [h for h in c.history if h.get("from") == "gap"])[-1]
-            answered.append({"id": c.id, "answer": h.get("reason"), "at": h.get("at"), "by": h.get("by"),
+            answered.append({"id": c.id, "answer": _shown_answer(h.get("reason")), "at": h.get("at"), "by": h.get("by"),
                              "assumed": h.get("by") == "piloto"})
     try:
         from .render.markdown import unapplied_answers
@@ -223,12 +246,12 @@ def goal_line(goal: dict | None) -> str:
     """La línea que encabeza ``encorelab resume`` en piloto automático y ``decisiones-piloto.md``: la misma en ambos."""
     goal = goal or {}
     if not goal.get("objective"):
-        return "Objetivo del brief: aún sin objetivo. Fíjalo en el brief antes de decidir lo demás."
-    head = ("Objetivo del brief" if goal.get("source") == "brief" else
-            "Objetivo que dio la persona al empezar (el brief aún no lo fija)")
+        return texto("memory.goal_line.objetivo_del_brief_aun_sin")
+    head = (texto("memory.goal_line.objetivo_del_brief") if goal.get("source") == "brief" else
+            texto("memory.goal_line.objetivo_que_dio_la_persona"))
     line = f"{head}: {goal['objective'][:400]}"
     if goal.get("metrics"):
-        line += " · Métricas: " + "; ".join(m[:160] for m in goal["metrics"][:6])
+        line += texto("memory.goal_line.metricas") + "; ".join(m[:160] for m in goal["metrics"][:6])
     return line
 
 
@@ -257,14 +280,22 @@ def resume_view(sm) -> dict:
         steps.append({"phase": ph, "mark": mark, "agent": spec.get("agent"), "alias": spec.get("alias"),
                       "command": command_of(ph) or spec.get("command")})
     last = _read_json(Path(sm.root) / ENCORE_DIR / "resume.json") or {}
+    if isinstance(last, dict) and "next_alias" in last and last.get("phase") in PHASES:
+        # el alias que quedó escrito está en el idioma de ese día: el de ahora sale de la fase, que no cambia
+        last = {**last, "next_alias": PHASES[last["phase"]].get("alias")}
     spec = PHASES.get(sm.phase, {})
     bit = memory_dir(sm.root, st) / "bitacora.md"
     route = st.get("route") or _proposed_route(sm)
-    label = ROUTE_LABEL.get(route or "", "aún sin ruta (la fija el brief)")
+    label = ROUTE_LABEL.get(route or "", texto("memory.resume_view.aun_sin_ruta_la_fija"))
     if route and not st.get("route"):
-        label += " · propuesta, la confirma el brief"
+        label += texto("memory.resume_view.propuesta_la_confirma_el_brief")
     progress = {a: p for a, p in (last.get("progress") or {}).items() if p.get("phase") == sm.phase}
+    from . import idioma
     return {"project": st.get("project"), "route": route, "route_label": label,
+            # el idioma del proyecto y el idioma en que el asistente le responde a la persona (la regla que se muestra).
+            # Uno anotado y sin publicar no vale: el programa habla español en ese proyecto, y aquí se dice lo mismo
+            "lang": idioma.publicado(st.get("lang")) or idioma.BASE,
+            "chat_language": st.get("chat_language") or idioma.publicado(st.get("lang")) or idioma.BASE,
             "cycle": st.get("cycle", 1), "phase": sm.phase, "next_folder": st.get("next_folder"),
             "idea_lap": sm.idea_lap(), "lap_file": f"{st.get('output_folder') or DEFAULT_OUTPUT}/{sm.lap_file()}",
             "agent": spec.get("agent"), "alias": spec.get("alias"),
@@ -292,10 +323,13 @@ def _ask_mode(sm) -> bool:
 
 
 def _setup_changes(sm) -> dict:
-    """Lo que la persona cambió con ``encorelab init --force`` cuando el brief ya estaba cerrado: entra en el siguiente."""
+    """Lo que la persona cambió con ``encorelab init --force`` cuando el brief ya estaba cerrado: entra en el siguiente.
+
+    ``{campo: [antes, ahora]}`` con la clave del campo (``route``, ``objective``…), también si ``setup.json`` lo
+    guardó con el rótulo en español, como hacía la 1.7.0. El rótulo se pone al mostrar (``BRIEF_FIELDS``)."""
+    from .setup_wizard import noted_changes
     setup = _read_json(Path(sm.root) / ENCORE_DIR / "setup.json")
-    changes = setup.get("pending_changes") if isinstance(setup, dict) else None
-    return {k: x for k, x in changes.items() if isinstance(x, list) and len(x) == 2} if isinstance(changes, dict) else {}
+    return noted_changes(setup) if isinstance(setup, dict) else {}
 
 
 def _manual_hypotheses(root) -> list[str]:
@@ -345,67 +379,56 @@ def _decisions(root) -> dict:
         return d
     except Exception as e:                              # un archivo dañado no debe impedir retomar, pero se avisa
         return {"total": 0, "pending": [], "confirmed": 0, "to_apply": [], "to_apply_now": [], "answers": [], "unclear": [], "clash": {},
-                "damaged": f"no pude leer las decisiones ({type(e).__name__}: {e})"}
+                "damaged": texto("memory.decisions.no_pude_leer_las_decisiones", name=type(e).__name__, e=e)}
 
 
-AUTOPILOT_RULE = ("PILOTO AUTOMÁTICO: no preguntes ni esperes a la persona. Ante cada duda elige la opción que mejor sirve "
-                  "al objetivo del brief, regístrala con `encorelab decide add --question … --chosen … --why …` y sigue. "
-                  "En seguridad, dinero y datos manda la opción conservadora.")
-STAGE_RULE = ("ETAPA AUTÓNOMA: corre la etapa {stage} completa ({command}) sin preguntar ni esperar a la persona, aunque "
-              "tenga varias fases. Ante cada duda elige la opción que mejor sirve al objetivo del brief, regístrala con "
-              "`encorelab decide add --question … --chosen … --why …` y sigue. En seguridad, dinero y datos manda la opción "
-              "conservadora. Al cerrar la etapa detente: muestra la tarjeta de la etapa que imprime `encorelab state "
-              "advance` (trae lo hecho y las decisiones de impacto alto) y di que se responden en {report}. No empieces la "
-              "etapa siguiente.")
-STEP_RULE = ("PASO A PASO: corre la etapa {stage} completa ({command}) y pregunta solo lo decisivo, de a una pregunta: lo "
-             "que cambia el camino, no está escrito ni en la evidencia y obligaría a rehacer trabajo si te equivocas. Lo "
-             "demás decídelo, regístralo con `encorelab decide add --question … --chosen … --why …` y sigue. {close}")
-STEP_CLOSE = "Al cerrar la etapa detente, muestra su tarjeta y pide confirmación para la siguiente."
-STEP_CLOSE_BRIEF = "Pide que confirme el brief: con ese sí empieza también la etapa siguiente, sin volver a preguntar."
-CLOSED_RULE = ("La etapa {closed} cerró y {stage} todavía no empieza. Córrela si la persona escribió {command}, o si la etapa "
-               "ya estaba cerrada al empezar este turno y escribió /encorelab, /encoreresume o «continuar». Si no, termina "
-               "aquí: muestra la tarjeta de la etapa que cerró (`encorelab recap`) y di que la siguiente es {stage}, con "
-               "{command}.")
-LAP_PREFLIGHT = ("Este proyecto nació de una idea y ya tiene un producto en {folder}/. El encore natural es otra vuelta "
-                 "de la idea (`route: nuevo`): Idea, Giro, Oficio y Obra sobre lo construido, solo lo que cambia. Para "
-                 "documentar lo construido sin cambiarlo, `route: forge`. Las rutas que parten de un sistema (mejora, "
-                 "evoluciona, rebuild, shift) piden otra carpeta en `target_path`.")
-LAP_RULE = ("Vuelta {lap} de la idea: se trabaja sobre lo ya construido en {folder}/, no desde cero y sin Forja antes. La "
-            "Idea escribe lo que cambia en {file} y actualiza la esencia y las specs que toca; el Giro ajusta la "
-            "arquitectura; la Obra modifica el producto que existe.")
-ASK_MODE = ("Falta saber cómo prefiere trabajar la persona. Pregúntaselo una sola vez, antes que lo demás, y guárdalo con "
-            "`encorelab mode <valor>`: `paso` (por etapas, le preguntas solo lo decisivo) · `etapa` (por etapas, sin "
-            "preguntas: guardas las dudas y las responde ella en el archivo) · `piloto` (todas las etapas seguidas, sin preguntas).")
+AUTOPILOT_RULE = _K("AUTOPILOT_RULE")
+STAGE_RULE = _K("STAGE_RULE")
+STEP_RULE = _K("STEP_RULE")
+STEP_CLOSE = _K("STEP_CLOSE")
+STEP_CLOSE_BRIEF = _K("STEP_CLOSE_BRIEF")
+CLOSED_RULE = _K("CLOSED_RULE")
+LAP_PREFLIGHT = _K("LAP_PREFLIGHT")
+LAP_RULE = _K("LAP_RULE")
+ASK_MODE = _K("ASK_MODE")
 # Con una ruta a la medida que terminó y el ciclo sin empezar, `resume` sigue mostrando lo que el ciclo pediría ahora
 # (correr el Preflight, preguntar el modo). Esta línea va justo antes, para que quien retoma no lo tome como una orden.
-CYCLE_LATER = "Lo que sigue es del ciclo completo: vale solo cuando la persona lo pida."
+CYCLE_LATER = _K("CYCLE_LATER")
 # En piloto automático y en etapa autónoma, la regla del modo que viene después dice «sin esperar a la persona». Esta
 # otra línea dice cuál de las dos manda, para que no se lean como órdenes contrarias. Va solo en la fase `init`: con el
 # Preflight ya abierto no se sabe si ella pidió el ciclo, y ahí no se frena.
-CYCLE_LATER_ALONE = ("Eso manda también sobre {mode}: mientras ella no pida el ciclo, no lo abras ni corras el Preflight, "
-                     "aunque la regla de abajo diga que no la esperes.")
-ALONE_MODES = {"piloto": "el piloto automático", "etapa": "la etapa autónoma"}
+CYCLE_LATER_ALONE = _K("CYCLE_LATER_ALONE")
+ALONE_MODES = _K("ALONE_MODES", lambda: {"piloto": texto("memory.alone_modes.piloto"),
+    "etapa": texto("memory.alone_modes.etapa")})
+
+
+def _language_rule(v: dict) -> str:
+    """La regla del idioma en que se le responde a la persona: la misma línea con que empiezan las reglas del
+    asistente (``CLAUDE.md``, ``AGENTS.md``). Sale de ``chat_language``, y es lo que el agente lee al retomar."""
+    from .agents.installer import language_rule
+    return language_rule(v.get("chat_language"))
 
 
 def _render_assisted(v: dict) -> str:
     """``encorelab resume`` cuando manda una ruta a la medida: la ruta en lugar del mapa del ciclo."""
     a = v["assisted"]
-    out = [f"Proyecto: {v['project'] or 'sin nombre'} · ciclo {v['cycle']}", f"Ruta: a la medida · {a['label']}", ""]
+    out = [texto("memory.render_assisted.proyecto_ciclo",
+          dato=v['project'] or texto("memory.render_assisted.sin_nombre"), cycle=v['cycle']),
+              texto("memory.render_assisted.ruta_a_la_medida",
+          label=a['label']), _language_rule(v), ""]
     out.extend(a["lines"])
     for note in v.get("notes") or []:
         out.append(f"⚠ {note}")
     if v.get("outdated") and v.get("kernel_older"):
         from . import __version__
-        out.append(f"Este proyecto es de la versión {v['outdated']} de EncoreLab y tu kernel es la {__version__}: actualiza "
-                   "el kernel con `encorelab upgrade` antes de seguir. No corras `encorelab update`: bajaría el proyecto de versión.")
+        out.append(texto("memory.render_assisted.este_proyecto_es_de_la", outdated=v['outdated'], version=__version__))
     elif v.get("outdated"):
         from . import __version__
-        out.append(f"Los agentes de este proyecto son de la versión {v['outdated']} y el kernel es {__version__}: "
-                   "corre `encorelab update` para ponerlos al día (no toca tu trabajo ni lo que hayas modificado).")
+        out.append(texto("memory.render_assisted.los_agentes_de_este_proyecto", outdated=v['outdated'], version=__version__))
     if v.get("hook_pending"):
-        out.append(f"Bloqueo de Claude Code pendiente: {v['hook_pending']}")
+        out.append(texto("memory.render_assisted.bloqueo_de_claude_code_pendiente", hook_pending=v['hook_pending']))
     if v.get("bitacora"):
-        out.append(f"Bitácora completa: {v['bitacora']}")
+        out.append(texto("memory.render_assisted.bitacora_completa", bitacora=v['bitacora']))
     return "\n".join(out)
 
 
@@ -413,126 +436,132 @@ def render_resume(v: dict) -> str:
     a = v.get("assisted")
     if a and a.get("open"):
         return _render_assisted(v)
-    out = [f"Proyecto: {v['project'] or '—'} · ciclo {v['cycle']}",
-           f"Ruta: {v['route'] or '—'} · {v['route_label']}", ""]
+    out = [texto("memory.render_resume.proyecto_ciclo", dato=v['project'] or '—', cycle=v['cycle']),
+           texto("memory.render_resume.ruta", dato=v['route'] or '—', route_label=v['route_label']),
+           _language_rule(v), ""]
     # Una ruta a la medida que terminó, con el ciclo sin empezar: va antes del mapa y de las órdenes del ciclo, para
     # que quien retoma no pregunte el modo ni corra el Preflight por una ruta que ya se cerró.
     lead = bool(a) and not a.get("open") and bool(a.get("lead"))
     if lead:
         out.extend([*a["lines"], ""])
-    for s in v["steps"]:
-        who = f"{s['alias']} ({s['agent']})" if s["agent"] else (s["alias"] or "")
-        out.append(f"  {s['mark']} {s['phase']:<15} {who:<44} {s['command'] or ''}")
+    from . import routes
+    who = [f"{s['alias']} ({s['agent']})" if s["agent"] else (s["alias"] or "") for s in v["steps"]]
+    wide = routes.fit(44, who)                      # la columna de siempre, o más ancha si un alias de este idioma no cabe
+    names = [routes.phase_name(s["phase"]) for s in v["steps"]]
+    first = routes.fit(15, names, 1)
+    for s, phase, name in zip(v["steps"], names, who):
+        out.append(f"  {s['mark']} {phase:<{first}} {name:<{wide}} {s['command'] or ''}")
     last = v.get("last") or {}
     out.append("")
     if v.get("idea_lap") and v["phase"] != "concluido":
         out.append(LAP_PREFLIGHT.format(folder=v.get("next_folder") or "_encore_next") if v["phase"] == "preflight" else
                    LAP_RULE.format(lap=v["idea_lap"], folder=v.get("next_folder") or "_encore_next", file=v.get("lap_file")))
     if last.get("last_phase"):
-        out.append(f"Último: {last.get('last_agent') or '—'} cerró «{last['last_phase']}»: {str(last.get('last_summary') or '').strip()[:200]}")
+        out.append(texto("memory.render_resume.ultimo_cerro",
+              dato=last.get('last_agent') or '—', last_phase=routes.phase_name(last['last_phase']),
+              dato2=str(last.get('last_summary') or '').strip()[:200]))
     for agent, p in (v.get("progress") or {}).items():
         kv = " · ".join(f"{k}={x}" for k, x in p.items() if k not in ("phase", "at"))
-        out.append(f"Avance en curso: {agent} → {kv} (no repitas lo ya hecho)")
+        out.append(texto("memory.render_resume.avance_en_curso_no_repitas", agent=agent, kv=kv))
     q = v.get("questions") or {}
     if q.get("pending") or q.get("answered"):
-        out.append(f"Cachos: {len(q['pending'])} pendiente(s), {q['blocking']} bloqueante(s) · {len(q['answered'])} respondido(s)")
+        out.append(texto("memory.render_resume.cachos_pendiente_s_bloqueante_s",
+              n_pending=len(q['pending']), blocking=q['blocking'], n_answered=len(q['answered'])))
         for x in q["pending"][:3]:
             out.append(f"  🔴 {x['id']}{' ⛔' if x['blocking'] else ''}: {str(x['question'])[:110]}")
         for x in q["answered"][:3]:
-            what = "resuelto por supuesto" if x.get("assumed") else "respondido"
+            what = texto("memory.render_resume.resuelto_por_supuesto") if x.get("assumed") else texto("memory.render_resume.respondido")
             out.append(f"  ✓ {x['id']} {what}: {str(x['answer'] or '')[:110]}")
     clash = (v.get("decisions") or {}).get("clash") or {}
     written = [i for i in q.get("written") or [] if i not in clash.values()]
     if clash:
-        out.append("La persona respondió algo distinto en cada archivo (" + ", ".join(f"{d} y {c}" for d, c in sorted(clash.items()))
-                   + "): no apliques ninguna ni elijas por ella. Al cerrar, dile que deje una sola respuesta.")
+        out.append(texto("memory.render_resume.la_persona_respondio_algo_distinto") + ", ".join(texto("memory.render_resume.y",
+              d=d, c=c) for d, c in sorted(clash.items()))
+                   + texto("memory.render_resume.no_apliques_ninguna_ni_elijas"))
     if written:
-        out.append(f"La persona respondió en questions.md {len(written)} cacho(s) ({', '.join(written[:8])}): aplica "
-                   "sus respuestas antes de suponer nada, con `encorelab claims answer <id> --confidence firme|ojimetro "
-                   "--note \"…\" --by human`.")
+        out.append(texto("memory.render_resume.la_persona_respondio_en_questions",
+              n_written=len(written), written=', '.join(written[:8])))
     if q.get("doubts"):
-        out.append(f"En questions.md hay {len(q['doubts'])} respuesta(s) que no dicen qué hacer ({', '.join(q['doubts'][:8])}), "
-                   "como un «no sé» o una pregunta: léelas por si aclaran algo. El cacho sigue abierto y se puede suponer.")
+        out.append(texto("memory.render_resume.en_questions_md_hay_respuesta",
+              n_doubts=len(q['doubts']), doubts=', '.join(q['doubts'][:8])))
     if not (q.get("pending") or q.get("answered")) and last.get("open_questions"):
-        out.append("Preguntas abiertas: " + " · ".join(last["open_questions"][:3]))
+        out.append(texto("memory.render_resume.preguntas_abiertas") + " · ".join(last["open_questions"][:3]))
     for note in v.get("notes") or []:
         out.append(f"⚠ {note}")
     d = v.get("decisions") or {}
     if d.get("damaged"):
-        out.append(f"⚠ Decisiones: {d['damaged']}")
+        out.append(texto("memory.render_resume.decisiones", damaged=d['damaged']))
     if d.get("total"):
-        out.append(f"Decisiones sin preguntar: {len(d['pending'])} por revisar · {d['confirmed']} confirmada(s) · "
-                   f"{len(d['to_apply'])} cambiada(s) por aplicar → {d.get('report', '')} (`encorelab decide list`)")
+        out.append(texto("memory.render_resume.decisiones_sin_preguntar_por_revisar",
+              n_pending=len(d['pending']), confirmed=d['confirmed'], n_to_apply=len(d['to_apply']),
+              report=d.get('report', '')))
     if d.get("answers"):
-        out.append(f"La persona respondió en el archivo {len(d['answers'])} decisión(es) ({', '.join(d['answers'])}): "
-                   "aplícalas con `encorelab decide review --from-file --by human`, que son respuestas suyas.")
+        out.append(texto("memory.render_resume.la_persona_respondio_en_el",
+              n_answers=len(d['answers']), answers=', '.join(d['answers'])))
     if d.get("unclear"):
-        out.append(f"En el archivo hay {len(d['unclear'])} respuesta(s) que no dicen con claridad qué hacer "
-                   f"({', '.join(d['unclear'])}): siguen pendientes, no las interpretes por la persona.")
+        out.append(texto("memory.render_resume.en_el_archivo_hay_respuesta",
+              n_unclear=len(d['unclear']), unclear=', '.join(d['unclear'])))
     now = [i for i in d.get("to_apply") or [] if i in (d.get("to_apply_now") or [])]
     later = [i for i in d.get("to_apply") or [] if i not in now]
     if now:
         # lo que la persona cambió manda en este ciclo: se nombra, no solo se cuenta
-        out.append(f"Aplica en este ciclo lo que la persona cambió: {', '.join(now)} "
-                   "(`encorelab decide list --to-apply` muestra lo que indicó). Corrige primero lo que ya dependía de eso y "
-                   f"anótalo con `encorelab decide applied {now[0]} --note \"qué corregiste\"`: sin eso el ciclo no concluye.")
+        out.append(texto("memory.render_resume.aplica_en_este_ciclo_lo", now=', '.join(now), now2=now[0]))
     if later:                   # cambiadas durante el vuelo o con el ciclo concluido: entran en el siguiente encore
-        out.append(f"Lo que la persona cambió en {', '.join(later)} se aplica en el siguiente encore (/encoreloop evolve), "
-                   "no en este ciclo (`encorelab decide list --to-apply` muestra lo que indicó).")
+        out.append(texto("memory.render_resume.lo_que_la_persona_cambio", later=', '.join(later)))
     mh = v.get("manual_hypotheses") or []
     if mh:
-        out.append(f"Hipótesis que cierra una persona (se miden fuera del sistema): {', '.join(mh)} → "
-                   "`encorelab hypothesis close <id> --result confirmada|refutada|descartada --note …`")
+        out.append(texto("memory.render_resume.hipotesis_que_cierra_una_persona", mh=', '.join(mh)))
     if v.get("outdated") and v.get("kernel_older"):
         from . import __version__
-        out.append(f"Este proyecto es de la versión {v['outdated']} de EncoreLab y tu kernel es la {__version__}: actualiza "
-                   "el kernel con `encorelab upgrade` antes de seguir. No corras `encorelab update`: bajaría el proyecto de versión.")
+        out.append(texto("memory.render_resume.este_proyecto_es_de_la", outdated=v['outdated'], version=__version__))
     elif v.get("outdated"):
         from . import __version__
-        out.append(f"Los agentes de este proyecto son de la versión {v['outdated']} y el kernel es {__version__}: "
-                   "corre `encorelab update` para ponerlos al día (no toca tu trabajo ni lo que hayas modificado).")
+        out.append(texto("memory.render_resume.los_agentes_de_este_proyecto", outdated=v['outdated'], version=__version__))
     if v.get("hook_pending"):
-        out.append(f"Bloqueo de Claude Code pendiente: {v['hook_pending']}")
+        out.append(texto("memory.render_resume.bloqueo_de_claude_code_pendiente", hook_pending=v['hook_pending']))
     # Una ruta a la medida que terminó y espera que la persona diga si quedó bien: esa línea va antes de preguntarle
     # cómo prefiere trabajar, que es lo primero que se le pide con el ciclo sin empezar.
     early = bool(a) and not a.get("open") and bool(a.get("confirm")) and v["phase"] != "concluido" and not lead
     if v["phase"] == "concluido":
         from .cards import next_step_line
         out.append(next_step_line({"route": v.get("route"), "next_folder": v.get("next_folder")}))
-        out.append("El resumen del ciclo, con una fila por etapa: `encorelab recap --cycle`.")
+        out.append(texto("memory.render_resume.el_resumen_del_ciclo_con"))
         if d.get("pending"):
-            out.append(f"Antes del siguiente ciclo, la persona responde las decisiones pendientes en {d.get('report', '')} "
-                       "(o con `encorelab decide review <id> --ok | --change … --by human`)")
+            out.append(texto("memory.render_resume.antes_del_siguiente_ciclo_la", report=d.get('report', '')))
     else:
-        mode = {"piloto": "piloto automático: sigue sin pausas con /encoreauto",
-                "etapa": "etapa autónoma: la etapa corre sola y se detiene al cerrar",
-                "paso": "paso a paso: pregunta solo lo decisivo y se detiene al cerrar la etapa"}[v.get("mode") or "paso"]
+        mode = {"piloto": texto("memory.render_resume.piloto_automatico_sigue_sin_pausas"),
+                "etapa": texto("memory.render_resume.etapa_autonoma_la_etapa_corre"),
+                "paso": texto("memory.render_resume.paso_a_paso_pregunta_solo")}[v.get("mode") or "paso"]
         if lead:                                    # lo que el ciclo pide ahora no es una orden mientras ella no lo pida
             out.append(CYCLE_LATER)
             if v.get("mode") in ALONE_MODES and v["phase"] == "init":    # con el Preflight ya abierto no se frena
                 out.append(CYCLE_LATER_ALONE.format(mode=ALONE_MODES[v["mode"]]))
-        out.append(f"Ahora: {v['alias']} con {v['command']} (fase «{v['phase']}») · modo {mode}")
+        out.append(texto("memory.render_resume.ahora_con_fase_modo",
+              alias=v['alias'], command=v['command'], phase=routes.phase_name(v['phase']), mode=mode))
         if v.get("autopilot"):
             out.append(AUTOPILOT_RULE)
         else:
             from .hooks.check_policy import STAGES
             stage = v.get("stage") or "Preflight"
             by_step = v.get("mode") != "etapa"
+            name = routes.stage_name(stage)         # la clave de la etapa se compara; su nombre es lo que se muestra
             if v.get("stage_closed") and not (by_step and v["stage_closed"] == "Preflight"):    # el sí al brief ya la lanzó
-                out.append(CLOSED_RULE.format(closed=v["stage_closed"], stage=stage, command=STAGES[stage][0]))
+                out.append(CLOSED_RULE.format(closed=routes.stage_name(v["stage_closed"]), stage=name, command=STAGES[stage][0]))
             out.append((STAGE_RULE if v.get("mode") == "etapa" else STEP_RULE).format(
-                stage=stage, command=STAGES[stage][0], close=STEP_CLOSE_BRIEF if stage == "Preflight" else STEP_CLOSE, report=d.get("report") or "memoria/decisiones-piloto.md"))
+                stage=name, command=STAGES[stage][0], close=STEP_CLOSE_BRIEF if stage == "Preflight" else STEP_CLOSE, report=d.get("report") or "memoria/decisiones-piloto.md"))
         if early:
             out.extend(a["lines"])
         if v.get("ask_mode"):
             out.append(ASK_MODE)
         if v.get("setup_changes") and v["phase"] in ("init", "preflight"):
-            out.append("La persona cambió esto con `encorelab init --force` cuando el brief anterior ya estaba cerrado; "
-                       "aplícalo en este: " + " · ".join(f"{k}: {x[0] or 'sin dato'} → {x[1] or 'sin dato'}" for k, x in v["setup_changes"].items()))
+            from . import setup_wizard
+            none = texto("memory.render_resume.sin_dato")
+            out.append(texto("memory.render_resume.la_persona_cambio_esto_con") + " · ".join(
+                f"{setup_wizard.BRIEF_FIELDS.get(k, k)}: {x[0] or none} → {x[1] or none}" for k, x in v["setup_changes"].items()))
         if v.get("mode") != "paso":
             out.append(goal_line(v.get("goal")))
     if a and not a.get("open") and not early and not lead:
         out.extend(a["lines"])
     if v.get("bitacora"):
-        out.append(f"Bitácora completa: {v['bitacora']}")
+        out.append(texto("memory.render_resume.bitacora_completa", bitacora=v['bitacora']))
     return "\n".join(out)

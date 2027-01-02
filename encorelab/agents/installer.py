@@ -21,6 +21,13 @@ Reglas que valen para instalar, poner al día y desinstalar:
 - El manifiesto anota cada instalación pedida (``selections``), no solo la última, y el estado real del bloqueo de
   Claude Code (``hook_status``). La versión se anota solo cuando todo lo de EncoreLab quedó en ella, y un proyecto
   de un kernel más nuevo no se baja de versión sin pedirlo.
+- Una carpeta de agentes que no existe, está vacía, no trae las tres puertas de entrada o es la de un idioma al que le
+  faltan agentes del español es un error (``CatalogueError``): no se instala, no se pone al día y no se retira nada
+  desde ahí (``catalogue_problem``). Un agente cuenta como retirado solo si tampoco está en el catálogo en español.
+- El proyecto tiene un idioma (``lang`` en ``state.json``; sin el campo, español). Quien llama pasa la carpeta de
+  agentes de ese idioma (``idioma.carpeta_agentes``). Las reglas del asistente se escriben en él, empiezan con la
+  regla del idioma en que se le responde a la persona (``language_rule``, que sale de ``chat_language``) y se rehacen
+  si ese campo cambia (``refresh_rules``). El manifiesto anota el idioma: si ``state.json`` se daña, sale de ahí.
 """
 from __future__ import annotations
 
@@ -35,9 +42,12 @@ from pathlib import Path
 
 from .. import DEFAULT_FORWARD, DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR, WRITABLE_FOLDERS, __version__
 from ..state.machine import StateMachine
-from .registry import BUCKETS, ENGINES, RENAMED, Registry, current_name
+from .registry import BUCKETS, ENGINES, RENAMED, CatalogueError, Registry, current_name
+from .. import idioma
+from ..idioma import BASE, carpeta_agentes, plantilla, texto
 
 MANIFEST = f"{ENCORE_DIR}/manifest.json"
+PACKAGE_SKILLS = carpeta_agentes(BASE)      # el catálogo que trae este paquete: locales/es/skills
 HOOK_SRC = Path(__file__).resolve().parent.parent / "hooks" / "check_policy.py"
 HOOK_REL = f"{ENCORE_DIR}/hooks/check_policy.py"
 CLAUDE_SETTINGS = ".claude/settings.json"
@@ -80,8 +90,8 @@ def _matches(p: Path, recorded: str | None) -> bool:
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store")
 AGENTS_IMPORT = "@AGENTS.md"       # primera línea de un CLAUDE.md nuevo cuando el proyecto ya tenía AGENTS.md
 # Lo que `encorelab setup` guarda en `~/.encorelab/`: si alguien preparó su carpeta de usuario como proyecto,
-# desinstalar ese proyecto no se lo lleva.
-USER_LEVEL = ("global.json", ".lock", "respaldos")
+# desinstalar ese proyecto no se lo lleva. `lang` es el idioma del computador (`idioma.ARCHIVO`).
+USER_LEVEL = ("global.json", ".lock", "respaldos", idioma.ARCHIVO)
 
 
 def _write_json(path: Path, data) -> None:
@@ -120,9 +130,7 @@ def compare_versions(a, b) -> int | None:
 
 def newer_message(installed) -> str:
     """Lo instalado es de un kernel más nuevo que este: no se baja de versión sin que la persona lo pida."""
-    return (f"Este proyecto es de la versión {installed} de EncoreLab y tu kernel es la {__version__}. Actualiza el "
-            "kernel con `encorelab upgrade` en vez de bajar el proyecto de versión. "
-            f"Si de verdad quieres dejarlo en la {__version__}: `encorelab update --downgrade`.")
+    return (texto("agents_installer.newer_message.este_proyecto_es_de_la", installed=installed, version=__version__))
 
 
 # ------------------------------------------------------------------ dónde se puede preparar un proyecto
@@ -185,23 +193,20 @@ def location_problem(project_root: str | Path, nested: bool = False) -> str | No
     una subcarpeta de un proyecto ya preparado, salvo con ``nested`` (un monorepo, pedido a propósito).
     """
     root = Path(project_root).resolve()
-    where = "Abre tu asistente (o la terminal) dentro de la carpeta de tu proyecto y repite ahí."
+    where = texto("agents_installer.location_problem.abre_tu_asistente_o_la")
     if root.parent == root:
-        return f"{root} es la raíz del disco, no la carpeta de un proyecto. {where}"
-    undo = (" Si la preparaste por error, deshazlo con `encorelab agents uninstall` (no quita los comandos de "
-            "`encorelab setup`).") if (root / ENCORE_DIR / "state.json").is_file() else ""
+        return texto("agents_installer.location_problem.es_la_raiz_del_disco", root=root, where=where)
+    undo = (texto("agents_installer.location_problem.si_la_preparaste_por_error")) if (root / ENCORE_DIR / "state.json").is_file() else ""
     for h in user_homes():
         if _same_path(root, h):
-            return (f"{root} es tu carpeta de usuario, no un proyecto: ahí vive la configuración de todos tus "
-                    f"proyectos y EncoreLab no la prepara. {where}{undo}")
+            return (texto("agents_installer.location_problem.es_tu_carpeta_de_usuario", root=root, where=where, undo=undo))
         if _contains(root, h):
-            return f"{root} contiene tu carpeta de usuario ({h}): no es la carpeta de un proyecto. {where}{undo}"
+            return texto("agents_installer.location_problem.contiene_tu_carpeta_de_usuario",
+                  root=root, h=h, where=where, undo=undo)
     if not nested and not (root / ENCORE_DIR / "state.json").is_file():
         outer = enclosing_project(root)
         if outer is not None:
-            return (f"Esta carpeta está dentro del proyecto {outer}, que ya tiene EncoreLab: abre tu asistente (o corre "
-                    f"el comando) en {outer}. Si de verdad quieres un proyecto aparte aquí dentro (un monorepo): "
-                    "`encorelab init --nested`.")
+            return (texto("agents_installer.location_problem.esta_carpeta_esta_dentro_del", outer=outer))
     return None
 
 
@@ -270,11 +275,36 @@ def _files(d: Path) -> list[Path]:
     return sorted(f for f in d.rglob("*") if f.is_file() and f.name != ".DS_Store" and "__pycache__" not in f.parts)
 
 
-def _dir_state(root: Path, dest: Path, src: Path, old_files: dict[str, str]) -> str:
+def other_languages(agents_root: str | Path, src: Path) -> list[Path]:
+    """La misma carpeta de agente en los demás idiomas del paquete: misma ruta dentro de ``skills/``.
+
+    ``agents_root`` es la carpeta de agentes de la que sale ``src``. Vacío si ``src`` no está dentro de ella o si
+    ningún otro idioma trae ese agente.
+    """
+    try:
+        rel = Path(src).resolve().relative_to(Path(agents_root).resolve())
+    except (OSError, ValueError):
+        return []
+    out: list[Path] = []
+    for code in idioma.existentes():
+        base = idioma.carpeta_skills(code)          # un idioma sin agentes propios usa los del español
+        if (base / rel).is_dir() and not _same_path(base, Path(agents_root)) and base / rel not in out:
+            out.append(base / rel)
+    return out
+
+
+def _same_as_package(have: dict[str, str], copies) -> bool:
+    """¿Lo que hay en una carpeta es, archivo por archivo, una de esas copias del paquete?"""
+    return any(have == {f.relative_to(c).as_posix(): _sha(f) for f in _files(c)} for c in copies)
+
+
+def _dir_state(root: Path, dest: Path, src: Path, old_files: dict[str, str], agents_root: str | Path | None = None) -> str:
     """``current``: idéntico al del paquete · ``owned``: es de EncoreLab y nadie lo tocó · ``foreign``: no se toca.
 
     Es de EncoreLab una carpeta vacía (una copia que se cortó) o una en la que cada archivo coincide con la huella
     anotada o con la del paquete. Un solo archivo distinto, o uno que EncoreLab no puso, la hace de la persona.
+    Con ``agents_root`` (la carpeta de agentes de la que sale ``src``) también es de EncoreLab la que es igual a la
+    del paquete en otro idioma: un cambio de idioma que se cortó a la mitad se puede terminar o deshacer.
     """
     if dest.is_symlink() or not dest.is_dir():
         return "foreign"
@@ -284,6 +314,8 @@ def _dir_state(root: Path, dest: Path, src: Path, old_files: dict[str, str]) -> 
         return "current"
     base = dest.relative_to(root).as_posix()
     if all(have[rel] == want.get(rel) or _matches(dest / rel, old_files.get(f"{base}/{rel}")) for rel in have):
+        return "owned"
+    if agents_root is not None and _same_as_package(have, other_languages(agents_root, src)):
         return "owned"
     return "foreign"
 
@@ -483,34 +515,32 @@ def _hook_state(root: Path, wanted: bool, uses_claude: bool, recorded: str | Non
             if not found or short:
                 missing.setdefault(event, []).append(g)
     out = {"state": "activo", "file": CLAUDE_SETTINGS, "missing": sorted(missing), "outdated": outdated, "entry": None,
-           "text": "El bloqueo de Claude Code está activo (.claude/settings.json)."}
+           "text": texto("agents_installer.hook_state.el_bloqueo_de_claude_code")}
     if not missing:
         return out
     if not uses_claude:
         return {**out, "state": "no_aplica", "missing": [], "outdated": False,
-                "text": "Este proyecto no usa Claude Code: su bloqueo no aplica."}
+                "text": texto("agents_installer.hook_state.este_proyecto_no_usa_claude")}
     if not wanted and not have:
         return {**out, "state": "no_aplica", "missing": [], "outdated": False,
-                "text": "Este proyecto se preparó sin el bloqueo de Claude Code."}
+                "text": texto("agents_installer.hook_state.este_proyecto_se_preparo_sin")}
     paste = json.dumps(missing, ensure_ascii=False)
     mine = exists and (_matches(sp, recorded) or (doc is not None and doc in known_hook_settings()))
     locked = any(x["name"] == "policy" for x in have.get("PreToolUse", []))
-    head = ("Al bloqueo de Claude Code le falta una parte (" + ", ".join(sorted(missing)) + ")" if locked
-            else "El bloqueo de Claude Code NO está activo")
-    opt_out = " Si no quieres el bloqueo en este proyecto: `encorelab update --no-claude-hook`."
+    head = (texto("agents_installer.hook_state.al_bloqueo_de_claude_code", missing=", ".join(sorted(missing))) if locked
+            else texto("agents_installer.hook_state.el_bloqueo_de_claude_code_2"))
+    opt_out = texto("agents_installer.hook_state.si_no_quieres_el_bloqueo")
     if not exists:
-        text = f"{head}: falta `.claude/settings.json`. Para crearlo: `encorelab update --claude-hook`.{opt_out}"
+        text = texto("agents_installer.hook_state.falta_claude_settings_json_para", head=head, opt_out=opt_out)
     elif mine:
-        text = f"{head}: `.claude/settings.json` es de una versión anterior de EncoreLab. Corre `encorelab update`."
+        text = texto("agents_installer.hook_state.claude_settings_json_es_de", head=head)
     elif doc is None:
-        text = (f"{head}: `.claude/settings.json` no se puede leer como JSON y EncoreLab no lo modifica. Corrígelo y "
-                f"agrega esto dentro de \"hooks\": {paste}")
+        text = (texto("agents_installer.hook_state.claude_settings_json_no_se", head=head, paste=paste))
     elif have:
-        text = (f"{head}: `.claude/settings.json` tiene el bloqueo de una versión anterior y cambios tuyos, así que "
-                f"EncoreLab no lo modifica. Deja estas entradas así dentro de \"hooks\": {paste}")
+        text = (texto("agents_installer.hook_state.claude_settings_json_tiene_el", head=head, paste=paste))
     else:
-        text = (f"{head}: `.claude/settings.json` ya existía y EncoreLab no lo modifica. Para activarlo, agrega esto "
-                f"dentro de \"hooks\" en ese archivo: {paste}{opt_out}")
+        text = (texto("agents_installer.hook_state.claude_settings_json_ya_existia", head=head, paste=paste,
+            opt_out=opt_out))
     return {**out, "state": "pendiente", "entry": {"hooks": missing}, "text": text}
 
 
@@ -582,103 +612,37 @@ def _strip_hooks(sp: Path) -> tuple[str, list[str]]:
     return "limpio", commands
 
 
-def policy_block(output_folder: str, forward_folder: str, slash: bool) -> str:
+def chat_language_name(chat_language) -> str:
+    """Cómo se nombra, dentro de una frase del idioma activo, el idioma en que el asistente le responde a la persona.
+
+    ``chat_language`` es el campo del estado: un código (`es`, `en`, `pt`) o lo que la persona haya escrito. Español,
+    inglés y portugués tienen su nombre en cada idioma; cualquier otro se muestra tal cual. Vacío cuenta como español.
+    """
+    code = idioma.conocido(chat_language) or (BASE if not str(chat_language or "").strip() else None)
+    if code == "es":
+        return texto("agents_installer.chat_language_name.es")
+    if code == "en":
+        return texto("agents_installer.chat_language_name.en")
+    if code == "pt":
+        return texto("agents_installer.chat_language_name.pt")
+    return " ".join(str(chat_language).split())
+
+
+def language_rule(chat_language) -> str:
+    """La regla del idioma en que se le responde a la persona, en una línea. Sale de ``chat_language``.
+
+    Con ella empiezan las reglas del asistente (``policy_block``) y es la misma que muestra ``encorelab resume``.
+    """
+    return texto("agents_installer.language_rule.regla", idioma=chat_language_name(chat_language))
+
+
+def policy_block(output_folder: str, forward_folder: str, slash: bool, chat_language=None) -> str:
     cmd = "/encorelab" if slash else "encorelab"
     folders = ", ".join(f"`{f}/`" for f in (ENCORE_DIR, output_folder, forward_folder, DEFAULT_NEXT, "_encore_docs", "_encore_bugs", "_encore_refactor"))
     p = "/" if slash else ""
-    return f"""{BLOCK_BEGIN}
-# EncoreLab: re-desarrollar software, otra vez y mejor, con gobierno
-
-Este proyecto tiene instalado **EncoreLab**. Tesis: *el agente declara, el kernel verifica*.
-Para empezar o retomar escribe `{cmd}`: lee `{ENCORE_DIR}/state.json` y sigue desde la última
-fase cerrada.
-
-**«Continuar» basta.** Si la persona escribe solo «continuar», «sigue», «dale» o algo equivalente, sin comando,
-y existe `{ENCORE_DIR}/state.json`: corre `encorelab resume`, lee las últimas entradas de
-`{output_folder}/memoria/bitacora.md` y sigue con el comando que indica (`Ahora: …`), desde el avance registrado,
-sin repetir lo hecho ni volver a preguntar lo que ya está en `memoria/respuestas.md`. En piloto automático
-(`state.autopilot`) sigue sin pausas ni preguntas; por etapas, corre la etapa en curso y se detiene al cerrarla.
-
-Los actos también se pueden llamar directo:
-
-| Comando | Acto | Qué hace |
-|---|---|---|
-| `{p}encorelab` | 0 · Preflight | Brief: camino de entrada, objetivo, métricas, marca, Fiscales |
-| `{p}encoreidea` | Idea | Ruta nuevo: de una idea a esencia y specs (El Inventor) |
-| `{p}encoreforge` | I · Forja | Entiende el sistema: esencia y specs con evidencia + Los Fiscales |
-| `{p}encoredatos` | Base de datos | El Bodeguero: entiende la base actual y diseña la nueva con su migración |
-| `{p}encoresereno` | Seguridad | El Sereno: ronda al legado (alerta) y control al código nuevo (bloquea) |
-| `{p}encoreshift` | II · Giro | Arquitectura futura, stack, migración y plan |
-| `{p}encorecraft` | III · Oficio | UX/UI de la nueva versión (si hay interfaz) |
-| `{p}encorebuild` | IV · Obra | Construcción ODD verificada y entrega |
-| `{p}encoreloop` | Encore | Verificar deriva, otra ronda de Fiscales o un nuevo ciclo |
-| `{p}encoreauto` | Piloto automático | Todo el ciclo de una vez y sin preguntar: decide, deja cada decisión escrita y sigue |
-| `{p}encoreresume` | Retomar | Tras `/clear`: dónde quedó el último agente y qué comando sigue |
-| `{p}encorelab medida` | Ruta a la medida | Algo puntual, o no saber por dónde empezar: preguntas simples y una ruta corta, de 1 a 3 etapas |
-
-Cinco caminos (`route` del brief): idea → `nuevo` · idea sobre un sistema → `mejora` (siempre en copia aparte) ·
-sistema → `forge` (entender), `evoluciona` (misma tecnología) o `rebuild` (mejor tecnología).
-
-Además de esos caminos hay una ruta fuera del ciclo: la **ruta a la medida**, para algo puntual o para quien no sabe
-por dónde empezar. Si `encorelab resume` dice «Ruta: a la medida», el paso que toca lo dice `encorelab medida next`.
-Con la ruta aceptada o en curso manda esa ruta, y `encorelab state advance` no se usa hasta que termine o la persona
-la deje. Si está a medio armar y la persona quiere el ciclo, en paso a paso pregúntale si la sigue o la deja. En los
-modos sin preguntas sigue con el ciclo, que la archiva solo. El detalle está en `references/ruta-a-la-medida.md`,
-dentro de la carpeta de la skill `encorelab`.
-
-## Regla no destructiva
-
-Nunca borres, modifiques ni sobrescribas archivos preexistentes del proyecto. EncoreLab
-escribe únicamente en {folders}. Antes de escribir fuera de esas carpetas lee
-`{ENCORE_DIR}/config.json` → `allowLegacyEdits` / `allowedPaths`; ausente o inválido
-equivale a `false`. Ese archivo lo edita solo la persona.
-
-## Cuándo preguntar y cuándo decidir
-
-`encorelab mode` dice cómo eligió trabajar la persona; volver a un modo que pregunta lo decide solo ella
-(`encorelab mode paso --by human`).
-
-- **Paso a paso** (`paso`): por etapas. Los agentes preguntan solo lo decisivo, de a una pregunta: lo que cambia el
-  camino, no está escrito ni en la evidencia y obligaría a rehacer trabajo. Lo que puede esperar lo deciden, lo
-  registran y siguen.
-- **Etapa autónoma** (`etapa`): por etapas y sin preguntas. Cada etapa corre sola y se detiene al cerrar.
-- **Piloto automático** (`piloto`): todas las etapas seguidas, sin preguntas.
-
-En los dos últimos (`state.autopilot: true` o `state.answer_mode: file`) **ningún agente le pregunta a la persona, le pide insumos ni espera
-una confirmación**, ni con una herramienta de preguntas (`AskUserQuestion`, `ask_user`, `request_user_input`) ni
-escribiendo la pregunta al final de su respuesta,
-aunque su `SKILL.md` diga lo contrario: elige la opción que mejor sirve al objetivo del brief, la registra con
-`encorelab decide add --agent <agente> --question "…" --option "…" --chosen "…" --why "…" --impact alto|medio|bajo`
-(`--claim <id>` si resuelve un cacho) y sigue. La persona responde después en
-`{output_folder}/memoria/decisiones-piloto.md`, en «Tu respuesta» de cada una, y `encorelab decide review --from-file --by human`
-lo aplica (o `encorelab decide review <id> --ok | --change "…" --by human`); esa revisión es solo suya y ese archivo no lo
-escribe ningún agente. El agente que corrige lo que ella cambió lo anota con `encorelab decide applied <id> --note "…"`: sin
-eso el ciclo no concluye. Lo que nadie decide por ella no se
-pregunta ni se ejecuta, queda preparado y anotado: escribir fuera de las carpetas de EncoreLab (salvo en las rutas
-que ella liberó en `{ENCORE_DIR}/config.json`, y ahí solo lo que quedó verde en las pruebas), borrar lo que ya
-existía, tocar bases o datos reales, enviar material fuera del proyecto, aceptar riesgos, `--force`, cambiar el modo
-y todo lo irreversible. El detalle está en `references/piloto-automatico.md`, dentro de la carpeta de
-la skill `encorelab` (`encorelab agents show encorelab --path` dice dónde está su `SKILL.md`).
-
-## Contrato de los agentes
-
-0. **Memoria compartida.** Al entrar, todo agente corre `encorelab resume` y lee las últimas entradas de
-   `{output_folder}/memoria/bitacora.md`: ahí está qué hizo el agente anterior, sus decisiones y lo que quedó
-   abierto. El kernel escribe la bitácora en cada `state advance`; el agente deja sus decisiones en el campo
-   `decisions` del handoff. Así se puede hacer `/clear` en cualquier momento sin perder el hilo.
-   A mitad de una fase larga, registra el avance con `encorelab state checkpoint <agente> clave=valor` (por ejemplo
-   `progress=3/7 ultimo=units/pagos`): queda en la bitácora y `resume` lo muestra al que retome.
-1. Los hechos del repositorio están en `{ENCORE_DIR}/facts.json` (generado por `encorelab facts`): úsalos
-   en lugar de re-explorar el árbol.
-2. Toda afirmación sobre el sistema se registra como **claim** en `{output_folder}/claims/<agente>.jsonl`
-   con evidencia `path:línea`. 🟢 solo si el kernel la puede verificar (`encorelab verify`).
-3. Ningún agente termina con "listo": entrega un **handoff** JSON en `{output_folder}/handoffs/` y lo
-   valida con `encorelab handoff validate`.
-4. El orquestador avanza de fase con `encorelab state advance`, que rechaza la transición si faltan
-   artefactos, el handoff es inválido, hay claims 🟢 sin evidencia, Los Fiscales no reconciliaron (modo dual)
-   o hay tareas ODD marcadas sin evidencia, o El Sereno encontró riesgos críticos o altos abiertos en el código nuevo.
-{BLOCK_END}
-"""
+    return plantilla("reglas.md",
+          block_begin=BLOCK_BEGIN, regla_idioma=language_rule(chat_language), cmd=cmd, encore_dir=ENCORE_DIR,
+          output_folder=output_folder, p=p, folders=folders, block_end=BLOCK_END)
 
 
 
@@ -786,6 +750,8 @@ def _retire(root: Path, old_files: dict[str, str], installable: set[str]) -> tup
     """
     retired: list[dict] = []
     kept: list[dict] = []
+    if not installable:         # un catálogo sin agentes no dice qué sobra: no se retira nada (ver `catalogue_problem`)
+        return retired, kept
     doors = None
     for (d, name), rels in sorted(_installed_agents(old_files).items()):
         if name in installable:
@@ -824,12 +790,15 @@ def _retired_notes(retired: list[dict], kept: list[dict], slash: str = "/") -> l
             continue
         seen.add(r["name"])
         where = ", ".join(sorted({x["dir"].rsplit("/", 1)[0] for x in retired if x["name"] == r["name"]}))
-        notes.append((f"`{slash}{r['name']}` ahora se llama `{slash}{r['now']}`: quité el anterior" if r["now"] else
-                      f"`{r['name']}` ya no viene en EncoreLab: lo quité") + f" ({where})")
+        notes.append((texto("agents_installer.retired_notes.ahora_se_llama_quite_el",
+              slash=slash, name=r['name'], now=r['now']) if r["now"] else
+                      texto("agents_installer.retired_notes.ya_no_viene_en_encorelab", name=r['name'])) + f" ({where})")
     for r in kept:
-        notes.append((f"`{slash}{r['name']}` ahora se llama `{slash}{r['now']}`" if r["now"] else
-                      f"`{r['name']}` ya no viene en EncoreLab") + f", pero `{r['dir']}` tiene cambios tuyos (o no se "
-                     "pudo borrar) y la conservé. Si no la necesitas, bórrala a mano")
+        notes.append((texto("agents_installer.retired_notes.ahora_se_llama", slash=slash, name=r['name'],
+            now=r['now']) if r["now"] else
+                      texto("agents_installer.retired_notes.ya_no_viene_en_encorelab_2",
+                          name=r['name'])) + texto("agents_installer.retired_notes.pero_tiene_cambios_tuyos_o",
+                            dir=r['dir']))
     return notes
 
 
@@ -842,20 +811,97 @@ def _state_json(root: Path) -> dict:
     return st if isinstance(st, dict) else {}
 
 
+def _kernel_only() -> bool:
+    """¿Este kernel va dentro del paquete para claude.ai (``encorelab export claude-ai``)?
+
+    Ese paquete no trae catálogo: los agentes van como referencias (``references/agents/``) que el asistente lee, y
+    no hay nada que copiar a un proyecto.
+    """
+    skill = Path(__file__).resolve().parents[3]     # <skill>/scripts/encorelab/agents/installer.py
+    return not PACKAGE_SKILLS.exists() and (skill / "references" / "agents").is_dir()
+
+
+def _catalogue_problem(reg: Registry, old: dict | None) -> str | None:
+    """Por qué no se puede instalar ni poner al día desde este catálogo (``Registry.problem``). None: se puede.
+
+    Una sola salvedad: el paquete para claude.ai no trae catálogo y prepara el proyecto sin agentes. Vale solo con su
+    propia carpeta y solo si el proyecto no tiene agentes anotados: así no hay nada que copiar ni que retirar. Si los
+    tiene, el motivo dice que ese paquete no sirve para ponerlos al día.
+    """
+    problem = reg.problem()
+    if problem and _kernel_only() and _same_path(reg.root, PACKAGE_SKILLS):
+        if not _installed_agents((old or {}).get("files")):
+            return None
+        return (texto("agents_installer.catalogue_problem.este_proyecto_tiene_agentes_instalados"))
+    return problem
+
+
+def _language_problem(root: Path, reg: Registry, old: dict | None) -> str | None:
+    """Por qué estos agentes dejarían el proyecto en otro idioma. None: no lo harían.
+
+    Un paquete exportado trae los agentes de un solo idioma. Sobre un proyecto que está en otro y ya tiene agentes,
+    ponerlos al día los cambiaría de idioma sin que nadie lo pidiera: eso lo hace ``encorelab lang``. Una carpeta
+    pasada con ``--agents-root`` la eligió la persona y no se mira.
+    """
+    lang = idioma.del_proyecto(root)
+    if not lang or not idioma.no_viaja(lang) or not _installed_agents((old or {}).get("files")):
+        return None
+    if not _same_path(reg.root, carpeta_agentes(lang)):
+        return None
+    package = idioma.del_paquete()
+    return texto("agents_installer.language_problem.el_idioma_no_viaja", suyo=idioma.nombre(lang),
+                 paquete=idioma.nombre(package), codigo=package)
+
+
+def catalogue_problem(project_root: str | Path, agents_root: str | Path) -> str | None:
+    """Lo mismo que frenaría a ``install`` y a ``update``, para preguntarlo antes de empezar (``encorelab init``)."""
+    root, reg = Path(project_root).resolve(), Registry(agents_root)
+    old = _load_manifest(root)
+    return _catalogue_problem(reg, old) or _language_problem(root, reg, old)
+
+
+def update_problem(project_root: str | Path, agents_root: str | Path) -> str | None:
+    """Por qué este programa no puede poner al día el proyecto desde esa carpeta de agentes. None: puede.
+
+    El proyecto es de una versión más nueva, o la carpeta no sirve (``catalogue_problem``). No toca nada: lo pregunta
+    ``encorelab lang`` antes de guardar el idioma nuevo.
+    """
+    root = Path(project_root).resolve()
+    old = _load_manifest(root)
+    before = (old or {}).get("version")
+    if not before:                                  # sin agentes instalados (`init --bare`) lo dice el estado
+        before = _state_json(root).get("version")
+    if compare_versions(before, __version__) == 1:
+        return newer_message(before)
+    return _catalogue_problem(Registry(agents_root), old)
+
+
 def install(project_root: str | Path, agents_root: str | Path, engines: list[str], buckets: tuple[str, ...] = ("core", "extended", "vendored"),
-            project: str = "", user: str = "", chat_language: str = "es", doc_language: str = "es",
+            project: str = "", user: str = "", chat_language: str | None = None, doc_language: str | None = None,
             output_folder: str = DEFAULT_OUTPUT, forward_folder: str = DEFAULT_FORWARD, merge_entry: bool = True,
             only: list[str] | None = None, claude_hook: bool | None = None, refresh: bool = False,
-            selections: list[dict] | None = None, also: dict | None = None) -> dict:
+            selections: list[dict] | None = None, also: dict | None = None, lang: str | None = None) -> dict:
     """Instala los agentes en el proyecto y deja anotado qué instaló.
 
     ``refresh``: además de instalar lo que falta, reemplaza lo que EncoreLab instaló antes y sigue intacto.
     ``claude_hook``: True pide el bloqueo de Claude Code, False lo descarta y None deja lo que estaba anotado.
     ``selections`` y ``also`` los pasa ``update``: todo lo instalado en llamadas anteriores, no solo en la última.
+    Con una carpeta de agentes vacía o sin las puertas de entrada lanza ``CatalogueError`` antes de tocar nada.
+
+    El idioma: un proyecto ya preparado conserva el suyo y aquí no se cambia. ``lang``, ``chat_language`` y
+    ``doc_language`` valen solo para el proyecto que todavía no tiene ``state.json``: sin ``lang``, el idioma del
+    proceso; los otros dos parten iguales a él. ``agents_root`` es la carpeta de agentes de ese idioma: la elige
+    quien llama. Las reglas del asistente se escriben en el idioma del proyecto y el manifiesto lo anota.
     """
     root = Path(project_root).resolve()
     reg = Registry(agents_root)
     old = _load_manifest(root)
+    problem = _catalogue_problem(reg, old) or _language_problem(root, reg, old)
+    if problem:
+        raise CatalogueError(problem)
+    lang = idioma.del_proyecto(root) or idioma.normalizar(lang) or idioma.activo()
+    # el idioma en que se le responde a la persona: el que ya dice el estado; en un proyecto nuevo, el pedido
+    chat = (_state_json(root).get("chat_language") if (root / ENCORE_DIR / "state.json").exists() else chat_language) or lang
     old_files: dict[str, str] = dict(old.get("files", {})) if old else {}
     this = _selection(engines, buckets, only)
     if selections is None:
@@ -887,7 +933,7 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
             if not refresh:
                 skipped.append(rel_dir)
                 continue
-            state = _dir_state(root, dest, a.dir, old_files)
+            state = _dir_state(root, dest, a.dir, old_files, reg.root)
             if state == "foreign":                  # la persona lo cambió o no es de EncoreLab: no se toca
                 kept.append(rel_dir)
                 continue
@@ -901,7 +947,8 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
 
     retired: list[dict] = []
     if refresh and selections is not None:          # `update`: se recorrió todo lo anotado, así que se sabe qué sobra
-        retired, stuck = _retire(root, old_files, {a.name for a in reg.installable()})
+        # un agente está retirado si tampoco lo trae el catálogo en español, que es el que dice cuáles existen
+        retired, stuck = _retire(root, old_files, {a.name for r in (reg, reg.original()) for a in r.installable()})
         kept += [r["dir"] for r in stuck]
         notes += _retired_notes(retired, stuck)
 
@@ -918,7 +965,7 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
         if same & done_entries:
             continue
         done_entries |= same
-        block = policy_block(output_folder, forward_folder, cfg["slash"])
+        block = idioma.en_idioma(lang, lambda: policy_block(output_folder, forward_folder, cfg["slash"], chat))
         if not (ep.exists() or ep.is_symlink()):
             ep.parent.mkdir(parents=True, exist_ok=True)
             imports = entry == "CLAUDE.md" and _persons_agents_md(root, old_files, manifest)
@@ -926,8 +973,7 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
             manifest[entry] = _sha(ep)
             created.append(entry)
             if imports:
-                notes.append("CLAUDE.md empieza con `@AGENTS.md`: así Claude Code sigue leyendo las reglas que ya "
-                             "tenías en AGENTS.md")
+                notes.append(texto("agents_installer.install.claude_md_empieza_con_agents"))
             continue
         try:
             raw, nl = _entry_bytes(ep)
@@ -935,19 +981,15 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
             done_entries.discard(_real(ep))         # lo que no se pudo leer no le quita su archivo a otro asistente
             skipped.append(entry)
             if ep.is_dir():                         # una carpeta de reglas de la persona: no hay nada que resolver
-                notes.append(f"{entry} es una carpeta y no un archivo: EncoreLab no puede dejar ahí su bloque de reglas, "
-                             "así que ese asistente trabaja sin ellas")
+                notes.append(texto("agents_installer.install.es_una_carpeta_y_no", entry=entry))
             else:
                 stale = True
-                notes.append(f"{entry} no se puede leer como archivo ({e.strerror or e}), así que EncoreLab no lo toca "
-                             "y ese asistente no tiene las reglas de esta versión. Resuélvelo y corre `encorelab update`")
+                notes.append(texto("agents_installer.install.no_se_puede_leer_como", entry=entry, dato=e.strerror or e))
             continue
         if raw is None:
             stale = True
             skipped.append(entry)
-            notes.append(f"{entry} no está guardado en UTF-8 (parece UTF-16 o Windows-1252), así que EncoreLab no lo "
-                         "toca y ese archivo no tiene las reglas de esta versión. Guárdalo en UTF-8 y corre "
-                         "`encorelab update`")
+            notes.append(texto("agents_installer.install.no_esta_guardado_en_utf", entry=entry))
             continue
         if not _has_block_begin(raw):
             if merge_entry:
@@ -956,16 +998,15 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
                     # en CRLF. Solo al agregarlo: un archivo que ya tiene su bloque en LF no se reescribe por esto.
                     nl = b"\r\n"
                 _append_block(ep, nl, block)
-                skipped.append(f"{entry} (bloque añadido al final, archivo preexistente)")
+                skipped.append(texto("agents_installer.install.bloque_anadido_al_final_archivo", entry=entry))
             else:
                 skipped.append(entry)
             continue
         if _block_span(raw) is None:                # la marca de inicio está, la de cierre no: no se adivina dónde acaba
             stale = True
             skipped.append(entry)
-            notes.append(f"{entry} tiene la línea `{BLOCK_BEGIN}` pero no la de cierre (`{BLOCK_END}`), así que EncoreLab "
-                         "no sabe dónde termina su bloque y no lo toca. Borra esa línea, o agrega la de cierre donde "
-                         "termina el bloque, y corre `encorelab update`")
+            notes.append(texto("agents_installer.install.tiene_la_linea_pero_no",
+                  entry=entry, block_begin=BLOCK_BEGIN, block_end=BLOCK_END))
             continue
         if not refresh:
             skipped.append(entry)
@@ -974,10 +1015,10 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
         if was_mine and entry == "CLAUDE.md" and AGENTS_IMPORT.encode() not in raw and _persons_agents_md(root, old_files, manifest):
             ep.write_bytes(AGENTS_IMPORT.encode() + nl + nl + _block_bytes(block, nl) + nl)
             manifest[entry] = _sha(ep)
-            updated.append(f"{entry} (ahora importa AGENTS.md)")
-            notes.append("CLAUDE.md ahora empieza con `@AGENTS.md`: Claude Code vuelve a leer las reglas de tu AGENTS.md")
+            updated.append(texto("agents_installer.install.ahora_importa_agents_md", entry=entry))
+            notes.append(texto("agents_installer.install.claude_md_ahora_empieza_con"))
         elif _replace_block(ep, raw, nl, block):
-            updated.append(f"{entry} (bloque EncoreLab)")
+            updated.append(texto("agents_installer.install.bloque_encorelab", entry=entry))
             if was_mine:
                 manifest[entry] = _sha(ep)
             else:                                   # tiene texto de la persona: al desinstalar se quita solo el bloque
@@ -992,14 +1033,14 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
         sm = StateMachine(root)
         sm.state = StateMachine.fresh(project=project or root.name, user=user, chat_language=chat_language,
                                       doc_language=doc_language, output_folder=output_folder,
-                                      forward_folder=forward_folder, engines=engines)
+                                      forward_folder=forward_folder, engines=engines, lang=lang)
         sm.save()
         created.append(f"{ENCORE_DIR}/state.json")
     else:
         try:
             sm = StateMachine(root)
         except ValueError:
-            notes.append(f"`{ENCORE_DIR}/state.json` no se puede leer como JSON: EncoreLab no lo tocó. Revísalo antes de seguir")
+            notes.append(texto("agents_installer.install.state_json_no_se_puede", encore_dir=ENCORE_DIR))
         else:
             merged = sorted(set(sm.state.get("engines", [])) | set(engines))
             if merged != sm.state.get("engines"):   # el estado del ciclo solo se reescribe si cambian los asistentes
@@ -1020,14 +1061,13 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
         template = claude_hook_settings()
         text = json.dumps(template, indent=2) + "\n"
         if _is_user_dir(sp.parent, ".claude"):
-            notes.append("`.claude/` de esta carpeta es la configuración de usuario de Claude Code: EncoreLab no "
-                         "registra ahí su bloqueo, porque valdría para todos tus proyectos")
+            notes.append(texto("agents_installer.install.claude_de_esta_carpeta_es"))
         elif not (sp.exists() or sp.is_symlink()):
             sp.parent.mkdir(parents=True, exist_ok=True)
             sp.write_text(text, encoding="utf-8")
             manifest[CLAUDE_SETTINGS] = _sha(sp)
             created.append(CLAUDE_SETTINGS)
-            notes.append("bloqueo de Claude Code activado en .claude/settings.json")
+            notes.append(texto("agents_installer.install.bloqueo_de_claude_code_activado"))
         else:
             doc, _raw = _read_settings(sp)
             # es de EncoreLab si coincide con la huella anotada o si su contenido es una plantilla que EncoreLab escribió
@@ -1035,12 +1075,12 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
             if doc == template:
                 if mine:
                     manifest[CLAUDE_SETTINGS] = _sha(sp)
-                notes.append("el bloqueo de Claude Code ya estaba registrado en .claude/settings.json")
+                notes.append(texto("agents_installer.install.el_bloqueo_de_claude_code"))
             elif refresh and mine:
                 sp.write_text(text, encoding="utf-8")
                 manifest[CLAUDE_SETTINGS] = _sha(sp)
                 updated.append(CLAUDE_SETTINGS)
-                notes.append("bloqueo de Claude Code actualizado en .claude/settings.json")
+                notes.append(texto("agents_installer.install.bloqueo_de_claude_code_actualizado"))
     previous = old.get("claude_hook") if old else None
     wanted = bool(claude_hook) if claude_hook is not None else previous        # None: no consta (manifiesto de la 1.4)
     all_engines = list(dict.fromkeys(e for s in recorded for e in s["engines"]))
@@ -1069,6 +1109,7 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
     inst = {
         "schema": "encorelab.install/1",
         "version": version,
+        "lang": lang,                               # el idioma en que se copiaron los agentes y las reglas
         "installed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "engines": all_engines,
         "agents": names,
@@ -1099,7 +1140,8 @@ def update(project_root: str | Path, agents_root: str | Path, downgrade: bool = 
     de cada selección. No instala nada donde no había: sin manifiesto no hay qué poner al día. Si el proyecto es de
     un kernel más nuevo que este no lo toca, salvo con ``downgrade``. ``claude_hook`` es lo que la persona pide para
     el bloqueo de Claude Code: True vuelve a crear el `.claude/settings.json` que falta, False deja anotado que este
-    proyecto no lo quiere (no borra nada) y None lo deja como estaba.
+    proyecto no lo quiere (no borra nada) y None lo deja como estaba. Con una carpeta de agentes vacía o sin las puertas
+    de entrada lanza ``CatalogueError`` antes de tocar nada: de un catálogo así no se deduce que un agente fue retirado.
     """
     root = Path(project_root).resolve()
     empty = {"created": [], "skipped": [], "updated": [], "kept": [], "retired": [], "agents": 0, "engines": []}
@@ -1109,14 +1151,15 @@ def update(project_root: str | Path, agents_root: str | Path, downgrade: bool = 
     old = _load_manifest(root)
     if old is None:
         return {"installed": True, "manifest": False, "from": None, "to": __version__, **empty,
-                "notes": ["Este proyecto no tiene agentes instalados por EncoreLab (se creó con `init --bare`, o le "
-                          f"falta `{MANIFEST}`): no hay nada que poner al día. Para instalarlos: "
-                          "`encorelab agents install --engine <asistente>`"]}
+                "notes": [texto("agents_installer.update.este_proyecto_no_tiene_agentes", manifest=MANIFEST)]}
     before = old.get("version")
     if compare_versions(before, __version__) == 1 and not downgrade:
         return {"installed": True, "newer": True, "from": before, "to": __version__, **empty,
                 "notes": [newer_message(before)]}
     reg = Registry(agents_root)
+    problem = _catalogue_problem(reg, old) or _language_problem(root, reg, old)
+    if problem:
+        raise CatalogueError(problem)
     state = _state_json(root)
     files = old.get("files") or {}
     also: dict[str, set] = {}                       # todo lo anotado, carpeta por carpeta: es lo que se renueva
@@ -1143,7 +1186,7 @@ def update(project_root: str | Path, agents_root: str | Path, downgrade: bool = 
     extra: list[str] = []
     sp = root / CLAUDE_SETTINGS
     if claude_hook and "claude-code" not in engines:
-        extra.append("Este proyecto no usa Claude Code: no registré su bloqueo")
+        extra.append(texto("agents_installer.update.este_proyecto_no_usa_claude"))
     elif claude_hook is not None:
         hook = claude_hook
     elif "claude-code" in engines and sp.is_file():
@@ -1155,11 +1198,55 @@ def update(project_root: str | Path, agents_root: str | Path, downgrade: bool = 
                   forward_folder=state.get("forward_folder") or DEFAULT_FORWARD,
                   claude_hook=hook, refresh=True, selections=sels, also=also)
     if claude_hook is False and res["hook"]["state"] != "no_aplica":
-        extra.append("Quedó anotado que no quieres el bloqueo, pero sus entradas siguen en `.claude/settings.json` y "
-                     "EncoreLab no las borra: quita ahí las que dicen `encorelab hook` o `check_policy.py`, o el archivo si no tiene "
-                     "nada más")
+        extra.append(texto("agents_installer.update.quedo_anotado_que_no_quieres"))
     res["notes"] = res.get("notes", []) + extra
     return {"installed": True, "from": before, "to": __version__, **res}
+
+
+def refresh_rules(project_root: str | Path) -> list[str]:
+    """Rehace el bloque de EncoreLab en los archivos de reglas del proyecto (``CLAUDE.md``, ``AGENTS.md``…).
+
+    Para cuando cambia ``chat_language``: las reglas empiezan con la regla de ese idioma y no pueden decir otra cosa
+    que el estado. Solo toca el bloque de EncoreLab de los archivos que ya lo tienen, byte a byte como ``install``;
+    no crea archivos, no copia agentes y no cambia la versión anotada. Devuelve los archivos que cambió. Sin agentes
+    instalados no hay reglas que rehacer.
+    """
+    root = Path(project_root).resolve()
+    old = _load_manifest(root)
+    if not old:
+        return []
+    state = _state_json(root)
+    lang = idioma.del_proyecto(root) or BASE
+    files = dict(old.get("files") or {})
+    engines = [e for e in dict.fromkeys([*(old.get("engines") or []), *(state.get("engines") or [])]) if e in ENGINES]
+    changed: list[str] = []
+    done: set = set()
+    for eng in engines:
+        cfg = ENGINES[eng]
+        entry = cfg["entry"]
+        if not entry:
+            continue
+        ep = root / entry
+        same = {entry, _real(ep), _identity(ep)} - {None}       # el mismo archivo por otro nombre: manda el primero
+        if same & done:
+            continue
+        done |= same
+        try:
+            raw, nl = _entry_bytes(ep) if ep.is_file() else (None, None)
+        except OSError:
+            continue
+        if raw is None:                                         # no está o no es UTF-8
+            continue
+        block = idioma.en_idioma(lang, lambda: policy_block(state.get("output_folder") or DEFAULT_OUTPUT,
+            state.get("forward_folder") or DEFAULT_FORWARD, cfg["slash"], state.get("chat_language") or lang))
+        was_mine = _matches(ep, files.get(entry))               # el archivo entero es de EncoreLab y nadie lo tocó
+        if _replace_block(ep, raw, nl, block):                  # sin el bloque completo no cambia nada
+            changed.append(entry)
+            if was_mine:
+                files[entry] = _sha(ep)
+    if changed and files != old.get("files"):
+        _write_json(root / MANIFEST, {**old, "files": files})
+    return changed
 
 
 def _load_manifest(root: Path) -> dict | None:
@@ -1187,8 +1274,9 @@ def manifest_status(project_root: str | Path) -> dict:
             status["intact"].append(rel)
         else:
             status["modified"].append(rel)
-    return {"installed": True, "version": m.get("version"), "engines": m.get("engines"), "agents": m.get("agents"),
-            "kept": m.get("kept") or [], **status}
+    # `lang`: en qué idioma se copiaron los agentes y las reglas. Sin anotar (hasta la 1.7.0), español
+    return {"installed": True, "version": m.get("version"), "lang": idioma.normalizar(m.get("lang")) or BASE,
+            "engines": m.get("engines"), "agents": m.get("agents"), "kept": m.get("kept") or [], **status}
 
 
 def project_checkup(project_root: str | Path, on_path: bool = True) -> dict:
@@ -1208,46 +1296,44 @@ def project_checkup(project_root: str | Path, on_path: bool = True) -> dict:
     if m.get("installed"):
         v = m.get("version")
         if compare_versions(v, __version__) == 1:
-            bad.append(f"los agentes de este proyecto son de la versión {v} y tu kernel es la {__version__}: actualiza "
-                       "el kernel con `encorelab upgrade`")
+            bad.append(texto("agents_installer.project_checkup.los_agentes_de_este_proyecto", v=v, version=__version__))
         elif v != __version__:
-            bad.append(f"los agentes de este proyecto son de la versión {v} y el kernel es la {__version__}: corre "
-                       "`encorelab update`")
+            bad.append(texto("agents_installer.project_checkup.los_agentes_de_este_proyecto_2", v=v, version=__version__))
+        lang, says = idioma.anotado_en(root)
+        copied = m["lang"]
+        if says == "estado" and copied != lang:     # `encorelab lang` guarda el idioma antes de copiar, y se cortó ahí
+            bad.append(texto("agents_installer.project_checkup.cambio_de_idioma_a_medias",
+                             nombre=idioma.nombre(lang), antes=idioma.nombre(copied), codigo=lang))
         if m["missing"]:
-            bad.append(f"faltan {len(m['missing'])} archivo(s) que EncoreLab instaló (por ejemplo {m['missing'][0]}): "
-                       "corre `encorelab update`")
+            bad.append(texto("agents_installer.project_checkup.faltan_archivo_s_que_encorelab",
+                  n_missing=len(m['missing']), missing=m['missing'][0]))
         if m["kept"]:
-            warn.append(f"{len(m['kept'])} carpeta(s) de agente que modificaste no se renuevan con `encorelab update`: "
-                        + ", ".join(m["kept"][:5]) + (" y otras" if len(m["kept"]) > 5 else ""))
+            warn.append(texto("agents_installer.project_checkup.carpeta_s_de_agente_que", n_kept=len(m['kept']))
+                        + ", ".join(m["kept"][:5]) + (texto("agents_installer.project_checkup.y_otras") if len(m["kept"]) > 5 else ""))
         # el archivo de reglas de cada asistente tiene que traer el bloque de EncoreLab: sin él, el asistente no las lee
         for entry in dict.fromkeys(ENGINES[e]["entry"] for e in (m.get("engines") or []) if e in ENGINES and ENGINES[e]["entry"]):
             ep = root / entry
             try:
                 raw, _nl = _entry_bytes(ep) if ep.is_file() else (b"", b"\n")
             except OSError as e:
-                bad.append(f"{entry} no se puede leer ({e.strerror or e}), así que no sé si tiene las reglas de EncoreLab: "
-                           "revisa sus permisos y corre `encorelab update`")
+                bad.append(texto("agents_installer.project_checkup.no_se_puede_leer_asi", entry=entry, dato=e.strerror or e))
                 continue
             if ep.is_dir():                         # por ejemplo `.clinerules/` usada como carpeta de reglas
-                warn.append(f"{entry} es una carpeta y no un archivo: EncoreLab no puede dejar ahí su bloque de reglas, "
-                            "así que ese asistente trabaja sin ellas")
+                warn.append(texto("agents_installer.project_checkup.es_una_carpeta_y_no", entry=entry))
             elif not ep.is_file():
-                bad.append(f"falta {entry}, el archivo donde tu asistente lee las reglas de EncoreLab: corre `encorelab update`")
+                bad.append(texto("agents_installer.project_checkup.falta_el_archivo_donde_tu", entry=entry))
             elif raw is None:
-                bad.append(f"{entry} no está guardado en UTF-8, así que no tiene las reglas de EncoreLab: guárdalo en "
-                           "UTF-8 y corre `encorelab update`")
+                bad.append(texto("agents_installer.project_checkup.no_esta_guardado_en_utf", entry=entry))
             elif _block_span(raw) is None:
-                bad.append(f"{entry} no tiene completo el bloque de reglas de EncoreLab (entre `{BLOCK_BEGIN}` y "
-                           f"`{BLOCK_END}`): corre `encorelab update`")
+                bad.append(texto("agents_installer.project_checkup.no_tiene_completo_el_bloque",
+                      entry=entry, block_begin=BLOCK_BEGIN, block_end=BLOCK_END))
     hook = hook_status(root)
     if hook["state"] == "pendiente":
         bad.append(hook["text"])
     elif hook["state"] == "activo":                 # registrado no es lo mismo que funcionando: depende del PATH
-        warn.append("el bloqueo de Claude Code llama al comando `encorelab`: funciona solo si ese comando está en el "
-                    "PATH con el que se abre Claude Code. Si Claude Code no lo encuentra, no bloquea nada y no avisa. "
-                    + ("Compruébalo pidiéndole a Claude Code que corra `encorelab --version`" if on_path else
-                       "En el PATH de esta terminal no está: abre Claude Code desde una terminal donde "
-                       "`encorelab --version` responda"))
+        warn.append(texto("agents_installer.project_checkup.el_bloqueo_de_claude_code")
+                    + (texto("agents_installer.project_checkup.compruebalo_pidiendole_a_claude_code") if on_path else
+                       texto("agents_installer.project_checkup.en_el_path_de_esta")))
     return {"problems": bad, "warnings": warn, "hook": {k: hook[k] for k in ("state", "missing", "entry", "text")},
             "version": m.get("version"), "installed": bool(m.get("installed"))}
 
@@ -1328,10 +1414,9 @@ def uninstall(project_root: str | Path, keep_output: bool = True) -> dict:
             kept.append(rel)
     kept += st["modified"]
     if shared:
-        notes.append("No borré los comandos de usuario (/encorelab, /encoreauto, /encoreidea): los instaló "
-                     "`encorelab setup` y sirven para todos tus proyectos. Para quitarlos: `encorelab setup --uninstall`")
+        notes.append(texto("agents_installer.uninstall.no_borre_los_comandos_de"))
     if linked:
-        notes.append("No borré lo que está detrás de un enlace simbólico: esa carpeta es tuya")
+        notes.append(texto("agents_installer.uninstall.no_borre_lo_que_esta"))
     # directorios de skills vacíos
     for d in sorted({Path(r).parent for r in removed}, key=lambda x: -len(x.parts)):
         dp = root / d
@@ -1344,22 +1429,24 @@ def uninstall(project_root: str | Path, keep_output: bool = True) -> dict:
     # .claude/settings.json que se conserva (lo editó la persona o ya existía): fuera solo las entradas de EncoreLab
     sp = root / CLAUDE_SETTINGS
     if sp.is_file():
-        by_hand = ("borra a mano, dentro de \"hooks\", las entradas cuyo comando empieza con `encorelab hook` "
-                   "(o apunta a `check_policy.py`)")
+        by_hand = (texto("agents_installer.uninstall.borra_a_mano_dentro_de"))
         if not _removable(root, CLAUDE_SETTINGS):
             if _registered(_read_settings(sp)[0]):
-                notes.append(f"`{CLAUDE_SETTINGS}` es un enlace o está fuera del proyecto, así que no lo toqué: {by_hand}")
+                notes.append(texto("agents_installer.uninstall.es_un_enlace_o_esta",
+                      claude_settings=CLAUDE_SETTINGS, by_hand=by_hand))
         else:
             result, commands = _strip_hooks(sp)
             if result == "limpio":
-                removed.append(f"{CLAUDE_SETTINGS} (solo las entradas de EncoreLab)")
-                notes.append(f"De `{CLAUDE_SETTINGS}` quité solo las entradas de EncoreLab ("
-                             + ", ".join(f"`{c}`" for c in commands) + "); el resto del archivo es tuyo y sigue ahí")
+                removed.append(texto("agents_installer.uninstall.solo_las_entradas_de_encorelab",
+                      claude_settings=CLAUDE_SETTINGS))
+                notes.append(texto("agents_installer.uninstall.de_quite_solo_las_entradas", claude_settings=CLAUDE_SETTINGS)
+                             + ", ".join(f"`{c}`" for c in commands) + texto("agents_installer.uninstall.el_resto_del_archivo_es"))
             elif result == "borrado":
                 removed.append(CLAUDE_SETTINGS)
                 kept = [k for k in kept if k != CLAUDE_SETTINGS]
             elif result == "ilegible":
-                notes.append(f"`{CLAUDE_SETTINGS}` no se puede leer como JSON, así que no lo toqué: {by_hand}")
+                notes.append(texto("agents_installer.uninstall.no_se_puede_leer_como",
+                      claude_settings=CLAUDE_SETTINGS, by_hand=by_hand))
     # archivo de entrada que se conserva: se quita solo el bloque
     for entry in dict.fromkeys(e["entry"] for e in ENGINES.values() if e["entry"]):
         ep = root / entry
@@ -1368,18 +1455,18 @@ def uninstall(project_root: str | Path, keep_output: bool = True) -> dict:
         try:
             raw, _nl = _entry_bytes(ep)
         except OSError as e:
-            notes.append(f"{entry} no se puede leer ({e.strerror or e}), así que no lo toqué: si tiene el bloque de "
-                         f"EncoreLab, borra a mano lo que hay entre `{BLOCK_BEGIN}` y `{BLOCK_END}`")
+            notes.append(texto("agents_installer.uninstall.no_se_puede_leer_asi",
+                  entry=entry, dato=e.strerror or e, block_begin=BLOCK_BEGIN, block_end=BLOCK_END))
             continue
         if raw is None:
             if BLOCK_BEGIN.encode() in ep.read_bytes():
-                notes.append(f"{entry} no está guardado en UTF-8, así que no lo toqué: borra a mano lo que hay entre "
-                             f"`{BLOCK_BEGIN}` y `{BLOCK_END}`")
+                notes.append(texto("agents_installer.uninstall.no_esta_guardado_en_utf",
+                      entry=entry, block_begin=BLOCK_BEGIN, block_end=BLOCK_END))
             continue
         rest = _strip_block(raw)
         if rest is not None:                        # lo que la persona escribió antes y después queda igual
             ep.write_bytes(rest)
-            removed.append(f"{entry} (solo el bloque EncoreLab)")
+            removed.append(texto("agents_installer.uninstall.solo_el_bloque_encorelab", entry=entry))
     edir = root / ENCORE_DIR
     if _is_user_dir(edir, ENCORE_DIR):              # carpeta de usuario preparada por error: lo de `setup` se queda
         for child in edir.iterdir():
@@ -1396,4 +1483,4 @@ def uninstall(project_root: str | Path, keep_output: bool = True) -> dict:
         shutil.rmtree(edir, ignore_errors=True)
     removed.append(ENCORE_DIR + "/")
     return {"removed": removed, "kept": kept, "installed": True, "notes": notes,
-            "note": "Las carpetas de salida (_encore_*) se conservan" if keep_output else ""}
+            "note": texto("agents_installer.uninstall.las_carpetas_de_salida_encore") if keep_output else ""}

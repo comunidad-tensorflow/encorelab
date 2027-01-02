@@ -12,7 +12,7 @@ from encorelab.hooks.check_policy import decide
 from encorelab.parity.runner import run_parity, subset_diff
 
 ROOT = Path(__file__).resolve().parent.parent
-AGENTS = ROOT / "encorelab" / "skills"
+AGENTS = ROOT / "encorelab" / "locales" / "es" / "skills"
 EXAMPLE = ROOT / "examples" / "js-a-python"
 
 

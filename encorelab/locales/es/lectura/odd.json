@@ -1,0 +1,10 @@
+{
+  "campos": {
+    "claims": [],
+    "acepta": [],
+    "evidencia": [],
+    "commit": [],
+    "riesgo": [],
+    "hipotesis": ["hipótesis"]
+  }
+}

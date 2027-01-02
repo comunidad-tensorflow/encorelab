@@ -3,7 +3,7 @@ from pathlib import Path
 from encorelab.agents.installer import install, manifest_status, uninstall
 from encorelab.agents.registry import Registry, parse_frontmatter
 
-AGENTS = Path(__file__).resolve().parent.parent / "encorelab" / "skills"
+AGENTS = Path(__file__).resolve().parent.parent / "encorelab" / "locales" / "es" / "skills"
 
 
 def test_frontmatter_parser_handles_nested_maps_and_lists():

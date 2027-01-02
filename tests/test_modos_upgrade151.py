@@ -16,7 +16,7 @@ from encorelab.memory import render_resume, resume_view
 from encorelab.render.markdown import render_questions
 from encorelab.state import machine
 from encorelab.state.machine import GateError, StateMachine
-from tests.conftest import run_cli
+from tests.conftest import fingir_sistema, run_cli
 
 ASK = {"tool_name": "AskUserQuestion", "tool_input": {}}
 REPORT = Path("_encore_sdd") / "memoria" / "decisiones-piloto.md"
@@ -357,9 +357,9 @@ def test_force_says_what_a_closed_brief_leaves_for_the_next_cycle(tmp_path, caps
     assert run_cli(tmp_path, "init", "--force", "--yes", "--objective", "atender mejor", "--route", "evoluciona") == 0
     out = capsys.readouterr().out
     assert "ya está cerrado" in out and "/encoreloop evolve" in out
-    assert _setup(tmp_path)["pending_changes"] == {"camino": ["rebuild", "evoluciona"], "objetivo": ["vender más", "atender mejor"]}
+    assert _setup(tmp_path)["pending_changes"] == {"route": ["rebuild", "evoluciona"], "objective": ["vender más", "atender mejor"]}
     assert run_cli(tmp_path, "init", "--force", "--yes", "--route", "rebuild") == 0             # volvió a como estaba: ya no cuenta
-    assert _setup(tmp_path)["pending_changes"] == {"objetivo": ["vender más", "atender mejor"]}
+    assert _setup(tmp_path)["pending_changes"] == {"objective": ["vender más", "atender mejor"]}
     assert "objetivo: vender más" not in _resume(tmp_path)                     # a mitad del ciclo no distrae al agente
     _phase(tmp_path, "preflight", ("init",))
     assert "objetivo: vender más → atender mejor" in _resume(tmp_path)
@@ -376,7 +376,7 @@ def pypi(monkeypatch):
     monkeypatch.setattr(up, "_refresh_doors", lambda: [])
     monkeypatch.setattr(up, "installer", lambda: {"name": box["name"], "auto": box["name"] in ("pipx", "uv"),
                                                   "command": [box["name"], "upgrade", "encorelab"], "again": ["pipx", "install", "--force", "encorelab"]})
-    monkeypatch.setattr(up.os, "name", "posix")
+    fingir_sistema(monkeypatch, "posix")
     return box
 
 
@@ -409,9 +409,9 @@ def test_upgrade_shows_the_command_when_it_cannot_replace_itself(tmp_path, pypi,
     assert run_cli(tmp_path, "upgrade") == 0
     assert "pip upgrade encorelab" in capsys.readouterr().out and pypi["calls"] == []
     pypi["name"] = "pipx"
-    monkeypatch.setattr(up.os, "name", "nt")
+    fingir_sistema(monkeypatch, "nt")
     res = up.run()
-    monkeypatch.setattr(up.os, "name", "posix")
+    fingir_sistema(monkeypatch, "posix")
     assert res["status"] == "manual" and pypi["calls"] == []
 
 

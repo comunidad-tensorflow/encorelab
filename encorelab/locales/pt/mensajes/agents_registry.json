@@ -1,0 +1,22 @@
+{
+  "registry._load.nombre_duplicado_y": "{name}: nome duplicado ({skill} e {path})",
+  "registry.problem.no_cambie_nada_si_usaste": " Não mudei nada. Se você usou --agents-root, confira esse caminho. Se não, instale o EncoreLab de novo.",
+  "registry.flaw.no_encuentro_la_carpeta_de": "Não encontrei a pasta de agentes: {root}.",
+  "registry.flaw.la_carpeta_de_agentes_no": "A pasta de agentes não traz nenhum agente: {root}.",
+  "registry.flaw.a_la_carpeta_de_agentes": "Faltam comandos de entrada na pasta de agentes ({missing}): {root}.",
+  "registry.doctor.description_vacia": "{name}: description vazia",
+  "registry.doctor.bucket_desconocido": "{name}: bucket desconhecido '{bucket}'",
+  "registry.doctor.role_desconocido": "{name}: role desconhecido '{role}'",
+  "registry.doctor.invocation_debe_ser_user_model": "{name}: invocation deve ser user|model",
+  "registry.doctor.disable_model_invocation_no_coincide": "{name}: disable-model-invocation={claude_user_invoked} não bate com invocation={invocation}",
+  "registry.doctor.falta_agents_openai_yaml": "{name}: falta agents/openai.yaml",
+  "registry.doctor.openai_yaml_allow_implicit_invocation": "{name}: allow_implicit_invocation de openai.yaml não acompanha invocation={invocation}",
+  "registry.doctor.un_orchestrator_debe_ser_model": "{name}: um orchestrator deve ser model-invoked",
+  "registry.doctor.un_debe_ser_user_invoked": "{name}: um {role} deve ser user-invoked (o orquestrador chega até ele lendo o SKILL.md)",
+  "registry.doctor.description_de_user_invoked_con": "{name}: description de user-invoked com gatilhos de modelo",
+  "registry.doctor.referencia_a_agente_inexistente": "{name}: referência a um agente que não existe: {ref}",
+  "registry.doctor.declara_escritura_fuera_de_las": "{name}: declara escrita fora das pastas permitidas: {w}",
+  "registry.incomplete.falta_un_agente": "Na pasta de agentes deste idioma falta um que existe em espanhol ({missing}): {root}.",
+  "registry.incomplete.faltan_agentes": "Na pasta de agentes deste idioma faltam {n} que existem em espanhol ({missing}): {root}.",
+  "registry.incomplete.faltan_muchos_agentes": "Na pasta de agentes deste idioma faltam {n} que existem em espanhol ({missing} e outros): {root}."
+}
