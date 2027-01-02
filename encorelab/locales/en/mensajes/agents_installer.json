@@ -64,5 +64,11 @@
   "uninstall.no_se_puede_leer_asi": "{entry} cannot be read ({dato}), so I did not touch it: if it has the EncoreLab block, delete by hand what is between `{block_begin}` and `{block_end}`",
   "uninstall.no_esta_guardado_en_utf": "{entry} is not saved as UTF-8, so I did not touch it: delete by hand what is between `{block_begin}` and `{block_end}`",
   "uninstall.solo_el_bloque_encorelab": "{entry} (only the EncoreLab block)",
-  "uninstall.las_carpetas_de_salida_encore": "The output folders (_encore_*) are kept"
+  "uninstall.las_carpetas_de_salida_encore": "The output folders (_encore_*) are kept",
+  "chat_language_name.es": "Spanish",
+  "chat_language_name.en": "English",
+  "chat_language_name.pt": "Portuguese",
+  "language_rule.regla": "EncoreLab always answers the person in {idioma}, no matter what language the code or the documents are in.",
+  "project_checkup.cambio_de_idioma_a_medias": "this project is in {nombre}, but its agents and rules are still in {antes}: a language change did not finish. To finish it: `encorelab lang {codigo} --project-only`",
+  "language_problem.el_idioma_no_viaja": "this project is in {suyo} and this EncoreLab package has the agents only in {paquete}: going on would change their language. Nothing was changed. To move the project to {paquete}: `encorelab lang {codigo} --project-only`. To keep it in {suyo}: use the EncoreLab installed on your computer (https://github.com/comunidad-tensorflow/encorelab) or the package exported in that language."
 }

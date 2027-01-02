@@ -245,7 +245,7 @@ def test_la_ayuda_de_export_muestra_lang_con_los_idiomas_publicados(publicado, c
     with pytest.raises(SystemExit):
         run_cli(Path("."), "export", "--help")
     ayuda = " ".join(capsys.readouterr().out.split())
-    assert "--lang LANG" in ayuda and "(es, zz)" in ayuda
+    assert "--lang idioma" in ayuda and "(es, zz)" in ayuda
 
 
 # ------------------------------------------------------------------ 1b. un catálogo cortado no se exporta
@@ -664,12 +664,13 @@ def test_en_ingles_y_portugues_el_bloqueo_decide_lo_mismo_y_lo_dice_en_ese_idiom
         clave = "protected_accepted" if caso in ("protected_security", "protected_db") else caso
         assert _sale_de(cp.TEXTS[codigo][clave], motivo), (caso, motivo)
         assert motivo != en_espanol[caso] and not _sale_de(cp.TEXTS["es"][clave], motivo), caso
-    # las etapas se muestran con el nombre de ese idioma; la fase, que es una clave, tal cual
+    # las etapas y las fases se muestran con el nombre de ese idioma, nunca con la clave en español
     etapa = {"en": ("the Forge stage has just closed", "next one is Shift, with /encoreshift", "the Forge stage is still open"),
-             "pt": ("a etapa Forja acabou de fechar", "a próxima é Guinada, com /encoreshift", "a etapa Forja continua aberta")}
+             "pt": ("a etapa Forja acabou de ser encerrada", "a próxima é Guinada, com /encoreshift", "a etapa Forja continua aberta")}
     assert etapa[codigo][0] in hoy["ask_denied_border"] and etapa[codigo][1] in hoy["ask_denied_border"]
-    assert etapa[codigo][2] in hoy["stop_stage"] and "excavacion" in hoy["stop_stage"]
-    assert "construccion" in hoy["stop_reason"]
+    assert etapa[codigo][2] in hoy["stop_stage"]
+    fase = {"en": ('"excavation"', '"construction"'), "pt": ("“escavação”", "“construção”")}[codigo]
+    assert fase[0] in hoy["stop_stage"] and fase[1] in hoy["stop_reason"]
     # lo que se permite, se permite igual
     libre = _proyecto(tmp_path / "libre", lang=codigo)
     (libre / cp.CONFIG_REL).write_text(json.dumps({"allowLegacyEdits": True, "allowedPaths": ["src/**"]}), encoding="utf-8")
@@ -797,7 +798,7 @@ def test_el_bloqueo_corre_suelto_sin_el_paquete_y_habla_los_tres_idiomas(tmp_pat
     vuela = _proyecto(tmp_path / "vuela", lang="pt", autopilot=True, phase="datos",
                       events=[{"at": hace_una_hora, "type": "advance", "from": "preflight", "to": "datos"}])
     salida = _suelto(suelto, {"hook_event_name": "Stop", "cwd": str(vuela)}, "stop")
-    assert json.loads(salida.stdout) == {"decision": "block", "reason": cp.say("pt", "stop_reason", phase="datos")}
+    assert json.loads(salida.stdout) == {"decision": "block", "reason": cp.say("pt", "stop_reason", phase="banco atual")}
 
 
 def test_encorelab_hook_habla_el_idioma_del_proyecto_aunque_el_programa_este_en_otro(tmp_path):
@@ -865,7 +866,7 @@ def test_del_ciclo_el_bloqueo_lee_claves_escritas_igual_en_cualquier_idioma(tmp_
     estado = tmp_path / "zz" / ".encorelab" / "state.json"
     estado.write_text(json.dumps({**json.loads(estado.read_text(encoding="utf-8")), "lang": "en"}), encoding="utf-8")
     assert cp.decide({"tool_name": "AskUserQuestion"}, tmp_path / "zz") == cp.TEXTS["en"]["ask_denied_stage"]
-    assert cp.stop_reason({}, tmp_path / "zz") == cp.say("en", "stop_stage", stage="Forge", phase="reconocimiento")
+    assert cp.stop_reason({}, tmp_path / "zz") == cp.say("en", "stop_stage", stage="Forge", phase="recon")
 
 
 def _ruta_con_el_programa(root: Path, monkeypatch, codigo: str) -> dict:

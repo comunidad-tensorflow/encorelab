@@ -25,5 +25,12 @@
   "kept_hint.para_reemplazarlas_por_las_de": "To replace them with the ones from this version: `encorelab setup --force` (it first saves a copy in ~/.encorelab/respaldos/).",
   "differs_from_project.en_claude_code_manda_la": "Claude Code uses the user-level copy, so the project's copy is not used",
   "differs_from_project.codex_muestra_las_dos_y": "Codex shows both, and Gemini CLI uses the project's copy",
-  "differs_from_project.la_copia_de_este_proyecto": "{diff}: this project's copy ({rel}/) is not the same as the user-level copy ({dir}); {rules}"
+  "differs_from_project.la_copia_de_este_proyecto": "{diff}: this project's copy ({rel}/) is not the same as the user-level copy ({dir}); {rules}",
+  "language_hint.este_computador_sigue_en_espanol": "this computer is still in Spanish. To change the language: encorelab lang {otros}",
+  "differs_from_project.estan_en_otro_idioma": "{diff}: they are in another language. The user-level copy ({dir}) is in {mio} and this project's copy ({rel}/) is in {suyo}; {rules}. To have both in {suyo}: `encorelab lang {codigo_suyo}`. To move this project to {mio}: `encorelab lang {codigo_mio} --project-only`",
+  "differs_from_project.son_de_otra_version": "{diff}: they are from another version. The user-level copy ({dir}) is from {version_mia} and this project's copy ({rel}/) is from {version_suya}; {rules}.",
+  "how_to_level.actualiza_el_programa": "One of them is newer than this program: update it with `encorelab upgrade`",
+  "how_to_level.pon_al_dia_el_computador": "Bring the user-level copy up to date: `encorelab setup`",
+  "how_to_level.pon_al_dia_el_proyecto": "Bring the project's copy up to date: `encorelab update`",
+  "how_to_level.pon_al_dia_los_dos": "Bring both up to date: `encorelab setup` and, in this project, `encorelab update`"
 }

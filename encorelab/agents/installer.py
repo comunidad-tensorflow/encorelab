@@ -836,9 +836,28 @@ def _catalogue_problem(reg: Registry, old: dict | None) -> str | None:
     return problem
 
 
+def _language_problem(root: Path, reg: Registry, old: dict | None) -> str | None:
+    """Por qué estos agentes dejarían el proyecto en otro idioma. None: no lo harían.
+
+    Un paquete exportado trae los agentes de un solo idioma. Sobre un proyecto que está en otro y ya tiene agentes,
+    ponerlos al día los cambiaría de idioma sin que nadie lo pidiera: eso lo hace ``encorelab lang``. Una carpeta
+    pasada con ``--agents-root`` la eligió la persona y no se mira.
+    """
+    lang = idioma.del_proyecto(root)
+    if not lang or not idioma.no_viaja(lang) or not _installed_agents((old or {}).get("files")):
+        return None
+    if not _same_path(reg.root, carpeta_agentes(lang)):
+        return None
+    package = idioma.del_paquete()
+    return texto("agents_installer.language_problem.el_idioma_no_viaja", suyo=idioma.nombre(lang),
+                 paquete=idioma.nombre(package), codigo=package)
+
+
 def catalogue_problem(project_root: str | Path, agents_root: str | Path) -> str | None:
     """Lo mismo que frenaría a ``install`` y a ``update``, para preguntarlo antes de empezar (``encorelab init``)."""
-    return _catalogue_problem(Registry(agents_root), _load_manifest(Path(project_root).resolve()))
+    root, reg = Path(project_root).resolve(), Registry(agents_root)
+    old = _load_manifest(root)
+    return _catalogue_problem(reg, old) or _language_problem(root, reg, old)
 
 
 def update_problem(project_root: str | Path, agents_root: str | Path) -> str | None:
@@ -877,7 +896,7 @@ def install(project_root: str | Path, agents_root: str | Path, engines: list[str
     root = Path(project_root).resolve()
     reg = Registry(agents_root)
     old = _load_manifest(root)
-    problem = _catalogue_problem(reg, old)
+    problem = _catalogue_problem(reg, old) or _language_problem(root, reg, old)
     if problem:
         raise CatalogueError(problem)
     lang = idioma.del_proyecto(root) or idioma.normalizar(lang) or idioma.activo()
@@ -1138,7 +1157,7 @@ def update(project_root: str | Path, agents_root: str | Path, downgrade: bool = 
         return {"installed": True, "newer": True, "from": before, "to": __version__, **empty,
                 "notes": [newer_message(before)]}
     reg = Registry(agents_root)
-    problem = _catalogue_problem(reg, old)
+    problem = _catalogue_problem(reg, old) or _language_problem(root, reg, old)
     if problem:
         raise CatalogueError(problem)
     state = _state_json(root)

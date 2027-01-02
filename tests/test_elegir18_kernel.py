@@ -982,7 +982,10 @@ def exportado(tmp_path_factory):
 
 @pytest.mark.parametrize("lang", ["zz", "es"])
 def test_un_paquete_exportado_sin_los_agentes_en_espanol_funciona_entero(exportado, tmp_path, lang):
-    """``init`` fallaba aquí con «No encuentro la carpeta de agentes». También un proyecto en español tiene que andar."""
+    """``init`` fallaba aquí con «No encuentro la carpeta de agentes». También un proyecto en español tiene que andar.
+
+    Lo único que no hace con un proyecto en español es ponerlo al día: le cambiaría el idioma a sus agentes.
+    """
     root = tmp_path / "p"
     root.mkdir()
 
@@ -994,7 +997,13 @@ def test_un_paquete_exportado_sin_los_agentes_en_espanol_funciona_entero(exporta
     puerta = root / ".claude" / "skills" / "encorelab" / "SKILL.md"
     assert MARCA in puerta.read_text(encoding="utf-8") and estado(root)["lang"] == lang == anotado(root)["lang"]
     hay = set(anotado(root)["agents"])
-    bien("update")
+    if lang == "zz":
+        bien("update")
+    else:
+        antes = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+        r = exportado(root, "update", lang=lang)
+        assert r.returncode == 1 and "encorelab lang zz --project-only" in r.stderr, (r.stdout, r.stderr)
+        assert {p: p.read_bytes() for p in root.rglob("*") if p.is_file()} == antes
     assert set(anotado(root)["agents"]) == hay and {"encorelab", "encore-scout"} <= hay      # nada se dio por retirado
     assert MARCA in bien("agents", "show", "encorelab") and "encore-scout" in bien("agents", "list")
     bien("agents", "doctor")

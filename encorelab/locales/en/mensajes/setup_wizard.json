@@ -1,7 +1,10 @@
 {
-  "levels.ligero.help": "light: fast and cheap; the essentials, 10-claim sample per examiner",
+  "levels.ligero.help": "fast and cheap: the essentials, 10-claim sample per examiner",
   "levels.completo.help": "full: balanced (recommended); complete specs, sample of 20",
   "levels.detallado.help": "detailed: as much detail as possible; more evidence, sample of 40",
+  "level_name.ligero": "light",
+  "level_name.completo": "full",
+  "level_name.detallado": "detailed",
   "routes.nuevo": "An idea → build something new",
   "routes.mejora": "An idea → improve a system I already have (in a separate copy)",
   "routes.forge": "A system → understand it and document it (specs and essence)",
@@ -115,6 +118,7 @@
   "run_wizard.no_pude_escribir_en_sin": "✗ could not write to {dato}: permission denied. Check who owns that folder and try again.",
   "run_wizard.listo": "   ✓ Done. ",
   "run_wizard.agentes_instalados": "{agents} agents installed.",
+  "run_wizard.un_agente_instalado": "1 agent installed.",
   "run_wizard.el_ciclo_sigue_donde_estaba": " The cycle is still where it was (phase {phase}).",
   "run_wizard.carpeta_s_de_agente_no": "   {n_kept} agent folder(s) were not touched because you modified them: {kept}",
   "run_wizard.y_otras": " and others",
@@ -156,5 +160,8 @@
   "run_wizard.contexto_guardado_en_agrega_ahi": "   Context saved in {where}: add screenshots, dumps, or documents there.",
   "run_wizard.en_puedes_agregar_capturas_dumps": "   You can add screenshots, dumps, or documents in {where}.",
   "run_wizard.otros_proyectos_con_encorelab_setup": "   Other projects? With `encorelab setup` (just once), /encorelab is available in all of them",
-  "run_wizard.y_cada_proyecto_se_prepara": "   and each project sets itself up the first time you use it."
+  "run_wizard.y_cada_proyecto_se_prepara": "   and each project sets itself up the first time you use it.",
+  "ask_language.idioma": "Language",
+  "language_kept.este_proyecto_ya_esta_en": "This project is already in {actual}, and --lang does not change it. To change it: encorelab lang {pedido}",
+  "run_wizard.no_pude_guardar_el_idioma": "This project is in the language you chose, but it could not be saved for your computer ({error}). To try again: encorelab lang {codigo}"
 }

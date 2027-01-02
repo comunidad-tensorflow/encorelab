@@ -1,4 +1,6 @@
 {block_begin}
+{regla_idioma}
+
 # EncoreLab: redevelop software, once more and better, with governance
 
 This project has **EncoreLab** installed. The idea behind it: *the agent claims, the kernel verifies*.
