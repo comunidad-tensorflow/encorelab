@@ -1,0 +1,7 @@
+{
+  "confianza": {
+    "confirmed": ["firm"],
+    "inferred": ["eyeballed", "eyeball"],
+    "gap": ["gaps"]
+  }
+}

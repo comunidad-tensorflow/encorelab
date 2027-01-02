@@ -1,0 +1,7 @@
+{
+  "severidad": {
+    "alta": ["critical", "high", "severe", "major", "blocker"],
+    "media": ["medium", "moderate"],
+    "baja": ["low", "minor", "trivial"]
+  }
+}

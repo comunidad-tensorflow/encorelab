@@ -1,0 +1,10 @@
+{
+  "campos": {
+    "claims": ["claim"],
+    "acepta": ["accepts", "accept", "acceptance", "acceptance criteria", "acceptance criterion"],
+    "evidencia": ["evidence"],
+    "commit": ["commits"],
+    "riesgo": ["risk", "risks"],
+    "hipotesis": ["hypothesis", "hypotheses"]
+  }
+}
