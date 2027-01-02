@@ -30,6 +30,8 @@
   "ui.choose.elige_un_numero_entre_1": "   choose a number between 1 and {n_options}",
   "ui.yes.s_n": "Y/n",
   "ui.yes.s_n_2": "y/N",
+  "ui.yes.no_te_entendi": "   that was not clear: answer yes or no",
+  "ui.yes.sigo_con_lo_marcado": "   that was not clear: going on with the default option",
   "banner.re_desarrollar_software": "Redevelop software, ",
   "banner.otra_vez_y_mejor": "once more, and better",
   "banner.con_gobierno": ", with governance.",

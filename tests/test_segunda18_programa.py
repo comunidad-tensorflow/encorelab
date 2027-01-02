@@ -7,7 +7,9 @@ Python; y las preguntas de sí o no entienden los sí y los no de los tres idiom
 from __future__ import annotations
 
 import ast
+import builtins
 import json
+import shutil
 import unicodedata
 from pathlib import Path
 
@@ -17,7 +19,7 @@ from encorelab import ENCORE_DIR, cli, decisions, idioma
 from encorelab import setup_wizard as sw
 from encorelab.agents import installer
 from encorelab.hooks import check_policy as cp
-from tests.conftest import publicar, run_cli
+from tests.conftest import publicar, publicar_en, run_cli
 from tests.test_elegir18_cambiar import correr, foto
 from tests.test_elegir18_kernel import (MARCA, anotado, casa, dos, estado, exportado, persona, preparar,  # noqa: F401
                                         solo_zz, tres, zz_con_agentes)
@@ -88,7 +90,6 @@ def test_un_paquete_no_pone_sus_agentes_en_un_proyecto_sin_agentes_que_esta_en_o
 
 
 def test_sin_agentes_tampoco_se_mira_lo_que_eligio_la_persona_ni_el_paquete_sin_catalogo(solo_zz, monkeypatch, tmp_path):
-    import shutil
     (tmp_path / "p" / ENCORE_DIR).mkdir(parents=True)
     root = tmp_path / "p"
     (root / ENCORE_DIR / "state.json").write_text(json.dumps({"lang": "es"}), encoding="utf-8")
@@ -141,8 +142,6 @@ def test_el_bloqueo_y_el_programa_entienden_lo_mismo(monkeypatch, publicados):
                                              (_nfd("Español"), "es"), ("Brasileiro", "pt")])
 def test_el_bloqueo_suelto_habla_el_idioma_escrito_con_su_nombre(tmp_path, monkeypatch, escrito, codigo):
     """Corre como queda en un proyecto: un solo archivo, en un proceso aparte y sin el paquete."""
-    import shutil
-    from tests.conftest import publicar_en
     suelto = tmp_path / "suelto" / "check_policy.py"
     suelto.parent.mkdir()
     shutil.copyfile(cp.__file__, suelto)
@@ -176,3 +175,118 @@ def test_la_tilde_como_caracter_aparte_vale_en_todo_lo_que_lee_el_programa(tres,
         archivo.unlink()
     rc, out, _ = correr(capsys, tmp_path, "setup", "--engine", "claude", "--lang", _nfd("português"))
     assert rc == 0 and idioma.del_computador() == "pt"
+
+
+# ------------------------------------------------------------------ 5 · un número larguísimo en un menú
+LARGOS = ("9" * 5000, "1" * 4301, "0" * 5000 + "9", "1000", "99", "0", "-1", "²", "1.0")
+
+
+def _responde(monkeypatch, *respuestas: str) -> list[str]:
+    """Deja esas respuestas en la entrada, en orden. Devuelve la lista donde quedan las preguntas hechas."""
+    preguntas, faltan = [], list(respuestas)
+
+    def entrada(prompt=""):
+        preguntas.append(prompt)
+        if not faltan:
+            raise EOFError
+        return faltan.pop(0)
+    monkeypatch.setattr("builtins.input", entrada)
+    return preguntas
+
+
+def test_un_numero_larguisimo_en_un_menu_se_pregunta_de_nuevo(monkeypatch, capsys):
+    """Python no convierte un número de más de 4.300 cifras: ``int`` lanza ValueError y el asistente se caía."""
+    opciones = [("a", "una"), ("b", "dos"), ("c", "tres")]
+    for largo in LARGOS:
+        preguntas = _responde(monkeypatch, largo, "2")
+        assert sw.UI(False).choose("¿Cuál?", opciones) == "b" and len(preguntas) == 2, largo[:10]
+        assert "elige un número entre 1 y 3" in capsys.readouterr().out
+    for vale, sale in (("1", "a"), ("3", "c"), ("002", "b"), ("0" * 5000 + "3", "c"), ("٢", "b"), ("", "a")):
+        _responde(monkeypatch, vale)
+        assert sw.UI(False).choose("¿Cuál?", opciones) == sale, vale[:10]
+
+
+def test_un_numero_larguisimo_en_la_pregunta_del_idioma_se_pregunta_de_nuevo(tres, monkeypatch):
+    for largo in LARGOS:
+        preguntas = _responde(monkeypatch, largo, "3")
+        assert sw.ask_language(sw.UI(False)) == "pt" and len(preguntas) == 2, largo[:10]
+        preguntas = _responde(monkeypatch, largo, largo, largo, "3")
+        assert sw.ask_language(sw.UI(False)) == "es" and len(preguntas) == 3, largo[:10]
+
+
+# ------------------------------------------------------------------ 6 · las preguntas [S/n]
+SI = ("s", "S", "si", "sí", "Sí.", "y", "Y.", "yes", "yes.", "Yes!", "sim", "Sim.", "ok", "OK", "Ok.", "okay", "vale", "Vale!", "dale",
+      "de acuerdo", "claro", "claro que sí", "sí, gracias", "ya", "yep", "sure", "of course", "go ahead", "yes, please", "pode",
+      "pode sim", "beleza", "com certeza", "sim, por favor", "👍", "no hay problema", "no problem", unicodedata.normalize("NFD", "sí"))
+NO = ("n", "N", "no", "No.", "NO", "nope", "não", "Não.", "nao", "no, gracias", "No gracias", "no, thanks", "não, obrigado", "no, no",
+      "don't", "of course not", "incorrecto", unicodedata.normalize("NFD", "não"))
+NO_SE_SABE = ("x", "q", "1", "0", "nein", "quizás", "maybe", "talvez", "no sé", "not sure", "não sei", "¿sí?", "ok?", "sí y no",
+              "not bad", "no está mal", "sí, pero sin Claude", "después", "...", "S/n", "n/a", "gracias")
+
+
+@pytest.mark.parametrize("activo", TRES)
+def test_las_preguntas_de_si_o_no_entienden_los_tres_idiomas(monkeypatch, capsys, activo):
+    idioma.usar(activo)
+    ui = sw.UI(False)
+    for lista, sale in ((SI, True), (NO, False)):
+        for dicho in lista:
+            for marcado in (True, False):
+                preguntas = _responde(monkeypatch, dicho)
+                assert ui.yes("¿Seguimos?", marcado) is sale and len(preguntas) == 1, (activo, dicho, marcado)
+    assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize("activo, otra_vez, sigue", [
+    ("es", "no te entendí: responde sí o no", "no te entendí: sigo con la opción marcada"),
+    ("en", "that was not clear: answer yes or no", "that was not clear: going on with the default option"),
+    ("pt", "não entendi: responda sim ou não", "não entendi: sigo com a opção marcada")])
+def test_lo_que_no_se_entiende_se_pregunta_de_nuevo_y_a_la_tercera_queda_lo_marcado(monkeypatch, capsys, activo, otra_vez, sigue):
+    """«ok», «vale» y cualquier otra palabra se leían como un no, también con el sí marcado."""
+    idioma.usar(activo)
+    ui = sw.UI(False)
+    for dicho in NO_SE_SABE:
+        for marcado in (True, False):
+            preguntas = _responde(monkeypatch, dicho, dicho, dicho, "no" if marcado else "sí")
+            assert ui.yes("¿Seguimos?", marcado) is marcado and len(preguntas) == 3, (dicho, marcado)
+            assert len(set(preguntas)) == 1                                  # la misma pregunta, con lo marcado a la vista
+            out = capsys.readouterr().out
+            assert out.count(otra_vez) == 2 and out.count(sigue) == 1, (dicho, out)
+            preguntas = _responde(monkeypatch, dicho, "no" if marcado else "sí")
+            assert ui.yes("¿Seguimos?", marcado) is (not marcado) and len(preguntas) == 2, dicho
+            capsys.readouterr()
+    for marcado in (True, False):                                            # Enter, y nadie que pueda responder
+        preguntas = _responde(monkeypatch, "")
+        assert ui.yes("¿Seguimos?", marcado) is marcado and len(preguntas) == 1
+        preguntas = _responde(monkeypatch)
+        assert ui.yes("¿Seguimos?", marcado) is marcado and len(preguntas) == 1
+        _responde(monkeypatch, "x", "")
+        assert ui.yes("¿Seguimos?", marcado) is marcado
+    assert sigue not in capsys.readouterr().out
+
+
+def test_el_si_y_el_no_salen_de_las_listas_que_ya_habia(monkeypatch):
+    """Una sola lectura: las de las respuestas al piloto (``decisions``) y los sí propios de estas preguntas."""
+    for codigo in TRES:
+        for clave, sale in (("decisions.ok", True), ("decisions.si", True), ("decisions.no", False)):
+            for palabra in idioma.lectura(clave, codigo):
+                assert decisions.yes_no(palabra) is sale, (codigo, clave, palabra)
+        for palabra in idioma.lectura("setup_wizard.si", codigo):
+            assert decisions.yes_no(palabra, idioma.lectura_todos("setup_wizard.si")) is True, (codigo, palabra)
+
+
+def test_init_entiende_vale_y_un_no_con_cortesia(persona, monkeypatch, tmp_path, capsys):
+    """De punta a punta: «no, gracias» al final no escribe nada, y «vale» instala."""
+    persona()
+    contesta = builtins.input
+    for nombre, dicho, sale in (("no", "no, gracias", False), ("si", "vale", True)):
+        root = tmp_path / nombre
+        root.mkdir()
+        vistas = []
+
+        def entrada(prompt="", dicho=dicho):
+            vistas.append(prompt)
+            return dicho if "¿Instalar con esta configuración?" in prompt else contesta(prompt)
+        monkeypatch.setattr("builtins.input", entrada)
+        run_cli(root, "init", "--objective", "una agenda para mi negocio")
+        assert sum("¿Instalar con esta configuración?" in x for x in vistas) == 1
+        assert (root / ENCORE_DIR / "state.json").exists() is sale, capsys.readouterr().out

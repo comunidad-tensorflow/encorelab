@@ -289,7 +289,8 @@ def test_el_instalador_entiende_el_si_en_ingles_y_no_propone_un_pais(monkeypatch
         si, _, no = idioma.texto(clave).partition("/")
         assert contesta(si, False) is True and contesta(no, True) is False
     assert all(contesta(x, False) for x in ("y", "Y", "yes", "YES", "Yeah", "yep", "yup", "sure", "s", "sí"))
-    assert not any(contesta(x, True) for x in ("n", "N", "no", "nope", "not now", "x"))
+    assert not any(contesta(x, True) for x in ("n", "N", "no", "nope", "No, thanks", "of course not"))
+    assert all(contesta(x, True) is True and contesta(x, False) is False for x in ("not now", "x"))    # no se entiende: lo marcado
     assert contesta("", True) is True and contesta("", False) is False
     assert idioma.lectura("setup_wizard.pais_propuesto") == "" and idioma.lectura("setup_wizard.pais_propuesto", "es") == "Chile"
 

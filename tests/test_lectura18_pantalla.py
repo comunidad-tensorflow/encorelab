@@ -134,8 +134,10 @@ def test_el_si_del_instalador_se_entiende_en_cualquier_idioma(idioma_falso, monk
         idioma.usar(lang)
         for word in ("s", "si", "sí", "SÍ", "y", "yes", "j", "Ja"):
             assert _answer(monkeypatch, word, default=False) is True, (lang, word)
-        for word in ("n", "no", "nein", "x"):
+        for word in ("n", "no", "NO."):
             assert _answer(monkeypatch, word, default=True) is False, (lang, word)
+        for word in ("nein", "x"):              # no se entiende: se pregunta de nuevo y a la tercera queda lo marcado
+            assert _answer(monkeypatch, word, True) is True and _answer(monkeypatch, word, False) is False, (lang, word)
         assert _answer(monkeypatch, "", True) is True and _answer(monkeypatch, "", False) is False     # Enter: lo propuesto
 
 
@@ -146,7 +148,7 @@ def test_el_si_se_entiende_aunque_la_lista_de_un_idioma_venga_con_mayusculas(idi
         idioma.usar(lang)
         for word in ("j", "J", "ja", "JA", "da", "Sí", "YES"):
             assert _answer(monkeypatch, word, default=False) is True, (lang, word)
-        assert _answer(monkeypatch, "jaja", default=True) is False
+        assert _answer(monkeypatch, "jaja", default=False) is False                       # se parece, pero no es un sí
 
 
 def test_la_letra_que_muestra_el_instalador_para_el_si_es_una_que_entiende():
