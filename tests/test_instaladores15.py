@@ -25,8 +25,8 @@ INSTALL_PS1 = REPO / "install.ps1"
 
 # Lo único del sistema que ven el instalador y los programas de mentira. Nada de pipx, uv, curl ni wget; tampoco
 # `id`, que es de mentira para que la suite dé lo mismo cuando la corre root (un contenedor). `ps` solo hace falta
-# para una prueba y hay sistemas mínimos que no lo traen.
-SYSTEM_TOOLS = ("uname", "grep", "cat", "mkdir", "ln", "touch")
+# para una prueba y hay sistemas mínimos que no lo traen. `tr` lo usa el instalador solo cuando hay un idioma que leer.
+SYSTEM_TOOLS = ("uname", "grep", "cat", "mkdir", "ln", "touch", "tr")
 OPTIONAL_TOOLS = ("ps",)
 SYSTEM_PATH = os.pathsep.join(("/usr/bin", "/bin", "/usr/sbin", "/sbin"))
 NEVER_REAL = ("pipx", "uv", "curl", "wget", "encorelab")
@@ -68,7 +68,9 @@ case "${1:-}" in
 esac
 exit 0
 """
-_WITH_SETUP = '[ "${2:-}" = "--help" ] && exit 0; exit "$(rc setup_rc)"'
+# `setup` anota con qué idioma lo llamaron: el instalador se lo pasa en la variable ENCORELAB_LANG, nunca con --lang.
+_WITH_SETUP = ('[ "${2:-}" = "--help" ] && exit 0; '
+               'printf \'%s\' "${ENCORELAB_LANG-sin variable}" > "$FAKE_STATE/idioma_en_setup"; exit "$(rc setup_rc)"')
 _WITHOUT_SETUP = "echo \"encorelab: error: argument cmd: invalid choice: 'setup'\" >&2; exit 2"
 
 # pipx de mentira. Como el real: `install` sin --force no toca lo ya instalado y sale bien; `list --short` y
@@ -194,22 +196,39 @@ class World:
             (where / "encorelab").unlink()
         os.symlink(self.stubs / f"encorelab-{which}", where / "encorelab")
 
-    def run(self, env=None, on_path=True, path=None):
-        """Corre install.sh. `on_path`: si ~/.local/bin ya estaba en el PATH con el que empieza la persona."""
-        if self.log.exists():
-            self.log.unlink()
+    def environ(self, env=None, on_path=True, path=None):
+        """El entorno cerrado con que corre el instalador: nada de quien lanza la suite llega hasta él."""
+        for name in (self.log, self.state / "idioma_en_setup"):
+            if name.exists():
+                name.unlink()
         if path is None:
             path = [self.bin, self.sys] + ([self.user_bin] if on_path else [])
         full = {"PATH": os.pathsep.join(str(p) for p in path), "HOME": str(self.home), "NO_COLOR": "1", "SHELL": "/bin/zsh",
                 "FAKE_LOG": str(self.log), "FAKE_STATE": str(self.state), "FAKE_STUBS": str(self.stubs)}
         full.update(env or {})
-        shell = str(self.sys / "sh")
+        return full
+
+    def command(self, args=(), script=INSTALL_SH):
+        """Cómo se lanza el instalador: (argv, lo que le llega por la entrada). `args` son opciones como --lang pt."""
         if self.mode == "archivo":
-            return subprocess.run(["sh", str(INSTALL_SH)], executable=shell, env=full, stdin=subprocess.DEVNULL,
-                                  capture_output=True, text=True, encoding="utf-8")
+            return ["sh", str(script), *args], None
         # Por tubería, como `curl ... | sh`: el proceso se llama `sh` a secas y lee el instalador de su entrada.
-        return subprocess.run(["sh"], executable=shell, env=full, input=_read(INSTALL_SH),
-                              capture_output=True, text=True, encoding="utf-8")
+        return ["sh"] + (["-s", "--", *args] if args else []), _read(script)
+
+    def run(self, env=None, on_path=True, path=None, args=(), script=INSTALL_SH):
+        """Corre install.sh. `on_path`: si ~/.local/bin ya estaba en el PATH con el que empieza la persona."""
+        full = self.environ(env, on_path, path)
+        argv, piped = self.command(args, script)
+        if piped is None:
+            return subprocess.run(argv, executable=str(self.sys / "sh"), env=full, stdin=subprocess.DEVNULL,
+                                  capture_output=True, text=True, encoding="utf-8", timeout=120)
+        return subprocess.run(argv, executable=str(self.sys / "sh"), env=full, input=piped,
+                              capture_output=True, text=True, encoding="utf-8", timeout=120)
+
+    def setup_lang(self):
+        """El idioma que recibió `encorelab setup` en ENCORELAB_LANG: None si no se llamó, «sin variable» si no venía."""
+        noted = self.state / "idioma_en_setup"
+        return _read(noted) if noted.exists() else None
 
     def argv(self):
         if not self.log.exists():
@@ -818,8 +837,95 @@ def test_smoke_script_never_takes_the_wsl_launcher_for_git_bash(tmp_path, monkey
 
 
 # ---------------------------------------------------------------- texto de los dos instaladores
+LANGS = ("es", "en", "pt")
+CLOSINGS = {"es": CLOSING,
+            "en": "In Claude Code and Gemini CLI type /encorelab; in Codex, $encorelab.",
+            "pt": "No Claude Code e no Gemini CLI digite /encorelab; no Codex, $encorelab."}
+NEW_TERMINALS = {"es": NEW_TERMINAL,
+                 "en": "Open a new terminal so the encorelab command becomes available.",
+                 "pt": "Abra um terminal novo para que o comando encorelab fique disponivel."}
+# Lo que cada instalador dice a su manera, porque nombra algo de su sistema: sudo, $env:, el PATH del usuario.
+PLATFORM_TEXTS = {"uv_missing", "tools_missing", "dry_download", "old_pipx", "no_answer", "no_setup_pinned", "too_old",
+                  "path_step"}
+ONLY_SH = {"windows_here", "untested_system", "not_for_root", "as_root", "need_downloader", "pipx_path_failed",
+           "uv_path_unchanged", "path_fish", "path_profile"}
+ONLY_PS = {"not_windows", "wrong_system", "old_powershell", "path_failed", "setup_failed"}
+# El español de install.ps1 que no se puede comparar con install.sh, tal como lo decía la 1.7.0. No se puede
+# ejecutar aquí: esta copia es lo que avisa si una de esas frases cambia.
+PS_SPANISH_1_7 = {
+    "not_windows": "Este instalador es para Windows. En macOS y Linux corre:",
+    "wrong_system": "Sistema no compatible con install.ps1.",
+    "old_powershell": "Necesito PowerShell 5.1 o superior. Tienes {0}.",
+    "uv_missing": "No encuentro uv: lo instalo en tu carpeta de usuario (sin permisos de administrador)",
+    "tools_missing": "No encuentro pipx ni uv: instalo uv en tu carpeta de usuario (sin permisos de administrador)",
+    "dry_download": "(simulacion) descargar {0} y ejecutarlo",
+    "old_pipx": 'Si pipx es muy antiguo, prueba con uv: pon $env:ENCORELAB_INSTALLER = "uv" y vuelve a correr el instalador.',
+    "no_answer": ("El comando recien instalado no responde: {0}. Repite el instalador con la otra herramienta: pon "
+                  '$env:ENCORELAB_INSTALLER en "uv" o en "pipx".'),
+    "no_setup_pinned": ("Quedo instalado {0} ({1}), que no tiene el comando setup: este instalador necesita la 1.5 o superior. "
+                        'Elige una version 1.5 o superior, o pon $env:ENCORELAB_NO_SETUP = "1" si solo quieres el paquete.'),
+    "too_old": ("Quedo instalado {0} ({1}) y este instalador necesita la 1.5 o superior. Puede que PyPI todavia este entregando "
+                'la version anterior: vuelve a intentarlo mas tarde, o fija la version con $env:ENCORELAB_VERSION = "1.5.1".'),
+    "path_step": "Agregando la carpeta de EncoreLab al PATH de tu usuario",
+    "path_failed": "No pude ajustar el PATH solo. Agrega esta carpeta a la variable Path de tu usuario: {0}",
+    "setup_failed": "encorelab setup no dejo todo instalado. Para revisar la instalacion: {0} doctor",
+}
+
+
 def _options(text):
     return set(re.findall(r"ENCORELAB_[A-Z_]+", text)) - {"ENCORELAB_BIN"}       # esa es una variable interna de install.sh
+
+
+def _code_lines(path):
+    """Las líneas de un instalador sin los comentarios de línea completa."""
+    return [line for line in path.read_text(encoding="ascii").splitlines() if not line.lstrip().startswith("#")]
+
+
+def sh_texts():
+    """Los textos que install.sh lleva adentro: {idioma: {clave: texto}}. Los datos ($1, $2) salen como {0}, {1}."""
+    sh = INSTALL_SH.read_text(encoding="ascii")
+    out = {}
+    for lang in LANGS:
+        body = re.search(r'^msg_%s\(\) \{\n  case "\$key" in\n(.*?)\n  esac\n\}$' % lang, sh, re.S | re.M)
+        assert body, f"falta msg_{lang} en install.sh"
+        table = {}
+        for line in body.group(1).splitlines():
+            m = re.fullmatch(r"""    (\w+)\) M=("(?:[^"\\]|\\.)*"|'[^']*') ;;""", line)
+            assert m, f"install.sh, msg_{lang}: no es una línea `clave) M=\"texto\" ;;`: {line}"
+            key, literal = m.groups()
+            assert key not in table, f"install.sh, msg_{lang}: {key} está dos veces"
+            if literal.startswith("'"):                          # entre comillas simples la shell no toca nada
+                table[key] = literal[1:-1]
+                continue
+            inner = literal[1:-1]
+            # Entre comillas dobles solo hay datos ($1...) y comillas o pesos escapados: nada que la shell ejecute.
+            assert not re.search(r"`|(?<!\\)\$(?!\d)", inner), f"install.sh, msg_{lang}: {key} expande algo que no es un dato"
+            table[key] = re.sub(r"\\(.)|\$(\d)", lambda x: x.group(1) or "{%d}" % (int(x.group(2)) - 1), inner)
+        out[lang] = table
+    return out
+
+
+def ps_texts():
+    """Los textos que install.ps1 lleva adentro: {idioma: {clave: texto}}, con los datos como {0}, {1}."""
+    ps = INSTALL_PS1.read_text(encoding="ascii")
+    block = re.search(r"^    \$texts = @\{\n(.*?)\n    \}$", ps, re.S | re.M)
+    assert block, "falta la tabla $texts en install.ps1"
+    out = {}
+    for lang in LANGS:
+        body = re.search(r"^        %s = @\{\n(.*?)\n        \}$" % lang, block.group(1), re.S | re.M)
+        assert body, f"falta el idioma {lang} en la tabla de install.ps1"
+        table = {}
+        for line in body.group(1).splitlines():
+            m = re.fullmatch(r"            (\w+) = '((?:[^']|'')*)'", line)       # comillas simples: PowerShell no expande nada
+            assert m, f"install.ps1, {lang}: no es una línea `clave = 'texto'`: {line}"
+            assert m.group(1) not in table, f"install.ps1, {lang}: {m.group(1)} está dos veces"
+            table[m.group(1)] = m.group(2).replace("''", "'")
+        out[lang] = table
+    return out
+
+
+def _data(text):
+    return sorted(set(re.findall(r"\{(\d)\}", text)))
 
 
 def test_installer_scripts_are_plain_ascii_with_unix_endings():
@@ -830,8 +936,9 @@ def test_installer_scripts_are_plain_ascii_with_unix_endings():
         assert raw.endswith(b"\n")
     sh = INSTALL_SH.read_text(encoding="ascii")
     ps = INSTALL_PS1.read_text(encoding="ascii")
-    # Nunca se llama a sudo: solo se nombra para decir que no se usa.
-    assert "sudo" not in sh.replace("sin sudo", "").replace("ni con sudo", "").replace("usa sudo", "")
+    # Nunca se llama a sudo: solo se nombra para decir que no se usa, en los tres idiomas.
+    named = ("sin sudo", "ni con sudo", "usa sudo", "without sudo", "sem sudo")
+    assert "sudo" not in re.sub("|".join(named), "", sh)
     assert "sudo" not in ps.lower() and "runas" not in ps.lower()
     assert sh.startswith("#!/bin/sh\n") and sh.rstrip().endswith('main "$@" || exit 1')    # descarga cortada: no ejecuta nada
     assert ps.rstrip().endswith("Install-EncoreLab")
@@ -841,26 +948,142 @@ def test_installer_scripts_are_plain_ascii_with_unix_endings():
 def test_both_installers_offer_the_same_options_and_closing_lines():
     sh = INSTALL_SH.read_text(encoding="ascii")
     ps = INSTALL_PS1.read_text(encoding="ascii")
-    common = {"ENCORELAB_VERSION", "ENCORELAB_INSTALLER", "ENCORELAB_SOURCE", "ENCORELAB_NO_SETUP", "ENCORELAB_DRY_RUN"}
+    common = {"ENCORELAB_VERSION", "ENCORELAB_INSTALLER", "ENCORELAB_SOURCE", "ENCORELAB_NO_SETUP", "ENCORELAB_DRY_RUN",
+              "ENCORELAB_LANG", "ENCORELAB_HOME", "ENCORELAB_ASK_LANG"}       # las tres últimas llegaron con los idiomas
     assert _options(ps) == common
     assert _options(sh) == common | {"ENCORELAB_ALLOW_ROOT"}             # root solo existe en macOS y Linux
     for name in sorted(_options(sh)):
         assert re.search(r"^#\s+" + name + "=", sh, re.M), f"{name} no está en la cabecera de install.sh"
     for name in sorted(_options(ps)):
         assert re.search(r"^#\s+\$env:" + name + " = ", ps, re.M), f"{name} no está en la cabecera de install.ps1"
+    # La opción --lang es de install.sh (`curl ... | sh -s -- --lang pt`): con `irm | iex` no hay cómo pasar opciones.
+    assert re.search(r"^#\s+ENCORELAB_LANG=.*sh -s -- --lang pt", sh, re.M) and "--lang" not in ps.replace("nunca con --lang", "")
     for text in (sh, ps):
-        assert "'" + CLOSING + "'" in text            # entre comillas simples: $encorelab no se expande en ninguna shell
-        assert NEW_TERMINAL in text
+        for lang in LANGS:
+            assert "'" + CLOSINGS[lang] + "'" in text     # entre comillas simples: $encorelab no se expande en ninguna shell
+            assert NEW_TERMINALS[lang] in text
         assert "claude o codex" not in text           # en Codex no existe /encorelab
         assert "uv tool install --upgrade" in text or '"tool", "install", "--upgrade"' in text
         assert "uv tool upgrade" not in text.replace("(`uv tool upgrade`", "")       # solo se nombra en un comentario
     assert 'flag "${ENCORELAB_DRY_RUN:-}"' in sh and 'flag "${ENCORELAB_NO_SETUP:-}"' in sh and 'flag "${ENCORELAB_ALLOW_ROOT:-}"' in sh
+    assert 'flag "${ENCORELAB_ASK_LANG:-}"' in sh
     assert "Test-Flag $env:ENCORELAB_DRY_RUN" in ps and "Test-Flag $env:ENCORELAB_NO_SETUP" in ps
+    assert "Test-Flag $env:ENCORELAB_ASK_LANG" in ps
+
+
+def test_both_installers_say_the_same_in_the_three_languages():
+    """Cada instalador lleva sus textos adentro, en español, inglés y portugués, y los dos dicen lo mismo."""
+    sh, ps = sh_texts(), ps_texts()
+    for name, texts in (("install.sh", sh), ("install.ps1", ps)):
+        for lang in ("en", "pt"):
+            assert list(texts[lang]) == list(texts["es"]), f"{name}: {lang} no trae las mismas claves, en el mismo orden"
+        for key, spanish in texts["es"].items():
+            for lang in LANGS:
+                text = texts[lang][key]
+                assert text.strip() == text and text, f"{name}, {lang}, {key}: vacío o con espacios en los bordes"
+                assert _data(text) == _data(spanish), f"{name}, {lang}, {key}: no usa los mismos datos que el español"
+                assert "{" not in re.sub(r"\{\d\}", "", text) and "}" not in re.sub(r"\{\d\}", "", text), (name, lang, key)
+                assert not re.search(r"\$(?!encorelab\b|env:ENCORELAB_[A-Z_]+ )", text), f"{name}, {lang}, {key}: un $ suelto"
+                assert "--" not in text.replace("setup --force", ""), f"{name}, {lang}, {key}: raya o guion doble"
+            # El inglés y el portugués son otra frase, salvo donde las dos lenguas escriben igual.
+            assert texts["en"][key] != spanish, f"{name}, {key}: el inglés quedó en español"
+            if key not in ("header", "dry_run"):
+                assert texts["pt"][key] != spanish, f"{name}, {key}: el portugués quedó en español"
+    assert set(sh["es"]) - set(ps["es"]) == ONLY_SH and set(ps["es"]) - set(sh["es"]) == ONLY_PS
+    assert PLATFORM_TEXTS <= set(sh["es"]) & set(ps["es"])
+    for key in set(sh["es"]) & set(ps["es"]):
+        for lang in LANGS:
+            if key in PLATFORM_TEXTS:
+                assert sh[lang][key] != ps[lang][key], f"{key} ya dice lo mismo en los dos: sácalo de PLATFORM_TEXTS"
+                assert _data(sh[lang][key]) == _data(ps[lang][key]), key
+            else:
+                assert sh[lang][key] == ps[lang][key], f"{lang}, {key}: install.sh e install.ps1 dicen cosas distintas"
+    # Lo que solo cambia por el sistema dice lo mismo en lo demás: sudo o administrador, sh o nada.
+    for lang, (sudo, admin) in {"es": ("sin sudo", "sin permisos de administrador"), "en": ("without sudo", "without administrator rights"),
+                                "pt": ("sem sudo", "sem permissoes de administrador")}.items():
+        for key in ("uv_missing", "tools_missing"):
+            assert sh[lang][key].replace(sudo, admin) == ps[lang][key], (lang, key)
+    for lang, user in {"es": ("tu terminal", "tu usuario"), "en": ("your terminal", "your user"), "pt": ("seu terminal", "seu usuario")}.items():
+        assert sh[lang]["path_step"].replace(*user) == ps[lang]["path_step"], lang
+    for lang, with_sh in {"es": " con sh", "en": " with sh", "pt": " com sh"}.items():
+        assert sh[lang]["dry_download"] == ps[lang]["dry_download"] + with_sh, lang
+    # El español de PowerShell que no tiene pareja en install.sh no cambió.
+    assert set(PS_SPANISH_1_7) == ONLY_PS | PLATFORM_TEXTS
+    for key, text in PS_SPANISH_1_7.items():
+        assert ps["es"][key] == text, key
+
+
+def _sh_end(code, i, stops):
+    """Dónde termina, desde `i`, un trozo de shell: salta comillas y `$( )` anidados hasta uno de `stops`."""
+    while code[i] not in stops:
+        if code[i] == "\\":
+            i += 2
+        elif code[i] == '"':
+            i = _sh_end(code, i + 1, '"') + 1
+        elif code[i] == "'":
+            i = code.index("'", i + 1) + 1
+        elif code.startswith("$(", i):
+            i = _sh_end(code, i + 2, ")") + 1
+        else:
+            i += 1
+    return i
+
+
+def _sh_calls():
+    """Cada `msg clave datos...` de install.sh: [(clave, cuántos datos)]."""
+    code = "\n".join(_code_lines(INSTALL_SH))
+    calls = []
+    for m in re.finditer(r"(?<![\w.])msg (\w+)", code):
+        i, count = m.end(), 0
+        while True:
+            while code[i] == " ":
+                i += 1
+            if code[i] in ")\n":
+                break
+            i = _sh_end(code, i, " )\n")
+            count += 1
+        calls.append((m.group(1), count))
+    return calls
+
+
+def _ps_calls():
+    """Cada `Msg "clave" datos...` de install.ps1: [(clave, cuántos datos)]."""
+    code = "\n".join(_code_lines(INSTALL_PS1))
+    calls = []
+    for m in re.finditer(r'\bMsg "(\w+)"', code):
+        i, count = m.end(), 0
+        while True:
+            while code[i] == " ":
+                i += 1
+            if code[i] in ")\n}":
+                break
+            depth = 0
+            while depth > 0 or code[i] not in " )\n":
+                if code[i] in "\"'":
+                    i = code.index(code[i], i + 1)
+                elif code[i] == "(":
+                    depth += 1
+                elif code[i] == ")":
+                    depth -= 1
+                i += 1
+            count += 1
+        calls.append((m.group(1), count))
+    return calls
+
+
+@pytest.mark.parametrize("name, texts, calls", [("install.sh", sh_texts, _sh_calls), ("install.ps1", ps_texts, _ps_calls)])
+def test_every_text_is_used_and_gets_the_data_it_needs(name, texts, calls):
+    spanish = texts()["es"]
+    used = calls()
+    assert {key for key, _ in used} == set(spanish), f"{name}: textos sin usar o claves que no existen"
+    for key, count in used:
+        assert count == len(_data(spanish[key])), f"{name}: {key} recibe {count} datos y su texto usa {len(_data(spanish[key]))}"
+        assert _data(spanish[key]) == [str(n) for n in range(count)], f"{name}: {key} salta un dato"
 
 
 def _ps_code_lines():
     """Las líneas de install.ps1 sin comentarios de línea completa."""
-    return [line for line in INSTALL_PS1.read_text(encoding="ascii").splitlines() if not line.lstrip().startswith("#")]
+    return _code_lines(INSTALL_PS1)
 
 
 def test_install_ps1_keeps_to_windows_powershell_5_1():
@@ -885,6 +1108,19 @@ def test_install_ps1_keeps_to_windows_powershell_5_1():
     assert re.search(r"\$global:LASTEXITCODE = 0\n\}\n+Install-EncoreLab$", code.rstrip())   # quien lo llama no hereda un aviso
     for a, b in ("{}", "()", "[]"):
         assert bare.count(a) == bare.count(b), f"{a}{b} sin emparejar"
+    # Las variables que PowerShell maneja sola no se asignan ($home es de solo lectura, $args y $input son del llamado).
+    reserved = "home|host|input|args|error|matches|pid|pwd|profile|null|true|false|this|psitem|_|event|sender|foreach|switch"
+    assert not re.search(r"\$(?:%s)\s*\+?=[^=]" % reserved, bare, re.I)
+    # Las comillas dobles no se anidan dentro de $( ): es legal, pero confunde a quien lee y a esta misma prueba.
+    for line in _ps_code_lines():
+        assert line.count('"') % 2 == 0, line
+        assert not re.search(r'"[^"\n]*\$\([^)"\n]*"', line), line
+    # Los textos van entre comillas simples y sus datos son {0}, {1}: nada de $variables dentro de la tabla.
+    assert "function Msg([string]$key)" in code and "$text -f $args" in code
+    # Lo que pregunta por la consola va dentro de try: en PowerShell sin consola eso falla, y el instalador sigue.
+    for call in ("[Console]::IsInputRedirected", "Read-Host", "Get-UICulture", "[System.IO.File]::ReadAllLines"):
+        assert [line for line in _ps_code_lines() if call in line], call
+        assert all(re.search(r"\btry \{.*" + re.escape(call), line) for line in _ps_code_lines() if call in line), call
 
 
 def test_install_ps1_follows_the_same_decisions_as_install_sh():
@@ -897,20 +1133,27 @@ def test_install_ps1_follows_the_same_decisions_as_install_sh():
     assert "pipx environment --value PIPX_BIN_DIR" in ps and "uv tool dir --bin" in ps
     assert ps.index("pipx environment --value PIPX_BIN_DIR") < ps.index("$startDirs = ")   # primero la carpeta de la herramienta
     assert "& $exe setup --help" in ps and ps.index("& $exe setup --help") < ps.index("& $exe setup\n")
-    assert ps.index("$setupFailed = $true") < ps.index("Agregando la carpeta de EncoreLab al PATH") \
-        < ps.index('throw "encorelab setup no dejo todo instalado')          # el PATH se ajusta aunque setup no deje todo
-    assert ps.count('Write-Host "Listo."') == 1 and "if ($setupFailed) { Warn" in ps and "$toolVersion -ne $exeVersion" in ps
+    assert ps.index("$setupFailed = $true") < ps.index('Step (Msg "path_step")') \
+        < ps.index('throw (Msg "setup_failed" $cmd)')                        # el PATH se ajusta aunque setup no deje todo
+    assert ps.count('Write-Host (Msg "ready")') == 1 and "if ($setupFailed) { Warn" in ps and "$toolVersion -ne $exeVersion" in ps
     for text in ("tapa al nuevo", "encorelab setup no dejo todo en su lugar", "if ($LASTEXITCODE -ne 0) { $setupFailed = $true }",
                  "necesita la 1.5 o superior", "PyPI todavia este entregando la version anterior",
                  "vuelve a intentarlo mas tarde", "Hay otro encorelab antes en tu PATH",
                  "No pude descargar el instalador de uv", "Revisa tu conexion o el proxy", "instala pipx o uv a mano",
-                 "Uso el uv que ya tienes en", "No encuentro uv: lo instalo", "Falta un paso: corre $cmd setup",
+                 "Uso el uv que ya tienes en", "No encuentro uv: lo instalo", "Falta un paso: corre {0} setup",
                  "$state.UvBootstrapped = $true", "if ($state.UvBootstrapped) { $newTerminal = $true }"):
         assert text in ps, text
     sh = INSTALL_SH.read_text(encoding="ascii")
     for text in ("necesita la 1.5 o superior", "PyPI todavia este entregando la version anterior",
                  "Hay otro encorelab antes en tu PATH", "Revisa tu conexion o el proxy"):
         assert text in sh, text
+    # Cada aviso sale por el mismo camino en los dos: paso, nota, aviso o error.
+    for key, sh_way, ps_way in (("setup_step", "step", "Step"), ("path_step", "step", "Step"), ("uv_found", "note", "Note"),
+                                ("other_first", "warn", "Warn"), ("other_fix", "warn", "Warn"), ("setup_incomplete", "warn", "Warn"),
+                                ("pipx_upgrade_failed", "warn", "Warn"), ("command_not_found", "die", "throw"),
+                                ("too_old", "die", "throw"), ("shadowed", "die", "throw"), ("no_answer", "die", "throw")):
+        assert re.search(r'\b%s "\$\(msg %s\b' % (sh_way, key), sh), key
+        assert re.search(r'\b%s \(Msg "%s"' % (ps_way, key), ps), key
 
 
 @pytest.mark.parametrize("checker", ["sh", "dash", "bash"])
