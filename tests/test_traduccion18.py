@@ -184,9 +184,16 @@ def test_trae_las_mismas_plantillas_con_los_mismos_datos(codigo):
 
 
 # ------------------------------------------------------------------ lo que el programa entiende
-def _forma(valor):
+# Tablas donde la clave también es una palabra del idioma («archivo»: «archivos», «del»: «de»): se compara el tipo de
+# sus valores, no las claves.
+_POR_PALABRA = {("filtro", "contracciones"), ("filtro", "archivo", "nombres"), ("filtro", "comando", "nombres")}
+
+
+def _forma(valor, camino=()):
     if isinstance(valor, dict):
-        return {k: _forma(v) for k, v in valor.items()}
+        if camino in _POR_PALABRA:
+            return {"una palabra": "str"} if all(isinstance(v, str) for v in valor.values()) else "mal"
+        return {k: _forma(v, (*camino, k)) for k, v in valor.items()}
     return type(valor).__name__
 
 
