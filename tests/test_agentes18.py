@@ -119,7 +119,7 @@ def _formas(v) -> list:
 @por_idioma
 def test_cada_hueco_de_la_tabla_tiene_su_traduccion_y_la_misma_forma(codigo):
     malos = []
-    for parte in ("huecos", "sueltos", "rotulos"):
+    for parte in ("huecos", "sueltos", "rotulos", "terminos"):
         for hueco, v in _datos("huecos.json")[parte].items():
             for otro in _formas(v.get(codigo, "")):
                 if not otro.strip() or re.search("[«»—]", otro) or [otro.count(c) for c in "<>[]"] != [hueco.count(c) for c in "<>[]"]:
@@ -171,6 +171,20 @@ def test_las_palabras_de_la_lista_no_son_palabras_del_otro_idioma(codigo):
                 if p.regla != "restos" or not all(re.search(rf"\b{re.escape(m)}\b", es[clave]) for m in marcadas):
                     falsas.append(p)
     assert not falsas, _dicho(falsas)
+
+
+@por_idioma
+def test_el_programa_ya_cumple_los_terminos_y_no_cae_en_los_falsos_amigos(codigo):
+    """Los mensajes del programa están revisados: si uno cae en un falso amigo o en una forma de Portugal, la lista está mal."""
+    motor = paridad.Motor(codigo, excepciones={})
+    assert motor.falsos and motor.terminos and bool(motor.de_portugal) == (codigo == "pt")
+    for f in sorted((LOCALES / codigo / "mensajes").glob("*.json")):
+        es = json.loads((LOCALES / "es" / "mensajes" / f.name).read_text(encoding="utf-8"))
+        for clave, texto in json.loads(f.read_text(encoding="utf-8")).items():
+            motor.comparar_falsos(f"{f.stem}.{clave}", 1, es[clave], texto)
+            motor.restos(f"{f.stem}.{clave}", 1, texto, es=es[clave])
+    malos = [p for p in motor.problemas if p.regla in ("mensajes", "portugal")]
+    assert not malos, _dicho(malos)
 
 
 def test_las_excepciones_dicen_su_motivo_y_apuntan_a_algo_que_existe():
@@ -521,6 +535,70 @@ def test_el_motor_no_se_queja_de_una_buena_traduccion(mundo, codigo, archivo, an
     _cambia(mundo, codigo, archivo, antes, despues)
     problemas = _problemas(mundo, codigo)
     assert not problemas, _dicho(problemas)
+
+
+# Un texto en español, su buena traducción y una rota: (regla, idioma, español, bien, mal, una parte del aviso)
+PARES = [
+    # lo que se prohíbe, frase por frase
+    ("codigo", "en", "Lee el plan. El agente no cambia los archivos del legado.",
+     "Read the plan. The agent does not change the legacy files.", "Read the plan. The agent changes the legacy files.", "el español dice que no"),
+    ("codigo", "en", "No abras la base y no la copies. No escribas en `main`.",       # las negaciones de una frase no tapan la que falta en otra
+     "Do not open the database and do not copy it. Do not write to `main`.",
+     "Do not open the database and do not copy it. Write to `main`.", "el español dice que no"),
+    ("codigo", "pt", "Cierra el lote sin pruebas pendientes. Sigue con el otro.",
+     "Feche o lote sem testes pendentes. Siga com o outro.", "Feche o lote com testes pendentes. Siga com o outro.", "el español dice que no"),
+    ("codigo", "en", "Guarda el resultado en la carpeta. Avisa al equipo.",
+     "Save the result in the folder. Tell the team.", "Do not save the result in the folder. Tell the team.", "el español no lo dice"),
+    ("codigo", "pt", "Guarda el resultado en la carpeta. Avisa al equipo.",
+     "Salve o resultado na pasta. Avise a equipe.", "Não salve o resultado na pasta. Avise a equipe.", "el español no lo dice"),
+    ("codigo", "en", "El nombre no se cambia. Úsalo igual.", "The name stays the same. Use it as it is.",
+     "The name changes. Use it as it is.", "el español dice que no"),
+    # una frase que se perdió
+    ("largo", "en", "Lee el plan completo antes de empezar. Anota cada duda en el informe. Avisa a la persona cuando termines.",
+     "Read the whole plan before you start. Write down every question in the report, and tell the person when you finish.",
+     "Read the whole plan before you start. Tell the person when you finish.", "¿falta una?"),
+    ("largo", "pt", "Lee el plan completo antes de empezar. Anota cada duda en el informe. Avisa a la persona cuando termines.",
+     "Leia o plano completo antes de começar. Anote cada dúvida no relatório e avise a pessoa quando terminar.",
+     "Leia o plano completo antes de começar. Avise a pessoa quando terminar.", "¿falta una?"),
+    # una tabla con las columnas cambiadas
+    ("estructura", "en", "| Comando | Salida |\n|---|---|\n| `encorelab facts` | `facts.json` |",
+     "| Command | Output |\n|---|---|\n| `encorelab facts` | `facts.json` |",
+     "| Command | Output |\n|---|---|\n| `facts.json` | `encorelab facts` |", "va en la columna 1"),
+    # los valores fijos de un ejemplo
+    ("codigo", "en", '```json\n{"action": "transformar", "label": "Cerrar mes"}\n```',
+     '```json\n{"action": "transformar", "label": "Close month"}\n```', '```json\n{"action": "transform", "label": "Close month"}\n```',
+     "action es «transformar»"),
+    ("codigo", "pt", "```yaml\nstatus: completed\n```", "```yaml\nstatus: completed\n```", "```yaml\nstatus: concluído\n```", "status es «completed»"),
+    ("codigo", "en", '```js\nboton.emit("pedido-cerrado");\n```', '```js\nboton.emit("pedido-cerrado");\n```',
+     '```js\nboton.emit("order-closed");\n```', "es un nombre del programa"),
+    ("codigo", "pt", '```html\n<html lang="es">\n```', '```html\n<html lang="pt-BR">\n```', '```html\n<html lang="es">\n```', 'lang="pt-BR"'),
+    # la raya disfrazada
+    ("raya", "en", "El plan es corto: tres pasos.", "The plan is short: three steps.", "The plan is short - three steps.", "raya larga"),
+    # portugués de Brasil, y el género del glosario
+    ("portugal", "pt", "Revisa la base de datos.", "Revise o banco de dados.", "Revise a base de dados.", "banco de dados"),
+    ("portugal", "pt", "Escribe el handoff.", "Escreva o handoff.", "Escreva a handoff.", "o handoff"),
+    ("portugal", "pt", "Revisa tu plan.", "Revise o seu plano.", "Revise o teu plano.", "«teu»"),
+    # los términos del glosario y los falsos amigos
+    ("mensajes", "en", "Anota cada hallazgo.", "Write down each finding.", "Write down each discovery.", "«hallazgo» es finding"),
+    ("mensajes", "pt", "Anota el supuesto.", "Anote a suposição.", "Anote o suposto.", "suposto"),
+    ("mensajes", "en", "Mira el estado actual.", "Look at the current status.", "Look at the actual status.", "falso amigo"),
+]
+
+
+def _agrega(mundo: Path, codigo: str, es: str, tr: str) -> list:
+    """Los problemas de una skill con un texto más al final de su guía."""
+    for quien, texto in (("es", es), (codigo, tr)):
+        p = mundo / quien / "skills" / SKILL / "references" / "guia.md"
+        _escribe(p, TEXTOS[quien]["references/guia.md"] + f"\n{texto}\n")
+    return _problemas(mundo, codigo)
+
+
+@pytest.mark.parametrize("regla, codigo, es, bien, mal, aviso", PARES, ids=[f"{i}-{p[0]}-{p[1]}" for i, p in enumerate(PARES)])
+def test_el_motor_distingue_una_buena_traduccion_de_una_rota(mundo, regla, codigo, es, bien, mal, aviso):
+    problemas = _agrega(mundo, codigo, es, bien)
+    assert not problemas, _dicho(problemas)
+    problemas = _agrega(mundo, codigo, es, mal)
+    assert [p for p in problemas if p.regla == regla and aviso in p.texto], _dicho(problemas)
 
 
 def test_los_archivos_que_faltan_y_los_que_sobran(mundo):

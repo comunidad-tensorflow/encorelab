@@ -14,9 +14,10 @@ todavía no están en ese idioma se cuentan, pero no son un problema. Solo lo so
 No mira si la traducción suena bien: mira lo que rompe el trabajo del agente. Es el mismo motor que usa
 ``tests/test_agentes18.py``. Sus tablas están en ``tests/datos/``:
 
-- ``huecos.json``: los huecos de los ejemplos (``<archivo>``), los nombres y los rótulos que sí se traducen, con su
-  inglés y su portugués.
-- ``restos_espanol.json``: palabras del español que no existen en el otro idioma, y las formas de Portugal.
+- ``huecos.json``: los huecos de los ejemplos (``<archivo>``), los nombres, los rótulos y los términos que sí se
+  traducen, con su inglés y su portugués.
+- ``restos_espanol.json``: palabras del español que no existen en el otro idioma, los falsos amigos y las formas de
+  Portugal.
 - ``agentes_excepciones.json``: lo que se permite, por idioma, archivo y regla, con su motivo.
 """
 from __future__ import annotations
@@ -41,7 +42,7 @@ REGLAS = {
     "bytes": "lo que no lleva texto queda con los mismos bytes",
     "encabezado": "el mismo encabezado YAML",
     "descripcion": "description y short_description",
-    "codigo": "comandos, opciones, rutas, archivos, claves y cifras",
+    "codigo": "comandos, opciones, rutas, archivos, claves y cifras, y lo que se prohíbe",
     "huecos": "los huecos de los ejemplos, con la tabla",
     "estructura": "títulos, tablas, viñetas, pasos, párrafos y bloques de código",
     "simbolos": "los signos que son señal",
@@ -52,9 +53,9 @@ REGLAS = {
     "raya": "sin raya larga",
     "comillas": "sin « »",
     "restos": "sin restos de español",
-    "portugal": "sin formas de Portugal",
-    "largo": "ningún párrafo perdió la mitad",
-    "mensajes": "los mensajes, rótulos y nombres del programa, como los escribe el programa",
+    "portugal": "sin formas de Portugal, sin «tu» y con el género del glosario",
+    "largo": "ningún párrafo perdió la mitad ni una frase",
+    "mensajes": "los mensajes, rótulos y nombres del programa, como los escribe el programa, y los términos del glosario",
     "parrafos": "los párrafos repetidos, con la tabla de i18n/parrafos.json (lo revisa i18n/parrafos.py)",
 }
 
@@ -356,7 +357,13 @@ class Motor:
                        for parte in ("huecos", "sueltos") for k, v in huecos.get(parte, {}).items()}
         self.rotulos = {k: v[idioma] if isinstance(v[idioma], list) else [v[idioma]]
                         for k, v in huecos.get("rotulos", {}).items()}
+        self.terminos = {k: v[idioma] if isinstance(v[idioma], list) else [v[idioma]]
+                         for k, v in huecos.get("terminos", {}).items()}
         restos = _json(datos / "restos_espanol.json")
+        self.falsos = [(re.compile(rf"(?i)(?<![\w-])(?:{es})(?![\w-])"), re.compile(rf"(?i)(?<![\w-])(?:{mal})(?![\w-])"), bien)
+                       for es, mal, bien in restos.get("falsos_amigos", {}).get(idioma, [])]
+        self.de_portugal = [(re.compile(rf"(?i)(?<![\w-])(?:{mal})(?![\w-])"), bien)
+                            for mal, bien in restos.get("frases_portugal", [])] if idioma == "pt" else []
         self.palabras = set(" ".join(restos.get(idioma, [])).split())
         self.portugal = {k: v for k, v in restos.get("portugal", {}).items()} if idioma == "pt" else {}
         self.tambien = set(" ".join(restos.get("tambien", {}).get(idioma, [])).split())
@@ -568,6 +575,7 @@ class Motor:
                                                                           sobran and f"sobra {sobran}") if x))
         self.comparar_marcas(archivo, linea, es, tr)
         self.comparar_rotulos(archivo, linea, es, tr)
+        self.comparar_falsos(archivo, linea, es, tr)
         self.comparar_mensajes(archivo, linea, es, tr)
         self.comparar_citas(archivo, linea, es, tr)
         if sum(tr.count(r) for r in "—―") > sum(es.count(r) for r in "—―"):
@@ -575,9 +583,12 @@ class Motor:
                        "raya larga: usa punto, coma, dos puntos o paréntesis")
         elif tr.count("–") > es.count("–"):
             self.aviso(archivo, donde("–"), "raya", "raya «–» que el español no trae")
+        elif len(re.findall(r"\w - \w", _ACENTOS.sub(" ", tr))) > len(re.findall(r"\w - \w", _ACENTOS.sub(" ", es))):
+            self.aviso(archivo, donde(" - "), "raya", "« - » en medio de una frase es una raya larga escrita con guion: usa dos puntos, coma o punto")
         self.comparar_fuerza(archivo, linea, es, tr)
         la, lb = len(_junta(prosa_es)), len(_junta(_ENLACE.sub(r" \1\3 ", _ACENTOS.sub(" ", tr))))
         if la >= 120 and not 0.55 <= lb / la <= 1.7:
+            self.problemas = [q for q in self.problemas if q[:3] != (archivo, linea, "largo")]
             self.aviso(archivo, linea, "largo", f"el español tiene {la} letras y aquí hay {lb}: ¿falta o sobra una parte?")
 
     def suelto_en(self, t: str, tr: str) -> bool:
@@ -637,18 +648,89 @@ class Motor:
         elif re.search(r"\b(?:nunca|jamás|no)\b", _ACENTOS.sub(" ", es), re.I) and re.search(
                 r"\b(?:[Nn]unca|NUNCA|[Jj]amás|NO)\b", _ACENTOS.sub(" ", es)) and not re.search(rx, tr, re.I):
             self.aviso(archivo, linea, "codigo", "el español dice «nunca» y aquí no hay ninguna negación")
+        else:
+            self.comparar_frases(archivo, linea, es, tr)
+
+    # Lo que niega en español, y todo lo que en el otro idioma puede decir lo mismo: «no se cambia» es «stays the same».
+    _NIEGA_ES = re.compile(r"\b(?:no|nunca|jamás|tampoco|nadie|ningún|ninguna|ninguno|sin)\b", re.I)
+    _NIEGA = {
+        "en": re.compile(r"\b(?:never|not|cannot|no|none|nothing|nobody|nowhere|without|nor|neither|unless|avoid\w*|only|out of|free|rather than|instead of|sans|"
+                         r"miss|misses|missing|lack\w*|fail\w*|refus\w*|denied|absent|skip\w*|else|off\w+|"
+                         r"un(?!der|til|ion|it|ique)\w{4,}|in(?:valid|complete|access|correct|consist|suffic|visib|activ|depend|capab)\w*|"
+                         r"im(?:possib|mutab)\w*|(?:dis|mis)(?!p|t)\w{4,}|"
+                         r"\w{2,}less(?:ly)?|non-?\w+|zero|hardly|stays?|differ\w*|otherwise)\b|n['’]t\b", re.I),
+        "pt": re.compile(r"\b(?:nunca|jamais|não|nenhum|nenhuma|nada|ninguém|sem|nem|tampouco|evit\w+|só|em vez|falt\w+|deix\w+|pare|"
+                         r"in(?:válid|complet|acess|corret|consist|sufic|visív|ativ|depend|capa)\w*|im(?:possív|utáv)\w*|"
+                         r"des(?:ativ|cart|ligad|conhec|necess|atualiz)\w*|preenchid\w+|ficam?|ficaram|caso contrário|senão)\b", re.I)}
+    # Al revés: una negación que el español no trae, ni con otra palabra.
+    _AGREGA = {"en": re.compile(r"\b(?:never|not|cannot)\b|n['’]t\b", re.I), "pt": re.compile(r"\b(?:nunca|jamais|não)\b", re.I)}
+    _NIEGA_ES_ANCHO = re.compile(r"\b(?:no|not|nunca|jamás|tampoco|nadie|ningún|ninguna|ninguno|ni|sin|nada|evit\w+|solo|sólo|únicamente|"
+                                 r"salvo|excepto|falt\w*|ausentes?|vací[oa]s?|pendientes?|prohib\w+|rechaz\w+|sobra\w*|(?:in|des|im)\w{4,}|en vez|en lugar|"
+                                 r"todavía|aún|deja\w*|rojo)\b", re.I)
+    _LARGO_TIPICO = {"en": 0.91, "pt": 1.0}        # cuánto mide la traducción de un texto de cada 100 letras en español
+
+    @staticmethod
+    def frases(t: str) -> list:
+        """Un texto partido en frases. La celda de una tabla también es una frase."""
+        t = re.sub(r"\b(p\. ?ej|p\. ?ex|ej|ex|e\.g|i\.e|vs|etc)\.", r"\1", _ACENTOS.sub(" X ", t))
+        t = re.sub(r"\*\*|[\"“”«»]|(?<!\w)--[a-z][\w-]*", "", re.sub(r"<[^<>\n]+>", "X", t))     # un hueco no dice «no»: lo mira «huecos»
+        return [f for f in re.split(r"(?<=[.;:!?])\s+|\s*\|\s*", t) if re.search(r"\w", f)]
+
+    def comparar_frases(self, archivo, linea, es, tr):
+        """Frase por frase: que la que prohíbe siga prohibiendo, y que no falte ninguna."""
+        if self.idioma not in self._NIEGA:
+            return
+        a, b = self.frases(es), self.frases(tr)
+        if len(a) == len(b):
+            for x, y in zip(a, b):
+                if x == y:                          # quedó igual que en español: eso lo dice «restos»
+                    continue
+                if self._NIEGA_ES.search(x) and not self._NIEGA[self.idioma].search(y):
+                    self.aviso(archivo, linea, "codigo", f"el español dice que no («{_corta(x)}») y aquí esa frase no lo dice: «{_corta(y)}»")
+                elif self._AGREGA[self.idioma].search(y) and not self._NIEGA_ES_ANCHO.search(x):
+                    self.aviso(archivo, linea, "codigo", f"aquí dice que no («{_corta(y)}») y el español no lo dice: «{_corta(x)}»")
+        elif len(b) < len(a) <= 12:
+            # Juntar dos frases está bien; si además el texto quedó más corto, lo probable es que falte una. En un párrafo de más de
+            # doce frases, una sola pesa tan poco que no se distingue de una traducción más breve.
+            la, lb = sum(map(len, a)), sum(map(len, b))
+            if la >= 60 and lb / la / self._LARGO_TIPICO[self.idioma] < min(0.95, 1 - 0.5 * (len(a) - len(b)) / len(a)):
+                self.aviso(archivo, linea, "largo", f"el español tiene {len(a)} frases y aquí hay {len(b)}, con menos texto: ¿falta una?")
+
+    def comparar_celdas(self, archivo, linea, es, tr):
+        """Lo que va en una columna de una tabla sigue en esa columna."""
+        a, b = _celdas(es), _celdas(tr)
+        if len(a) != len(b):
+            return
+        suyas = [[_junta(m.group(2)) for m in _ACENTOS.finditer(c)] + list(_signos(c)) for c in b]
+        for i, celda in enumerate(a):
+            for t in [_junta(m.group(2)) for m in _ACENTOS.finditer(celda)] + list(_signos(celda)):
+                donde = [j for j, s in enumerate(suyas) if any(re.fullmatch(self.patron(t), x) for x in s)]
+                if donde and i not in donde:
+                    self.aviso(archivo, linea, "estructura", f"`{_corta(t)}` va en la columna {i + 1} y aquí está en la {donde[0] + 1}")
+                    return
 
     # ---------------------------------------------------------------- rótulos y nombres del glosario
     def comparar_rotulos(self, archivo, linea, es, tr):
-        limpio = _ACENTOS.sub(" ", es)
+        limpio = re.sub(r"[\w./<>-]*\w\.(?:" + _EXT + r")\b", " ", _ACENTOS.sub(" ", es))
         bajo = tr.lower()
-        for k in sorted(self.rotulos, key=len, reverse=True):
+        # lo de vendored es de otros proyectos: ahí «pantalla» o «evidencia» no son términos de EncoreLab
+        tabla = self.rotulos if archivo.startswith("vendored/") else {**self.terminos, **self.rotulos}
+        for k in sorted(tabla, key=len, reverse=True):
             rx = ("(?i)" if k[0].islower() else "") + r"(?<![\w-])" + re.escape(k) + r"(?![\w-])"
             if not re.search(rx, limpio):
                 continue
             limpio = re.sub(rx, " ", limpio)
-            if not any(v.lower() in bajo for v in self.rotulos[k]):
-                self.aviso(archivo, linea, "mensajes", f"«{k}» es {' o '.join(self.rotulos[k])} en el glosario")
+            if not any(re.search(r"(?<![^\W\d_])" + re.escape(v.lower()), bajo) for v in tabla[k]):
+                self.aviso(archivo, linea, "mensajes", f"«{k}» es {' o '.join(tabla[k])} en el glosario")
+
+    def comparar_falsos(self, archivo, linea, es, tr):
+        """Una palabra que se parece a la española y significa otra cosa. Solo cuenta si el español trae la suya."""
+        prosa, suya = _ACENTOS.sub(" ", es), _ACENTOS.sub(" ", tr)
+        suya = re.sub(r"\{[^{}\n]*\}", " ", suya)
+        for rx, mal, bien in self.falsos if not archivo.startswith("vendored/") else ():
+            m = rx.search(prosa) and mal.search(suya)
+            if m:
+                self.aviso(archivo, linea, "mensajes", f"«{m.group(0)}» es un falso amigo: aquí es {bien}")
 
     # ---------------------------------------------------------------- mensajes del programa
     @property
@@ -851,6 +933,7 @@ class Motor:
                         faltan.append(k)
         for k in faltan:
             self.aviso(archivo, linea, "codigo", f"falta la clave «{k}» en el bloque de código")
+        self.comparar_valores(archivo, linea, etiqueta, es.texto, tr.texto)
         todo = "\n".join(lineas_tr)
         if etiqueta in self._CONSOLA or re.match(r"\s*(?:\$ )?encorelab ", es.texto):
             for _, cruda in es.lineas:
@@ -914,6 +997,34 @@ class Motor:
         for n, t in tr.lineas:
             self.restos(archivo, n, self._texto_de_codigo(t, etiqueta), codigo=True, igual=_junta(t) in originales,
                         es=es.texto if etiqueta in ("", "md", "markdown", "text", "txt") else "")
+
+    _PAR = re.compile(r"[\"']?([A-Za-z][\w-]*)[\"']?\s*:\s*(?:\"([A-Za-z][\w.:/-]*)\"|([a-z][\w.-]*)(?=\s*(?:#.*)?$))", re.M)
+    _CORTO = re.compile(r"\"([A-Za-z][\w./#:-]*)\"|'([A-Za-z][\w./#:-]*)'")
+    # lo que dicen estas claves en un ejemplo es un texto o un nombre inventado: se puede traducir
+    _SE_TRADUCE = {"label", "name", "displayName", "display_name", "title", "target", "legacy", "area", "feature", "captures", "text", "note",
+                   "description", "summary", "value", "default"}
+
+    def comparar_valores(self, archivo, linea, etiqueta, es, tr):
+        """Un valor fijo de un ejemplo (``"action": "transformar"``, ``"status": "completed"``) no se traduce: alguien lo lee."""
+        datos = etiqueta in ("", "json", "jsonc", "json5", "yaml", "yml")
+        programa = etiqueta in self._PROGRAMA | {"html", "jsx", "tsx", "svg", "xml", "vue"}
+        if datos:
+            suyos = {(k, v or w) for k, v, w in self._PAR.findall(tr)}
+            claves = {k for k, _ in suyos}
+            for k, v, w in dict.fromkeys(self._PAR.findall(es)):
+                v = v or w
+                if k not in claves or (k, v) in suyos or v == "es" or v in self.huecos or (etiqueta == "" and not self.es_clave(v) and w):
+                    continue
+                if self.es_clave(v) or k not in self._SE_TRADUCE and v.lower() not in self.espanol and v.lower() not in self.solo_espanol[0]:
+                    self.aviso(archivo, linea, "codigo", f"en el bloque de código {k} es «{v}» y aquí cambió: es un valor, no se traduce")
+        elif programa:
+            suyos = {a or b for a, b in self._CORTO.findall(tr)}
+            for a, b in dict.fromkeys(self._CORTO.findall(es)):
+                v = a or b
+                if v not in suyos and re.search(r"[-_./#:]\w|[a-z][A-Z]", v) and not any(re.fullmatch(self.patron(v), s) for s in suyos):
+                    self.aviso(archivo, linea, "codigo", f"en el bloque de código falta «{_corta(v)}», que es un nombre del programa")
+        if re.search(r"\blang=[\"']es[\"']", es) and re.search(r"\blang=[\"']es[\"']", tr):
+            self.aviso(archivo, linea, "codigo", f"el ejemplo dice lang=\"es\" y en este idioma va lang=\"{'pt-BR' if self.idioma == 'pt' else self.idioma}\"")
 
     def _texto_de_codigo(self, linea: str, etiqueta: str) -> str:
         """De una línea de código, lo que alguien lee: comentarios, textos entre comillas y frases."""
@@ -1076,6 +1187,10 @@ class Motor:
             self.aviso(archivo, linea, "restos", f"quedó igual que en español: «{_corta(texto)}»")
         for p, bien in dict(portugal).items():
             self.aviso(archivo, donde(p), "portugal", f"«{p}» es de Portugal: en Brasil es «{bien}»")
+        for rx, bien in self.de_portugal:
+            m = rx.search(limpio)
+            if m:
+                self.aviso(archivo, donde(m.group(0).split()[-1]), "portugal", f"«{m.group(0)}»: en Brasil, y en el glosario, es {bien}")
         if self.idioma == "pt":
             m = re.search(r"\b(est(?:á|ão|ava|avam|ou|iver|eja|ejam))\s+a\s+([a-zç]+[aei]r)\b", limpio)
             if m:
@@ -1120,6 +1235,8 @@ class Motor:
         if x.tipo == "fila" and re.fullmatch(r"[\s|:-]+", x.texto):
             return None
         self.comparar_texto(archivo, y.linea, x.texto, y.texto, es_archivo=es_todo, lineas=y.lineas)
+        if x.tipo == "fila":
+            self.comparar_celdas(archivo, y.linea, x.texto, y.texto)
         limpio = self._limpia_prosa(x.texto)
         igual = x.texto == y.texto and self.parece_espanol(limpio) and \
             len(re.findall(r"[^\W\d_]{3,}", limpio)) >= (8 if self.idioma == "pt" else 3)
