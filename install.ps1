@@ -12,15 +12,17 @@
 # Opciones (variables de entorno):
 #   $env:ENCORELAB_VERSION = "1.5.1"     instalar esa version exacta (por defecto, la ultima)
 #   $env:ENCORELAB_INSTALLER = "pipx"    elegir la herramienta: pipx o uv
-#   $env:ENCORELAB_LANG = "pt"           el idioma, sin preguntas: en, es o pt
+#   $env:ENCORELAB_LANG = "pt"           el idioma, si esta encendido (ver abajo): en, es o pt
 #   $env:ENCORELAB_HOME = "<carpeta>"    la carpeta de usuario que usa EncoreLab, si no es la tuya (ahi se lee el idioma guardado)
 #   $env:ENCORELAB_SOURCE = "<ruta>"     instalar desde un wheel o carpeta local (para pruebas)
-#   $env:ENCORELAB_ASK_LANG = "1"        hacer la pregunta de idioma aunque este apagada (para pruebas)
+#   $env:ENCORELAB_ASK_LANG = "1"        encender el idioma y su pregunta aunque esten apagados (para pruebas)
 #   $env:ENCORELAB_NO_SETUP = "1"        solo instalar el paquete, sin `encorelab setup`
 #   $env:ENCORELAB_DRY_RUN = "1"         mostrar lo que haria, sin cambiar nada
 # Las tres ultimas son de encendido: vacia, 0, false y no significan apagado.
 #
-# El idioma de este instalador sale, en este orden, de ENCORELAB_LANG, del que ya tiene el computador
+# Mientras el idioma este apagado (ASK_LANGUAGE en 0, aqui abajo), este instalador habla siempre espanol:
+# un idioma pedido con ENCORELAB_LANG se acepta, pero todavia no cambia nada.
+# Encendido, el idioma sale, en este orden, de ENCORELAB_LANG, del que ya tiene el computador
 # (.encorelab\lang en tu carpeta de usuario, que escribe `encorelab setup`) y de la primera pregunta. Si nadie
 # elige, es espanol. Los textos van aqui adentro en los tres idiomas, porque el instalador corre antes de que
 # exista el paquete.
@@ -349,9 +351,12 @@ function Install-EncoreLab {
     # Decide el idioma, de mas a menos fuerte: ENCORELAB_LANG, el guardado en el computador, la respuesta a la
     # pregunta y, si nadie elige, espanol. Es el orden de `encorelab setup` (seccion 4 de i18n/PLAN.md). Va antes
     # de cualquier mensaje: la pregunta de idioma es lo primero que sale.
-    # La pregunta se hace solo si esta encendida (el interruptor de arriba, o ENCORELAB_ASK_LANG en las pruebas) y
-    # nunca cuando se pide una version anterior a la 1.8, que solo trae espanol.
-    $asksLanguage = (($ASK_LANGUAGE -eq 1) -or (Test-Flag $env:ENCORELAB_ASK_LANG))
+    # El interruptor de arriba, o ENCORELAB_ASK_LANG en las pruebas. Apagado no hay pregunta ni otro idioma que el
+    # espanol: solo se revisa que lo pedido sea un idioma, y la variable queda como venia.
+    $languageOn = (($ASK_LANGUAGE -eq 1) -or (Test-Flag $env:ENCORELAB_ASK_LANG))
+    # La pregunta se hace solo si esta encendida y nunca cuando se pide una version anterior a la 1.8, que solo trae
+    # espanol.
+    $asksLanguage = $languageOn
     if (-not $env:ENCORELAB_SOURCE -and "$env:ENCORELAB_VERSION" -match '^[vV]?(0\.|1\.[0-7]([^0-9]|$))') { $asksLanguage = $false }
     $langChosen = $false     # lo eligio la persona: viaja a `encorelab setup`
     $savedLanguage = $false  # ya tenia idioma: no se vuelve a preguntar y se dice en una linea
@@ -363,10 +368,12 @@ function Install-EncoreLab {
             foreach ($lang in @("en", "es", "pt")) { $badLanguage += (Msg "bad_language" "ENCORELAB_LANG" $env:ENCORELAB_LANG) }
             throw ($badLanguage -join [Environment]::NewLine)
         }
-        $lang = $wanted
-        $langChosen = $true
+        if ($languageOn) {
+            $lang = $wanted
+            $langChosen = $true
+        }
     }
-    else {
+    elseif ($languageOn) {
         $saved = Get-SavedLanguage
         if ($saved) {
             $lang = $saved

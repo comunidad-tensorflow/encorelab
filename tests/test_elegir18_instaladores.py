@@ -6,8 +6,8 @@ teclea se escribe ahí: es lo único que distingue «hay alguien» de «lo corre
 ejecutar fuera de Windows: aquí se lee, y sus mismas expresiones se aplican a los mismos casos. La integración
 continua corre los dos con ``.github/scripts/probar_idioma.py``, que también se prueba aquí.
 
-La pregunta está apagada en los dos instaladores hasta que la 1.8.0 esté en PyPI. Las pruebas la encienden con
-``ENCORELAB_ASK_LANG=1``, sin tocar el archivo.
+El idioma está apagado en los dos instaladores hasta que la 1.8.0 esté en PyPI: no preguntan y hablan siempre español,
+aunque se les pida otro idioma. Las pruebas lo encienden con ``ENCORELAB_ASK_LANG=1``, sin tocar el archivo.
 """
 from __future__ import annotations
 
@@ -251,16 +251,17 @@ def test_an_output_that_is_not_a_terminal_does_not_ask_even_with_a_person(world)
 def test_install_ps1_asks_and_decides_like_install_sh():
     """install.ps1 no se puede ejecutar fuera de Windows: aquí se lee. En CI lo corre el trabajo `idioma`."""
     ps = INSTALL_PS1.read_text(encoding="ascii")
-    main = ps[ps.index("    $asksLanguage = "):]
+    main = ps[ps.index("    $languageOn = "):]
     # La decisión va antes de cualquier mensaje: la pregunta es lo primero que sale.
     first_output = min(main.index(word) for word in ("Say ", "Step ", "Note ", "Warn ", "Write-Host "))
     assert main.index("$answered = Read-Language") < first_output
     assert first_output == main.index('Say (Msg "not_windows")')
     # El orden: lo pedido con la variable, lo guardado, la pregunta (encendida y con una persona), español.
-    order = ["if ($env:ENCORELAB_LANG) {", "$wanted = Get-LangCode $env:ENCORELAB_LANG", "$saved = Get-SavedLanguage", "if ($saved) {",
+    order = ["if ($env:ENCORELAB_LANG) {", "$wanted = Get-LangCode $env:ENCORELAB_LANG", "if ($languageOn) {", "$lang = $wanted",
+             "elseif ($languageOn) {", "$saved = Get-SavedLanguage", "if ($saved) {",
              "elseif ($asksLanguage -and (Test-Person)) {", "$answered = Read-Language", "if ($answered) {", "$lang = $answered"]
     places = [main.index(line) for line in order]
-    assert places == sorted(places) and ps.count("Read-Language") == 2 and ps.index('$lang = "es"') < ps.index("$asksLanguage = ")
+    assert places == sorted(places) and ps.count("Read-Language") == 2 and ps.index('$lang = "es"') < ps.index("$languageOn = ")
     # Ya tiene idioma: lo dice en una línea, justo bajo el título, como install.sh.
     assert '    Say (Msg "header" "Windows")\n    if ($savedLanguage) { Note (Msg "saved_language") }\n    Say ""\n' in ps
     assert '  say "$(msg header "$SYSTEM")"\n  [ "$SAVED_LANGUAGE" = "si" ] && note "$(msg saved_language)"\n  say ""\n' in _read(INSTALL_SH)
@@ -297,8 +298,14 @@ def test_the_switch_is_one_line_at_the_top_the_same_in_both_and_off():
     assert f"\nfunction Install-EncoreLab {{\n    {SWITCH}\n    $ASK_LANGUAGE = 0\n" in ps     # lo primero de la función
     assert sh.index("ASK_LANGUAGE=0") < sh.index("() {")                                       # antes de cualquier función
     assert len(re.findall(r"^\s*ASK_LANGUAGE=", sh, re.M)) == 1 and len(re.findall(r"\$ASK_LANGUAGE\s*=", ps)) == 1
-    assert '[ "$ASK_LANGUAGE" = "1" ] || flag "${ENCORELAB_ASK_LANG:-}" || return 1' in sh
-    assert "$asksLanguage = (($ASK_LANGUAGE -eq 1) -or (Test-Flag $env:ENCORELAB_ASK_LANG))" in ps
+    assert '\nlanguage_on() { [ "$ASK_LANGUAGE" = "1" ] || flag "${ENCORELAB_ASK_LANG:-}"; }\n' in sh
+    assert "\nasks_language() {\n  language_on || return 1\n" in sh
+    assert "\n    $languageOn = (($ASK_LANGUAGE -eq 1) -or (Test-Flag $env:ENCORELAB_ASK_LANG))\n" in ps
+    assert "\n    $asksLanguage = $languageOn\n" in ps
+    # La cabecera no ofrece un idioma que todavía no se habla: dice que está apagado, y dónde.
+    for text in (sh, ps):
+        assert "\n# Mientras el idioma este apagado (ASK_LANGUAGE en 0, aqui abajo), este instalador habla siempre espanol:" in text
+        assert re.search(r"^#\s+\S*ENCORELAB_LANG ?= ?\S+\s+el idioma, si esta encendido \(ver abajo\)", text, re.M)
     # La variable que la enciende sin editar el archivo está documentada como de prueba, igual que ENCORELAB_SOURCE.
     for name in ("ENCORELAB_ASK_LANG", "ENCORELAB_SOURCE"):
         assert re.search(r"^#\s+%s=\S+\s.*\(para pruebas\)$" % name, sh, re.M), name
@@ -501,7 +508,7 @@ SCENARIOS = _scenarios()
 TODAY = sorted(name for name in SCENARIOS if not name.startswith("idioma"))
 
 
-def _play(root, stubs, combo, name, lang=None, script=INSTALL_SH, env=None):
+def _play(root, stubs, combo, name, lang=None, script=INSTALL_SH, env=None, args=(), saved=None):
     """Corre una situación en un mundo nuevo. `lang` es el idioma pedido con ENCORELAB_LANG (None: nadie pide)."""
     if Path(root).exists():
         shutil.rmtree(root)
@@ -513,7 +520,9 @@ def _play(root, stubs, combo, name, lang=None, script=INSTALL_SH, env=None):
     elif lang and "ENCORELAB_LANG" not in extra:
         extra["ENCORELAB_LANG"] = lang
     extra.update(env or {})
-    r = w.run(env=extra, script=script, **how)
+    if saved:
+        save(w.home, saved)
+    r = w.run(env=extra, script=script, args=args, **how)
     return r, w
 
 
@@ -547,6 +556,94 @@ def test_switched_off_a_person_at_the_terminal_sees_what_they_saw_with_the_1_7_i
         assert tty(world, env={"ENCORELAB_ASK_LANG": value}) == (rc_before, before)
 
 
+# Las maneras de pedir un idioma, y de tenerlo ya guardado. `LANG` y las demás del sistema solo sugieren.
+WAYS = {"opcion": {"args": ("--lang", "pt")}, "opcion pegada": {"args": ("--lang=English",)},
+        "variable": {"env": {"ENCORELAB_LANG": "en"}}, "variable con region": {"env": {"ENCORELAB_LANG": "pt-BR"}},
+        "variable en espanol": {"env": {"ENCORELAB_LANG": "es-CL"}},
+        "las dos": {"args": ("--lang", "en"), "env": {"ENCORELAB_LANG": "pt"}},
+        "guardado": {"saved": "pt\n"}, "guardado y opcion": {"saved": "en\n", "args": ("--lang", "pt")},
+        "sistema": {"env": {"LANG": "pt_BR.UTF-8", "LC_ALL": "pt_BR.UTF-8"}}}
+
+
+@posix
+@pytest.mark.parametrize("combo", _combos(("sh", "tuberia"), ("dash", "archivo")))
+@pytest.mark.parametrize("way", sorted(WAYS))
+def test_switched_off_it_always_speaks_spanish_whatever_language_is_asked_or_saved(tmp_path, stubs, combo, way):
+    """Apagado no es solo no preguntar: instala la 1.7.0, que contesta en español, y el instalador hace lo mismo que el suyo.
+
+    Un idioma pedido se acepta sin error ni aviso. Lo que recibe `setup` tampoco cambia: la variable, si venía, como venía.
+    """
+    how = WAYS[way]
+    for name in ("pipx", "version_fijada", "se_trae_uv", "pipx_fuera_del_path", "simulacion", "setup_no_deja_todo"):
+        before, w = _play(tmp_path / "mundo", stubs, combo, name, script=INSTALL_1_7, **how)
+        calls_before, lang_before = w.calls(), w.setup_lang()
+        now, w = _play(tmp_path / "mundo", stubs, combo, name, **how)
+        assert (now.returncode, now.stdout, now.stderr) == (before.returncode, before.stdout, before.stderr), name
+        assert (w.calls(), w.setup_lang()) == (calls_before, lang_before), name
+        assert not any("--lang" in " ".join(call) for call in w.argv()), name
+        lang_file = w.home / ".encorelab" / "lang"
+        assert (_read(lang_file) if lang_file.exists() else None) == how.get("saved"), name
+    # Encendido, con lo mismo pedido, sí habla el otro idioma: la prueba de arriba no pasa por casualidad.
+    on, w = _play(tmp_path / "mundo", stubs, combo, "pipx", **{**how, "env": {**how.get("env", {}), **ASK}})
+    assert (said("es", "ready") in on.stdout) is (way in ("variable en espanol", "sistema"))
+
+
+@posix
+def test_switched_off_a_person_who_asks_for_a_language_sees_the_1_7_installer(every_world):
+    """Con una persona en la terminal: ni pregunta, ni cambia de idioma, también con la variable de prueba apagada."""
+    world = every_world
+    world.have("pipx")
+    save(world.home, "en\n")
+    how = {"args": ("--lang", "pt"), "env": {"ENCORELAB_LANG": "en", "ENCORELAB_VERSION": "1.7.0"}}
+    expected = tty(world, script=INSTALL_1_7, **how)
+    for value in (None, "", "0", "false", "no"):
+        (world.user_bin / "encorelab").unlink()
+        env = how["env"] if value is None else {**how["env"], "ENCORELAB_ASK_LANG": value}
+        assert tty(world, args=how["args"], env=env) == expected
+        assert world.setup_lang() == "en"                         # la variable que traía, tal cual
+    assert expected[0] == 0 and said("es", "ready") in expected[1]
+
+
+def test_switched_off_install_ps1_only_checks_that_it_is_a_language():
+    """La misma regla en install.ps1, línea por línea: cada cambio de idioma está dentro de `if ($languageOn)`."""
+    ps = INSTALL_PS1.read_text(encoding="ascii")
+    block = ps[ps.index("    if ($env:ENCORELAB_LANG) {\n"):ps.index('    if ($env:OS -ne "Windows_NT") {\n')]
+    assert block == '''    if ($env:ENCORELAB_LANG) {
+        $wanted = Get-LangCode $env:ENCORELAB_LANG
+        if (-not $wanted) {
+            # Un idioma que no existe: se dice en los tres, porque no se sabe cual lee la persona.
+            $badLanguage = @()
+            foreach ($lang in @("en", "es", "pt")) { $badLanguage += (Msg "bad_language" "ENCORELAB_LANG" $env:ENCORELAB_LANG) }
+            throw ($badLanguage -join [Environment]::NewLine)
+        }
+        if ($languageOn) {
+            $lang = $wanted
+            $langChosen = $true
+        }
+    }
+    elseif ($languageOn) {
+        $saved = Get-SavedLanguage
+        if ($saved) {
+            $lang = $saved
+            $savedLanguage = $asksLanguage
+        }
+        elseif ($asksLanguage -and (Test-Person)) {
+            $answered = Read-Language
+            if ($answered) {
+                $lang = $answered
+                $langChosen = $true
+            }
+        }
+    }
+
+'''
+    # Fuera de ahí el idioma no cambia: parte en español, y la variable solo se pone si la persona eligió.
+    rest = ps.replace(block, "")
+    assert re.findall(r"^\s*(\$lang = .*)$", rest, re.M) == ['$lang = "es"'] and rest.count("$langChosen = ") == 1
+    assert re.findall(r"^.*\$env:ENCORELAB_LANG = (?!\").*$", rest, re.M) == [
+        "        if ($langChosen) { $env:ENCORELAB_LANG = $lang }", "        $env:ENCORELAB_LANG = $langBefore"]
+
+
 @posix
 def test_turning_it_on_is_a_change_of_that_one_line(world):
     world.have("pipx")
@@ -560,6 +657,15 @@ def test_turning_it_on_is_a_change_of_that_one_line(world):
     (world.user_bin / "encorelab").unlink()
     r = _ok(world.run(script=on))                                 # encendida, sin persona: no pregunta
     assert QUESTION not in r.stdout and said("es", "ready") in r.stdout
+    # Y con esa línea vuelven también los idiomas pedidos sin preguntas y el guardado.
+    for how in ({"args": ("--lang", "pt")}, {"env": {"ENCORELAB_LANG": "pt"}}):
+        (world.user_bin / "encorelab").unlink()
+        r = _ok(world.run(script=on, **how))
+        assert said("pt", "ready") in r.stdout and world.setup_lang() == "pt"
+    save(world.home, "pt\n")
+    (world.user_bin / "encorelab").unlink()
+    r = _ok(world.run(script=on))
+    assert said("pt", "ready") in r.stdout and said("pt", "saved_language") in r.stdout
 
 
 # ---------------------------------------------------------------- 3. sin preguntas: --lang y ENCORELAB_LANG
@@ -568,14 +674,14 @@ def test_turning_it_on_is_a_change_of_that_one_line(world):
 def test_the_lang_option_answers_without_questions(every_world, args):
     world = every_world
     world.have("pipx")
-    r = _ok(world.run(args=args))                                 # con la pregunta apagada
+    r = _ok(world.run(env=ASK, args=args))                        # encendida, sin persona
     assert QUESTION not in r.stdout and r.stderr == ""
     for key in ("setup_step", "ready", "next"):
         assert said("pt", key) in r.stdout
     assert world.setup_lang() == "pt"
     assert ["encorelab-1.5.0", "setup"] in world.argv() and not any("--lang" in " ".join(call) for call in world.argv())
     (world.user_bin / "encorelab").unlink()
-    rc, screen = tty(world, env=ASK, args=args)                   # encendida y con una persona delante: tampoco pregunta
+    rc, screen = tty(world, env=ASK, args=args)                   # y con una persona delante: tampoco pregunta
     assert rc == 0 and QUESTION not in screen and said("pt", "ready") in screen, screen
     assert world.setup_lang() == "pt" and not (world.home / ".encorelab").exists()
 
@@ -585,7 +691,7 @@ def test_the_lang_option_answers_without_questions(every_world, args):
                                          ("english", "en"), ("português", "pt"), ("EN", "en"), ("pt_BR.UTF-8", "pt")])
 def test_the_lang_variable_answers_without_questions(world, value, lang):
     world.have("pipx")
-    r = _ok(world.run(env={"ENCORELAB_LANG": value}))             # con la pregunta apagada
+    r = _ok(world.run(env={**ASK, "ENCORELAB_LANG": value}))      # encendida, sin persona
     assert QUESTION not in r.stdout and said(lang, "ready") in r.stdout and said(lang, "setup_step") in r.stdout
     assert world.setup_lang() == lang                             # a setup le llega el código, no «pt-BR»
     (world.user_bin / "encorelab").unlink()
@@ -596,14 +702,14 @@ def test_the_lang_variable_answers_without_questions(world, value, lang):
 @posix
 def test_the_option_wins_over_the_variable_and_an_empty_variable_is_no_variable(world):
     world.have("pipx")
-    r = _ok(world.run(args=("--lang", "en"), env={"ENCORELAB_LANG": "pt"}))
+    r = _ok(world.run(args=("--lang", "en"), env={**ASK, "ENCORELAB_LANG": "pt"}))
     assert said("en", "ready") in r.stdout and world.setup_lang() == "en"
     (world.user_bin / "encorelab").unlink()
-    r = _ok(world.run(env={"ENCORELAB_LANG": ""}))
+    r = _ok(world.run(env={**ASK, "ENCORELAB_LANG": ""}))
     assert said("es", "ready") in r.stdout and world.setup_lang() == ""        # vacía venía, vacía sigue
     # Lo que no es una opción de idioma se ignora, como siempre.
     (world.user_bin / "encorelab").unlink()
-    r = _ok(world.run(args=("--otra", "cosa")))
+    r = _ok(world.run(env=ASK, args=("--otra", "cosa")))
     assert said("es", "ready") in r.stdout and world.setup_lang() == "sin variable"
 
 
@@ -651,12 +757,12 @@ def test_the_installers_understand_the_same_forms_as_the_program(world, monkeypa
     for form in forms:
         expected = idioma.normalizar(form)
         assert expected in LANGS, form
-        r = _ok(world.run(env={"ENCORELAB_LANG": form, "ENCORELAB_DRY_RUN": "1"}))
+        r = _ok(world.run(env={**DRY, "ENCORELAB_LANG": form}))
         assert said(expected, "dry_done") in r.stdout, form
         assert ps_lang_code(form) == expected, form
     for form in ("xx", "de", "german", "e", "p", "1", "ens", "ptx", "esperanto", "-", "français", "e n", "xx pt"):
         assert idioma.normalizar(form) is None, form
-        _fails(world.run(env={"ENCORELAB_LANG": form, "ENCORELAB_DRY_RUN": "1"}), "en, es o pt")
+        _fails(world.run(env={**DRY, "ENCORELAB_LANG": form}), "en, es o pt")
         assert ps_lang_code(form) == "", form
 
 
@@ -751,13 +857,14 @@ def test_a_saved_file_that_is_not_a_language_counts_as_no_saved_language(world, 
 
 
 @posix
-def test_switched_off_the_saved_language_is_used_but_nothing_new_is_said(world, tmp_path, stubs):
+def test_switched_off_the_saved_language_is_not_used_nor_said(world, tmp_path, stubs):
     world.have("pipx")
-    save(world.home, "en\n")
+    saved = save(world.home, "en\n")
     r = _ok(world.run())
-    assert said("en", "ready") in r.stdout and said("en", "saved_language") not in r.stdout
-    assert world.setup_lang() == "sin variable"
-    # Guardado en español y con la pregunta apagada, es lo de la 1.7.0 letra por letra.
+    assert said("es", "ready") in r.stdout
+    assert all(said(lang, "saved_language") not in r.stdout for lang in LANGS)
+    assert world.setup_lang() == "sin variable" and _read(saved) == "en\n"           # queda para cuando se encienda
+    # Guardado en español, es lo de la 1.7.0 letra por letra.
     for name in ("pipx", "se_trae_uv", "pipx_fuera_del_path"):
         before, _ = _play(tmp_path / "otro", stubs, (world.shell, world.mode), name, script=INSTALL_1_7)
         shutil.rmtree(tmp_path / "otro")
@@ -793,7 +900,7 @@ def test_a_local_source_is_asked_whatever_the_version_says_and_pinning_it_does_n
     wheel.write_bytes(b"")
     rc, screen = tty(world, "1", env={**DRY, "ENCORELAB_SOURCE": str(wheel), "ENCORELAB_VERSION": "1.7.0"})
     assert rc == 0 and screen.startswith(asked() + "1\n"), screen             # la ruta manda sobre la versión
-    r = _ok(world.run(env={"ENCORELAB_VERSION": "1.5.0", "ENCORELAB_LANG": "pt"}))
+    r = _ok(world.run(env={**ASK, "ENCORELAB_VERSION": "1.5.0", "ENCORELAB_LANG": "pt"}))
     assert said("pt", "ready") in r.stdout and world.setup_lang() == "pt"      # la 1.7.0 ignora la variable: no falla
 
 
@@ -822,7 +929,7 @@ def test_install_sh_says_every_text_in_the_chosen_language(tmp_path, stubs, lang
     combo = _combos(("sh", "tuberia"))[0].values[0]
     shown = []
     for name in sorted(SCENARIOS):
-        r, w = _play(tmp_path / "mundo", stubs, combo, name, lang=lang)
+        r, w = _play(tmp_path / "mundo", stubs, combo, name, lang=lang, env=ASK)
         assert r.returncode in (0, 1), (name, r.stderr)
         for slip in ("parameter not set", "unbound variable", "bad substitution", "syntax error"):   # la shell, no el instalador
             assert slip not in r.stderr.lower(), (name, r.stderr)
@@ -972,7 +1079,9 @@ def test_the_smoke_script_that_ci_runs_passes_against_install_sh(tmp_path, stubs
                  "con terminal, Enter, viniendo de la 1.7.0",
                  "sin terminal", "con terminal y CI", "con terminal y CLAUDECODE", "con terminal y GEMINI_CLI",
                  "con terminal y un idioma ya guardado", "con terminal y ENCORELAB_LANG=pt-BR", "con terminal y --lang en",
-                 "con terminal y ENCORELAB_VERSION=1.7.0", "apagada, con terminal"):
+                 "con terminal y ENCORELAB_VERSION=1.7.0", "apagada, con terminal",
+                 "apagada, con terminal y ENCORELAB_LANG=pt-BR", "apagada, con terminal y un idioma ya guardado",
+                 "apagada, con terminal y --lang en"):
         assert f"=== {name}\n" in r.stdout, name
 
 
