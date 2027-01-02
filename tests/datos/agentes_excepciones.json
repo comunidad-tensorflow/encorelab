@@ -1,0 +1,50 @@
+{
+ "en": {
+  "vendored/frontend/frontend-design/SKILL.md": {
+   "raya": "El inglés es el original de Anthropic, que trae rayas largas. No se reescribe el texto de otros.",
+   "estructura": {
+    "Traducción al español de EncoreLab": "El inglés es el original sin cambios: no lleva el aviso de que fue traducido."
+   }
+  },
+  "vendored/frontend/impeccable/reference/operate.md": {
+   "raya": "El inglés es el original del autor, que trae una raya larga. No se reescribe el texto de otros."
+  },
+  "vendored/frontend/impeccable/agents/impeccable_finish_reviewer.toml": {
+   "codigo": {
+    "perdió sus acentos graves": "El original nombra esos estados sin acentos graves. En español se agregaron para que se vea que son claves."
+   }
+  },
+  "vendored/frontend/impeccable/reference/critique.md": {
+   "codigo": {
+    "«NO» en mayúsculas": "El original prohíbe con minúsculas. La mayúscula es de la traducción al español."
+   }
+  },
+  "vendored/frontend/impeccable/reference/new-work.md": {
+   "codigo": {
+    "«nunca»": "El original dice una de esas prohibiciones con «not» y no con «never»."
+   }
+  },
+  "vendored/frontend/impeccable/reference/distill.md": {
+   "mensajes": {
+    "«paso a paso»": "Aquí es una frase común del original, no el modo de EncoreLab."
+   }
+  },
+  "vendored/frontend/impeccable/reference/onboard.md": {
+   "mensajes": {
+    "«paso a paso»": "Aquí es una frase común del original, no el modo de EncoreLab."
+   }
+  },
+  "vendored/frontend/impeccable/reference/document.md": {
+   "estructura": {
+    "sobra una viñeta": "El original trae al final viñetas que la traducción al español no tiene.",
+    "sobra un título": "El original trae al final un título («Pitfalls») que la traducción al español no tiene."
+   }
+  },
+  "vendored/frontend/impeccable/*": {
+   "estructura": {
+    "termina sin salto de línea": "Varios archivos del original terminan así.",
+    "Traducción al español de EncoreLab": "El inglés es el original sin cambios: no lleva el aviso de que fue traducido. Si alguien edita un archivo, sí lleva su aviso."
+   }
+  }
+ }
+}
