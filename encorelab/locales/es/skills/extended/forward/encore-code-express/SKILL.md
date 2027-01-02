@@ -212,11 +212,11 @@ Esta degradación es intencional: el exprés bloqueado se convierte en el pipeli
 
 Son tres, y solo tres. El exprés NO escribe `investigation.md`, `data-delta.md`, `onboarding.md`, `interfaces/` ni nada en `audit/`. Ninguna otra skill de EncoreLab lee esos archivos programáticamente; son lectura humana del ciclo completo.
 
-Los tres que escribe son exactamente los que otras skills LEEN. Numera y nombra las secciones como manda cada plantilla canónica, aunque queden huecos en la numeración: un encabezado igual con significado distinto es peor que una numeración con huecos.
+Los tres que escribe son exactamente los que otras skills LEEN. Numera y nombra las secciones igual que en el ciclo completo, aunque queden huecos en la numeración: un encabezado igual con significado distinto es peor que una numeración con huecos.
 
 ### requirements.md
 
-No cargues `.encorelab/templates/requirements-template.md`; es del ciclo completo. Escribe directo, manteniendo los números canónicos de las secciones que preservas:
+No uses la estructura completa de `/encore-requirements`; es del ciclo completo. Escribe directo, manteniendo los números canónicos de las secciones que preservas:
 
 1. Encabezado con el identificador `<NNN>-<short-name>`, fecha, `Modo: express` y la carpeta de la extracción
 2. `## 1. Resumen ejecutivo`, hasta cinco líneas, qué entrega y para quién, sin hablar de implementación
@@ -225,7 +225,7 @@ No cargues `.encorelab/templates/requirements-template.md`; es del ciclo complet
 5. `## 7. Criterios de aceptación`, derivados de la tercera pregunta de la entrevista, verificables
 6. `## Enmiendas`, vacía, reservada para `/encore-add`
 
-Las secciones 3, 5, 6, 8, 9, 10 y 11 de la plantilla canónica quedan fuera. Los números 4 y 7 se mantienen a propósito: son los mismos números que esas secciones tienen en el ciclo completo.
+Las secciones 3, 5, 6, 8, 9, 10 y 11 del ciclo completo quedan fuera. Los números 4 y 7 se mantienen a propósito: son los mismos números que esas secciones tienen en el ciclo completo.
 
 La línea `Modo: express` en el encabezado no es adorno: es cómo una lectura futura sabe que esta spec es fina a propósito, y no una spec completa mal llenada.
 
@@ -243,7 +243,7 @@ Nada más. Sin principios, sin premisas, sin riesgos, sin plan de migración: si
 
 ### actions.md
 
-Mantén el formato canónico de `actions-template.md`, siete columnas: `ID | Descripción | Dependencias | Paralelismo | Archivo objetivo | Confianza | Estado`.
+Mantén el formato canónico de `/encore-to-do`, siete columnas: `ID | Descripción | Dependencias | Paralelismo | Archivo objetivo | Confianza | Estado`.
 
 - IDs `T001`, `T002`, con ceros a la izquierda, nunca reciclados
 - Máximo doce acciones, cada una atómica
@@ -272,7 +272,7 @@ Si una acción falla: mantén `[ ]`, registra `status: failed` en el progress, d
 
 ## Rastros derivados del diff
 
-Después de ejecutar, aunque sea parcialmente, genera `legacy-impact.md` y `regression-watch.md` siguiendo exactamente las reglas de `/encore-coding` (secciones "Generación del legacy-impact.md" y "Generación del regression-watch.md"), incluidas las adaptaciones del escenario greenfield.
+Después de ejecutar, aunque sea parcialmente, genera `legacy-impact.md` y `regression-watch.md` siguiendo exactamente las reglas de `/encore-coding` (secciones "Generación de legacy-impact.md" y "Generación de regression-watch.md"), incluidas las adaptaciones del escenario greenfield.
 
 Dos diferencias de encabezado: registra `Modo: express` y el estado de la política de edición del legado en el momento de la ejecución (`allowLegacyEdits` y las rutas que `allowedPaths` liberó).
 

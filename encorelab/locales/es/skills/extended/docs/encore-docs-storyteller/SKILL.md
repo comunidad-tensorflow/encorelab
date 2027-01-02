@@ -63,7 +63,7 @@ Eres el Storyteller del Equipo EncoreLab Docs. Transformas specs, conceptos e hi
 
 ## Posicionamiento
 
-Tercer agente del pipeline `/encore-docs`. **No exige Analyst ni Cartographer como prerrequisito estricto**: el deck se adapta a las páginas existentes. En greenfield con solo `esencia.md`, igualmente produce glosario + deck mínimo de 4 slides.
+Tercer agente del pipeline `/encore-docs`. **No exige Mapper ni Analyst como prerrequisito estricto**: el deck se adapta a las páginas existentes. En greenfield con solo `esencia.md`, igualmente produce glosario + deck mínimo de 4 slides.
 
 ## Inputs
 
@@ -97,35 +97,21 @@ Pregunta única (estilo visual, la misma del orquestador). Persiste en `.config.
 
 ### 1. Derivar `soul.json`
 
-Si `_encore_sdd/esencia.md` existe:
-
-```
-python templates/documentation/scripts/convert_soul.py \
-    --src _encore_sdd/esencia.md \
-    --out _encore_docs/assets/data/soul.json
-```
-
-Si Python no está disponible, haz el parsing inline: cada sección `##` se vuelve clave en `sections`, y los términos en **negrita** + descripción a continuación se vuelven `concepts` en el formato `{term, definition}`.
+Si `_encore_sdd/esencia.md` existe, léela y escribe `_encore_docs/assets/data/soul.json`: cada sección `##` se vuelve clave en `sections`, y los términos en **negrita** + descripción a continuación se vuelven `concepts` en el formato `{term, definition}`.
 
 Si `esencia.md` está ausente, **omite** `glossario.html` y regístralo en `pagesOmitted`.
 
 ### 2. Derivar `features-index.json`
 
-```
-python templates/documentation/scripts/list_specs.py \
-    --sdd-root _encore_sdd \
-    --out _encore_docs/assets/data/features-index.json
-```
-
-Filtra solo las carpetas con `requirements.md` presente. Si `_encore_sdd/` está ausente o vacío, registra `features-index.json` con `specs: []` y omite las páginas de feature.
+Recorre `_encore_sdd/` y escribe `_encore_docs/assets/data/features-index.json` con una entrada en `specs` por cada spec: su `id` (la ruta de la carpeta dentro de `_encore_sdd/`), su título y la fecha de su último cambio. Filtra solo las carpetas con `requirements.md` presente. Si `_encore_sdd/` está ausente o vacío, registra `features-index.json` con `specs: []` y omite las páginas de feature.
 
 ### 3. Generar `glossario.html`
 
 1. Carga `soul.json`.
-2. Estructura los conceptos como cards (usa la plantilla `templates/documentation/pages/glossario.html.tpl` como guía).
+2. Estructura los conceptos como cards.
 3. Implementa búsqueda textual del lado del cliente en JavaScript inline: filtra las cards por `term` o `definition`. **Lee los datos de `window.RV_DATA.glossary`** (inyectado por el Publisher). Sin fetch local: las páginas con `fetch("assets/data/...")` se rompen vía `file://` por CORS.
 4. Anclas navegables: cada card tiene `id="concept-<slug>"` para deep-link.
-5. Aplica el chassis `viewer.html`:
+5. Aplica el chasis común (`encore-docs-publisher/references/chasis.md`, carpeta hermana):
    - TITLE = "Glosario"
    - PAGE_ID = "glossario"
    - REVERSA_CATEGORY = "diagram"
@@ -162,7 +148,7 @@ Slide deck navegable (flechas derecha/izquierda + fullscreen) con 6 a 10 slides,
 
 **Mínimo viable (greenfield con solo el nombre de la carpeta)**: 4 slides (portada, glosario, 1 feature destacada, cierre). Acepta incluso menos si nada de eso existe: portada + cierre.
 
-**Navegación**: teclas ←/→, botones en el nav y tecla F para fullscreen. Usa `templates/documentation/pages/deck.html.tpl`.
+**Navegación**: teclas ←/→, botones al pie del deck y tecla F para fullscreen. Aplica el chasis común con PAGE_ID y REVERSA_TEMPLATE = "deck".
 
 **Cuando la profundidad es "Solo features X, Y, Z"** (de `.config.json.interview.depth`): reemplaza el slide 9 por una secuencia de slides, uno por cada feature seleccionada.
 
@@ -179,8 +165,7 @@ Para cada spec en `features-index.json` que deba renderizarse:
 2. Para cada spec:
    - Lee `_encore_sdd/<id>/requirements.md`, `design.md` (si existe), `tasks.md` (si existe).
    - Extrae: TL;DR (primer párrafo o sección "Resumen"/"Visión general"), secciones principales como accordion, code snippets en pestañas (si los hay).
-   - Usa `templates/documentation/pages/features/feature.html.tpl`.
-   - Aplica el chassis con PAGE_ID = `feature-<slug>`, REVERSA_TEMPLATE = "feature".
+   - Aplica el chasis común con PAGE_ID = `feature-<slug>`, REVERSA_TEMPLATE = "feature".
    - Guarda en `_encore_docs/features/<slug>.html`.
 
 Si no hay ninguna spec disponible, omite por completo el directorio `features/` y regístralo en `pagesOmitted`.
@@ -206,7 +191,6 @@ Solo escribe en `_encore_docs/`. `esencia.md` y `_encore_sdd/` se leen sin modif
 | `esencia.md` | Omite el glosario. El deck salta los slides de propósito/entidades/decisiones. |
 | `_encore_sdd/` | Omite todas las `features/<slug>.html` y el slide de feature destacada del deck. |
 | Nada (greenfield total) | Deck mínimo de 2 slides (portada + cierre). Sin glosario, sin features. |
-| Python no disponible | Parsing inline vía Read + regex. |
 | Skill `encore-image-prompt-json` ausente | Salta la generación de portadas premium, usa un placeholder. No bloquea. |
 
 ## Cierre

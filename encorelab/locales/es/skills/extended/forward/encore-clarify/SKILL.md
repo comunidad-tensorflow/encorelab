@@ -119,7 +119,7 @@ Espera a que el usuario responda (paso a paso; en piloto automático las pregunt
 
 ## Integración en el requirements.md
 
-1. Ubica o crea la sección `## Aclaraciones`
+1. Ubica o crea la sección `## Aclaraciones` (en el ciclo completo es `## 9. Aclaraciones`, y `## Lagunas` es `## 10. Lagunas`)
 2. Dentro de ella, crea o actualiza `### Sesión YYYY-MM-DD`
 3. Para cada pregunta respondida:
    3.1. Agrega un ítem con el formato `- **P:** <pregunta>` más `**R:** <respuesta>`

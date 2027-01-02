@@ -79,6 +79,7 @@ Cuarto agente del pipeline `/encore-docs`. Corre al final porque depende de las 
 - `_encore_docs/assets/img/seal.svg` (sello grande del hero)
 - `_encore_docs/assets/img/seal-mini.svg` (mini-sello del header)
 - `_encore_docs/assets/js/data.js` (todos los JSON intermedios embebidos en `window.RV_DATA`)
+- `_encore_docs/assets/js/nav.js` (marca en el menú la página actual)
 - `_encore_docs/assets/vendor/*` (Three.js, OrbitControls, D3, Highcharts y módulos, descargados localmente)
 - `_encore_docs/.state.json` (actualizado con telemetría final, incluyendo `smokeTestFailed`/`smokeTestErrors`)
 - En todas las páginas existentes, `<!-- MINI_SEAL_SVG -->` queda reemplazado por el mini-sello y `<!-- NAV_LINKS -->` por el menú derivado de `pagesGenerated`.
@@ -97,7 +98,7 @@ Estas invariantes valen para **todas** las páginas generadas por el equipo Enco
 1. Lee `.encorelab/state.json` para `user_name`, `chat_language`.
 2. Lee `_encore_docs/.config.json` para seed, visualStyle, projectName.
 3. Lista las páginas existentes en `_encore_docs/` (excluyendo `assets/`, `.config.json`, `.state.json`, `.logs/`, `.backup-*`).
-4. Lee `agents/encore-docs-publisher/references/auxiliary_sources.yaml` para la configuración de barrido.
+4. Lee `references/auxiliary_sources.yaml` para la configuración de barrido.
 
 ## Entrevista mínima
 
@@ -109,12 +110,12 @@ Pregunta única (estilo visual). Persiste en `.config.json` si está ausente.
 
 Antes de que se genere o valide cualquier página, asegura que `assets/vendor/` esté listo.
 
-1. Lee `agents/encore-docs-publisher/references/vendor-pins.yaml` (matriz oficial de libs, versiones, formatos y fallbacks).
+1. Lee `references/vendor-pins.yaml` (matriz oficial de libs, versiones, formatos y fallbacks).
 2. Para cada entrada que aún no esté en `assets/vendor/<local>`:
    - Intenta la URL primaria. Si falla, recorre `fallbacks` en orden.
    - Antes de descargar, haz `HEAD` a la URL. Si devuelve 200, descarga; si devuelve 404 o error de red, pasa al siguiente fallback.
    - Si todos los fallbacks fallan, regístralo en `.state.json.vendorMissing: [...]` y sigue, pero marca la página correspondiente para un placeholder de aviso "biblioteca no disponible, conéctate a internet y vuelve a ejecutar".
-   - Guarda en `assets/vendor/<local>` con el mismo nombre que esperan las plantillas.
+   - Guarda en `assets/vendor/<local>` con el mismo nombre que esperan las páginas.
 3. Si se usó un fallback (no la URL primaria), regístralo en `.state.json.cdnFallbackUsed = true` y detalla `cdnFallbackDetails: [{lib, primary, used}]`.
 4. **Sin red**: si ninguna URL responde, el Publisher igual sigue. Las páginas que dependen de un vendor ausente reciben un placeholder. El resumen final lo marca en rojo.
 
@@ -181,7 +182,7 @@ Procedimiento:
    | glossario | glossario.html | Glosario |
    | deck | deck.html | Deck |
 5. Guarda en `_encore_docs/assets/js/data.js`.
-6. Asegura que `viewer.html` (y por tanto todas las páginas que heredan de él) cargue `<script src="assets/js/data.js"></script>` **antes** de `nav.js`. Si una página fue generada por un agente anterior sin esa referencia, inyecta la etiqueta al inicio de `<!-- SCRIPTS -->` (o en el `<head>` si es necesario) al reescribir la página en el paso 4.
+6. Asegura que todas las páginas, que siguen el chasis común (`references/chasis.md`), carguen `<script src="assets/js/data.js"></script>` **antes** de `nav.js`. Si una página fue generada por un agente anterior sin esa referencia, inyecta la etiqueta al inicio de `<!-- SCRIPTS -->` (o en el `<head>` si es necesario) al reescribir la página en el paso 4.
 
 > Directiva absoluta para todos los agentes del equipo: **ninguna página puede llamar a `fetch("assets/data/...")` ni a `fetch("assets/img/...")` ni a ninguna URL local**. Los JSON en `assets/data/` siguen existiendo como fuente intermedia y para regeneración granular, pero las páginas HTML solo consumen `window.RV_DATA`.
 
@@ -217,7 +218,7 @@ Si el barrido excede el timeout, aborta con aviso e indexa solo lo descubierto h
 
 ### 6. Generar `index.html`
 
-Estructura usando `templates/documentation/pages/index.html.tpl`:
+Estructura:
 
 1. **Hero**: sello grande inline + nombre del proyecto + tagline (1 frase derivada de `_encore_sdd/esencia.md` o placeholder).
 2. **Índice**: cards que enlazan a todas las páginas del equipo presentes en `_encore_docs/`. Cada card tiene ícono, título y 1 línea descriptiva. Orden: arquitetura, modulos, topologia, metricas, timeline, glossario, deck, features (link agregado); index es la puerta de entrada.
@@ -225,7 +226,7 @@ Estructura usando `templates/documentation/pages/index.html.tpl`:
    - **Code Reviews**: links a HTMLs con `category=review`
    - **Design System**: links a HTMLs con `category=design-system`
    - **Diagramas adicionales**: links a HTMLs con `category=diagram` que no fueron generados por el Equipo EncoreLab Docs (filtra por `producer != encore-docs-*`)
-4. Aplica el chassis `viewer.html`:
+4. Aplica el chasis común (`references/chasis.md`):
    - TITLE = "Índice"
    - PAGE_ID = "index"
    - REVERSA_CATEGORY = "index"
@@ -248,9 +249,9 @@ No abortes por links rotos (genera igual), pero repórtalos en el resumen final.
 
 Para cada ítem en `pagesOmitted` que tenga `href` mapeado en `nav`, genera una página HTML mínima que explique por qué se omitió y cómo habilitarla. Ejemplo para `topologia.html`:
 
-> Esta página se generaría a partir de `_encore_sdd/architecture.md` si declarara variantes de topología. Corre `/encore-cartographer` con `--topology` para habilitarla.
+> Esta página se generaría a partir de `_encore_sdd/architecture.md` si declarara variantes de topología. Pídele a `/encore-cartographer` que describa ahí esas variantes para habilitarla.
 
-Usa el chassis `viewer.html` normal y marca `<meta name="encore-placeholder" content="true">` en el `<head>` para inspección futura. Esto evita links 404 en el nav cuando la omisión es estructural.
+Usa el chasis común y marca `<meta name="encore-placeholder" content="true">` en el `<head>` para inspección futura. Esto evita links 404 en el nav cuando la omisión es estructural.
 
 ### 9. Smoke test antes del resumen (red de seguridad)
 
@@ -259,7 +260,7 @@ Antes de declarar éxito, el Publisher hace una prueba real de carga de las pág
 ```python
 # 1. Levantar http.server en un puerto efímero apuntando a _encore_docs/
 # 2. Para cada página en pagesGenerated:
-#    a. GET http://localhost:<puerto>/<pagina>
+#    a. GET http://localhost:<puerto>/<página>
 #    b. Verifica HTTP 200.
 #    c. Para cada <script src="..."> relativo (no http/https), haz GET y verifica 200.
 #    d. Haz grep en el HTML de patrones conocidos de error: "is not defined",
@@ -295,7 +296,7 @@ Schema completo:
   "pagesGenerated": ["index.html", "arquitetura.html"],
   "pagesOmitted": [{"page": "topologia.html", "reason": "topology not detected"}],
   "auxiliaryHtmls": [
-    {"path": "_encore_sdd/security/audit.html", "category": "review", "producer": "encore-security-auditor"}
+    {"path": "_encore_sdd/target/design/prototype/index.html", "category": "design-system", "producer": "encore-ui-designer"}
   ],
   "auxiliaryHtmlsDiscovered": 3,
   "auxiliaryDiscoveryAborted": false,

@@ -1,6 +1,5 @@
-# Copia local de la lista de artefactos esperados en _encore_sdd/.
-# Fuente canónica: templates/migration/expected_legacy_artifacts.yaml
-# Esta copia se instala junto con el agente para acceso directo dentro del proyecto del usuario.
+# Lista de artefactos esperados en _encore_sdd/.
+# Se instala junto con el agente para acceso directo dentro del proyecto del usuario.
 
 schemaVersion: 1
 artifacts:

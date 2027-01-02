@@ -87,7 +87,7 @@ solo cuando de verdad respondió ella.
    ```
 
    Pasa siempre `--agent`: sin él, el kernel atribuye la decisión al agente titular de la fase.
-   Agrega `--claim <id>` cuando la decisión resuelve un cacho 🔴: el kernel lo pasa a 🟡 «por supuesto del piloto»
+   Agrega `--claim <id>` cuando la decisión resuelve un cacho 🔴: el kernel lo pasa a 🟡 «supuesto del piloto automático»
    (nunca a 🟢). Queda en `.encorelab/decisions.json` y, para la persona, en
    `<output_folder>/memoria/decisiones-piloto.md`, donde ella responde en «Tu respuesta». Ese archivo no lo editas tú.
 4. **Sigue con la fase.** La persona responde cuando quiera, en el archivo o con

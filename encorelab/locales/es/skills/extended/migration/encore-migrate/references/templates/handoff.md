@@ -68,6 +68,12 @@ hash: "sha256:<hash del cuerpo debajo del front-matter>"
 - <AMB-XXX: descripción corta + dónde decidir>
 - <o: ningún bloqueador, continuar>
 
+## Ítems derivados a codificación
+> Ítems de `ambiguity_log.md` con estado `DERIVADO A CODIFICACIÓN`: no bloquean, pero el agente de codificación tiene que resolverlos en la tarea que tocan.
+
+- <AMB-XXX: descripción corta + módulo o contexto que afecta>
+- <o: ningún ítem derivado>
+
 ## Próximos pasos para el agente de codificación
 
 1. **Leer `paradigm_decision.md` e internalizarlo**: el paradigma objetivo es <del paradigm_decision>. Toda elección de código debe honrar ese paradigma.
@@ -78,7 +84,7 @@ hash: "sha256:<hash del cuerpo debajo del front-matter>"
    - infraestructura → datos → dominio → aplicación → bordes.
 6. **Implementar las pantallas** consumiendo `target_screens.md` como contrato literal. En modo literal con golden files presentes en `_encore_sdd/screens/golden/`, el resultado de la implementación debe coincidir con el golden file dentro de las `normalizationRules` declaradas en el `manifest.yaml`.
 7. **Escribir las pruebas** a partir de `parity_specs.md` y `parity_tests/*.feature` desde el inicio. Honrar la sección § Excepciones, que refleja las deviations aprobadas en `screen_deviation_log.md`.
-8. **Para cada componente**, validar que respete el paradigma elegido (señales explícitas en `target_architecture.md § Honra al paradigma elegido`) y la topología elegida (señales explícitas en `target_architecture.md § Honra a la topología elegida`).
+8. **Para cada componente**, validar que respete el paradigma elegido (señales explícitas en `target_architecture.md § Respeto al paradigma elegido`) y la topología elegida (señales explícitas en `target_architecture.md § Respeto a la topología elegida`).
 9. **Para la migración de datos**, seguir `data_migration_plan.md`.
 10. **Para el cutover**, seguir `cutover_plan.md` y los criterios go/no-go.
 

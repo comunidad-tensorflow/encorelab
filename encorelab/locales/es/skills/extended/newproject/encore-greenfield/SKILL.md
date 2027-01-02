@@ -100,7 +100,7 @@ En el modo guiado nunca ejecutas un agente automáticamente sin un CONTINUAR del
    {
      "user_name": "",
      "chat_language": "es",
-     "doc_language": "Español",
+     "doc_language": "es",
      "project": "",
      "output_folder": "_encore_sdd"
    }

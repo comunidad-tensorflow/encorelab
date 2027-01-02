@@ -1,12 +1,12 @@
 # Estimación de Precio
 
-**Feature:** `_encore_sdd/forward/042-pagamento-pix`
+**Feature:** `_encore_sdd/forward/042-pago-pix`
 **Generado el:** 2026-05-06 16:42 UTC
 **Versión de los cálculos:** Esfuerzo v2.0, Valor v2.0, Mercado v2.0
 
 **Prerrequisitos consumidos:**
 - Profile: `_encore_sdd/_pricing/profile.json`
-- Size: `_encore_sdd/_pricing/042-pagamento-pix/size.json` (clase `L`, score auxiliar `60`)
+- Size: `_encore_sdd/_pricing/042-pago-pix/size.json` (clase `L`, score auxiliar `60`)
 
 ## Visión general
 

@@ -118,7 +118,7 @@
     },
     "divergenceFromUiInventory": {
       "type": "object",
-      "description": "Comparación contra _encore_sdd/ui/inventory.md. Si divergencePercent > 10, el agente se detiene y pide revisión (RF-05).",
+      "description": "Comparación contra _encore_sdd/ui/inventory.md. Si divergencePercent > 10, el agente se detiene y pide revisión.",
       "properties": {
         "totalInUiInventory": { "type": "integer" },
         "totalInThisInventory": { "type": "integer" },

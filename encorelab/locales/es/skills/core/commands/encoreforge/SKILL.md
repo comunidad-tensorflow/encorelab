@@ -147,7 +147,7 @@ lo demás lo decides, lo registras y sigues.
 - No cambia: el legado no se toca; nunca datos reales ni conexión a una base; nunca `--force` ni
   `encorelab claims answer --by human` con algo que ella no respondió. Un supuesto queda 🟡, nunca 🟢.
 
-## Cierre del Forge
+## Cierre de la Forja
 
 `encorelab metrics`: índice de confianza, cobertura de archivos y módulos, densidad de trazabilidad, acuerdo entre
 fiscales y tasa de alucinación, cachos bloqueantes. Recuerda: el índice resume la clasificación interna, no la

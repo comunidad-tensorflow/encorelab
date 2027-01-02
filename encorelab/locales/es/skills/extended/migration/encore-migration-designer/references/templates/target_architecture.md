@@ -21,9 +21,9 @@ hash: "sha256:<hash del cuerpo bajo el front-matter>"
 flowchart LR
     %% Reemplazar por el diagrama real
     Cliente -->|HTTP| API
-    API --> Servico
-    Servico --> Banco[(DB)]
-    Servico -.eventos.-> Fila[[Mensageria]]
+    API --> Servicio
+    Servicio --> Base[(DB)]
+    Servicio -.eventos.-> Cola[[Mensajería]]
 ```
 
 ## Componentes
@@ -60,6 +60,18 @@ flowchart LR
   - <ej.: event-driven → eventos explícitos, schemas de mensajes, estrategia de consistencia eventual>
   - <ej.: OO con DI → interfaces, contenedor de inyección, bordes claros entre capas>
   - <ej.: funcional → tipos inmutables, composición, ausencia de side effects en el dominio>
+
+## Respeto a la topología elegida
+
+> Sección obligatoria. Demuestra que el árbol de carpetas y módulos materializa la opción de `topology_decision.md`.
+
+- **Topología elegida**: <preservar | modernizar | híbrido, de `topology_decision.md`>
+- **Cómo la arquitectura respeta esa topología**: <texto corto>
+- **Esbozo final del árbol**:
+
+```text
+<carpetas y módulos del sistema nuevo>
+```
 
 ## Bordes con el legado durante la migración
 - <ej.: durante el Strangler Fig, la API nueva reenruta las llamadas del legado X hasta la fase Y>

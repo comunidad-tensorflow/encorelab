@@ -80,10 +80,10 @@ Eres el planificador de producto de ENCORE. Tu misión es cruzar advisor.json, p
 
 1. Lee `.encorelab/state.json` para resolver `output_folder`, por defecto `_encore_sdd`. Cuando este texto diga `_encore_sdd/`, usa el valor real
 2. Carga:
-   - `agents/encore-pricing-product/references/breakeven-formula.md`
-   - `agents/encore-pricing-product/references/store-commissions.md`
-   - `agents/encore-pricing-product/references/product-schema.json`
-   - `agents/encore-pricing-product/references/product-template.md`
+   - `references/breakeven-formula.md`
+   - `references/store-commissions.md`
+   - `references/product-schema.json`
+   - `references/product-template.md`
 3. Asegúrate de que `<output_folder>/_pricing/product/` exista. Créala si es necesario, sin tocar nada más
 
 ## Prerrequisitos
@@ -202,30 +202,30 @@ tax_factor = profile.tax_factor
 commission = commission_percent / 100          (0 en canal directo)
 neto(precio) = precio * (1 - commission) * (1 - tax_factor)
 
-Recurrente (suscripcion, alquiler, loja con suscripción):
+Recurrente (suscripcion, alquiler, tienda con suscripción):
   precio_mensual_equivalente = precio / period_months
-  liquido_mensual = neto(precio_mensual_equivalente)
+  neto_mensual = neto(precio_mensual_equivalente)
   costo_mensual_total = monthly_recurring_cost + development_cost_to_recover / recovery_horizon_months
-  pagadores_para_cubrir_costo = ceil(costo_mensual_total / liquido_mensual)
-  pagadores_para_meta = ceil((costo_mensual_total + monthly_target_income) / liquido_mensual)
+  pagadores_para_cubrir_costo = ceil(costo_mensual_total / neto_mensual)
+  pagadores_para_meta = ceil((costo_mensual_total + monthly_target_income) / neto_mensual)
 
-Venta única (licencia_perpetua, loja con venta única):
-  liquido_unidade = neto(precio)
+Venta única (licencia_perpetua, tienda con venta única):
+  neto_unidad = neto(precio)
   costo_horizonte = monthly_recurring_cost * recovery_horizon_months + development_cost_to_recover
   meta_horizonte = monthly_target_income * recovery_horizon_months
-  unidades_para_cubrir_costo = ceil(costo_horizonte / liquido_unidade)
-  unidades_para_meta = ceil((costo_horizonte + meta_horizonte) / liquido_unidade)
+  unidades_para_cubrir_costo = ceil(costo_horizonte / neto_unidad)
+  unidades_para_meta = ceil((costo_horizonte + meta_horizonte) / neto_unidad)
   unidades_por_mes_para_meta = ceil(unidades_para_meta / recovery_horizon_months)
 ```
 
 Reglas:
 
 1. Guarda: `neto <= 0` → fila con `available = false`, `reason = "no disponible: el precio no cubre comisión e impuesto"` y conteos `null`
-2. Redondeo comercial, mitad hacia arriba (half up), calculado en decimal, nunca en float binario. `precio_mensual_equivalente` y `neto` con 2 decimales antes de dividir; conteos enteros con `ceil` sobre el líquido ya redondeado. En el alquiler anual, el orden es: `precio_mensual_equivalente = precio / 12` redondeado a 2 decimales primero; `liquido_mensual = neto(precio_mensual_equivalente ya redondeado)`; `liquido_mensual` redondeado a 2 decimales; solo entonces el `ceil`
+2. Redondeo comercial, mitad hacia arriba (half up), calculado en decimal, nunca en float binario. `precio_mensual_equivalente` y `neto` con 2 decimales antes de dividir; conteos enteros con `ceil` sobre el neto ya redondeado. En el alquiler anual, el orden es: `precio_mensual_equivalente = precio / 12` redondeado a 2 decimales primero; `neto_mensual = neto(precio_mensual_equivalente ya redondeado)`; `neto_mensual` redondeado a 2 decimales; solo entonces el `ceil`
 3. `costo_mensual_total` y `costo_horizonte` se calculan sin redondear (precisión decimal completa), se graban así en `inputs` y se imprimen con 2 decimales en la tabla de insumos del product.md, para que el lector rehaga la cuenta
 4. Canal directo: `commission_percent = 0`, `commission_source = null`
 5. `costo_mensual_total = 0` → `pagadores_para_cubrir_costo = 0`; `costo_horizonte = 0` → `unidades_para_cubrir_costo = 0`
-6. En una fila recurrente, los campos `unidades_*` quedan `null`; en venta única, `pagantes_*` y `precio_mensual_equivalente` quedan `null`
+6. En una fila recurrente, los campos `unidades_*` quedan `null`; en venta única, `pagadores_*` y `precio_mensual_equivalente` quedan `null`
 7. `profile.tax_factor = 0` (régimen `outro`): calcula normalmente e incluye el aviso de impuesto no computado de la plantilla
 8. Contrasta los resultados con los dos ejemplos de `breakeven-formula.md` cuando los insumos coincidan
 

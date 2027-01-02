@@ -90,9 +90,9 @@ Para cada entrada de `paused-features`:
 
 1. Verifica si el `feature-dir` todavía existe en disco
    1.1. Si NO existe, márcala como `ausente` (la carpeta se borró manualmente, la entry quedó como basura)
-2. Si existe, detecta el **etapa físico actual** con la misma lógica de `/encore-requirements`:
+2. Si existe, detecta la **etapa física actual** con la misma lógica de `/encore-requirements`:
 
-   | Condición observada en `feature-dir` | Etapa físico |
+   | Condición observada en `feature-dir` | Etapa física |
    |--------------------------------------|----------------|
    | `requirements.md` ausente | `vacio` |
    | `requirements.md` presente, `roadmap.md` ausente | `requirements` |
@@ -107,8 +107,8 @@ Presenta una lista numerada al usuario:
 ```
 Features pausadas:
 
-1. <NNN-short-name>  ·  etapa: <físico>  ·  pausada el <YYYY-MM-DD>  [· N de M acciones]
-2. <NNN-short-name>  ·  etapa: <físico>  ·  pausada el <YYYY-MM-DD>
+1. <NNN-short-name>  ·  etapa: <física>  ·  pausada el <YYYY-MM-DD>  [· N de M acciones]
+2. <NNN-short-name>  ·  etapa: <física>  ·  pausada el <YYYY-MM-DD>
 3. <NNN-short-name>  ·  etapa: ausente   ·  pausada el <YYYY-MM-DD>  (carpeta borrada, entry huérfana)
 ```
 
@@ -133,17 +133,17 @@ Si el usuario eligió una entry con etapa `ausente`:
 
 ## Detección del estado de la feature actualmente activa
 
-Para la feature en `active-requirements.json#feature-dir`, detecta el etapa físico usando la misma tabla de arriba. Ese valor decide si se pausa o se descarta en el cambio.
+Para la feature en `active-requirements.json#feature-dir`, detecta la etapa física usando la misma tabla de arriba. Ese valor decide si se pausa o se descarta en el cambio.
 
 ## Swap
 
 1. Construye la nueva entrada de pausa para la feature **actualmente activa**, copiando todos los campos de `active-requirements.json` excepto `paused-features`, y agregando:
    - `paused-at`: ISO 8601 de la hora actual
-   - `paused-from-stage`: etapa físico detectado de la activa actual
+   - `paused-from-stage`: etapa física detectada de la activa actual
 2. Decide el destino de la feature activa actual:
-   - 2.1. Si el etapa físico es `requirements`, `plan` o `coding-en-progreso`: **pausa**, es decir, haz push de la entrada construida en el array `paused-features`
-   - 2.2. Si el etapa físico es `done`: **descarte del active**, NO hagas push (la feature está concluida, no vale la pena que ocupe espacio en paused-features). Su carpeta sigue intacta en `_encore_forward/`
-   - 2.3. Si el etapa físico es `vacio`: **descarte del active**, NO hagas push (corrupción, carpeta sin `requirements.md`)
+   - 2.1. Si la etapa física es `requirements`, `plan` o `coding-en-progreso`: **pausa**, es decir, haz push de la entrada construida en el array `paused-features`
+   - 2.2. Si la etapa física es `done`: **descarte del active**, NO hagas push (la feature está concluida, no vale la pena que ocupe espacio en paused-features). Su carpeta sigue intacta en `_encore_forward/`
+   - 2.3. Si la etapa física es `vacio`: **descarte del active**, NO hagas push (corrupción, carpeta sin `requirements.md`)
 3. Quita del array `paused-features` la feature elegida
 4. Construye el nuevo `active-requirements.json`:
 
@@ -154,13 +154,13 @@ Para la feature en `active-requirements.json#feature-dir`, detecta el etapa fís
   "feature-id": "<feature-id de la elegida>",
   "short-name": "<short-name de la elegida>",
   "started-at": "<started-at original de la elegida>",
-  "current-stage": "<current-stage original de la elegida, o etapa físico detectado>",
+  "current-stage": "<current-stage original de la elegida, o etapa física detectada>",
   "stages-completed": [<copiado de la elegida, o [] si está ausente>],
   "paused-features": [<array actualizado>]
 }
 ```
 
-   4.1. Si la elegida no tenía `started-at`/`current-stage`/`stages-completed` (entry de una versión antigua, anterior al schema rico), usa el etapa físico detectado para `current-stage` y la hora actual como `started-at` (informa de este fallback al usuario en un mensaje)
+   4.1. Si la elegida no tenía `started-at`/`current-stage`/`stages-completed` (entry de una versión antigua, anterior al schema rico), usa la etapa física detectada para `current-stage` y la hora actual como `started-at` (informa de este fallback al usuario en un mensaje)
 
 5. Escribe el JSON de forma atómica (tempfile más rename)
 
@@ -171,12 +171,12 @@ Aplica `after-resume` de la forma estándar.
 ## Informe final al usuario
 
 1. Feature retomada: identificador `<NNN-short-name>`
-2. Etapa físico detectado de esa feature: valor entre `requirements` / `plan` / `coding-en-progreso`
+2. Etapa física detectada de esa feature: valor entre `requirements` / `plan` / `coding-en-progreso`
 3. Para `coding-en-progreso`, mostrar `N de M acciones concluidas`
 4. Destino de la feature anteriormente activa:
    4.1. "pausada" (si se hizo push a paused-features)
    4.2. "descartada del activo (estado: done)" o "descartada del activo (estado: vacio)"
-5. Sugerencia de la próxima skill según el etapa de la feature retomada:
+5. Sugerencia de la próxima skill según la etapa de la feature retomada:
    5.1. `requirements` → sugerir `/encore-clarify` (si hay `[DUDA]`) o `/encore-plan`
    5.2. `plan` → sugerir `/encore-to-do`
    5.3. `coding-en-progreso` → sugerir `/encore-coding` (con argumento opcional para restringir el alcance)

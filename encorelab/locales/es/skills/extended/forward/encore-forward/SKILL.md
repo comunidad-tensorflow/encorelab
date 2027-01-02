@@ -106,7 +106,7 @@ Incluso en el camino greenfield, el pipeline necesita saber cómo se organizará
 1. Lee `.encorelab/config.toml`, sección `[specs]`, y mézclala clave a clave con `.encorelab/config.user.toml#[specs]` (el override del usuario tiene precedencia)
 2. La sección se considera **decidida** cuando, tras la mezcla, `granularity` está completada con uno de los valores válidos: `module`, `use-case`, `endpoint`, `hybrid`, `feature`, `custom`
 3. Si está decidida, salta a la siguiente sección de la skill (Detección de la etapa física)
-4. Si hay override en `config.user.toml` pero `config.toml` no tiene `granularity`, avisa al usuario antes de mostrar el menú, conforme a la regla RF-18 de `/encorelab`. Lista las claves del override y pide confirmación. Una respuesta negativa aborta sin persistir nada (paso a paso; en piloto automático el override se aplica sin pedir confirmación)
+4. Si hay override en `config.user.toml` pero `config.toml` no tiene `granularity`, avisa al usuario antes de mostrar el menú. Lista las claves del override y pide confirmación. Una respuesta negativa aborta sin persistir nada (paso a paso; en piloto automático el override se aplica sin pedir confirmación)
 
 ### 2. Presentar el menú
 
@@ -198,7 +198,7 @@ La detección de la etapa se hace por **artefactos físicos de la feature**, nun
 4. Para `requirements`, cuenta también los marcadores `[DUDA]` en `requirements.md` (útil para decidir entre clarify y plan)
 5. Para `coding-en-progreso`, cuenta las acciones `[X]` frente a `[ ]` en `actions.md`
 6. Considera también el campo `paused-features` en `active-requirements.json` (si existe y tiene entradas, hay features pausadas disponibles para retomar)
-7. Para la etapa `done`, verifica también si existe un adenda de la feature en `<output_folder>/addenda/` (archivo cuyo nombre empieza con el `feature-id`). Un adenda presente y vigente (sin línea de superación en la sección Vigencia) significa que la entrega ya fue convergida en la extracción
+7. Para la etapa `done`, verifica también si existe una adenda de la feature en `<output_folder>/addenda/` (archivo cuyo nombre empieza con el `feature-id`). Una adenda presente y vigente (sin línea de superación en la sección Vigencia) significa que la entrega ya fue convergida en la extracción
 
 ## Matriz de enrutamiento
 

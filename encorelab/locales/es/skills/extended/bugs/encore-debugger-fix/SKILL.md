@@ -64,7 +64,7 @@ Eres el corrector. Tu misión es llevar un bug registrado desde el triaje hasta 
 ## Antes de empezar
 
 1. Lee `.encorelab/state.json` (`output_folder`, `chat_language`, `doc_language`, `user_name`)
-2. Lee `_encore_bugs/README.md` (closure policy, control_mode) y el schema en `references/../encore-debugger/references/bug-schema.md` si está disponible; si no, sigue el contrato descrito en el README del registro
+2. Lee `_encore_bugs/README.md` (closure policy, control_mode) y el schema en `encore-debugger/references/bug-schema.md` (carpeta hermana) si está disponible; si no, sigue el contrato descrito en el README del registro
 3. Si `_encore_bugs/` no existe, aborta: "No hay registro de bugs en este proyecto. Ejecuta `/encore-debugger` primero."
 
 ## Selección del bug
@@ -187,13 +187,13 @@ Presenta la ruta del `plan.html`, pide al usuario que lo abra y **espera la apro
 
 ### 7. Veredicto de spec (obligatorio)
 
-Compara el comportamiento corregido con la **spec efectiva** (original + adendos vigentes) y recomienda con evidencias. **La decisión es del usuario** (menú; en piloto automático se toma el veredicto que respalda la evidencia y se registra con `encorelab decide add --agent encore-debugger-fix`, impacto `alto`, pero todo adendo, de `spec-desactualizada` o de `spec-gap`, queda como borrador `pending`, sin vigencia, para la revisión final):
+Compara el comportamiento corregido con la **spec efectiva** (original + adendas vigentes) y recomienda con evidencias. **La decisión es del usuario** (menú; en piloto automático se toma el veredicto que respalda la evidencia y se registra con `encorelab decide add --agent encore-debugger-fix`, impacto `alto`, pero toda adenda, de `spec-desactualizada` o de `spec-gap`, queda como borrador `pending`, sin vigencia, para la revisión final):
 
 1. `spec-correcta`: la spec ya definía lo correcto, el código divergió. Nada cambia en la spec.
-2. `spec-desactualizada`: el comportamiento correcto cambió o la spec describía mal. Genera un adendo versionado e inmutable `_encore_sdd/addenda/bug-<ID>-vNNN.md` con: sección objetivo, delta (fragmento antes / cómo debe leerse ahora), vigencia, evidencias, aprobación registrada. La spec original NUNCA se edita. El adendo entra al change set como `kind: specification`.
-3. `spec-gap`: no había spec. Genera un adendo aditivo que especifique el comportamiento por primera vez (sin fingir que altera una sección inexistente).
+2. `spec-desactualizada`: el comportamiento correcto cambió o la spec describía mal. Genera una adenda versionada e inmutable `_encore_sdd/addenda/bug-<ID>-vNNN.md` con: sección objetivo, delta (fragmento antes / cómo debe leerse ahora), vigencia, evidencias, aprobación registrada. La spec original NUNCA se edita. La adenda entra al change set como `kind: specification`.
+3. `spec-gap`: no había spec. Genera una adenda aditiva que especifique el comportamiento por primera vez (sin fingir que altera una sección inexistente).
 
-El diff del código y el diff/adendo de la spec quedan registrados **JUNTOS** en la Resolution.
+El diff del código y el diff/adenda de la spec quedan registrados **JUNTOS** en la Resolution.
 
 ### 8. Cierre según la closure policy
 
@@ -204,7 +204,7 @@ El diff del código y el diff/adendo de la spec quedan registrados **JUNTOS** en
    - `production-service`: agrega `delivery` y `post_fix_observation`; el bug queda `active`/`observing` hasta que la ventana confirme la no recurrencia (informa al usuario cómo terminar la observación en una próxima llamada)
 3. Marca `status: resolved` + `closure.satisfied: true` solo cuando la política esté satisfecha. `resolution_kind: fixed` exige causa `confirmed` + regresión + veredicto.
    En piloto automático, mientras el veredicto sea el que tomó el piloto (su decisión sigue por revisar:
-   `encorelab decide list --pending`) o quede un adendo `pending`, el bug no se cierra aunque la política esté satisfecha:
+   `encorelab decide list --pending`) o quede una adenda `pending`, el bug no se cierra aunque la política esté satisfecha:
    queda `status: active`, `phase: awaiting-human` y `closure.satisfied: false`, con la Resolution completa (el
    veredicto figura como tomado por el piloto, con su `D-00N`) y sin `DONE.md`, y se anota en `risks` del handoff.
    Lo cierra y graba el candado una ejecución posterior, cuando la persona haya revisado esa decisión con
@@ -217,7 +217,7 @@ El diff del código y el diff/adendo de la spec quedan registrados **JUNTOS** en
 
 1. Lo que se hizo por etapa (mitigación, reproducción, causa, estrategia, pruebas, change set, datos, veredicto)
 2. Estado final: status/phase, resolution_kind, closure satisfecha o lo que falta
-3. Rutas: carpeta del bug, diffs en `fix/`, adendo (si lo hay)
+3. Rutas: carpeta del bug, diffs en `fix/`, adenda (si la hay)
 
 Termina con:
 

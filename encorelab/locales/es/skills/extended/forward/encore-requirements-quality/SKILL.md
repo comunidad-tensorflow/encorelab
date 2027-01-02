@@ -82,7 +82,7 @@ Cada ítem del informe encaja en una de estas categorías:
 | Categoría | Pregunta guía |
 |-----------|---------------|
 | Claridad | ¿Cada frase tiene un sujeto, un verbo y un significado único? |
-| Completitud | ¿Todas las secciones obligatorias de la plantilla están completas? |
+| Completitud | ¿Están completas todas las secciones obligatorias del `requirements.md` (las lista `/encore-requirements`)? |
 | Consistencia | ¿Los términos del glosario del proyecto se usan siempre de la misma forma? |
 | Cobertura de escenarios | ¿Los casos felices, los casos tristes y los edge cases aparecen en Gherkin? |
 | Edge cases | ¿Se consideraron límites numéricos, vacíos, nulos, concurrencia? |
@@ -92,7 +92,7 @@ Cada ítem del informe encaja en una de estas categorías:
 
 ## Cómo generar los ítems
 
-1. Carga la plantilla `.encorelab/templates/quality-template.md`
+1. Si el proyecto tiene su propia plantilla en `.encorelab/templates/quality-template.md`, síguela (EncoreLab no trae ninguna). Si no la tiene, el informe lleva un título con el nombre de la feature y la fecha, una sección por cada categoría de la tabla de arriba y, al final, el veredicto
 2. Para cada categoría, genera de una a cinco preguntas evaluativas basadas en el contenido real del `requirements.md`
 3. Total entre diez y treinta ítems
 4. Cada ítem sigue el formato `- [ ] Q-NNN | <categoría> | <pregunta>`

@@ -165,7 +165,7 @@ Lista cada unidad visual detectada en el legado, con identidad estable:
 
 Guarda en `_encore_sdd/screens/inventory.json` con el schema definido en `references/templates/inventory.schema.json`.
 
-Si el inventario interno diverge de `_encore_sdd/ui/inventory.md` en más del 10% de las entradas: detente y pide revisión (RF-05; paso a paso). En piloto automático no se detiene: el inventario se reconstruye desde el código, se anota la diferencia y se sigue.
+Si el inventario interno diverge de `_encore_sdd/ui/inventory.md` en más del 10% de las entradas: detente y pide revisión (paso a paso). En piloto automático no se detiene: el inventario se reconstruye desde el código, se anota la diferencia y se sigue.
 
 Si el inventario tiene **cero pantallas**: el legado es batch/API puro/daemon. Emite:
 
@@ -241,7 +241,7 @@ Para cada pantalla del inventario, en el modo elegido (o en el modo individual e
 - Especificación ejecutable en el formato apropiado al par origen→destino (ver `references/adapter-pairs.md`):
   - Plataforma destino textual (CLI, TUI) en modo literal: `spec.kind: ansi-byte-stream` con bytes literales y marcado explícito de las secuencias ANSI.
   - Plataforma destino gráfica (web, desktop, mobile) en modo modernizado: `spec.kind: component-tree` con jerarquía, tokens, eventos y los 4 estados (idle, loading, error, success).
-  - Modo literal con plataforma destino gráfica sin screenshot del legado: **rechaza**, exige un screenshot o la aceptación explícita de modernizado (RF-13); en piloto automático no se pide el screenshot: esa pantalla se especifica en modernizado y se registra como deviation.
+  - Modo literal con plataforma destino gráfica sin screenshot del legado: **rechaza**, exige un screenshot o la aceptación explícita de modernizado; en piloto automático no se pide el screenshot: esa pantalla se especifica en modernizado y se registra como deviation.
 - Puntos de divergencia aceptados (referencia al `screen_deviation_log.md`).
 
 El contenido textual se preserva literalmente. El diff de strings debe ser cero, ignorando espacios al final.
@@ -254,9 +254,9 @@ Si el oráculo legado es ejecutable (binario COBOL, contenedor Docker, app Win32
 - Desktop / mobile: `.png` (renderizado estándar).
 - Web: `.html` + `.css` snapshot.
 
-La captura debe ser determinista: clock falso, seed fijo, sin dependencia de un reloj externo. Si el determinismo falla para una pantalla, documéntalo en `screen_deviation_log.md` y ofrece captura por muestreo (RF-21).
+La captura debe ser determinista: clock falso, seed fijo, sin dependencia de un reloj externo. Si el determinismo falla para una pantalla, documéntalo en `screen_deviation_log.md` y ofrece captura por muestreo.
 
-En v1, **no** intentes automatizar drivers para Docker/Wine/emulador. Emite el `manifest.yaml` (plantilla en `references/templates/golden_manifest.yaml`) listando el comando de captura sugerido por pantalla, e indica al usuario que lo ejecute manualmente cuando el oráculo lo permita. La captura automatizada es OQ-02 y queda para v2.
+En v1, **no** intentes automatizar drivers para Docker/Wine/emulador. Emite el `manifest.yaml` (plantilla en `references/templates/golden_manifest.yaml`) listando el comando de captura sugerido por pantalla, e indica al usuario que lo ejecute manualmente cuando el oráculo lo permita. La captura automatizada queda para v2.
 
 #### 12. Documentar las deviations
 

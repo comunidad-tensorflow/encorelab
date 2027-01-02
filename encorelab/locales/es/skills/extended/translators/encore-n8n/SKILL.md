@@ -198,30 +198,26 @@ Tras generar los tres artefactos de la spec, prepara el estado para que `/encore
 
 #### 7.1 Creación de `.encorelab/state.json`
 
-`.encorelab/state.json` solo lo escribe el kernel: no lo crees ni lo edites a mano. Si aún no existe, prepara el proyecto con `encorelab init --yes --project "<name del workflow>"` (agrega `--user "<nombre>"` si ya lo sabes) y deja el origen anotado con `encorelab state checkpoint encore-n8n source=n8n source_artifacts=_encore_n8n/<slug>/`. Lo que queda en cada campo (lo que `init` no recibe por argumento lo fija el kernel):
+`.encorelab/state.json` solo lo escribe el kernel: no lo crees ni lo edites a mano. Si aún no existe, prepara el proyecto con `encorelab init --yes --doc-level esencial --project "<name del workflow>"` (agrega `--user "<nombre>"` si ya lo sabes) y deja el origen anotado con `encorelab state checkpoint encore-n8n source=n8n source_artifacts=_encore_n8n/<slug>/`. Lo que queda en cada campo (lo que `init` no recibe por argumento lo fija el kernel):
 
-- `version`: leer de `package.json` de EncoreLab (campo `version`)
+- `version`: la versión de EncoreLab
 - `project`: el `name` del workflow N8N (legible, sin slug)
 - `user_name`: si ya está completado en otro state existente, mantenerlo; si no, preguntar al usuario antes del handoff
 - `chat_language`: `es` por defecto (o seguir lo que el usuario usó en la conversación)
-- `doc_language`: `Español` por defecto
+- `doc_language`: `es` por defecto, el mismo idioma de `chat_language`
 - `doc_level`: `esencial` (la spec de N8N ya es compacta, el pipeline no necesita expandir mucho)
 - `output_folder`: `_encore_sdd` (default del pipeline principal)
-- `phase`: `null` (dejar que `/encorelab` defina `reconocimiento` al iniciar)
-- `engines`: lista vacía (la completará /encorelab)
-- `agents`: lista vacía
-- `created_files`: lista vacía
+- `phase`: `init` (deja que `/encorelab` la mueva al iniciar)
+- `engines`: el programa de IA que detecta `init`
 - El origen va en el checkpoint de arriba (`source` con valor `n8n` y `source_artifacts` apuntando a `_encore_n8n/<slug>/`), para que el Scout sepa que existe un preanálisis.
 
 Si `.encorelab/state.json` ya existe, **no lo sobrescribas** ni repitas el `init`. Solo repite el `encorelab state checkpoint encore-n8n …` agregando el nuevo workflow procesado a `source_artifacts` (rutas separadas por coma).
 
 #### 7.2 Creación de `.encorelab/plan.md`
 
-Si `.encorelab/plan.md` aún no existe, créalo a partir de la plantilla en `templates/plan.md` y sustituye:
-- `{{PROJECT}}`: nombre del workflow N8N
-- `{{DATE}}`: fecha actual en formato ISO
+Si `.encorelab/plan.md` aún no existe, créalo con el título `# Plan de <nombre del workflow N8N>` y, debajo, la fecha actual en formato ISO.
 
-Agrega una sección `## Fase 0: Origen N8N 🔁` en la parte superior (antes de la Fase 1) con el contenido:
+Agrega una sección `## Fase 0: Origen N8N 🔁` en la parte superior (antes de cualquier otra fase) con el contenido:
 
 ```markdown
 ## Fase 0: Origen N8N 🔁

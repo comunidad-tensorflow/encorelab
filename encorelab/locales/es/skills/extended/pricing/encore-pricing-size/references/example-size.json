@@ -2,7 +2,7 @@
   "schema_version": "1.1",
   "formula_version": "2.0",
   "created_at": "2026-05-06T15:14:00Z",
-  "feature_dir": "_encore_sdd/forward/042-pagamento-pix",
+  "feature_dir": "_encore_sdd/forward/042-pago-pix",
   "metrics": {
     "requirements": {
       "total": 8,

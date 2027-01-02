@@ -97,7 +97,7 @@ Ejecuta estrictamente en este orden:
 1. Verifica que `_encore_sdd/` exista.
    - Si no: termina con el mensaje:
      > "No encontré `_encore_sdd/`. Ejecuta `/encorelab` primero para generar las specs del sistema legado."
-2. Carga la lista de artefactos esperados en `references/expected_legacy_artifacts.yaml` (copia local de la skill).
+2. Carga la lista de artefactos esperados en `references/expected_legacy_artifacts.yaml`.
 3. Para cada artefacto `required: true`, verifica su presencia en `_encore_sdd/` (considera también los alias declarados).
    - Si falta alguno: lista todos los faltantes, informa que el pipeline está bloqueado, pide al usuario ejecutar `/encorelab` de nuevo y termina.
 
@@ -212,7 +212,7 @@ Después de cada agente, integra los ítems ⚠️ y pendientes en `_encore_sdd/
 
 - PENDIENTES (no puede haber ninguno cuando el Inspector concluya)
 - RESUELTOS CON DECISIÓN HUMANA
-- DERIVADOS A LA CODIFICACIÓN
+- DERIVADOS A CODIFICACIÓN
 
 ### Paso 8: Generar `handoff.md`
 
@@ -221,7 +221,7 @@ Cuando el Inspector concluya y el `ambiguity_log` esté consolidado:
 1. Renderiza `_encore_sdd/migration/handoff.md` usando la plantilla en `references/templates/handoff.md`.
 2. Lista todos los artefactos producidos.
 3. **Destaca `paradigm_decision.md` y `topology_decision.md` como lectura obligatoria primero** (el paradigma decide el "cómo pensar"; la topología decide el "cómo organizar el árbol").
-4. Lista los ítems DERIVADOS A LA CODIFICACIÓN en una sección dedicada.
+4. Lista los ítems DERIVADOS A CODIFICACIÓN en una sección dedicada.
 5. Agrega próximos pasos específicos para el agente de codificación (configurar un repositorio nuevo, implementar bottom-up, validar la paridad, ejecutar el cutover).
 6. En modo `--auto`: lista los ítems autodecididos para revisión posterior.
 
@@ -232,7 +232,7 @@ Presenta en el chat:
 > "Migración concluida.
 > - Agentes ejecutados: 6 (el Screen Translator puede haber corrido en modo `skipped` si el legado no tiene UI)
 > - Artefactos creados: <N>
-> - Ítems en `ambiguity_log.md`: <N> pendientes (se espera 0), <N> resueltos, <N> derivados a la codificación
+> - Ítems en `ambiguity_log.md`: <N> pendientes (se espera 0), <N> resueltos, <N> derivados a codificación
 > - Tiempo total: <minutos>
 >
 > Próximo paso: abre `_encore_sdd/migration/handoff.md` en el agente de codificación que va a implementar el sistema nuevo."
@@ -350,7 +350,7 @@ _encore_sdd/
 │   ├── screen_deviation_log.md
 │   ├── parity_specs.md
 │   ├── parity_tests/
-│   │   ├── 01-<fluxo>.feature
+│   │   ├── 01-<flujo>.feature
 │   │   └── ...
 │   ├── ambiguity_log.md
 │   ├── handoff.md

@@ -1,6 +1,6 @@
 # Registro de Bugs (EncoreLab Bugs)
 
-> Generado por EncoreLab el {{DATA}}. Este archivo es el contrato del registro de bugs de este proyecto.
+> Generado por EncoreLab el {{FECHA}}. Este archivo es el contrato del registro de bugs de este proyecto.
 > Source of truth: cada `<contexto>/bugs/<ID>/bug.md`. Todo lo que está en `generated/` es proyección regenerable.
 
 ## Configuración del proyecto
@@ -49,7 +49,7 @@ derivada, sin edición manual).
 
 Todo bug DEBE identificar:
 
-1. La sección de spec que define el comportamiento esperado (spec efectiva = original + adendos vigentes).
+1. La sección de spec que define el comportamiento esperado (spec efectiva = original + adendas vigentes).
    Sin spec, el bug lleva el label `spec-gap` y la brecha se trata antes de la resolución.
 2. El código afectado (dónde aparece) y, tras la investigación, la causa raíz (dónde nació), con estado
    epistemológico y evidencias.
@@ -62,9 +62,9 @@ Un bug NO puede quedar `resolved: fixed` con `traceability.specs`, `root_cause` 
 
 1. Registrar (`/encore-debugger`) NUNCA corrige. Corregir (`/encore-debugger-fix`) sigue dos gates de
    aprobación con diff (pruebas que fallan; change set que hace pasar las pruebas).
-2. La spec original NUNCA se edita. El cambio de spec se convierte en un adendo versionado e inmutable en
+2. La spec original NUNCA se edita. El cambio de spec se convierte en una adenda versionada e inmutable en
    `<output_folder>/addenda/bug-<ID>-vNNN.md`, con la decisión humana registrada.
-3. El diff del código y el diff/adendo de la spec quedan registrados JUNTOS en la Resolution del bug.
+3. El diff del código y el diff/adenda de la spec quedan registrados JUNTOS en la Resolution del bug.
 4. Los bugs con `visibility: restricted` quedan fuera de las vistas y nada explotable va a un harness externo.
 5. La relación y la causa raíz tienen estado epistemológico: una hipótesis no es un hecho.
 
@@ -73,4 +73,4 @@ Un bug NO puede quedar `resolved: fixed` con `traceability.specs`, `root_cause` 
 - ID canónico: `BUG-<YYYYMMDD>-<sufijo>` (merge-safe). `display_number` es un apodo humano.
 - Referencias siempre por ID; las vistas resuelven la ruta.
 - Evidencias en `evidence/`, nunca logs gigantes dentro del Markdown.
-- Schema completo: ver `bug-schema` en la documentación de EncoreLab (agents/encore-debugger/references/).
+- Schema completo: ver `encore-debugger/references/bug-schema.md`, en la carpeta de skills del proyecto.

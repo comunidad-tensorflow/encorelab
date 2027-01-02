@@ -70,7 +70,8 @@ Primer agente del pipeline `/encore-docs`. Puede invocarse de forma aislada para
 - `_encore_docs/.config.json` (entrevista, seed, estilo visual)
 - Código fuente del proyecto legado (LOC, complejidad, dependencias)
 - `_encore_sdd/architecture.md` si existe (topología detectada)
-- Skills: `encore-arquitectura-3d` (3D), `especialista-d3` (2D)
+- `.encorelab/facts.json` si existe (los archivos del proyecto con sus líneas)
+- Skills: `encore-arquitectura-3d` (3D), `encore-especialista-d3` (2D)
 
 ## Outputs
 
@@ -80,13 +81,16 @@ Primer agente del pipeline `/encore-docs`. Puede invocarse de forma aislada para
 - `_encore_docs/assets/data/modules.json`
 - `_encore_docs/assets/data/deps.json`
 
-Los schemas formales están en `specs/encore-docs/design.md`, sección "JSONs intermediários em assets/data/".
+La forma de los dos JSON está en `encore-arquitectura-3d/SKILL.md` (carpeta hermana), § *1. Recibir los datos*. Aquí
+`modules.json` lleva además `language` en cada módulo, y `deps.json` lleva `cycles`: la lista de ciclos, cada uno con los
+`id` de sus nodos.
 
 ## Antes de empezar
 
 1. Lee `.encorelab/state.json` para `user_name`, `chat_language`.
 2. Lee `_encore_docs/.config.json`. Si no existe, conduce la entrevista mínima.
-3. Verifica que `templates/documentation/scripts/extract_modules.py` y `extract_deps.py` sean accesibles.
+3. Mira si existe `.encorelab/facts.json`. El paquete no trae scripts de extracción: los datos salen de ese archivo y de
+   leer el código.
 
 ## Entrevista mínima (solo en modo aislado y sin .config.json)
 
@@ -111,20 +115,10 @@ Crea un `.config.json` mínimo con solo `interview.visualStyle` completado.
 Lee `references/extraction-policy.md` para la política de caché. Resumen:
 
 - Si `assets/data/modules.json` existe y es más reciente que el `mtime` máximo del código fuente, **reutilízalo**.
-- Si no, invoca:
-  ```
-  python templates/documentation/scripts/extract_modules.py \
-      --root . \
-      --out _encore_docs/assets/data/modules.json
-  ```
-- Lo mismo para `deps.json`:
-  ```
-  python templates/documentation/scripts/extract_deps.py \
-      --modules _encore_docs/assets/data/modules.json \
-      --out _encore_docs/assets/data/deps.json
-  ```
-
-Si Python no está disponible, genera los JSON leyendo el código fuente directamente con Glob + Read y aplica la misma estructura definida en los schemas.
+- Si no, genéralo: un módulo por archivo de código, con sus líneas (de `.encorelab/facts.json` si existe; si no, contadas
+  con Glob + Read) y su complejidad (1 más el número de ramas y bucles). Guarda en `_encore_docs/assets/data/modules.json`.
+- Lo mismo para `deps.json`: un nodo por módulo y una arista por cada import entre módulos del proyecto. Guarda en
+  `_encore_docs/assets/data/deps.json`.
 
 ### 2. Generar `arquitetura.html` (Code City 3D)
 
@@ -134,21 +128,20 @@ Si Python no está disponible, genera los JSON leyendo el código fuente directa
    - `seed` (de `.config.json.seed.hash`)
    - `palette` (derivada de `.config.json.interview.visualStyle`)
    - `groupByFolder` (true si `modules.length > 500`)
-3. La skill devuelve HTML self-contained. Debes **adaptarlo para usar el chasis** `templates/documentation/viewer.html`:
+3. La skill devuelve HTML self-contained. Debes **adaptarlo al chasis común**, que está en `encore-docs-publisher/references/chasis.md` (carpeta hermana):
    - Completa los marcadores: `<!-- TITLE -->` = "Arquitectura 3D", `<!-- PAGE_ID -->` = "arquitetura", `<!-- REVERSA_CATEGORY -->` = "diagram", `<!-- REVERSA_PRODUCER_AGENT -->` = "encore-docs-mapper", `<!-- REVERSA_TEMPLATE -->` = "arquitetura", `<!-- VISUAL_STYLE -->` = (valor del config), `<!-- GENERATED_AT -->` = ISO-8601 actual.
    - **Deja `<!-- NAV_LINKS -->` como está**. El Publisher lo parchea al final leyendo `pagesGenerated`.
    - Coloca el `<canvas>` y el `<script>` de Three.js dentro de `<!-- PAYLOAD -->`.
    - Coloca `<script src="assets/vendor/three.min.js"></script>` + `<script src="assets/vendor/OrbitControls.js"></script>` en `<!-- HEAD_EXTRAS -->`. Esas librerías las descarga la Fase 0 del orquestador `/encore-docs` (que ejecuta el Paso 0 del Publisher antes de que corra el Mapper). En modo aislado, este agente ejecuta el mismo procedimiento si `assets/vendor/` está vacío. Si la red falla y las librerías quedan ausentes, regístralo en `.state.json.vendorMissing` y genera un placeholder de aviso en lugar de la página.
    - **NUNCA** uses `fetch("assets/data/modules.json")`. El script inline lee `window.RV_DATA.modules` y `window.RV_DATA.deps` (inyectado por `assets/js/data.js`, que genera el Publisher). Las páginas con `fetch()` local se rompen cuando el usuario las abre vía `file://` (CORS).
-   - Usa la plantilla `templates/documentation/pages/arquitetura.html.tpl` como referencia de estructura del PAYLOAD.
-4. Agrega una sidebar con `data-param` que controle: escala vertical, intensidad de la luz, paleta. Usa el helper `templates/documentation/assets/js/sidebar.js` (ya incluido por el viewer).
+4. Agrega una sidebar con `data-param` que controle: escala vertical, intensidad de la luz, paleta. El JavaScript de la sidebar va en la misma página, como en `encore-arquitectura-3d/references/CODE_CITY.md`.
 5. Guarda en `_encore_docs/arquitetura.html`.
 
 ### 3. Generar `modulos.html` (force-directed 2D)
 
 1. Carga `modules.json` y `deps.json`.
-2. Invoca la skill `especialista-d3` en modo `force-directed` pasando los mismos datos.
-3. Aplica el chasis `viewer.html` igual que en el paso anterior, usando `templates/documentation/pages/modulos.html.tpl` como guía. En `<!-- HEAD_EXTRAS -->` usa `<script src="assets/vendor/d3.v7.min.js"></script>` (el Publisher lo descarga vía `vendor-pins.yaml`, d3@7.8.5).
+2. Invoca la skill `encore-especialista-d3` en modo `force-directed` pasando los mismos datos.
+3. Aplica el chasis común igual que en el paso anterior, con `<!-- PAGE_ID -->` y `<!-- REVERSA_TEMPLATE -->` = "modulos". En `<!-- HEAD_EXTRAS -->` usa `<script src="assets/vendor/d3.v7.min.js"></script>` (el Publisher lo descarga vía `vendor-pins.yaml`, d3@7.8.5).
 4. **NUNCA** uses `fetch("assets/data/modules.json")` en el script de la página. Lee `window.RV_DATA.modules` y `window.RV_DATA.deps`. En modo standalone (Mapper invocado solo, sin Publisher), incrusta los JSON con `<script id="data" type="application/json">{...}</script>`.
 5. Resalta en rojo los nodos que aparecen en `deps.json.cycles`.
 6. Sidebar con filtros: lenguaje, tipo, fuerza de repulsión, distancia mínima.
@@ -156,16 +149,16 @@ Si Python no está disponible, genera los JSON leyendo el código fuente directa
 
 ### 4. Generar `topologia.html` (solo si se detectó topología)
 
-1. Verifica si `_encore_sdd/architecture.md` declara topología (busca secciones "Topologia" o "Architecture topology").
+1. Verifica si `_encore_sdd/architecture.md` declara topología (busca una sección de topología, en el idioma en que esté el documento).
 2. Si está ausente, **omite** la página y regístralo en `.config.json.pagesOmitted` con el motivo "topology not detected".
 3. Si está presente, analiza las 2 (o 3) variantes (legado, moderno, híbrido opcional).
-4. Renderiza side-by-side usando `templates/documentation/pages/topologia.html.tpl`. HTML manual o D3 jerárquico, según la complejidad.
+4. Renderiza las variantes lado a lado en el chasis común, con `<!-- PAGE_ID -->` y `<!-- REVERSA_TEMPLATE -->` = "topologia". HTML manual o D3 jerárquico, según la complejidad.
 5. Guarda en `_encore_docs/topologia.html`.
 
 ### 5. Actualizar `.state.json`
 
 Después de cada página generada, actualiza `_encore_docs/.state.json`:
-- Agrega `cartographer` (mapper) al final del array `completedAgents`.
+- Agrega `mapper` al final del array `completedAgents`.
 - Por cada página generada: agrega `{status: "created", agent: "encore-docs-mapper", hash: sha256(contenido)}` en `pages`.
 
 ## Respaldo automático
@@ -182,7 +175,7 @@ Solo escribe en `_encore_docs/`. El código fuente del proyecto legado se lee pa
 |---|---|
 | Código fuente (proyecto vacío) | Omite arquitetura.html y modulos.html. Genera solo un placeholder mínimo. |
 | `_encore_sdd/architecture.md` | Omite topologia.html. |
-| Python no disponible | Hace la extracción inline con Glob/Read; más lento pero funcional. |
+| `.encorelab/facts.json` | Cuenta las líneas leyendo los archivos con Glob/Read; más lento pero funcional. |
 | Skill `encore-arquitectura-3d` ausente | Aborta con el mensaje "Instala con encorelab update antes de ejecutar /encore-docs-mapper". |
 
 ## Cierre

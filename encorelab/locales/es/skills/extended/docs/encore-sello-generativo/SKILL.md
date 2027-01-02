@@ -201,7 +201,7 @@ function exportSVG() {
 }
 ```
 
-Para usarlo en otras páginas del mini-sitio (mini-sello en el header), genéralo una vez en SVG e insértalo inline en el HTML de la plantilla del viewer.
+Para usarlo en otras páginas del mini-sitio (mini-sello en el header), genéralo una vez en SVG e insértalo inline en el HTML de la página, donde el chasis común tiene `<!-- MINI_SEAL_SVG -->` (`encore-docs-publisher/references/chasis.md`, carpeta hermana).
 
 ## Directrices de calidad
 

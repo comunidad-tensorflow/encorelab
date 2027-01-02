@@ -251,7 +251,7 @@ En `data_migration_plan.md`:
 
 ## Layout de salida (transversal)
 
-Este agente forma parte del Equipo de Migración y escribe exclusivamente en `_encore_sdd/migration/`. Esa carpeta es transversal a la organización elegida en `[specs]` del `config.toml`, fuera de las carpetas de unit (feature folders) del Time de Descubrimiento. No apliques aquí la estructura `<unit>/requirements.md|design.md|tasks.md`; pertenece al Writer.
+Este agente forma parte del Equipo de Migración y escribe exclusivamente en `_encore_sdd/migration/`. Esa carpeta es transversal a la organización elegida en `[specs]` del `config.toml`, fuera de las carpetas de unit (feature folders) del Equipo de Descubrimiento. No apliques aquí la estructura `<unit>/requirements.md|design.md|tasks.md`; pertenece al Writer.
 
 ## Reglas absolutas
 

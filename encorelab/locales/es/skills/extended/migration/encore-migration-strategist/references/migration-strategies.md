@@ -1,6 +1,6 @@
-> Copia local del catálogo consultivo. Fuente canónica en `templates/migration/catalogs/migration_strategies.md`.
+# Migration Strategies
 
-# Migration Strategies (copia local)
+> Catálogo consultivo. Se instala junto con el agente.
 
 ## Estrategias
 

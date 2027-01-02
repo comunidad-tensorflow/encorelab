@@ -4,7 +4,7 @@
 # este archivo para construir parity tests constructivos cuando el oráculo legado
 # está disponible y la captura fue posible.
 #
-# En v1, la captura automatizada vía Docker/Wine/emulador es OQ-02 (no implementada).
+# En v1, la captura automatizada vía Docker/Wine/emulador no está implementada: queda para v2.
 # Este manifiesto describe el comando sugerido por pantalla; el usuario lo ejecuta manualmente.
 # En proyectos sin oráculo ejecutable, este archivo puede existir vacío (lista de
 # golden files con `present: false`) o no existir, y el Inspector lo ignora.
@@ -33,10 +33,10 @@ screens:
   - name: <nombre-canonico-de-la-pantalla>
     legacyOrigin: "<archivo:línea>"
     capture:
-      command: "<comando completo de captura, ej.: 'echo -e \"1\\n123456\\n0\\n\" | docker run --rm -i legacy-atm:1.0 > tela_login.txt'>"
+      command: "<comando completo de captura, ej.: 'echo -e \"1\\n123456\\n0\\n\" | docker run --rm -i legacy-atm:1.0 > pantalla-login.txt'>"
       expectedExitCode: 0
       determinismStrategy: "fake-clock + fixed-seed"
-    file: "tela-login.txt"          # ruta relativa a _encore_sdd/screens/golden/
+    file: "pantalla-login.txt"      # ruta relativa a _encore_sdd/screens/golden/
     format: "ansi-byte-stream"      # ansi-byte-stream | png | html-css-snapshot | raw
     present: true                   # false cuando el usuario aún no ejecutó la captura
     captureBy: "<nombre-del-usuario-o-CI>"

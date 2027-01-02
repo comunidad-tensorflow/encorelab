@@ -98,7 +98,7 @@ Si falta alguno, detente e indica al usuario que ejecute `/encore-migrate` o que
 - `_encore_sdd/migration/discard_log.md`
 - Actualización de `_encore_sdd/migration/ambiguity_log.md` (crearlo si no existe)
 
-Usa las plantillas locales de la skill en `references/templates/` (copias de `templates/migration/artifacts/` instaladas con el agente).
+Usa las plantillas de la skill en `references/templates/`.
 
 ## Política de decisión
 

@@ -1,6 +1,7 @@
 # Schema — .encorelab/context/surface.json
 
-Archivo generado por el Scout. Lo usan los demás agentes como fuente de contexto estructurado.
+Formato de origen, queda como guía. En EncoreLab nadie escribe este archivo: su lugar lo ocupa `.encorelab/facts.json`, que
+genera `encorelab facts` y que leen los demás agentes como fuente de contexto estructurado.
 
 ## Estructura completa
 
@@ -86,7 +87,7 @@ Sugerencia de cómo organizar las specs de este proyecto. La lee el orquestador 
 
 ### Inmutabilidad
 
-Tras la primera ejecución, el orquestador persiste la `granularity` sugerida en `.encorelab/config.toml` en el campo `scout_suggestion`. En re-ejecuciones, el Scout puede regenerar `surface.json` (el legado pudo haber cambiado), pero el orquestador NO actualiza `scout_suggestion` en `config.toml` (RF-14 de la spec de organización de las specs).
+La `granularity` decidida se guarda una vez en `.encorelab/state.json` → `specs`, con `encorelab state specs --granularity <elección>`. Si `encorelab facts` vuelve a correr, la sugerencia puede cambiar (el legado pudo haber cambiado), pero lo decidido NO se cambia solo.
 
 ## Nota
 

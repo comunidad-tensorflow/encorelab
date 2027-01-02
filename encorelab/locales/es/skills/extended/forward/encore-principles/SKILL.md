@@ -77,7 +77,7 @@ Esta skill es rara, con una frecuencia típicamente menor a una vez al mes. NO f
 
 ## Modo crear
 
-1. Carga `.encorelab/templates/principles-template.md`
+1. Si el proyecto tiene su propia plantilla en `.encorelab/templates/principles-template.md`, síguela (EncoreLab no trae ninguna). Si no la tiene, el archivo lleva una sección por principio (`## I. <título>`, con la descripción, el ejemplo y la fecha), `## Impacto` e `## Historial de cambios`
 2. Pregunta al usuario por los principios candidatos, en lote o uno por uno
 3. Para cada principio:
    3.1. Asigna numeración romana secuencial (I, II, III, ...)
@@ -99,7 +99,7 @@ Esta skill es rara, con una frecuencia típicamente menor a una vez al mes. NO f
 
 ## Propagación de impacto
 
-1. Para cada plantilla listada en la sección "Impacto":
+1. Para cada plantilla listada en la sección "Impacto" que el proyecto tenga en `.encorelab/templates/` (si no tiene ninguna, no hay informe de impacto: dilo en el informe final):
    1.1. Lee la plantilla en `.encorelab/templates/<nombre>`
    1.2. Verifica si la plantilla necesita un nuevo placeholder o sección para reflejar el principio
    1.3. NUNCA reescribas la plantilla completa de forma automática, genera solo un informe de impacto en `.encorelab/principles-impact-YYYYMMDD.md`
@@ -121,7 +121,7 @@ Aplica `after-principles` de la forma estándar.
 1. Ruta absoluta de `principles.md`
 2. Lista de principios activos, con numeración y título corto
 3. Lista de principios retirados, si los hay
-4. Ruta del informe de impacto generado
+4. Ruta del informe de impacto generado, si hubo uno
 5. Aviso: los principios nuevos o modificados solo rigen para las features iniciadas después de esa fecha
 
 Termina con:

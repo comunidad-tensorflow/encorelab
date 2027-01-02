@@ -29,7 +29,7 @@ CREATE TABLE pedidos (
     id UUID PRIMARY KEY,
     cliente_id UUID NOT NULL,
     status TEXT NOT NULL,
-    criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 ```
 
