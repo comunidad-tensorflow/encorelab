@@ -376,7 +376,7 @@
   "build_parser.quality_cc_per_function_parity": "quality.cc_per_function, parity.ratio, security.open_blocking, db.open_high ou manual",
   "build_parser.o": "<=, >=, <, > ou ==",
   "build_parser.numero_o_relativo_al_legado": "número, ou %% relativo ao sistema legado (-30%%)",
-  "build_parser.al_cerrar_confirmada_refutada_o": "ao encerrar: confirmada, refutada ou descartada",
+  "build_parser.al_cerrar_confirmada_refutada_o": "ao encerrar: confirmada, refutada ou descartada (retirada)",
   "build_parser.donde_quedo_el_trabajo_y": "Onde o trabalho parou e que comando rodar agora",
   "build_parser.vuelve_a_mostrar_las_tarjetas": "Mostra de novo os cartões de resumo: a última fase, uma etapa ou o ciclo",
   "build_parser.las_tarjetas_que_encorelab_state": "Os cartões que `encorelab state advance` mostra ao encerrar cada fase, cada etapa e o ciclo. Sem opções, o último. Também ficam em <output>/memoria/resumen-etapas.md.",

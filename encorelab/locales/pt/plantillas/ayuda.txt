@@ -19,7 +19,7 @@ encorelab loop        status | new                    (Encore: novo ciclo de mel
 encorelab quality     Qualidade antes vs. depois (LOC, funções, complexidade, testes)
 encorelab usage       Custo por fase: tempo, chamadas e tokens (--claude soma o Claude Code)
 encorelab security    O Vigia: varredura de segurança do sistema legado (ou --target, do código novo) · accept <id>
-encorelab db          O Almoxarife: motores, esquema e problemas do banco (ou --target, o novo) · accept <id>
+encorelab db          O Almoxarife: sistemas de banco de dados, esquema e problemas (ou --target, o novo) · accept <id>
 encorelab resume      Onde o trabalho parou: mapa da rota, último agente e o comando para continuar
 encorelab mode        paso | etapa | piloto           (ver ou mudar como você trabalha; voltar a paso: --by human)
 encorelab medida [ação]   rota sob medida: entrevista, proposta e etapas só com os agentes necessários

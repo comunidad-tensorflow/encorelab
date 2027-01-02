@@ -22,7 +22,7 @@ Lo que ya está hecho para la próxima versión. Al publicarla, esta parte pasa 
   - `encorelab agents doctor` con una carpeta sin agentes ya no responde que todo está íntegro.
   - El inventario dice «ninguno detectado» cuando no encuentra puntos de entrada. Antes dejaba el título sin nada debajo.
   - En la ruta a la medida, si en la segunda vuelta quitas la etapa de la base de datos, «Esto entendí» ya no dice «y
-    además la base de datos».
+    además la base de datos» ni ofrece sacar lo que ya sacaste.
   - Los conteos de uno se escriben en singular: «1 hallazgo», «1 archivo», «1 manifiesto». Antes salía «1 hallazgos».
   - En las instrucciones de los agentes: la plantilla de pruebas de paridad usa «Característica», que es la palabra
     que acepta Gherkin en español. Ya no se citan `/encore-documentation` ni `/encore-chronicler`, que no existen. Los

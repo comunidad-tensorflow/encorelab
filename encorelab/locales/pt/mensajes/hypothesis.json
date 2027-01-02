@@ -33,7 +33,7 @@
   "evaluate.cambio_legado_nueva_objetivo": "mudança {change}% (sistema legado {base} → nova {value}); meta {op} {target}%",
   "evaluate.valor_objetivo": "valor {value}; meta {op} {target}",
   "check.hipotesis": "hipótese {id}: {status} · {dato}",
-  "close.el_resultado_debe_ser_confirmada": "o resultado deve ser confirmada, refutada ou descartada",
+  "close.el_resultado_debe_ser_confirmada": "o resultado deve ser confirmada, refutada ou descartada (retirada)",
   "close.cerrar_una_hipotesis_exige_note": "encerrar uma hipótese exige `--note` com o porquê (10 caracteres ou mais)",
   "close.no_existe": "{hid} não existe",
   "close.hipotesis_cerrada_por_una_persona": "hipótese {hid} encerrada por uma pessoa: {result} · {note}",

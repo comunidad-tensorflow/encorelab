@@ -2850,7 +2850,7 @@ def _questions_line(route) -> str:
 
 
 def _understood_step(route, applies=False) -> str:
-    extras = texto("assisted.understood_step.si_sobra_algo_de_lo") if value_of(route, "extras") else ""
+    extras = texto("assisted.understood_step.si_sobra_algo_de_lo") if _extra_words(route) else ""
     return _step(
         texto("assisted.understood_step.esto_entendi"),
         (texto("assisted.understood_step.para_ti"), texto("assisted.understood_step.muestrale_esto_a_la_persona")),

@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import sys
 
 import pytest
 
 from encorelab import assisted, cards, cli, db, decisions, hypothesis, idioma, routes, security
 from encorelab.parity.runner import render_parity_report
-from encorelab.render.markdown import render_inventory
+from encorelab.render.markdown import render_confidence_report, render_inventory
 from encorelab.state.machine import PHASES, StateMachine
 from tests import recorrido18 as recorrido
 from tests import test_medida17
@@ -138,6 +140,32 @@ def test_2_el_estado_de_una_hipotesis(proyecto, capsys, monkeypatch, lang, abier
         assert not re.search("inconclusa|descartada", table + learned)
 
 
+@pytest.mark.parametrize("lang, abierta, refutada", [("es", "inconclusa", "refutada"), ("en", "inconclusive", "refuted"),
+                                                     ("pt", "inconclusiva", "refutada")])
+def test_2_el_estado_en_la_bitacora_y_en_el_error_al_retirar(proyecto, lang, abierta, refutada):
+    """La bitácora y los errores también nombran el estado: el piloto no puede retirar lo que sí se puede medir."""
+    idioma.usar(lang)
+    sm = StateMachine(proyecto)
+    sm.set_mode("piloto")
+    sm.save()
+    hypothesis.add(proyecto, "qq zz qq", "zz qq zz", "quality.cc_per_function", "<=", "2.5")
+    hypothesis.add(proyecto, "qq zz qq", "zz qq zz", "quality.cc_per_function", "<=", "0.1")
+    hypothesis.add(proyecto, "qq zz qq", "zz qq zz", "manual")
+    book = proyecto / "_encore_sdd" / "memoria" / "bitacora.md"
+    hypothesis.check(proyecto)
+    assert f"H-001: {abierta} " in book.read_text(encoding="utf-8")
+    (proyecto / ".encorelab" / "quality.json").write_text(json.dumps(
+        {"before": {"cc_per_function": 2}, "after": {"cc_per_function": 2},
+         "delta": {"cc_per_function": {"before": 2, "after": 2, "change_pct": 0}}}), encoding="utf-8")
+    with pytest.raises(ValueError) as e:
+        hypothesis.close(proyecto, "H-002", "descartada", "qq zz qq zz qq", by="piloto")
+    assert refutada in str(e.value) and (lang != "en" or "refutada" not in str(e.value))
+    hypothesis.close(proyecto, "H-003", "refutada", "qq zz qq zz qq")
+    last = [x for x in book.read_text(encoding="utf-8").splitlines() if "H-003" in x][-1]
+    assert f": {refutada} " in last
+    assert [h["status"] for h in hypothesis.load(proyecto)][2] == "refutada"
+
+
 # ------------------------------------------------------------------ 3. estado de la ruta a la medida
 @pytest.mark.parametrize("lang, name", [("es", "entrevista"), ("en", "interview"), ("pt", "entrevista")])
 def test_3_el_estado_de_la_ruta_a_la_medida(tmp_path, capsys, monkeypatch, lang, name):
@@ -166,6 +194,22 @@ def test_4_la_severidad_en_db_y_security(proyecto, capsys, monkeypatch, lang, al
     assert '"alta"' in json.dumps(saved)
 
 
+@pytest.mark.parametrize("lang, alta, media", [("es", "alta", "media"), ("en", "high", "medium"), ("pt", "alta", "média")])
+def test_4_la_severidad_en_la_revision_de_la_entrega(proyecto, tmp_path, capsys, monkeypatch, lang, alta, media):
+    """`encorelab review delivery` lista los hallazgos del fiscal con su severidad. El fiscal responde con la clave."""
+    found = [{"claim_id": None, "severity": s, "file": "a.js", "line": 1, "finding": "Qq"} for s in ("alta", "media", "qqzz")]
+    fiscal = tmp_path / "fiscal_falso.py"
+    fiscal.write_text(f"import sys\nsys.stdin.read()\nprint({json.dumps(found)!r})\n", encoding="utf-8")
+    (proyecto / ".encorelab" / "config.json").write_text(
+        json.dumps({"review_engines": {"falso": [sys.executable, str(fiscal)]}}), encoding="utf-8")
+    _usar(monkeypatch, lang)
+    said = _vista(capsys, proyecto, "review", "delivery", "--engine", "falso")
+    assert re.findall(r"^  \[(\w+)\]", said, re.M) == [alta, media, media]
+    assert {"es": "«qqzz»", "en": '"qqzz"', "pt": "“qqzz”"}[lang] in said
+    saved = json.loads((proyecto / ".encorelab" / "review" / "falso-delivery.json").read_text(encoding="utf-8"))["findings"]
+    assert [f["severity"] for f in saved] == ["alta", "media", "media"]
+
+
 # ------------------------------------------------------------------ 5. fases
 @pytest.mark.parametrize("lang, name", [("es", "excavacion"), ("en", "excavation"), ("pt", "escavação")])
 def test_5_las_fases_en_tarjetas_memoria_y_rutas(proyecto, capsys, monkeypatch, lang, name):
@@ -181,6 +225,25 @@ def test_5_las_fases_en_tarjetas_memoria_y_rutas(proyecto, capsys, monkeypatch, 
         assert not re.search(r"\b(excavacion|interpretacion|reconocimiento|generacion)\b", " ".join(said.values()))
     assert routes.phase_name("diseno*") == {"es": "diseno*", "en": "design*", "pt": "design*"}[lang]
     assert st["phase"] == "excavacion"
+
+
+@pytest.mark.parametrize("lang, name, later", [("es", "excavacion", "arquitectura"), ("en", "excavation", "architecture"),
+                                               ("pt", "escavação", "arquitetura")])
+def test_5_las_fases_forzadas_la_etapa_que_sigue_y_los_aprendizajes(proyecto, lang, name, later):
+    idioma.usar(lang)
+    card = {"phase": "excavacion", "agent": "encore-archaeologist", "stage": "Forja", "position": [2, 7], "cycle": 1, "forced": True,
+            "route": "rebuild", "next": {"phase": "arquitectura", "agent": "encore-architect", "stage": "Giro", "command": "/encoreshift"}}
+    one, whole = cards.render_phase(card), cards.render_cycle(proyecto, StateMachine(proyecto).state, [card])
+    assert one.count(name) == 2 and later in one                        # el título, la compuerta forzada y la fase que sigue
+    assert whole.count(name) == 1 and later in whole
+    _fase(proyecto, "excavacion")
+    _decidir(proyecto)
+    decisions.review(proyecto, "D-001", "change", "Zz")
+    decisions.carry_over(proyecto, 1)
+    learned = (proyecto / "_encore_sdd" / "memoria" / "aprendizajes.md").read_text(encoding="utf-8")
+    assert f"({name}, " in learned
+    if lang != "es":
+        assert not re.search(r"\b(excavacion|arquitectura)\b", one + whole + learned)
 
 
 # ------------------------------------------------------------------ 6. otros valores
@@ -263,6 +326,136 @@ def test_11_facts_y_paridad_con_uno(lang, file, module, tmp_path, capsys, monkey
     assert re.search(r"1/1 (escenario|scenario|cenário)\b", text)
 
 
+UNO = {
+    "es": ("legado: 1 archivo · 1 línea · 1 función ·", "0/1 tarea · 1 claim citada", "\n1 claim\n", "1 claim de 1 candidata ·", "1/1 veredicto ·",
+           "codex: 1 propuesta →", "1/1 escenario en legacy", "0 de 1 escenario falla|1/1 escenario pasa", "instalado 1 agente "),
+    "en": ("legacy system: 1 file · 1 line · 1 function ·", "0/1 task · 1 claim cited", "\n1 claim\n", "1 claim out of 1 candidate ·",
+           "1/1 verdict ·", "codex: 1 proposal →", "1/1 scenario on legacy", "1/1 scenario passes", "installed 1 agent "),
+    "pt": ("sistema legado: 1 arquivo · 1 linha · 1 função ·", "0/1 tarefa · 1 claim citada", "\n1 claim\n", "1 claim de 1 candidata ·",
+           "1/1 veredito ·", "codex: 1 proposta →", "1/1 cenário em legacy", "1/1 cenário passa", "1 agente instalado "),
+}
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_11_las_demas_pantallas_con_uno(lang, tmp_path, capsys, monkeypatch):
+    """Un proyecto de un archivo, una claim, una tarea y un escenario: ninguna pantalla dice «1 archivos»."""
+    _usar(monkeypatch, lang)
+    root = tmp_path / "qq"
+    (root / "src").mkdir(parents=True)
+    (root / "src" / "a.js").write_text("function f(a) { return a }\n", encoding="utf-8")
+    write = lambda name, data: recorrido._json(root / name, data)
+    see = lambda *args: _vista(capsys, root, *args)
+    see("init", "--bare", "--project", "qq", "--route", "rebuild")
+    said = [see("facts"), see("quality"), see("odd", "new", "qq")]
+    said += [see("claims", "add", "--agent", "encore-archaeologist", "--unit", "qq", "--kind", "business_rule", "--statement",
+                 recorrido.WHY, "--confidence", "inferred", "--evidence", "src/a.js:1", "--id", "C-qq-001"),
+             see("claims", "list"), see("odd", "check"), see("review", "pack"),
+             see("review", "record", "--reviewer", "claude", "--file", write("v.json", [{"claim_id": "C-qq-001", "verdict": "supported",
+                                                                                         "reason": "qq"}])),
+             see("review", "record", "--reviewer", "codex", "--role", "optimizer", "--file", write("p.json", [{"title": "Qq"}])),
+             see("review", "reconcile")]
+    write("_encore_sdd/migration/parity.json", {
+        "sides": {"legacy": {"cmd": [sys.executable, "-c", "print('{}')"]}},
+        "scenarios": [{"id": "P-1", "title": "Qq", "input": {}, "expect": {}}]})
+    said += [see("parity"), see("agents", "install", "--only", "encore-scout", "--engine", "claude-code")]
+    files = [f.read_text(encoding="utf-8") for f in sorted((root / "_encore_sdd").rglob("*.md"))]
+    text = "\n".join([*said, *files])
+    for want in UNO[lang]:
+        assert any(w in text for w in want.split("|")), (want, text)
+    words = ("archivos|líneas|funciones|tareas|claims|candidatas|veredictos|propuestas|escenarios|agentes|módulos|manifiestos|files|lines|"
+             "functions|tasks|candidates|verdicts|proposals|scenarios|agents|modules|arquivos|linhas|funções|tarefas|cenários|vereditos")
+    assert not re.findall(rf".*(?<![\d.,])1 (?:{words})\b.*", text)
+
+
+TARJETA_UNO = {
+    "es": ("muestra de 1 claim ·", "1 hallazgo (1 crítico, 1 alto)", "1 problema alto sin corregir", "1 de 1 escenario pasa", "1 crítico o alto abierto ·"),
+    "en": ("sample of 1 claim ·", "1 finding (1 critical, 1 high)", "high-severity problems not fixed: 1", "1 of 1 scenario passes",
+           "1 critical or high still open ·"),
+    "pt": ("amostra de 1 claim ·", "1 achado (1 crítico, 1 alto)", "1 problema de severidade alta sem corrigir", "1 de 1 cenário passa",
+           "1 crítico ou alto em aberto ·"),
+}
+TARJETA_DOS = {
+    "es": ("muestra de 2 claims ·", "2 hallazgos (2 críticos, 2 altos)", "2 problemas altos sin corregir", "2 de 2 escenarios pasan", "2 críticos o altos abiertos ·"),
+    "en": ("sample of 2 claims ·", "2 findings (2 critical, 2 high)", "high-severity problems not fixed: 2", "2 of 2 scenarios pass",
+           "2 critical or high still open ·"),
+    "pt": ("amostra de 2 claims ·", "2 achados (2 críticos, 2 altos)", "2 problemas de severidade alta sem corrigir", "2 de 2 cenários passam",
+           "2 críticos ou altos em aberto ·"),
+}
+
+
+@pytest.mark.parametrize("n, expected", [(1, TARJETA_UNO), (2, TARJETA_DOS)])
+@pytest.mark.parametrize("lang", LANGS)
+def test_11_las_tarjetas_de_etapa_con_uno_y_con_dos(lang, n, expected, proyecto):
+    idioma.usar(lang)
+    enc = proyecto / ".encorelab"
+    recorrido._json(enc / "review" / "reconcile.json", {"sampled": n, "reviewers": 2, "agreement_rate": 1, "hallucination_rate": 0})
+    recorrido._json(enc / "security-legacy.json", {"total": n, "counts": {"critica": n, "alta": n}})
+    recorrido._json(enc / "db-target.json", {"tables": {"a": {}}, "open_high": n})
+    recorrido._json(enc / "parity-report.json", {"scenarios": n, "passed": n, "ok": True})
+    recorrido._json(enc / "security-target.json", {"total": n, "open_blocking": n})
+    st = StateMachine(proyecto).state
+    said = ""
+    for stage, phase in (("Forja", "excavacion"), ("Giro", "arquitectura"), ("Obra", "construccion")):
+        said += cards.render_stage(proyecto, st, stage, [{"phase": phase, "stage": stage, "cycle": 1, "agent": "encorelab"}], True)
+    flat = " ".join(said.split())
+    for want in expected[lang]:
+        assert want in flat, (want, flat)
+
+
+@pytest.mark.parametrize("lang, facts_line, git, dep, hot, fails, partial", [
+    ("es", "1 de código ·", "1 commit · 1 autor ·", "1 dep)", "· 1 línea", "1 de 1 escenario falla", "parcial 1/1 escenario,"),
+    ("en", "1 code file ·", "1 commit · 1 author ·", "1 dep)", "· 1 line", "1 of 1 scenario fails", "partial 1/1 scenario,"),
+    ("pt", "1 de código ·", "1 commit · 1 autor ·", "1 dep)", "· 1 linha", "1 de 1 cenário falha", "parcial 1/1 cenário,")])
+def test_11_los_informes_con_uno(lang, facts_line, git, dep, hot, fails, partial, tmp_path, capsys, monkeypatch):
+    _usar(monkeypatch, lang)
+    root = tmp_path / "qq"
+    (root / "src").mkdir(parents=True)
+    (root / "src" / "a.js").write_text("function f(a) { return a }\n", encoding="utf-8")
+    recorrido._json(root / "package.json", {"name": "qq", "dependencies": {"pg": "1"}})
+    _vista(capsys, root, "init", "--bare", "--project", "qq", "--route", "rebuild")
+    assert facts_line in _vista(capsys, root, "facts")
+    facts = json.loads((root / ".encorelab" / "facts.json").read_text(encoding="utf-8"))
+    facts["git"] = {"commits": 1, "authors": 1, "first_commit": "2026-01-01", "last_commit": "2026-01-01"}
+    text = render_inventory(tmp_path / "out", facts).read_text(encoding="utf-8")
+    assert git in text and dep in text
+    shutil.copytree(root / "src", root / "_encore_next" / "src")
+    _vista(capsys, root, "quality")
+    assert re.search(re.escape(hot) + "$", (root / "_encore_sdd" / "quality-report.md").read_text(encoding="utf-8"), re.M)
+    spec = {"sides": {s: {"cmd": [sys.executable, "-c", "print('{}')"]} for s in ("legacy", "target")},
+            "scenarios": [{"id": "P-1", "title": "Qq", "input": {}, "expect": {}}]}
+    recorrido._json(root / "_encore_sdd" / "migration" / "parity.json", spec)
+    assert partial in _vista(capsys, root, "parity", "--side", "legacy")
+    spec["scenarios"][0]["expect"] = {"qq": 1}
+    recorrido._json(root / "_encore_sdd" / "migration" / "parity.json", spec)
+    assert fails in _vista(capsys, root, "parity")
+
+
+@pytest.mark.parametrize("lang, install, listed, doctor, usage, accuracy", [
+    ("es", "instalado 1 agente para claude-code · 1 archivo creado · 1 omitido", "1 agente", "1 agente · ", "leídos de 1 respuesta local", "(1 aceptada / 1 rechazada)"),
+    ("en", "installed 1 agent for claude-code · 1 file created · 1 skipped", "1 agent", "1 agent · ", "from 1 local response in", "(1 accepted / 1 rejected)"),
+    ("pt", "1 agente instalado para claude-code · 1 arquivo criado · 1 omitido (já existia)", "1 agente", "1 agente · ", "de 1 resposta local do", "(1 aceita / 1 recusada)")])
+def test_11_agentes_costo_e_informe_de_confianza_con_uno(lang, install, listed, doctor, usage, accuracy, proyecto, capsys, monkeypatch):
+    _usar(monkeypatch, lang)
+    monkeypatch.setattr(cli, "install", lambda *a, **k: {"agents": 1, "created": ["a"], "skipped": ["b"], "version": None})
+    assert install in _vista(capsys, proyecto, "agents", "install", "--engine", "claude-code")
+    real = cli.Registry
+
+    def uno(root):
+        reg = real(root)
+        reg.agents = dict([next(iter(reg.agents.items()))]) if isinstance(reg.agents, dict) else reg.agents[:1]
+        return reg
+    monkeypatch.setattr(cli, "Registry", uno)
+    assert _vista(capsys, proyecto, "agents", "list").splitlines()[-1] == listed
+    assert doctor in _vista(capsys, proyecto, "agents", "doctor")
+    summary = cli.telemetry.summarize
+    monkeypatch.setattr(cli.telemetry, "summarize", lambda *a, **k: {**summary(*a, **k), "claude_messages": 1})
+    assert usage in _vista(capsys, proyecto, "usage", "--claude")
+    _vista(capsys, proyecto, "metrics")
+    m = json.loads((proyecto / ".encorelab" / "metrics.json").read_text(encoding="utf-8"))
+    m.update(expert_precision=50.0, validated=1, rejected=1)
+    assert accuracy in render_confidence_report(proyecto / "_encore_sdd", m, None, "qq").read_text(encoding="utf-8")
+
+
 # ------------------------------------------------------------------ 12. dos fallas que también se veían en español
 @pytest.mark.parametrize("lang", LANGS)
 def test_12a_el_inventario_dice_que_no_hay_puntos_de_entrada(tmp_path, capsys, lang, monkeypatch):
@@ -288,6 +481,36 @@ def test_12b_esto_entendi_no_nombra_la_base_de_datos_que_la_persona_quito(monkey
     monkeypatch.setattr(assisted, "TIENES_WORDS", {"sistema-aqui": "qq"})
     assert "y además la base de datos" in " ".join(assisted._understood_lines(_ruta()))
     assert "base de datos" not in " ".join(assisted._understood_lines(_ruta(["encore-dba"])))
+
+
+@pytest.mark.parametrize("lang, extra", [("es", "y además la base de datos"), ("en", "the database"), ("pt", "o banco de dados")])
+def test_12b_de_punta_a_punta_la_etapa_que_se_quita_ya_no_se_nombra(lang, extra, tmp_path, capsys, monkeypatch):
+    """La entrevista de verdad: pide sumar la base de datos, rechaza y la quita. Lo guardado sigue diciendo que la pidió."""
+    _usar(monkeypatch, lang)
+    test_medida17.project(tmp_path, db=True)
+    answer = lambda *a: _vista(capsys, tmp_path, "medida", "answer", *a, "--by", "human")
+
+    def rest(given):
+        for _ in range(20):
+            q = (assisted.next_step(tmp_path, cli.AGENTS_ROOT) or {}).get("question")
+            if not q:
+                return
+            options = [o["value"] for o in q["options"] or []]
+            answer(q["id"], given.get(q["id"]) or (options[0] if options else "Qq zz"))
+    _vista(capsys, tmp_path, "medida", "next")
+    answer("objetivo", "Qq zz qq")
+    rest({"necesitas": "seguridad", "limites": "nada"})
+    answer("extras", "base-de-datos")
+    rest({})
+    step = _vista(capsys, tmp_path, "medida", "next")
+    assert extra in step and "answer extras nada" in step
+    _vista(capsys, tmp_path, "medida", "propose")
+    _vista(capsys, tmp_path, "medida", "redo", "--reason", "Qq zz", "--by", "human")
+    rest({"quitar": "encore-dba", "objetivo-mal": "no", "agregar": "nada"})
+    step = _vista(capsys, tmp_path, "medida", "next")
+    assert idioma.texto("assisted.understood_step.esto_entendi") in step
+    assert extra not in step and "answer extras nada" not in step       # ni ofrece sacar lo que ya sacó
+    assert "base-de-datos" in assisted.value_of(assisted.load(tmp_path), "extras")
 
 
 # ------------------------------------------------------------------ 13. el ejemplo del error de ENCORELAB_REVIEW_ENGINES
