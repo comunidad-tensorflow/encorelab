@@ -204,9 +204,9 @@ tenga la misma forma que la del español; que la letra del «S/n» de cada idiom
 ## Pasos 1.5 y 1.6: cómo quedaron
 
 El paso 1.5 se hizo en tres áreas (programa, instaladores, exportar y bloqueo) y el 1.6 en tres (valores visibles,
-mensajes y tablas de lectura de cada idioma). Cada una se programó y después la revisó alguien que no la había escrito. El paso 1.7 las unió,
-tradujo los textos del 1.5 y recorrió todo junto, desde el instalador hasta el bloqueo de lo exportado. Ese recorrido es una
-prueba: `tests/test_cierre18_programa.py`.
+mensajes y tablas de lectura de cada idioma). Cada una se programó y después la revisó alguien que no la había
+escrito. El paso 1.7 las unió, tradujo los textos del 1.5 y recorrió todo junto, desde el instalador hasta el bloqueo de
+lo exportado. Ese recorrido es una prueba: `tests/test_cierre18_programa.py`.
 
 El inglés y el portugués ya están en `encorelab/locales/`, pero no se ofrecen: `PUBLICADOS = ("es",)` en
 `encorelab/idioma.py`. Publicarlos es cambiar esa línea, cuando los agentes estén traducidos.

@@ -462,7 +462,7 @@
   "cmd_lang.proyecto_dentro_de": "Este projeto: esta pasta está dentro de {outer}, que já tem EncoreLab. Para ver ou mudar o idioma dele, rode o comando lá",
   "cmd_lang.computador_guardado": "Este computador: {nombre} (está em {archivo})",
   "cmd_lang.computador_nadie_eligio": "Este computador: {nombre} (ninguém escolheu outro)",
-  "cmd_lang.variable_dice_otro": "A variável {variable} diz {nombre}, e vale onde ainda não há um projeto preparado. Para tirá-la: {quitar} (se você a deixou fixa na configuração do seu terminal, apague-a também ali)",
+  "cmd_lang.variable_dice_otro": "A variável {variable} diz {nombre}, e vale onde ainda não há um projeto preparado. Para removê-la: {quitar} (se você a deixou fixa na configuração do seu terminal, apague-a também lá)",
   "cmd_lang.como_cambiar_los_dos": "Para mudar os dois: encorelab lang {otros}",
   "cmd_lang.como_cambiar_el_proyecto": "Para mudar só o projeto: encorelab lang {otros} --project-only",
   "cmd_lang.como_cambiar_el_computador": "Para mudar o computador: encorelab lang {otros}",

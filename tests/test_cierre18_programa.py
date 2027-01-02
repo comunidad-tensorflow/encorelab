@@ -51,8 +51,8 @@ def test_el_bloqueo_nombra_las_etapas_y_las_fases_como_el_programa(lang):
 
 def test_los_niveles_y_la_fase_se_muestran_con_su_nombre_y_se_guardan_con_su_clave(tmp_path, capsys, monkeypatch):
     monkeypatch.setattr(idioma, "PUBLICADOS", TRES)
-    muestra = {"es": ("Nivel: ligero → detallado.", "(fase init)"), "en": ("Level: light → detailed.", "(phase start)"),
-               "pt": ("Nível: leve → detalhado.", "(fase início)")}
+    muestra = {"es": ("Nivel: ligero → detallado.", "(fase init)"), "en": ("Level: light → detailed.", '(phase "start")'),
+               "pt": ("Nível: leve → detalhado.", "(fase “início”)")}
     for lang, (nivel, fase) in muestra.items():
         root = preparar(tmp_path / lang, "--level", "ligero", "--lang", lang)
         rc, out, _ = correr(capsys, root, "init", "--yes", "--force", "--level", "detallado")
@@ -79,6 +79,52 @@ def test_los_conteos_dicen_uno_o_varios():
         assert (cuenta(1, 1, 1), cuenta(0, 2, 3)) == (uno, varios)
 
 
+@pytest.mark.parametrize("lang, menu, resumen, avisos", [
+    ("es", "1) ligero     rápido y barato", "completo", ("decía nivel detallado, pero el ciclo", "1 agente instalado.")),
+    ("en", "1) light      fast and cheap", "full", ("level detailed, but the cycle", "1 agent installed.")),
+    ("pt", "1) leve       rápido e barato", "completo", ("nível detalhado, mas o ciclo", "1 agente instalado."))])
+def test_el_asistente_de_init_nombra_los_niveles_y_cuenta_uno(persona, monkeypatch, tmp_path, capsys, lang, menu, resumen,
+                                                              avisos):
+    """El menú, el resumen y los avisos usan el nombre; el comando que se sugiere, la clave, que es lo que se escribe."""
+    monkeypatch.setattr(idioma, "PUBLICADOS", TRES)
+    root = preparar(tmp_path / "p", "--lang", lang)
+    ajustes = root / ENCORE_DIR / "setup.json"
+    guardado_ = json.loads(ajustes.read_text(encoding="utf-8"))
+    ajustes.write_text(json.dumps({**guardado_, "level": "detallado"}), encoding="utf-8")   # el ciclo va en `completo`
+    de_verdad = installer.install
+    monkeypatch.setattr(installer, "install", lambda *a, **k: {**de_verdad(*a, **k), "agents": 1})
+    rc, out, _ = correr(capsys, root, "init", "--yes", "--force")
+    assert rc == 0 and avisos[0] in out and avisos[1] in out and "--level detallado" in out, out
+    ajustes.write_text(json.dumps({**guardado_, "level": "detallado"}), encoding="utf-8")
+    persona(nadie=True)
+    rc, out, _ = correr(capsys, root, "init", "--force")
+    fila = next(x for x in out.splitlines() if re.match(r" │ (Nivel|Level|Nível) ", x))
+    assert rc == 0 and menu in out and avisos[0] in out and fila.split()[2] == resumen, out
+
+
+@pytest.mark.parametrize("lang, dice", [("es", "ya está cerrado (fase diseno)"), ("en", 'is already closed (phase "design")'),
+                                        ("pt", "já está fechado (fase “banco de destino”)")])
+def test_el_plan_cerrado_dice_la_fase_por_su_nombre(tmp_path, capsys, monkeypatch, lang, dice):
+    monkeypatch.setattr(idioma, "PUBLICADOS", TRES)
+    root = preparar(tmp_path / "p", "--lang", lang, "--route", "rebuild", "--objective", "uno")
+    datos = {**estado(root), "phase": "datos-objetivo" if lang == "pt" else "diseno"}
+    (root / ENCORE_DIR / "state.json").write_text(json.dumps(datos), encoding="utf-8")
+    rc, out, _ = correr(capsys, root, "init", "--yes", "--force", "--objective", "dos")
+    assert rc == 0 and dice in out, out
+
+
+@pytest.mark.parametrize("lang, uno, dos", [("es", " · 1 retirado", " · 2 retirados"), ("en", " · 1 retired", " · 2 retired"),
+                                            ("pt", " · 1 retirado", " · 2 retirados")])
+def test_update_cuenta_un_retirado_en_singular(tmp_path, capsys, monkeypatch, lang, uno, dos):
+    monkeypatch.setattr(idioma, "PUBLICADOS", TRES)
+    root = preparar(tmp_path / "p", "--lang", lang)
+    de_verdad = cli.update_project
+    for quedan, dice in ((["a"], uno), (["a", "b"], dos)):
+        monkeypatch.setattr(cli, "update_project", lambda *a, **k: {**de_verdad(*a, **k), "retired": quedan})
+        rc, out, _ = correr(capsys, root, "update")
+        assert rc == 0 and out.splitlines()[0].endswith(dice), out
+
+
 @pytest.mark.parametrize("lang, dice", [("es", "Quitado 1 archivo · "), ("en", "Removed 1 file · "), ("pt", "Removido 1 arquivo · ")])
 def test_quitar_un_solo_archivo_lo_dice_en_singular(tmp_path, capsys, monkeypatch, lang, dice):
     monkeypatch.setattr(idioma, "PUBLICADOS", TRES)
@@ -99,7 +145,8 @@ def test_un_paquete_en_otro_idioma_se_detiene_sin_tocar_nada_y_dice_las_dos_sali
     """``update`` volvía a copiar los agentes del paquete sobre un proyecto en español: le cambiaba el idioma callado."""
     root = preparar(tmp_path / "p")                                          # en español, con el EncoreLab instalado
     antes = foto(root, casa())
-    for argv in (("update",), ("init", "--yes", "--force")):
+    for argv in (("update",), ("init", "--yes", "--force"), ("agents", "install", "--engine", "claude-code"),
+                 ("agents", "install", "--engine", "codex")):
         r = plugin(root, *argv)
         assert r.returncode == 1 and "Traceback" not in r.stderr, (argv, r.stdout, r.stderr)
         assert "este proyecto está en Español" in r.stderr and "No cambié nada." in r.stderr
@@ -148,7 +195,7 @@ def test_un_paquete_sabe_su_idioma_por_su_lanzador(solo_zz, monkeypatch, tmp_pat
 
 # ------------------------------------------------------------------ 4 · la ayuda de init
 def test_la_ayuda_de_init_ya_no_dice_que_el_chat_parte_en_espanol(capsys):
-    for lang, dice in (("es", "el mismo del proyecto"), ("en", "the same as the project"), ("pt", "o mesmo do projeto")):
+    for lang, dice in (("es", "el mismo del proyecto"), ("en", "the same as the project's"), ("pt", "o mesmo do projeto")):
         idioma.usar(lang)
         with pytest.raises(SystemExit):
             cli.build_parser().parse_args(["init", "--help"])
