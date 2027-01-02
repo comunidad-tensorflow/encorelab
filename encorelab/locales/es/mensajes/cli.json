@@ -393,5 +393,12 @@
   "build_parser.dejar_anotado_que_este_proyecto": "dejar anotado que este proyecto no usa el bloqueo de Claude Code (no borra nada)",
   "build_parser.uso_interno_lo_llaman_los": "Uso interno: lo llaman los hooks de los asistentes",
   "build_parser.policy_escrituras_y_preguntas_o": "policy (escrituras y preguntas) o stop (fin del turno)",
-  "main.cancelado": "\nCancelado."
+  "main.cancelado": "\nCancelado.",
+  "build_parser.idioma": "idioma",
+  "build_parser.init_idioma_del_proyecto": "idioma de un proyecto nuevo: {opciones}. Si no lo pides, es el de tu computador. Uno ya preparado se cambia con `encorelab lang`",
+  "build_parser.setup_idioma_del_computador": "idioma de EncoreLab en este computador: {opciones}. Queda guardado para los proyectos nuevos",
+  "build_parser.setup_sin_preguntas": "sin preguntas: no pregunta el idioma",
+  "main.no_tengo_ese_idioma": "no tengo el idioma «{pedido}». Los que hay: {hay}",
+  "cmd_setup.idioma_de_este_computador": "Idioma de este computador: {nombre}. Para cambiarlo: encorelab lang {otros}",
+  "cmd_state.reglas_del_asistente_rehechas": "Las reglas de tu asistente ya dicen ese idioma: {redone}"
 }

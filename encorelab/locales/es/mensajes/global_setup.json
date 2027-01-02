@@ -25,5 +25,6 @@
   "kept_hint.para_reemplazarlas_por_las_de": "Para reemplazarlas por las de esta versión: `encorelab setup --force` (guarda antes una copia en ~/.encorelab/respaldos/).",
   "differs_from_project.en_claude_code_manda_la": "en Claude Code manda la de usuario, así que la del proyecto no se usa",
   "differs_from_project.codex_muestra_las_dos_y": "Codex muestra las dos y Gemini CLI usa la del proyecto",
-  "differs_from_project.la_copia_de_este_proyecto": "{diff}: la copia de este proyecto ({rel}/) no es igual a la de usuario ({dir}); {rules}"
+  "differs_from_project.la_copia_de_este_proyecto": "{diff}: la copia de este proyecto ({rel}/) no es igual a la de usuario ({dir}); {rules}",
+  "language_hint.este_computador_sigue_en_espanol": "este computador sigue en español. Para cambiar de idioma: encorelab lang {otros}"
 }

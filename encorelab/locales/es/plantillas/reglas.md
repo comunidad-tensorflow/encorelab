@@ -1,4 +1,6 @@
 {block_begin}
+{regla_idioma}
+
 # EncoreLab: re-desarrollar software, otra vez y mejor, con gobierno
 
 Este proyecto tiene instalado **EncoreLab**. Tesis: *el agente declara, el kernel verifica*.

@@ -99,6 +99,20 @@ def idioma_de_prueba(dest: Path, codigo: str = "zz", cambiar=None) -> Path:
     return dest
 
 
+def proyecto_en(root: Path, codigo: str) -> None:
+    """Deja el proyecto de ``root`` en ese idioma: el campo ``lang`` de ``.encorelab/state.json``.
+
+    Un proyecto ya preparado habla en su idioma, no en el de ``ENCORELAB_LANG`` (sección 4 de ``i18n/PLAN.md``): la
+    variable vale donde todavía no hay proyecto. Esto es la parte del estado de lo que hace ``encorelab lang``; no
+    vuelve a copiar agentes ni reglas. Sirve para probar que algo escrito en un idioma se lee bien en otro.
+    """
+    import json
+    path = Path(root) / ".encorelab" / "state.json"
+    state = json.loads(path.read_text(encoding="utf-8"))
+    state["lang"] = codigo
+    path.write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
 @pytest.fixture
 def idioma_falso(tmp_path_factory):
     """Un idioma inventado, «zz», disponible mientras dura la prueba. No lo activa: eso lo hace ``idioma.usar("zz")``."""

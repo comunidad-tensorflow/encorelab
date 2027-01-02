@@ -33,6 +33,11 @@ Reglas (las mismas del instalador de proyecto):
 
 Quién gana cuando la misma puerta está en la carpeta de usuario y en la del proyecto: en Claude Code, la de usuario;
 en Gemini CLI, la del proyecto; Codex muestra las dos. ``encorelab doctor`` avisa cuando no son iguales.
+
+El idioma del computador vive en su propio archivo, ``~/.encorelab/lang`` (``idioma.del_computador``), y no en
+``global.json``: ese es el registro de lo instalado y se rehace en cada actualización. Ahí solo se anota en qué idioma
+se copiaron los comandos (``lang``). La renovación automática usa siempre el idioma guardado en el computador, nunca
+el del proyecto ni la variable ``ENCORELAB_LANG``, y renueva si cambió la versión o el idioma.
 """
 from __future__ import annotations
 
@@ -44,7 +49,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import __version__
-from .agents.installer import USER_LEVEL, _files, _matches, _put_skill, _same_path, _sha, _sweep, _write_json, compare_versions
+from . import idioma
+from .agents.installer import (USER_LEVEL, _files, _matches, _put_skill, _same_as_package, _same_path, _sha, _sweep,
+                               _write_json, compare_versions, other_languages)
 from .agents.registry import DOORS, RENAMED, current_name
 from .idioma import constantes, texto
 
@@ -193,11 +200,13 @@ class _Lock:
 
 
 # ------------------------------------------------------------------ instalar
-def _state(dest: Path, src: Path, recorded: dict[str, str]) -> str:
+def _state(dest: Path, src: Path, recorded: dict[str, str], agents_root: str | Path | None = None) -> str:
     """``absent`` · ``current`` (idéntico al paquete) · ``owned`` (de EncoreLab, intacto) · ``foreign`` (no se toca).
 
     Es de EncoreLab una carpeta vacía (una copia que se cortó) o una en la que cada archivo coincide con la huella
-    anotada o con la del paquete. Un enlace simbólico siempre es de la persona.
+    anotada o con la del paquete. Con ``agents_root`` (la carpeta de agentes de la que sale ``src``) también lo es
+    la que es igual a la del paquete en otro idioma: un cambio de idioma que se cortó a la mitad se puede terminar
+    o deshacer. Un enlace simbólico siempre es de la persona.
     """
     if dest.is_symlink():
         return "foreign"
@@ -210,6 +219,8 @@ def _state(dest: Path, src: Path, recorded: dict[str, str]) -> str:
     if have == want:
         return "current"
     if all(have[rel] == want.get(rel) or _matches(dest / rel, recorded.get(f"{dest.name}/{rel}")) for rel in have):
+        return "owned"
+    if agents_root is not None and _same_as_package(have, other_languages(agents_root, src)):
         return "owned"
     return "foreign"
 
@@ -271,7 +282,8 @@ def _set_aside(dest: Path, target: str, stamp: str) -> str:
     return texto("global_setup.set_aside.lo_que_habia_quedo_guardado", to=to)
 
 
-def _install_place(place: dict, src: dict[str, Path], force: bool, stamp: str, primary: bool) -> dict:
+def _install_place(place: dict, src: dict[str, Path], force: bool, stamp: str, primary: bool,
+                   agents_root: str | Path | None = None) -> dict:
     t, base, recorded = place["target"], place["dir"], place["files"]
     row = {"target": t, "label": TARGETS[t]["label"], "dir": str(base), "detected": detected(t), "primary": primary,
            "installed": [], "updated": [], "current": [], "kept": [], "why": {}, "backups": [], "error": None,
@@ -282,7 +294,7 @@ def _install_place(place: dict, src: dict[str, Path], force: bool, stamp: str, p
         _sweep(base)
         for name, sdir in src.items():
             dest = base / name
-            st = _state(dest, sdir, recorded)
+            st = _state(dest, sdir, recorded, agents_root)
             if st == "foreign" and force:
                 row["backups"].append(f"{name}: {_set_aside(dest, t, stamp)}")
                 st = "absent"
@@ -318,8 +330,13 @@ def _install_place(place: dict, src: dict[str, Path], force: bool, stamp: str, p
     return row
 
 
-def install(agents_root: str | Path, targets: list[str] | None = None, force: bool = False, refresh: bool = False) -> dict:
+def install(agents_root: str | Path, targets: list[str] | None = None, force: bool = False, refresh: bool = False,
+            lang: str | None = None, save_lang: bool = False) -> dict:
     """Copia los comandos de entrada a las carpetas de skills del usuario. Idempotente.
+
+    ``agents_root`` es la carpeta de agentes del idioma ``lang`` (sin ``lang``, el del proceso), y queda anotado en
+    ``global.json`` que los comandos se copiaron en ese idioma. Con ``save_lang`` ese idioma queda además como el
+    del computador (``~/.encorelab/lang``), y se guarda primero: si la copia se corta, repetir el comando la termina.
 
     Sin ``refresh`` (``encorelab setup``) instala en la carpeta que corresponde al entorno de este comando: esas
     filas van en ``targets``. Lo demás que ya estaba anotado (otro destino, o el mismo en otra carpeta) también se
@@ -333,8 +350,11 @@ def install(agents_root: str | Path, targets: list[str] | None = None, force: bo
         raise ValueError(texto("global_setup.install.destino_desconocido_validos",
               bad=', '.join(bad), targets=', '.join(TARGETS)))
     src = _sources(agents_root)
+    lang = idioma.normalizar(lang) or idioma.activo()
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     with _Lock(0.0 if refresh else 15.0):
+        if save_lang:
+            idioma.guardar_computador(lang)
         old = load() or {}
         recorded = _places(old)
         wanted = [] if refresh else list(dict.fromkeys(targets or list(TARGETS)))
@@ -355,7 +375,7 @@ def install(agents_root: str | Path, targets: list[str] | None = None, force: bo
                 by_target[t] = [p for p in mine if not p["dir"].is_dir()]             # las demás siguen anotadas
             for i, place in enumerate(todo):
                 asked = t in wanted and i == 0
-                row = _install_place(place, src, force, stamp, primary=asked)
+                row = _install_place(place, src, force, stamp, primary=asked, agents_root=agents_root)
                 (report if asked or refresh else others).append(row)
             by_target[t] = todo + by_target.get(t, [])
         failed = any(r["error"] for r in report + others)
@@ -363,14 +383,20 @@ def install(agents_root: str | Path, targets: list[str] | None = None, force: bo
         for t, places in by_target.items():
             if places:
                 out_targets[t] = {**_record(places[0]), "also": [_record(p) for p in places[1:]]}
-        # si algo falló se conserva la versión anterior: así la renovación automática lo vuelve a intentar
+        # si algo falló se conservan la versión y el idioma anteriores: así la renovación automática lo vuelve a intentar
         version = old.get("version") if failed and old.get("version") else __version__
-        data = {"schema": SCHEMA, "version": version,
+        copied = _copied_in(old) if failed and old.get("version") else lang
+        data = {"schema": SCHEMA, "version": version, "lang": copied,
                 "installed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "targets": out_targets}
         mp = manifest_path()
         _write_json(mp, data)
-    return {"version": __version__, "manifest": str(mp), "targets": report, "others": others, "dropped": dropped,
-            "ok": not failed and not any(r["kept"] for r in report + others)}
+    return {"version": __version__, "lang": lang, "manifest": str(mp), "targets": report, "others": others,
+            "dropped": dropped, "ok": not failed and not any(r["kept"] for r in report + others)}
+
+
+def _copied_in(data: dict | None) -> str:
+    """El idioma en que ``global.json`` dice que se copiaron los comandos. Sin el campo (hasta la 1.7.0), español."""
+    return idioma.normalizar((data or {}).get("lang")) or idioma.BASE
 
 
 def status() -> dict:
@@ -399,7 +425,7 @@ def status() -> dict:
                      "writable": os.access(str(base), os.W_OK) if base.is_dir() else None, "use": TARGETS[t]["use"]})
     rel = compare_versions(data.get("version"), __version__)
     return {"installed": True, "version": data.get("version"), "current": data.get("version") == __version__,
-            "newer": rel == 1, "manifest": str(manifest_path()), "targets": rows}
+            "newer": rel == 1, "lang": _copied_in(data), "manifest": str(manifest_path()), "targets": rows}
 
 
 def problems(st: dict | None = None) -> tuple[list[str], list[str]]:
@@ -445,8 +471,9 @@ def uninstall() -> dict:
     la persona, y todo lo que cuelga de ella se conserva.
     """
     data = load()
+    forgot = idioma.borrar_computador()          # el idioma guardado en el computador también se va
     if not data:
-        return {"installed": False, "removed": [], "kept": []}
+        return {"installed": False, "removed": [], "kept": [], "lang_removed": forgot}
     removed, kept = [], []
     for p in _places(data, known_only=False):
         base = p["dir"]
@@ -483,22 +510,44 @@ def uninstall() -> dict:
         manifest_path().unlink()
     except OSError:
         pass
-    return {"installed": True, "removed": removed, "kept": kept}
+    return {"installed": True, "removed": removed, "kept": kept, "lang_removed": forgot}
 
 
-def refresh_if_stale(agents_root: str | Path) -> dict | None:
-    """Si la instalación de usuario es de una versión anterior, la renueva. Nunca interrumpe el comando en curso.
+def refresh_if_stale(agents_root: str | Path | None = None) -> dict | None:
+    """Si la instalación de usuario es de una versión anterior o está en otro idioma que el del computador, la renueva.
+    Nunca interrumpe el comando en curso.
 
-    Solo renueva hacia adelante: si lo instalado es de un kernel más nuevo, o la versión anotada no se puede leer,
-    no toca nada. Si otro comando ya lo está haciendo (candado tomado), tampoco.
+    El idioma es siempre el guardado en el computador (``~/.encorelab/lang``; sin él, español): ni el del proyecto
+    ni la variable ``ENCORELAB_LANG``. Los comandos salen de la carpeta de agentes de ese idioma; ``agents_root``
+    solo la reemplaza en una prueba. Solo renueva hacia adelante: si lo instalado es de un kernel más nuevo, o la
+    versión anotada no se puede leer, no toca nada. Si otro comando ya lo está haciendo (candado tomado), tampoco.
     """
     try:
         data = load()
-        if not data or compare_versions(data.get("version"), __version__) != -1:
+        if not data:
             return None
-        return install(agents_root, refresh=True) if any(t in TARGETS for t in data["targets"]) else None
+        lang = idioma.del_computador() or idioma.BASE
+        age = compare_versions(data.get("version"), __version__)
+        if not (age == -1 or (age == 0 and _copied_in(data) != lang)):
+            return None
+        if not any(t in TARGETS for t in data["targets"]):
+            return None
+        return install(agents_root or idioma.carpeta_skills(lang), refresh=True, lang=lang)
     except Exception:
         return None
+
+
+def language_hint() -> str | None:
+    """Una línea para quien no ha elegido idioma en este computador: sigue en español y así se cambia.
+
+    None si no hay nada que elegir (un solo idioma publicado) o si el computador ya tiene el suyo guardado. La
+    muestran ``encorelab upgrade`` y la renovación automática: quien viene de la 1.7.0 no pierde nada ni cambia solo.
+    """
+    offered = idioma.opciones()
+    if len(offered) < 2 or idioma.del_computador():
+        return None
+    return texto("global_setup.language_hint.este_computador_sigue_en_espanol",
+                 otros="|".join(x for x in offered if x != idioma.BASE))
 
 
 # Con esto empieza cada aviso de la renovación automática. No se traduce: `encorelab upgrade` corre un comando de la
@@ -515,6 +564,9 @@ def refresh_notice(res: dict | None) -> list[str]:
     rows = (res or {}).get("targets") or []
     if any(r["installed"] or r["updated"] for r in rows):
         said.append(texto("global_setup.refresh_notice.encorelab_comandos_de_usuario", version=__version__))
+        hint = language_hint()                   # hay más idiomas y aquí nadie ha elegido: se dice una vez por versión
+        if hint:
+            said.append(hint)
     said.extend(dict.fromkeys(n for r in rows for n in retired_notes(r)))
     for r in rows:
         if r["error"]:

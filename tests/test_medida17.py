@@ -3597,6 +3597,11 @@ def test_next_dictates_each_step(tmp_path, capsys, monkeypatch):
     assert 'encorelab medida answer objetivo "<lo que quiere lograr>"' in after_line(step["text"])
 
 
+# 1.8: desde el paso 1.5, la tercera línea de `resume` es la regla del idioma en que se le responde a la persona
+LANGUAGE_RULE = ("EncoreLab siempre le responde a la persona en español, sin importar en qué idioma estén el código o los "
+                 "documentos.")
+
+
 def resume(capsys, root, *args):
     capsys.readouterr()
     assert run_cli(root, "resume", *args) == 0
@@ -3626,17 +3631,17 @@ def test_resume_shows_the_route_instead_of_the_cycle(tmp_path, capsys, status):
     assert assisted.load(root)["status"] == status
     text = resume(capsys, root)
     lines = text.splitlines()
-    assert lines[:3] == ["Proyecto: demo · ciclo 1", f"Ruta: a la medida · {label}", ""]
+    assert lines[:4] == ["Proyecto: demo · ciclo 1", f"Ruta: a la medida · {label}", LANGUAGE_RULE, ""]
     see = "Para verla" if status == "propuesta" else "Para seguir"
-    assert words in lines[3] and f"{see}: `encorelab medida next`." in lines[3]
-    assert "Para dejarla: `encorelab medida leave --by human`." in lines[3]
+    assert words in lines[4] and f"{see}: `encorelab medida next`." in lines[4]
+    assert "Para dejarla: `encorelab medida leave --by human`." in lines[4]
     for gone in ("Preflight", "preflight", "Falta saber cómo prefiere trabajar", "▶", "○", "/encorelab", "PASO A PASO",
                  "Objetivo del brief"):                              # ni el mapa del ciclo ni sus reglas
         assert gone not in text, gone
     if status in ("aceptada", "en-curso"):                           # con la ruta aceptada va su regla de conducta
-        assert lines[4] == assisted.MODE_RULE["por-etapas"]
+        assert lines[5] == assisted.MODE_RULE["por-etapas"]
     else:
-        assert len(lines) == 4
+        assert len(lines) == 5
     view = json.loads(resume(capsys, root, "--json"))
     assert (view["assisted"]["open"], view["assisted"]["status"], view["assisted"]["label"]) == (True, status, label)
     assert (view["ask_mode"], view["mode"], view["autopilot"]) == (False, "paso", False)
@@ -3658,7 +3663,7 @@ def test_resume_shows_the_route_instead_of_the_cycle(tmp_path, capsys, status):
             dict(agent="encore-detective", alias="El Detective", status="pendiente")])
         text = resume(capsys, three)
         assert "Vas en la etapa 2 de 3: El Arqueólogo (encore-archaeologist)." in text
-        assert text.splitlines()[4] == assisted.MODE_RULE["seguidas"] and "PILOTO AUTOMÁTICO" not in text
+        assert text.splitlines()[5] == assisted.MODE_RULE["seguidas"] and "PILOTO AUTOMÁTICO" not in text
         view = json.loads(resume(capsys, three, "--json"))
         assert (view["mode"], view["autopilot"], view["assisted"]["mode"]) == ("etapa", False, "seguidas")
     if status in ("entrevista", "propuesta"):
@@ -9943,7 +9948,7 @@ def test_resume_tells_the_finished_route_before_the_cycle(tmp_path, capsys):
 
     # terminada y sin confirmar: lo mismo, y además la línea de siempre, una sola vez
     lines = resume(capsys, root).splitlines()
-    assert lines[2:8] == ["", first("Falta decir si quedó bien"), left, FINISHED_YOU, pending, ""]
+    assert lines[2:9] == [LANGUAGE_RULE, "", first("Falta decir si quedó bien"), left, FINISHED_YOU, pending, ""]
     assert lines.count(pending) == 1 and lines.index(pending) < lines.index(memory.ASK_MODE)
     assert lines.count(memory.CYCLE_LATER) == 1 and memory.CYCLE_LATER not in plain
     assert lines.index(memory.CYCLE_LATER) + 1 == next(i for i, line in enumerate(lines) if line.startswith("Ahora: "))
@@ -9953,12 +9958,12 @@ def test_resume_tells_the_finished_route_before_the_cycle(tmp_path, capsys):
     # confirmada: `resume` la sigue contando, antes del mapa y de las órdenes del ciclo
     final_answer(root, "en-parte")
     lines = resume(capsys, root).splitlines()
-    assert lines[:2] == plain.splitlines()[:2]
-    assert lines[2:7] == ["", first("Se cumplió en parte"), left, FINISHED_YOU, ""]
+    assert lines[:3] == plain.splitlines()[:3] and lines[2] == LANGUAGE_RULE
+    assert lines[3:8] == ["", first("Se cumplió en parte"), left, FINISHED_YOU, ""]
     log = "Bitácora completa: _encore_sdd/memoria/bitacora.md"       # la ruta dejó su bitácora: es lo único nuevo
-    usual = plain.splitlines()[3:]                                   # todo lo del ciclo sigue igual, después, con una
+    usual = plain.splitlines()[4:]                                   # todo lo del ciclo sigue igual, después, con una
     now = next(i for i, line in enumerate(usual) if line.startswith("Ahora: "))    # línea que dice que todavía no manda
-    assert lines[7:] == [*usual[:now], memory.CYCLE_LATER, *usual[now:], log]
+    assert lines[8:] == [*usual[:now], memory.CYCLE_LATER, *usual[now:], log]
     assert memory.CYCLE_LATER == "Lo que sigue es del ciclo completo: vale solo cuando la persona lo pida."
     order = [next(i for i, line in enumerate(lines) if line.startswith(head))
              for head in ("Ruta a la medida: terminó", "  ▶ init", memory.CYCLE_LATER, "Ahora: ", "PASO A PASO: ",
@@ -9989,7 +9994,7 @@ def test_resume_says_how_the_finished_route_ended(tmp_path, capsys, met, exito, 
     assert len(lines) == 2 and lines[1] == FINISHED_YOU              # sin cambios preparados no hay línea de cambios
     assert lines[0].endswith(f". Pediste: «saber si mi sistema de ventas es seguro». {said_}. El detalle: "
                              "_encore_sdd/ruta-a-la-medida.md.")
-    assert resume(capsys, root).splitlines()[3:5] == lines
+    assert resume(capsys, root).splitlines()[4:6] == lines
 
 
 def test_resume_stops_telling_the_route_when_the_file_no_longer_has_it(tmp_path, capsys):
@@ -10006,8 +10011,8 @@ def test_resume_stops_telling_the_route_when_the_file_no_longer_has_it(tmp_path,
     leave(root)
     assert assisted.resume_info(root, StateMachine(root).state) is None
     after = resume(capsys, root)
-    assert "Ruta a la medida" not in after and after.splitlines()[:4] == before.splitlines()[:4]
-    assert after.splitlines()[3].startswith("  ▶ init ")
+    assert "Ruta a la medida" not in after and after.splitlines()[:5] == before.splitlines()[:5]
+    assert after.splitlines()[2:4] == [LANGUAGE_RULE, ""] and after.splitlines()[4].startswith("  ▶ init ")
 
 
 # ---- A1: «la ruta sale igual» tiene una salida más: las mismas etapas, con el pedido de la persona

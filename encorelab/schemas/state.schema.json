@@ -8,6 +8,7 @@
     "schema": {"const": "encorelab.state/2"},
     "version": {"type": "string"},
     "project": {"type": "string"}, "user_name": {"type": "string"},
+    "lang": {"type": "string"},
     "chat_language": {"type": "string"}, "doc_language": {"type": "string"},
     "doc_level": {"enum": ["esencial", "completo", "detallado"]},
     "answer_mode": {"enum": ["chat", "file"]},

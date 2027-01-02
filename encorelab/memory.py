@@ -277,7 +277,11 @@ def resume_view(sm) -> dict:
     if route and not st.get("route"):
         label += texto("memory.resume_view.propuesta_la_confirma_el_brief")
     progress = {a: p for a, p in (last.get("progress") or {}).items() if p.get("phase") == sm.phase}
+    from . import idioma
     return {"project": st.get("project"), "route": route, "route_label": label,
+            # el idioma del proyecto y el idioma en que el asistente le responde a la persona (la regla que se muestra)
+            "lang": idioma.normalizar(st.get("lang")) or idioma.BASE,
+            "chat_language": st.get("chat_language") or idioma.normalizar(st.get("lang")) or idioma.BASE,
             "cycle": st.get("cycle", 1), "phase": sm.phase, "next_folder": st.get("next_folder"),
             "idea_lap": sm.idea_lap(), "lap_file": f"{st.get('output_folder') or DEFAULT_OUTPUT}/{sm.lap_file()}",
             "agent": spec.get("agent"), "alias": spec.get("alias"),
@@ -384,13 +388,20 @@ ALONE_MODES = _K("ALONE_MODES", lambda: {"piloto": texto("memory.alone_modes.pil
     "etapa": texto("memory.alone_modes.etapa")})
 
 
+def _language_rule(v: dict) -> str:
+    """La regla del idioma en que se le responde a la persona: la misma línea con que empiezan las reglas del
+    asistente (``CLAUDE.md``, ``AGENTS.md``). Sale de ``chat_language``, y es lo que el agente lee al retomar."""
+    from .agents.installer import language_rule
+    return language_rule(v.get("chat_language"))
+
+
 def _render_assisted(v: dict) -> str:
     """``encorelab resume`` cuando manda una ruta a la medida: la ruta en lugar del mapa del ciclo."""
     a = v["assisted"]
     out = [texto("memory.render_assisted.proyecto_ciclo",
           dato=v['project'] or texto("memory.render_assisted.sin_nombre"), cycle=v['cycle']),
               texto("memory.render_assisted.ruta_a_la_medida",
-          label=a['label']), ""]
+          label=a['label']), _language_rule(v), ""]
     out.extend(a["lines"])
     for note in v.get("notes") or []:
         out.append(f"⚠ {note}")
@@ -412,7 +423,8 @@ def render_resume(v: dict) -> str:
     if a and a.get("open"):
         return _render_assisted(v)
     out = [texto("memory.render_resume.proyecto_ciclo", dato=v['project'] or '—', cycle=v['cycle']),
-           texto("memory.render_resume.ruta", dato=v['route'] or '—', route_label=v['route_label']), ""]
+           texto("memory.render_resume.ruta", dato=v['route'] or '—', route_label=v['route_label']),
+           _language_rule(v), ""]
     # Una ruta a la medida que terminó, con el ciclo sin empezar: va antes del mapa y de las órdenes del ciclo, para
     # que quien retoma no pregunte el modo ni corra el Preflight por una ruta que ya se cerró.
     lead = bool(a) and not a.get("open") and bool(a.get("lead"))

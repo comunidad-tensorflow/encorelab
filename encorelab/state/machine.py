@@ -51,6 +51,7 @@ from .. import DEFAULT_FORWARD, DEFAULT_NEXT, DEFAULT_OUTPUT, ENCORE_DIR, __vers
 from ..hooks.check_policy import (ROUTE_BLOCKING, ROUTE_DRAFT, cycle_running, cycle_started, decides_alone,
                                   effective_mode, is_autopilot, route_governs, route_state, stage_of, work_mode)
 from .handoff import validate_handoff
+from .. import idioma
 from ..idioma import constantes, texto
 
 _K = constantes(globals(), "state_machine")
@@ -229,16 +230,24 @@ class StateMachine:
         return self.fresh()
 
     @staticmethod
-    def fresh(project: str = "", user: str = "", chat_language: str = "es", doc_language: str = "es",
+    def fresh(project: str = "", user: str = "", chat_language: str | None = None, doc_language: str | None = None,
               output_folder: str = DEFAULT_OUTPUT, forward_folder: str = DEFAULT_FORWARD,
-              doc_level: str = "esencial", engines: list[str] | None = None, cycle: int = 1) -> dict:
+              doc_level: str = "esencial", engines: list[str] | None = None, cycle: int = 1,
+              lang: str | None = None) -> dict:
+        """El estado de un proyecto nuevo. ``lang`` es su idioma (`es`, `en`, `pt`); sin pedirlo, el del proceso.
+
+        El idioma en que responde el asistente y el de los documentos parten iguales al del proyecto, salvo que se
+        pidan otros.
+        """
+        lang = idioma.normalizar(lang) or idioma.activo()
         return {
             "schema": "encorelab.state/3",
             "version": __version__,
             "project": project,
             "user_name": user,
-            "chat_language": chat_language,
-            "doc_language": doc_language,
+            "lang": lang,                      # el idioma del proyecto: mensajes, agentes y reglas del asistente
+            "chat_language": chat_language or lang,
+            "doc_language": doc_language or lang,
             "doc_level": doc_level,            # esencial | completo | detallado
             "answer_mode": "chat",             # chat: pregunta lo decisivo · file: guarda las dudas (etapa autónoma)
             "output_folder": output_folder,

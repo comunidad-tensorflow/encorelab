@@ -59,7 +59,12 @@ from .idioma import constantes, texto
 _K = constantes(globals(), "cli")
 
 PKG_ROOT = Path(__file__).resolve().parent.parent
-AGENTS_ROOT = idioma.carpeta_skills(idioma.BASE)       # el catálogo de agentes del paquete: locales/es/skills
+# El catálogo de agentes en español: el original, contra el que se sabe qué agentes existen. De dónde se copian los
+# agentes lo dice `--agents-root`, que queda vacío y se resuelve con la carpeta del idioma decidido (`main`).
+AGENTS_ROOT = idioma.carpeta_skills(idioma.BASE)
+# Los comandos que traen `--lang` para elegir el idioma, y con qué orden lo decide cada uno (`idioma.decidir`).
+# `export` también tiene un `--lang`, pero es el idioma de lo que exporta, no el de este comando: lo lee `cmd_export`.
+LANG_SCOPE = {"setup": "computador", "init": "proyecto"}
 
 
 def _out(data, as_json: bool):
@@ -119,33 +124,42 @@ def cmd_init(a):
         if not a.bare:   # sin terminal interactiva (un agente, CI, Git Bash) el asistente usa los valores por defecto
             from .setup_wizard import run_wizard
             return run_wizard(root, a)
+        from .setup_wizard import apply_languages, asked_languages, language_kept, project_language
         state_path = root / ENCORE_DIR / "state.json"
+        lang, origin = project_language(root, a)          # el del proyecto si ya lo tiene; si no, el que se decidió
+        said = language_kept(a, lang, origin)             # `--lang` no cambia un proyecto que ya está en otro idioma
         kept = False
         if state_path.exists():
             if not a.force:
                 print(texto("cli.cmd_init.este_proyecto_ya_esta_preparado", encore_dir=ENCORE_DIR))
+                if said:
+                    print(said)
                 return 1
             from .setup_wizard import keep_or_backup_state
             kept = keep_or_backup_state(root, print)      # `--force` no reinicia el ciclo: el estado legible se conserva
-        from .setup_wizard import apply_languages, asked_languages
         langs = asked_languages(a)                        # --chat-language y --doc-language: solo los que se pidieron
         if not kept:
             sm = StateMachine(root)
+            # el idioma del chat y el de los documentos parten iguales al del proyecto, salvo que se pidan otros
             sm.state = StateMachine.fresh(project=a.project or root.name, user=a.user,
-                                          chat_language=langs.get("chat_language", "es"),
-                                          doc_language=langs.get("doc_language", "es"),
+                                          chat_language=langs.get("chat_language"),
+                                          doc_language=langs.get("doc_language"), lang=lang,
                                           output_folder=a.output, doc_level=a.doc_level or "esencial")
             sm.save()
         elif langs:                                       # el ciclo sigue igual: solo cambian los idiomas que se pidieron
             sm = StateMachine(root)
             if apply_languages(sm, langs):
                 sm.save()
+                from .agents.installer import refresh_rules
+                refresh_rules(root)                       # las reglas del asistente dicen el idioma en que responde
         cfg = root / ENCORE_DIR / "config.json"
         if not cfg.exists():
             cfg.write_text(json.dumps({"version": 1, "allowLegacyEdits": False, "allowedPaths": []}, indent=2) + "\n", encoding="utf-8")
         print(texto("cli.cmd_init.ya_existia_en_el_ciclo", encore_dir=ENCORE_DIR,
             root=root) if kept else texto("cli.cmd_init.creado_en",
               encore_dir=ENCORE_DIR, root=root))
+        if said:
+            print(said)
         return 0
     except PermissionError as e:
         print(texto("cli.cmd_init.no_pude_escribir_en_sin", dato=e.filename or root), file=sys.stderr)
@@ -534,6 +548,12 @@ def cmd_state(a):
             return 2
         sm.save()
         print(f"✓ {done}")
+        if a.action == "set" and "chat_language" in fields:
+            # las reglas del asistente empiezan con el idioma en que le responde a la persona: no pueden decir otro
+            from .agents.installer import refresh_rules
+            redone = refresh_rules(root)
+            if redone:
+                print(texto("cli.cmd_state.reglas_del_asistente_rehechas", redone=", ".join(redone)))
         return 0
     if a.action == "checkpoint":
         data = {}
@@ -784,6 +804,11 @@ def cmd_doctor(a):
 
 
 # ---------------------------------------------------------------- instalación de usuario y puesta al día
+def _language(a, scope: str) -> tuple[str, str]:
+    """El idioma de este comando y de dónde salió (`idioma.decidir`). `main` lo deja en `a.language`."""
+    return getattr(a, "language", None) or idioma.decidir(scope, a.root, getattr(a, "lang", None))
+
+
 def cmd_setup(a):
     from . import global_setup as gs
     if a.status:
@@ -833,7 +858,14 @@ def cmd_setup(a):
                 print(f"✗ {msg}", file=sys.stderr)
             return 1
         alias = {"claude-code": "claude", "codex": "agents", "gemini": "agents", "gemini-cli": "agents", "antigravity": "agents"}
-        res = gs.install(a.agents_root, [alias.get(e, e) for e in (a.engine or [])] or None, force=getattr(a, "force", False))
+        lang, origin = _language(a, "computador")
+        if origin == "computador" and not a.json and len(idioma.disponibles()) > 1:
+            # el computador ya tiene idioma: no se pregunta de nuevo; se dice, con el comando para cambiarlo
+            print(texto("cli.cmd_setup.idioma_de_este_computador", nombre=idioma.nombre(lang),
+                        otros="|".join(x for x in idioma.opciones() if x != lang)))
+        # el idioma queda guardado en el computador cuando alguien lo eligió: con --lang, con la variable o al preguntar
+        res = gs.install(a.agents_root or idioma.carpeta_skills(lang), [alias.get(e, e) for e in (a.engine or [])] or None,
+                         force=getattr(a, "force", False), lang=lang, save_lang=origin in ("opcion", "variable", "pregunta"))
     except (ValueError, FileNotFoundError) as e:
         print(f"✗ {e}", file=sys.stderr)
         return 2
@@ -903,6 +935,8 @@ def cmd_upgrade(a):
     if status == "al-dia":
         print(texto("cli.cmd_upgrade.tienes_la_ultima_version_de", installed=res['installed'])
               + (texto("cli.cmd_upgrade.pypi_publica_la", new=new) if new != res["installed"] else ""))
+        for n in res["notes"]:
+            print(f"  {n}")
     elif status == "hay-nueva":
         print(texto("cli.cmd_upgrade.hay_una_version_nueva_de", new=new, installed=res['installed']))
         print(texto("cli.cmd_upgrade.para_instalarla_encorelab_upgrade"))
@@ -1973,6 +2007,8 @@ def build_parser() -> argparse.ArgumentParser:
                        description=texto("cli.build_parser.prepara_la_carpeta_actual_como"))
     s.set_defaults(fn=cmd_init)
     s.add_argument("--project", default=""); s.add_argument("--user", default="")
+    s.add_argument("--lang", default=None, metavar=texto("cli.build_parser.idioma"),
+                   help=texto("cli.build_parser.init_idioma_del_proyecto", opciones=", ".join(idioma.opciones())))
     # sin valor por defecto: así se sabe si se pidieron, y `init --force` no pisa los que el proyecto ya tenía
     s.add_argument("--chat-language", default=None, help=texto("cli.build_parser.idioma_en_que_el_asistente"))
     s.add_argument("--doc-language", default=None, help=texto("cli.build_parser.idioma_de_los_documentos_proyecto"))
@@ -2049,7 +2085,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("action", choices=["list", "doctor", "install", "uninstall", "status", "show"])
     s.add_argument("name", nargs="?", help=texto("cli.build_parser.show_nombre_del_agente_p"))
     s.add_argument("--path", action="store_true", help=texto("cli.build_parser.show_solo_la_ruta_del"))
-    s.add_argument("--agents-root", default=str(AGENTS_ROOT)); s.add_argument("--engine", action="append")
+    s.add_argument("--agents-root", default=None); s.add_argument("--engine", action="append")
     s.add_argument("--buckets", default="core,extended,vendored"); s.add_argument("--only", action="append")
     s.add_argument("--project", default=""); s.add_argument("--user", default=""); s.add_argument("--output", default=DEFAULT_OUTPUT)
     s.add_argument("--claude-hook", action="store_true",
@@ -2144,7 +2180,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--by", default=None,
                    help=texto("cli.build_parser.accept_redo_leave_mode_answer"))
     s.add_argument("--json", action="store_true")
-    s.add_argument("--agents-root", default=str(AGENTS_ROOT))
+    s.add_argument("--agents-root", default=None)
 
     s = sub.add_parser("mode", help=texto("cli.build_parser.ver_o_cambiar_como_trabajas"),
                        description=texto("cli.build_parser.sin_valor_muestra_el_modo"))
@@ -2182,7 +2218,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("doctor", help=texto("cli.build_parser.diagnostico_tu_computador_los_agentes"),
                        description=texto("cli.build_parser.diagnostico_tu_computador_los_comandos"))
     s.set_defaults(fn=cmd_doctor)
-    s.add_argument("--agents-root", default=str(AGENTS_ROOT)); s.add_argument("--json", action="store_true")
+    s.add_argument("--agents-root", default=None); s.add_argument("--json", action="store_true")
 
     s = sub.add_parser("setup", help=texto("cli.build_parser.una_vez_por_computador_encorelab"),
                        description=texto("cli.build_parser.una_vez_por_computador_copia"))
@@ -2193,7 +2229,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--uninstall", action="store_true", help=texto("cli.build_parser.quitar_los_comandos_de_usuario"))
     s.add_argument("--force", action="store_true",
                    help=texto("cli.build_parser.reemplazar_tambien_lo_que_modificaste"))
-    s.add_argument("--agents-root", default=str(AGENTS_ROOT)); s.add_argument("--json", action="store_true")
+    s.add_argument("--lang", default=None, metavar=texto("cli.build_parser.idioma"),
+                   help=texto("cli.build_parser.setup_idioma_del_computador", opciones=", ".join(idioma.opciones())))
+    s.add_argument("--yes", action="store_true", help=texto("cli.build_parser.setup_sin_preguntas"))
+    s.add_argument("--agents-root", default=None); s.add_argument("--json", action="store_true")
 
     s = sub.add_parser("upgrade", help=texto("cli.build_parser.revisa_si_hay_una_version"),
                        description=texto("cli.build_parser.consulta_en_pypi_la_ultima"))
@@ -2204,7 +2243,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("update", help=texto("cli.build_parser.pone_al_dia_los_agentes"),
                        description=texto("cli.build_parser.pone_al_dia_este_proyecto"))
     s.set_defaults(fn=cmd_update)
-    s.add_argument("--agents-root", default=str(AGENTS_ROOT)); s.add_argument("--json", action="store_true")
+    s.add_argument("--agents-root", default=None); s.add_argument("--json", action="store_true")
     s.add_argument("--downgrade", action="store_true",
                    help=texto("cli.build_parser.el_proyecto_es_de_un"))
     g = s.add_mutually_exclusive_group()
@@ -2294,10 +2333,77 @@ def _medida_flags_last(argv: list[str]) -> list[str]:
     return argv[:i + 1] + kept + flags + rest[end:]
 
 
+def _peek(argv: list[str]) -> tuple[str | None, str, str | None]:
+    """El subcomando, ``--root`` y ``--lang`` tal como se escribieron, sin armar todavía el analizador de argumentos.
+
+    El idioma se decide antes de armar los comandos, porque la ayuda y las opciones ya salen en él. ``--root`` va
+    antes del subcomando y ``--lang`` después, y solo cuenta en los comandos de ``LANG_SCOPE``. Lo que aquí no se vea
+    (una opción abreviada) lo corrige ``_settle_language`` con los argumentos ya leídos.
+    """
+    cmd, root, lang, i = None, ".", None, 0
+    while i < len(argv) and argv[i] != "--":
+        name, eq, value = argv[i].partition("=")
+        if name in ("--root", "--lang") and (name == "--root") == (cmd is None):
+            if not eq:
+                i += 1
+                value = argv[i] if i < len(argv) else ""
+            if name == "--root":
+                root = value
+            else:
+                lang = value
+        elif cmd is None and not argv[i].startswith("-"):
+            cmd = argv[i]
+        i += 1
+    return cmd, root, (lang if cmd in LANG_SCOPE else None)
+
+
+def _may_ask_language(a) -> bool:
+    """¿Corresponde preguntar el idioma? Solo ``setup`` e ``init``, con más de un idioma publicado y una persona en
+    la terminal. Nunca con ``--yes``, ``--json``, ``--status``, ``--uninstall`` ni ``init --bare``, que no pregunta nada."""
+    from .state.machine import person_at_terminal
+    if a.fn not in (cmd_setup, cmd_init) or len(idioma.disponibles()) < 2 or getattr(a, "yes", False):
+        return False
+    if any(getattr(a, flag, False) for flag in ("json", "status", "uninstall", "bare")):
+        return False
+    return person_at_terminal()
+
+
+def _settle_language(a, peeked: tuple, decided: tuple) -> int:
+    """Con los argumentos ya leídos, cierra lo del idioma. Devuelve 0, o el código de salida si hay que detenerse.
+
+    - Si lo leído no es lo que se vio antes de armar los comandos, se decide de nuevo con lo leído.
+    - Un ``--lang`` que no es un idioma publicado es un error, y muestra los que hay.
+    - Si nadie eligió idioma y corresponde, se pregunta: es lo primero que sale, antes de cualquier otro mensaje.
+    - Deja en ``a.language`` el idioma y de dónde salió (``idioma.ORIGENES``), y resuelve ``--agents-root``: sin
+      pedir otra, es la carpeta de agentes de ese idioma.
+    """
+    scope = LANG_SCOPE.get(a.cmd, "proyecto")
+    asked = getattr(a, "lang", None) if a.fn in (cmd_setup, cmd_init) else None
+    if (a.root, asked) != peeked:
+        decided = idioma.decidir(scope, a.root, asked)
+        idioma.usar(decided[0])
+    if asked and not idioma.publicado(asked):
+        print("✗ " + texto("cli.main.no_tengo_ese_idioma", pedido=asked,
+                           hay=", ".join(f"{x} ({idioma.nombre(x)})" for x in idioma.opciones())), file=sys.stderr)
+        return 2
+    if decided[1] == "defecto" and _may_ask_language(a):
+        from .setup_wizard import ask_language
+        decided = (ask_language(), "pregunta")
+        idioma.usar(decided[0])
+    a.language = decided
+    if getattr(a, "agents_root", "") is None:
+        a.agents_root = str(idioma.carpeta_skills(decided[0]))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
     _utf8_streams()
-    idioma.usar(os.environ.get("ENCORELAB_LANG") or idioma.BASE)
+    # El idioma se decide antes de armar los comandos: `setup` con el orden del computador y todo lo demás con el del
+    # proyecto. La ayuda y las opciones ya salen en ese idioma.
+    cmd, root, asked = _peek(argv)
+    decided = idioma.decidir(LANG_SCOPE.get(cmd, "proyecto"), root, asked)
+    idioma.usar(decided[0])
     # `--target -30%` : argparse < 3.14 toma "-30%" por una opción; se une como `--target=-30%`
     fixed, i = [], 0
     while i < len(argv):
@@ -2312,12 +2418,16 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     p = build_parser()
     a = p.parse_args(argv)
-    if a.fn not in (cmd_hook, cmd_setup):          # tras actualizar el paquete, los comandos de usuario se renuevan solos
-        from . import global_setup
-        for line in global_setup.refresh_notice(global_setup.refresh_if_stale(AGENTS_ROOT)):
-            print(line, file=sys.stderr)   # «actualizados» solo si algo se renovó; lo que no se pudo, se dice aparte
     from .state.machine import DamagedState
     try:
+        stop = _settle_language(a, (root, asked), decided)
+        if stop:
+            return stop
+        if a.fn not in (cmd_hook, cmd_setup):      # tras actualizar el paquete, los comandos de usuario se renuevan solos
+            # siempre en el idioma guardado en el computador: ni el del proyecto ni la variable ENCORELAB_LANG
+            from . import global_setup
+            for line in global_setup.refresh_notice(global_setup.refresh_if_stale()):
+                print(line, file=sys.stderr)   # «actualizados» solo si algo se renovó; lo que no se pudo, se dice aparte
         return int(a.fn(a) or 0)
     except KeyboardInterrupt:
         print(texto("cli.main.cancelado"), file=sys.stderr)
